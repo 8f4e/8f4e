@@ -126,7 +126,7 @@ function setup() {
 it('reserves two rows for a centered flat button and half-block shadow, even when folded', () => {
 	const test = setup();
 	const { block, state } = test;
-	expect(block.displayModel.isCollapsed).toBe(true);
+	expect(block.displayModel.lines.at(-1)?.isPlaceholder).toBe(true);
 	expect(block.gaps.get(0)?.size).toBe(2);
 	expect(block.height).toBe(test.height + 2 * state.viewport.hGrid);
 	test.render();

@@ -2,7 +2,6 @@ import { EventEmitter } from 'node:events';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { afterEach, expect, it, vi } from 'vitest';
 import initState, { serializeToProject, setGridSize } from '~/index';
-import * as blockDirectives from '../directives/parseBlockDirectives';
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
@@ -183,29 +182,34 @@ entryEnd`);
 	expect(project.constants.map(block => ({ id: block.id, code: block.code }))).toEqual(originalConstants);
 });
 
-it('derives the final generated source only once when authored config changes', () => {
+it('publishes the final generated source once when authored config changes', () => {
 	const { state, store, load } = setup();
-	const parse = vi.spyOn(blockDirectives, 'parseBlockDirectives');
-	cleanups.push(() => parse.mockRestore());
-	const generatedCalls = () => parse.mock.calls.filter(([code]) => code[0] === 'constants env');
 	store.set('envConstantContributions.test', ['const TEST 0']);
 	store.subscribe('editorConfig.test', () => {
 		store.set('envConstantContributions.test', [`const TEST ${state.editorConfig.test}`]);
 	});
+	const projectSources: string[][] = [];
+	const compilerSources: string[][] = [];
+	const environmentSource = () => [...serializeToProject(state).constants[0].code];
+	store.subscribe('projectChange', () => projectSources.push(environmentSource()));
+	store.subscribe('compilerInputRevision', () => compilerSources.push(environmentSource()));
+
 	load('note settings\n; @config test 10\nnoteEnd');
 	const root = state.project.rootLevel;
 	const environment = root.blocks.find(block => block.name === 'env')!;
-	expect(environment.code).toContain('const TEST 10');
-	expect(generatedCalls()).toEqual([[environment.code]]);
+	const initialSource = [...environment.code];
+	expect(initialSource.filter(line => line.startsWith('const TEST '))).toEqual(['const TEST 10']);
+	expect(projectSources).toEqual([initialSource]);
+	expect(compilerSources).toEqual([initialSource]);
 	const settings = root.blocks.find(block => block.name === 'settings')!;
-	parse.mockClear();
 	const result = store.projectTransactions.apply({
 		updates: [{ codeBlock: settings, code: ['note settings', '; @config test 20', 'noteEnd'] }],
 	});
 	expect(result.changed).toBe(true);
-	expect(environment.code).toContain('const TEST 20');
+	expect(environment.code.filter(line => line.startsWith('const TEST '))).toEqual(['const TEST 20']);
 	expect(environment.code).toContain('; @pos 0 0');
-	expect(generatedCalls()).toEqual([[environment.code]]);
+	expect(projectSources).toEqual([initialSource, environment.code]);
+	expect(compilerSources).toEqual([initialSource, environment.code]);
 });
 
 it('preserves authored entry tables when inserting, changing and removing execution blocks', () => {

@@ -46,9 +46,7 @@ export interface CodeBlockSourcePreparation {
  * chained in one comment.
  */
 export interface ParsedDirectiveRecord {
-	/** Directive prefix. */
-	prefix: '@';
-	/** Directive name (the word immediately after the prefix) */
+	/** Directive name (the word immediately after @). */
 	name: string;
 	/** Whitespace-split arguments after the name */
 	args: string[];

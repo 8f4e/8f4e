@@ -63,7 +63,6 @@ export function createMockCodeBlock(options: Partial<EditorCodeBlock> & { cursor
 		lines: code.map((text, sourceLineIndex) => ({ text, sourceLineIndex })),
 		displayRowToSourceLineIndex: code.map((_, sourceLineIndex) => sourceLineIndex),
 		sourceLineIndexToDisplayRow: code.map((_, sourceLineIndex) => sourceLineIndex),
-		isCollapsed: false,
 	};
 
 	const defaults: EditorCodeBlock = {

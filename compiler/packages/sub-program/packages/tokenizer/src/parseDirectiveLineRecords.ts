@@ -1,6 +1,6 @@
 import { parseFunctionDocumentationTagLine } from './parseFunctionDocumentation';
 
-type ParsedDirectiveLineRecord = { prefix: '@'; name: string; args: string[]; isTrailing: boolean };
+type ParsedDirectiveLineRecord = { name: string; args: string[]; isTrailing: boolean };
 
 function parseDirectiveCommentSegment(segment: string, isTrailing: boolean): ParsedDirectiveLineRecord[] {
 	const trimmed = segment.trim();
@@ -22,7 +22,6 @@ function parseDirectiveCommentSegment(segment: string, isTrailing: boolean): Par
 			}
 
 			current = {
-				prefix: '@',
 				name,
 				args: [],
 				isTrailing,

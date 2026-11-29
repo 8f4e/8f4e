@@ -189,21 +189,17 @@ entryEnd`),
 		setGridSize(state, events, { vGrid: 6, hGrid: 12 });
 		expect(block.displayModel.lines.map(line => line.text)).toEqual([code[0], code[1], '...']);
 		expect(block.height).toBe(3 * state.viewport.hGrid);
-		expect(block.displayModel.isCollapsed).toBe(true);
 
 		events.dispatch('enterEditMode');
 		store.set('project.selectedCodeBlock', block);
 		expect(block.displayModel.lines.map(line => line.text)).toEqual(code);
 		expect(block.height).toBe(code.length * state.viewport.hGrid);
-		expect(block.displayModel.isCollapsed).toBe(false);
 
 		store.set('project.selectedCodeBlock', undefined);
 		expect(block.displayModel.lines.map(line => line.text)).toEqual([code[0], code[1], '...']);
-		expect(block.displayModel.isCollapsed).toBe(true);
 
 		setGridSize(state, events, { vGrid: 8, hGrid: 16 });
 		expect(block.displayModel.lines.map(line => line.text)).toEqual([code[0], code[1], '...']);
-		expect(block.displayModel.isCollapsed).toBe(true);
 		expect(block.height).toBe(3 * state.viewport.hGrid);
 
 		contribution.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 0, heightInRows: 2 }] });

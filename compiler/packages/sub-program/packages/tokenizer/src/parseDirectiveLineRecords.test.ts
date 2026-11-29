@@ -10,20 +10,20 @@ describe('parseDirectiveLineRecords', () => {
 		{ line: 'int foo 1 ; @watch value', name: 'watch', args: ['value'], isTrailing: true },
 		{ line: 'module sample ; @disabled', name: 'disabled', args: [], isTrailing: true },
 	])('parses a directive: $line', ({ line, name, args, isTrailing }) => {
-		expect(parseDirectiveLineRecords(line)).toEqual([{ prefix: '@', name, args, isTrailing }]);
+		expect(parseDirectiveLineRecords(line)).toEqual([{ name, args, isTrailing }]);
 	});
 
 	it('parses multiple full-line directives from one comment line', () => {
 		expect(parseDirectiveLineRecords('; @pos 1 2 @disabled')).toEqual([
-			{ prefix: '@', name: 'pos', args: ['1', '2'], isTrailing: false },
-			{ prefix: '@', name: 'disabled', args: [], isTrailing: false },
+			{ name: 'pos', args: ['1', '2'], isTrailing: false },
+			{ name: 'disabled', args: [], isTrailing: false },
 		]);
 	});
 
 	it('parses multiple trailing directives from one inline comment', () => {
 		expect(parseDirectiveLineRecords('int foo 1 ; @watch value @disabled')).toEqual([
-			{ prefix: '@', name: 'watch', args: ['value'], isTrailing: true },
-			{ prefix: '@', name: 'disabled', args: [], isTrailing: true },
+			{ name: 'watch', args: ['value'], isTrailing: true },
+			{ name: 'disabled', args: [], isTrailing: true },
 		]);
 	});
 

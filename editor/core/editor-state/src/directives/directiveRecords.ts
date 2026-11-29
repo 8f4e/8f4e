@@ -43,7 +43,6 @@ export function parseDirectiveRecords(code: string[]): ParsedDirectiveRecord[] {
 		}
 
 		const lineRecords = parseDirectiveLineRecords(line).map(parsed => ({
-			prefix: parsed.prefix,
 			name: parsed.name,
 			args: parsed.args,
 			sourceLineIndex,

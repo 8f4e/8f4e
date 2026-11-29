@@ -21,7 +21,7 @@ export function parseGlobalEditorDirectives(
 	const definitionNames = new Set(definitions.map(definition => definition.name));
 
 	return parsedDirectives
-		.filter(directive => directive.prefix === '@' && definitionNames.has(directive.name))
+		.filter(directive => definitionNames.has(directive.name))
 		.map(directive => ({
 			name: directive.name,
 			args: directive.args,

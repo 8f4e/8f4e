@@ -14,7 +14,6 @@ describe('buildDisplayModel', () => {
 		]);
 		expect(result.displayRowToSourceLineIndex).toEqual([0, 1, 2]);
 		expect(result.sourceLineIndexToDisplayRow).toEqual([0, 1, 2]);
-		expect(result.isCollapsed).toBe(false);
 	});
 
 	it('returns empty mappings for empty code', () => {
@@ -23,7 +22,6 @@ describe('buildDisplayModel', () => {
 		expect(result.lines).toEqual([]);
 		expect(result.displayRowToSourceLineIndex).toEqual([]);
 		expect(result.sourceLineIndexToDisplayRow).toEqual([]);
-		expect(result.isCollapsed).toBe(false);
 	});
 
 	it('hides everything after @hide while collapsed', () => {
@@ -38,7 +36,6 @@ describe('buildDisplayModel', () => {
 		]);
 		expect(result.displayRowToSourceLineIndex).toEqual([0, 1, 1]);
 		expect(result.sourceLineIndexToDisplayRow).toEqual([0, 2, undefined, undefined, undefined]);
-		expect(result.isCollapsed).toBe(true);
 	});
 
 	it('does not add a placeholder when @hide is already the last line', () => {
@@ -61,8 +58,8 @@ describe('buildDisplayModel', () => {
 			isExpandedForEditing: true,
 		});
 
+		expect(result.lines.map(line => line.text)).toEqual(code);
 		expect(result.displayRowToSourceLineIndex).toEqual([0, 1, 2, 3]);
 		expect(result.sourceLineIndexToDisplayRow).toEqual([0, 1, 2, 3]);
-		expect(result.isCollapsed).toBe(false);
 	});
 });

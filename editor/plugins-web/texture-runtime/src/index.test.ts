@@ -453,7 +453,7 @@ it('hides texture views and their reserved space when source is collapsed', asyn
 	const test = await setup();
 	test.editTextures('; @hide\n; @textureUpload &rgba rgba 1 1\n; @texture &rgba 32 1 1');
 	test.events.dispatch('exitToViewMode');
-	expect(test.block.displayModel.isCollapsed).toBe(true);
+	expect(test.block.displayModel.lines.at(-1)?.isPlaceholder).toBe(true);
 	expect(test.block.minGridWidth).toBeUndefined();
 	test.frame();
 	expect(test.gl.createTexture).not.toHaveBeenCalled();

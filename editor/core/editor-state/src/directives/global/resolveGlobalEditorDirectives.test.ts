@@ -11,7 +11,6 @@ describe('global editor directive registry', () => {
 				blockType: 'note',
 				parsedDirectives: [
 					{
-						prefix: '@',
 						name: 'unknown',
 						args: ['x'],
 						sourceLineIndex: 0,

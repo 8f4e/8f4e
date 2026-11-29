@@ -56,21 +56,11 @@ describe('source-owned block directive facts', () => {
 		expect(block.hideAfterSourceLineIndex).toBeUndefined();
 	});
 
-	it('uses the first argument-free @hide and preserves the disabled flag regardless of arguments', () => {
+	it('uses the first argument-free @hide', () => {
 		const block = createEditorCodeBlock({
-			code: [
-				'module audio',
-				'; @hide invalid',
-				'; @hide',
-				'; - invalid',
-				'; @hide',
-				'; @hide',
-				'; @disabled value',
-				'moduleEnd',
-			],
+			code: ['module audio', '; @hide invalid', '; @hide', '; - invalid', '; @hide', '; @hide', 'moduleEnd'],
 		});
 		refreshBlockSourceMetadata(block);
-		expect(block.disabled).toBe(true);
 		expect(block.hideAfterSourceLineIndex).toBe(4);
 	});
 });

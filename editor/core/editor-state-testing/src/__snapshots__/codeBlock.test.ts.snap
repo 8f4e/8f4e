@@ -13,7 +13,6 @@ exports[`createMockCodeBlock > cursor calculation > should calculate cursor posi
   "disabled": false,
   "displayModel": {
     "displayRowToSourceLineIndex": [],
-    "isCollapsed": false,
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
   },
@@ -46,7 +45,6 @@ exports[`createMockCodeBlock > cursor calculation > should prefer explicit curso
   "disabled": false,
   "displayModel": {
     "displayRowToSourceLineIndex": [],
-    "isCollapsed": false,
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
   },
@@ -79,7 +77,6 @@ exports[`createMockCodeBlock > cursor calculation > should use cursorY convenien
   "disabled": false,
   "displayModel": {
     "displayRowToSourceLineIndex": [],
-    "isCollapsed": false,
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
   },
@@ -112,7 +109,6 @@ exports[`createMockCodeBlock > default values > should create a block with defau
   "disabled": false,
   "displayModel": {
     "displayRowToSourceLineIndex": [],
-    "isCollapsed": false,
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
   },
@@ -145,7 +141,6 @@ exports[`createMockCodeBlock > edge cases > should handle negative coordinates 1
   "disabled": false,
   "displayModel": {
     "displayRowToSourceLineIndex": [],
-    "isCollapsed": false,
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
   },
@@ -178,7 +173,6 @@ exports[`createMockCodeBlock > edge cases > should handle zero dimensions 1`] = 
   "disabled": false,
   "displayModel": {
     "displayRowToSourceLineIndex": [],
-    "isCollapsed": false,
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
   },
@@ -211,7 +205,6 @@ exports[`createMockCodeBlock > override behavior > should allow independent over
   "disabled": false,
   "displayModel": {
     "displayRowToSourceLineIndex": [],
-    "isCollapsed": false,
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
   },
@@ -251,7 +244,6 @@ exports[`createMockCodeBlock > override behavior > should allow override of code
       0,
       1,
     ],
-    "isCollapsed": false,
     "lines": [
       {
         "sourceLineIndex": 0,
@@ -299,7 +291,6 @@ exports[`createMockCodeBlock > override behavior > should override position and 
   "disabled": false,
   "displayModel": {
     "displayRowToSourceLineIndex": [],
-    "isCollapsed": false,
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
   },
@@ -332,7 +323,6 @@ exports[`createMockCodeBlock > override behavior > should override the block nam
   "disabled": false,
   "displayModel": {
     "displayRowToSourceLineIndex": [],
-    "isCollapsed": false,
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
   },

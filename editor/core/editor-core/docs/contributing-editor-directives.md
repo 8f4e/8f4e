@@ -151,7 +151,7 @@ text are exempt. Empty and unchanged batches are no-ops.
 `ParsedDirectiveRecord` and `EditorCodeBlock` are defined in `editor/core/editor-state-types/src/features/code-blocks/types.ts`.
 
 Core stores source-owned facts on `EditorCodeBlock`, including `disabled` and `hideAfterSourceLineIndex`.
-The display model, including whether the block is currently collapsed, is built separately during layout.
+The display model, containing visible rows and their mappings to source lines, is built separately during layout.
 Layout types live separately in
 `editor-state-types/src/features/code-blocks/layout.ts`: `CodeBlockLayoutContribution`, `EditorLayoutContribution`,
 `CodeBlockLayoutContext`, and `EditorLayoutRegistry`. Keep feature-specific widget models private to their plugins.

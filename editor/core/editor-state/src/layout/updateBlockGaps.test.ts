@@ -14,7 +14,6 @@ describe('updateBlockGaps', () => {
 				],
 				displayRowToSourceLineIndex: [0, 1, 3],
 				sourceLineIndexToDisplayRow: [0, 1, undefined, 2],
-				isCollapsed: false,
 			},
 		});
 
@@ -44,7 +43,6 @@ describe('updateBlockGaps', () => {
 				],
 				displayRowToSourceLineIndex: [0, 3],
 				sourceLineIndexToDisplayRow: [0, undefined, undefined, 1],
-				isCollapsed: true,
 			},
 		});
 
