@@ -91,7 +91,7 @@ selected by its flags. Reuse loaded modules across compilations and verify produ
   removal of the pruner dependency.
 - `compiler/packages/sub-program/packages/wasm-ir-pruner/` and `wasm-ir-simplifier/` - Independent pass
   factories and shared call-graph analysis where appropriate.
-- `editor/plugins/compiler/packages/compiler-worker/` and `editor/plugins/compiler/` - Worker-side lazy loading,
+- `editor/plugins-web/compiler/packages/compiler-worker/` and `editor/plugins-web/compiler/` - Worker-side lazy loading,
   serializable selection, and existing editor configuration.
 - `apps/cli/src/compile/` - Flag-to-pass selection and lazy package imports.
 - Compiler package dependencies, build configuration, consumer documentation, and compiler pipeline tests.
@@ -117,7 +117,7 @@ loading outside the transformation loop and preserve compilation scheduling when
 
 - [Compiler design](../../compiler/docs/compiler-design.md#wasm-module-lowering-and-optimization)
 - [Wasm IR contract](../../compiler/packages/language-spec/src/wasmIR.ts)
-- [Compiler worker](../../editor/plugins/compiler/packages/compiler-worker/README.md)
+- [Compiler worker](../../editor/plugins-web/compiler/packages/compiler-worker/README.md)
 
 ## Notes
 

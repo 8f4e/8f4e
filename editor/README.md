@@ -6,8 +6,12 @@ WebMCP adapter. The deployable [editor web app](../apps/editor-webapp/README.md)
 ## Package Layout
 
 - `core/` groups the reusable editor core, state, UI, graphics and testing libraries.
-- `plugins/` contains independently built editor features. The compiler, audio runtime, worker runtime and test
-  runtime plugins each own a nested package for execution in a Web Worker or AudioWorklet environment.
+- `plugins/` contains independently built editor features with no direct browser API dependencies in their
+  production source. These plugins can still use browser-backed editor services through their public contracts,
+  as well as portable runtime utilities such as timers and `performance.now()`.
+- `plugins-web/` contains plugins that use browser APIs or browser API types directly, including injected browser
+  objects. The compiler, audio runtime, worker runtime and test runtime plugins each own a nested package for
+  execution in a Web Worker or AudioWorklet environment. Browser-only tests do not determine plugin placement.
 - `compositions/editor-default/` composes the core with the compiler worker, runtimes, standard library, examples, and
   browser storage.
 - `compositions/editor-gallery/` supplies the embedded composition used by the example/test

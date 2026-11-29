@@ -80,7 +80,7 @@ Incomplete trailing bytes remain buffered until more serial data arrives. Queues
 ## Proposed File Organization
 
 ```text
-editor/plugins/serial-input/src/
+editor/plugins-web/serial-input/src/
   index.ts
   devices.ts
   directives.ts
@@ -180,7 +180,7 @@ Responsibilities:
 
 ## Affected Components
 
-- `editor/plugins/serial-input` - new serial plugin implementation, WASM access, and tests.
+- `editor/plugins-web/serial-input` - new serial plugin implementation, WASM access, and tests.
 - `editor/compositions/editor-default/src/index.ts` - compose the factory with navigator and current compiler-resource getters.
 - `editor/core/editor-core/docs/editor-directives.md` - document `@serialIn`, `@serialInCallback`, and `state.info.serial`.
 

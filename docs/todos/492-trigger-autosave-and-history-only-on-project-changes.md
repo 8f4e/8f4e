@@ -52,7 +52,7 @@ invalidate redo history.
 ## Affected Components
 
 - `editor/core/editor-state/src/project/undoRedo.ts`
-- `editor/plugins/session-persistence/src/index.ts`
+- `editor/plugins-web/session-persistence/src/index.ts`
 - `editor/core/editor-state/src/features/code-editing/effect.ts`
 - `editor/core/editor-state/src/project/blocks/` source and metadata updates
 - `editor/core/editor-state-types/src/index.ts` and state defaults/test helpers

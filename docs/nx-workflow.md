@@ -108,10 +108,10 @@ metadata must be available in the Nx graph.
 - `@8f4e/config` (`tools/config`)
 - `@8f4e/test-runner` (`tools/test-runner`)
 - `@8f4e/vite-plugin-sources` (`tools/vite-plugin-sources`)
-- `@8f4e/compiler-worker` (`editor/plugins/compiler/packages/compiler-worker`)
-- `@8f4e/runtime-audio-worklet` (`editor/plugins/audio-runtime/packages/runtime-audio-worklet`)
-- `@8f4e/runtime-web-worker` (`editor/plugins/worker-runtime/packages/runtime-web-worker`)
-- `@8f4e/runtime-test-runner` (`editor/plugins/test-runtime/packages/runtime-test-runner`)
+- `@8f4e/compiler-worker` (`editor/plugins-web/compiler/packages/compiler-worker`)
+- `@8f4e/runtime-audio-worklet` (`editor/plugins-web/audio-runtime/packages/runtime-audio-worklet`)
+- `@8f4e/runtime-web-worker` (`editor/plugins-web/worker-runtime/packages/runtime-web-worker`)
+- `@8f4e/runtime-test-runner` (`editor/plugins-web/test-runtime/packages/runtime-test-runner`)
 
 ## Configuration
 

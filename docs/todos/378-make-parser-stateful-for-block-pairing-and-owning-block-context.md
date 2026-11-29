@@ -94,7 +94,7 @@ This change is intentionally breaking at the parser/diagnostic contract level:
 - `compiler/packages/sub-program/packages/tokenizer/src/types.ts` - parser-owned linkage metadata for structural blocks
 - `compiler/packages/diagnostics/src/syntaxError.ts` - construct syntax diagnostics with caller-supplied source ownership
 - `compiler/packages/diagnostics/src/compilerError.ts` - preserve complete diagnostic locations during transport
-- `editor/plugins/compiler/src/diagnostic-presentation.ts` - consume supplied diagnostic locations directly
+- `editor/plugins-web/compiler/src/diagnostic-presentation.ts` - consume supplied diagnostic locations directly
 - `compiler/tests/` and `compiler/packages/sub-program/packages/tokenizer/src/` - parser and integration coverage
 
 ## Risks & Considerations

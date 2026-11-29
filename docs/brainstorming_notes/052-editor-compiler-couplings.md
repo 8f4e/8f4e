@@ -21,8 +21,8 @@ the config ownership checked after extraction, for future architectural discussi
   read compiler plans and exposure records. Most memory widgets inherit this dependency through core's exported helpers.
 
 - **Compiler config ownership (checked).** The plugin owns the `recompileDebounceDelay` schema, default, and reader in
-  [its config module](../../editor/plugins/compiler/src/editor-config.ts), and registers/removes the schema in
-  [its compilation effect](../../editor/plugins/compiler/src/compilation.ts). Core's config type, default state,
+  [its config module](../../editor/plugins-web/compiler/src/editor-config.ts), and registers/removes the schema in
+  [its compilation effect](../../editor/plugins-web/compiler/src/compilation.ts). Core's config type, default state,
   and validators contain no compiler-specific setting. The shared schema-contribution mechanism is the same generic
   extension point used by other plugins.
 

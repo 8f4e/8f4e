@@ -103,7 +103,7 @@ The recommended direction is to use `bigint` for host/runtime-facing `int64` val
 - `compiler/src/wasmUtils` - Add or expose `i64` opcodes/utilities where needed.
 - `compiler/src/utils` - Update memory parsing, alignment, validation, and resolution helpers.
 - `editor` and `editor/core/web-ui` - Add host/runtime handling and rendering support for `int64` memory values.
-- `editor/plugins/compiler/packages/compiler-worker` or equivalent live-update path - Add safe `int64` default patching.
+- `editor/plugins-web/compiler/packages/compiler-worker` or equivalent live-update path - Add safe `int64` default patching.
 - `compiler/docs` - Add comprehensive `int64` documentation.
 
 ## Risks & Considerations

@@ -195,7 +195,7 @@ has a whole-byte stride.
 ## Binary textures and row padding
 
 A bit array is a flat sequence. It carries no image width, height, or row stride. The
-[texture runtime's `1bit` format](../../editor/plugins/texture-runtime/README.md) instead starts every
+[texture runtime's `1bit` format](../../editor/plugins-web/texture-runtime/README.md) instead starts every
 image row on a byte boundary. These layouts coincide when the image width is a multiple of eight.
 
 For the current Rule 110 dimensions, this declaration would use the existing texture layout directly:
