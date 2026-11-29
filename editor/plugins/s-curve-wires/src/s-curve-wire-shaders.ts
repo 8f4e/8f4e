@@ -4,8 +4,10 @@ export const sCurveWireVertexShader = `#version 300 es
 
 	layout(location = 0) in vec4 a_endpoints;
 	layout(location = 1) in vec2 a_thicknessAndSegments;
+	layout(location = 2) in vec4 a_color;
 	uniform vec2 u_pixelToClip;
 
+	flat out vec4 v_color;
 	flat out vec4 v_segment;
 	flat out vec2 v_previousStart;
 	flat out int v_hasPrevious;
@@ -37,6 +39,7 @@ export const sCurveWireVertexShader = `#version 300 es
 		v_previousStart = segment > 0 ? sampleWire(from, to, float(segment - 1) / float(segments)) : start;
 		v_hasPrevious = segment > 0 ? 1 : 0;
 		v_thickness = int(a_thicknessAndSegments.x);
+		v_color = a_color;
 
 		vec2 delta = end - start;
 		bool xMajor = abs(delta.x) >= abs(delta.y);
@@ -66,7 +69,7 @@ export const sCurveWireFragmentShader = `#version 300 es
 	precision highp int;
 
 	uniform vec2 u_pixelToClip;
-	uniform vec4 u_color;
+	flat in vec4 v_color;
 	flat in vec4 v_segment;
 	flat in vec2 v_previousStart;
 	flat in int v_hasPrevious;
@@ -100,6 +103,6 @@ export const sCurveWireFragmentShader = `#version 300 es
 		if (!coversPixel(pixel, v_segment.xy, v_segment.zw)) discard;
 		// Share only the pixels actually covered by the previous segment, even if its major axis differs.
 		if (v_hasPrevious != 0 && coversPixel(pixel, v_previousStart, v_segment.xy)) discard;
-		outColor = vec4(u_color.rgb * u_color.a, u_color.a);
+		outColor = vec4(v_color.rgb * v_color.a, v_color.a);
 	}
 `;

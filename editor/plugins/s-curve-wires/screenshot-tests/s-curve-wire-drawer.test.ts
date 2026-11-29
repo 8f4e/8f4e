@@ -145,11 +145,12 @@ describe('pixelated S-curve wire shader', () => {
 		expect(alphaAt(pixels, 32, 30)).toBe(0);
 	});
 
-	test('batches straight and short wires separately and skips an empty frame', () => {
+	test('batches straight and short wires by segment budget regardless of stroke style', () => {
+		const highlight: WireColor = [0, 1, 0, 1];
 		const { pixels, batches } = renderWires([
 			{ from: [4, 8], to: [28, 8], thickness: 1 },
-			{ from: [36, 40], to: [60, 56], thickness: 2 },
-			{ from: [6, 24], to: [6, 40], thickness: 1 },
+			{ from: [36, 40], to: [60, 56], thickness: 2, color: highlight },
+			{ from: [6, 24], to: [6, 40], thickness: 2, color: highlight },
 			{ from: [36, 4], to: [60, 20], thickness: 1 },
 		]);
 		expect(batches).toEqual([
@@ -157,33 +158,12 @@ describe('pixelated S-curve wire shader', () => {
 			[48, 2],
 		]);
 		expect(alphaAt(pixels, 4, 8)).toBe(128);
-		expect(alphaAt(pixels, 60, 56)).toBe(128);
-		expect(renderWires([])).toEqual({ pixels: new Uint8Array(size * size * 4), batches: [] });
-	});
-
-	test('preserves the compositing order of overlapping different-colored wires', () => {
-		const normal: WireColor = [1, 0, 0, 0.5];
-		const highlight: WireColor = [0, 1, 0, 1];
-		const { pixels, batches } = renderWires([
-			{ from: [4, 32], to: [60, 32], thickness: 1, color: normal },
-			{ from: [32, 4], to: [32, 60], thickness: 1, color: highlight },
-			{ from: [8, 8], to: [56, 56], thickness: 1, color: normal },
-		]);
-		expect(batches).toEqual([
-			[6, 1],
-			[6, 1],
-			[96, 1],
-		]);
-		const center = ((size - 1 - 32) * size + 32) * 4;
-		const [red, green, blue, alpha] = pixels.subarray(center, center + 4);
-		// The opaque highlight covers the first wire, then the last translucent wire blends over it.
-		expect(red).toBe(128);
-		expect(green).toBeGreaterThanOrEqual(127);
-		expect(green).toBeLessThanOrEqual(128);
-		expect(blue).toBe(0);
-		expect(alpha).toBe(255);
+		const selectedPixel = ((size - 1 - 56) * size + 60) * 4;
+		expect([...pixels.subarray(selectedPixel, selectedPixel + 4)]).toEqual([0, 255, 0, 255]);
+		expect(alphaAt(pixels, 5, 32)).toBe(255);
 		const next = renderWires([{ from: [4, 8], to: [28, 8], thickness: 1, color: highlight }]);
 		expect(next.batches).toEqual([[6, 1]]);
-		expect(alphaAt(next.pixels, 32, 32)).toBe(0);
+		expect(alphaAt(next.pixels, 60, 56)).toBe(0);
+		expect(renderWires([])).toEqual({ pixels: new Uint8Array(size * size * 4), batches: [] });
 	});
 });

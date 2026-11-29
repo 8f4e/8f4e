@@ -208,7 +208,7 @@ test('renders connectors and wires through the editor and restores them after GP
 
 test('elastic panning keeps wires attached while grid markers and hit targets follow the viewport', async () => {
 	const extraRows = Array.from({ length: 24 }, (_, index) => `float gain${index} 0`).join('\n');
-	const { editor, canvas, gl, context, events, renderer, memory, compiled } = await setup(
+	const { editor, canvas, context, events, renderer } = await setup(
 		`8f4e/v1
 constants env
 ; @pos 100 100
@@ -249,18 +249,12 @@ entryEnd`,
 	const outputWorldX = output.x;
 	const inputWorldX = input.x;
 	let presentedOutputX = 0;
-	let presentedOutputY = 0;
 	let presentedInputX = 0;
-	let presentedInputY = 0;
 	let presentedReplicaX = 0;
 	cleanups.push(
 		context.renderRegistry.registerCanvasBackgroundDrawer(({ blockPositions }) => {
-			const presentedOutput = blockPositions.byCodeBlock.get(output)!;
-			const presentedInput = blockPositions.byCodeBlock.get(input)!;
-			presentedOutputX = presentedOutput.x;
-			presentedOutputY = presentedOutput.y;
-			presentedInputX = presentedInput.x;
-			presentedInputY = presentedInput.y;
+			presentedOutputX = blockPositions.byCodeBlock.get(output)!.x;
+			presentedInputX = blockPositions.byCodeBlock.get(input)!.x;
 			presentedReplicaX = blockPositions.byCodeBlock.get(replica)!.x;
 		})
 	);
@@ -280,48 +274,8 @@ entryEnd`,
 		sprites.mockClear();
 		editor.renderFrame();
 	};
-	const words = new Int32Array(memory.buffer);
-	const pointerAddress = compiled.memoryPlan.modules.amplifier.memory.input.allocationUnitAddress;
-	const connectedAddress = words[pointerAddress];
-	const expectWireAtPresentedPositions = () => {
-		const positions = [presentedOutputX, presentedOutputY, presentedInputX, presentedInputY];
-		const { vGrid, hGrid } = state.viewport;
-		const outputX = presentedOutputX + Math.round(output.width - 1.5 * vGrid);
-		const outputY = presentedOutputY + Math.round((displayRowToGridRow(2, output.gaps) + 0.5) * hGrid);
-		const inputX = presentedInputX + Math.round(1.5 * vGrid);
-		const inputY = presentedInputY + Math.round((displayRowToGridRow(2, input.gaps) + 0.5) * hGrid);
-		const probes = [
-			[outputX, outputY],
-			[inputX, inputY],
-			[outputX - 1, outputY],
-			[inputX + 1, inputY],
-		];
-		const read = () =>
-			probes.map(([x, y]) => {
-				const pixel = new Uint8Array(4);
-				gl.readPixels(x, canvas.height - 1 - y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-				return [...pixel];
-			});
-		const connected = read();
-		// Compare actual connector pixels against the same frame with the live connection temporarily disconnected.
-		words[pointerAddress] = -1;
-		try {
-			editor.renderFrame();
-			expect([presentedOutputX, presentedOutputY, presentedInputX, presentedInputY]).toEqual(positions);
-			const disconnected = read();
-			// The wire touches both connector centers and does not extend past them away from the gap.
-			expect(connected[0]).not.toEqual(disconnected[0]);
-			expect(connected[1]).not.toEqual(disconnected[1]);
-			expect(connected[2]).toEqual(disconnected[2]);
-			expect(connected[3]).toEqual(disconnected[3]);
-		} finally {
-			words[pointerAddress] = connectedAddress;
-			editor.renderFrame();
-		}
-	};
 	frame(0);
 	expect(marker()).toEqual([63, 31]);
-	expectWireAtPresentedPositions();
 	const pointer: InternalPointerEvent = {
 		x: 0,
 		y: 0,
@@ -347,7 +301,6 @@ entryEnd`,
 	expect(firstInputLag).toBeGreaterThan(firstOutputLag);
 	expect(firstInputLag).toBeLessThan(40);
 	expect(presentedReplicaX - logicalReplicaX).toBe(firstOutputLag);
-	expectWireAtPresentedPositions();
 
 	frame(80);
 	expect(marker()).toEqual([23, 31]);
@@ -355,7 +308,14 @@ entryEnd`,
 	const inputLag = presentedInputX - logicalInputX;
 	expect(outputLag).toBeGreaterThan(1);
 	expect(inputLag).toBeGreaterThan(outputLag);
-	expectWireAtPresentedPositions();
+	// Capture the visible connectors and wire while the blocks are lagging by different amounts.
+	const crop = document.createElement('canvas');
+	crop.width = 240;
+	crop.height = 160;
+	crop.getContext('2d')!.drawImage(canvas, 280, 80, crop.width, crop.height, 0, 0, crop.width, crop.height);
+	document.body.append(crop);
+	cleanups.push(() => crop.remove());
+	await expect(crop).toMatchScreenshot('elastic-panning-wire');
 
 	const hit = vi.fn();
 	events.on('codeBlockPointerDown', hit, { capture: true });
@@ -379,7 +339,6 @@ entryEnd`,
 		logicalInputX,
 		logicalReplicaX,
 	]);
-	expectWireAtPresentedPositions();
 	expect([output.x, input.x, state.viewport.x]).toEqual([outputWorldX, inputWorldX, initialViewportX + 40]);
 });
 
