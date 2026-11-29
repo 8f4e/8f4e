@@ -1,6 +1,5 @@
 import type {
 	EditorCodeBlock,
-	EditorDirectiveDefinition,
 	EditorProjectSnapshot,
 	EventDispatcher,
 	ProjectChangeDetails,
@@ -109,7 +108,6 @@ function survivingProject(
 export function createProjectTransactionService(
 	store: StateManager<State>,
 	events: EventDispatcher,
-	directives: EditorDirectiveDefinition[],
 	membership: ProjectMembership,
 	coordinator: LayoutCoordinator
 ): ProjectTransactionService {
@@ -150,7 +148,7 @@ export function createProjectTransactionService(
 	const materializeEnvironment = (mutation: Mutation) => {
 		if (!environment) return;
 		if (setSource(mutation, environment, generateEnvironmentSource(state.envConstantContributions))) {
-			refreshBlockSourceMetadata(environment, directives);
+			refreshBlockSourceMetadata(environment);
 			coordinator.refreshBlocks([environment]);
 		}
 	};
@@ -313,7 +311,7 @@ export function createProjectTransactionService(
 				for (const [block, update] of candidates) {
 					if (update.code && setSource(mutation, block, update.code)) editedBlocks.push(block);
 				}
-				for (const block of editedBlocks) refreshBlockSourceMetadata(block, directives);
+				for (const block of editedBlocks) refreshBlockSourceMetadata(block);
 				for (const [block, update] of candidates) {
 					// Requested entries apply to the final source type, not an intermediate
 					// incomplete draft or the type before the source edit.
@@ -341,7 +339,7 @@ export function createProjectTransactionService(
 				}
 				if (mutation.collections.size > 0) membership.reset(projectState.rootLevel);
 				for (const [level, blocks] of insertedByLevel) {
-					prepareProjectSourceMetadata(level, blocks, directives);
+					prepareProjectSourceMetadata(level, blocks);
 					// A hidden project's usable positions are still derived from authored grid coordinates.
 					for (const block of blocks.flatMap(block => [
 						block,
@@ -374,12 +372,7 @@ export function createProjectTransactionService(
 				const sameProject = kind !== 'replace';
 				if (sameProject) rememberCurrentProjectView(state);
 				cancelPendingProjectViewport(state);
-				const reconstructed = reconstructProject(
-					snapshot,
-					directives,
-					state.viewport,
-					sameProject ? projectState : undefined
-				);
+				const reconstructed = reconstructProject(snapshot, state.viewport, sameProject ? projectState : undefined);
 				const { rootLevel, activeLevel, nextCodeBlockCreationIndex } = reconstructed;
 				const wasEnvironmentSelected =
 					sameProject && environment && projectState.rootLevel.selectedBlock === environment;

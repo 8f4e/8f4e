@@ -27,41 +27,31 @@ it('returns the created block after entry assignment, source preparation and lay
 	}
 });
 
-it.each(['disabled', 'customDisabled'])(
-	'settles @%s through the source-update path before publishing insertion',
-	directive => {
-		const emitter = new EventEmitter();
-		const events = {
-			on: emitter.on.bind(emitter),
-			off: emitter.off.bind(emitter),
-			dispatch: emitter.emit.bind(emitter),
-		};
-		const store = initState(events, { callbacks: {} });
-		const unregister = store.directives.register({
-			name: 'customDisabled',
-			apply: (_, draft) => {
-				draft.blockState.disabled = true;
-			},
-		});
-		const state = store.getState();
-		setGridSize(state, events, TEST_GRID_SIZE);
-		try {
-			events.dispatch('loadProject', { project: EMPTY_DEFAULT_PROJECT });
-			events.dispatch('enterEditMode');
-			const changed = vi.fn(() => serializeToProject(state));
-			store.subscribe('compilerInputRevision', changed);
-			const block = insertCodeBlock(store, {
-				x: 80,
-				y: 64,
-				code: ['module inserted', `; @${directive}`, 'moduleEnd'],
-			})!;
-			expect(block.disabled).toBe(true);
-			expect(changed).toHaveBeenCalledOnce();
-			const module = changed.mock.results[0].value.execution.find(entry => entry.id === block.creationIndex);
-			expect(module).toMatchObject({ disabled: true, code: block.code });
-		} finally {
-			unregister();
-			store.dispose();
-		}
+it('settles @disabled through the source-update path before publishing insertion', () => {
+	const emitter = new EventEmitter();
+	const events = {
+		on: emitter.on.bind(emitter),
+		off: emitter.off.bind(emitter),
+		dispatch: emitter.emit.bind(emitter),
+	};
+	const store = initState(events, { callbacks: {} });
+	const state = store.getState();
+	setGridSize(state, events, TEST_GRID_SIZE);
+	try {
+		events.dispatch('loadProject', { project: EMPTY_DEFAULT_PROJECT });
+		events.dispatch('enterEditMode');
+		const changed = vi.fn(() => serializeToProject(state));
+		store.subscribe('compilerInputRevision', changed);
+		const block = insertCodeBlock(store, {
+			x: 80,
+			y: 64,
+			code: ['module inserted', '; @disabled', 'moduleEnd'],
+		})!;
+		expect(block.disabled).toBe(true);
+		expect(changed).toHaveBeenCalledOnce();
+		const module = changed.mock.results[0].value.execution.find(entry => entry.id === block.creationIndex);
+		expect(module).toMatchObject({ disabled: true, code: block.code });
+	} finally {
+		store.dispose();
 	}
-);
+});

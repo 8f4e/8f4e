@@ -71,20 +71,19 @@ noteEnd`);
 	});
 
 	it('does not publish an attempted read-only edit or an update with an identical final intent', () => {
-		const test = setup('8f4e/v1\nnote sample\n; @custom\nnoteEnd', { grid: true });
+		const test = setup('8f4e/v1\nnote sample\n; @hide\nnoteEnd', { grid: true });
 		const { store, state, block, projectChanged, compilerChanged } = test;
-		const apply = vi.fn();
-		disposers.push(store.directives.register({ name: 'custom', apply }));
 		test.load();
 		const sample = block('sample');
 		const env = block('env');
 		const previousCode = sample.code;
+		const previousDirectives = sample.parsedDirectives;
+		const previousDisplayState = sample.directiveDisplayState;
 		const previousEnv = env.code;
 		const previousTimestamp = sample.lastUpdated;
 		const previousEnvTimestamp = env.lastUpdated;
 		const initialRevision = state.projectChange.revision;
 		const initialCompilerRevision = state.compilerInputRevision;
-		apply.mockClear();
 		compilerChanged.mockClear();
 		projectChanged.mockClear();
 		expect(
@@ -95,16 +94,17 @@ noteEnd`);
 		expect(
 			store.projectTransactions.apply({
 				updates: [
-					{ codeBlock: sample, code: ['note sample', '; @custom', 'changed', 'noteEnd'] },
+					{ codeBlock: sample, code: ['note sample', '; @hide', 'changed', 'noteEnd'] },
 					{ codeBlock: sample, code: [...previousCode] },
 				],
 			}).changed
 		).toBe(false);
 		expect(sample.code).toBe(previousCode);
+		expect(sample.parsedDirectives).toBe(previousDirectives);
+		expect(sample.directiveDisplayState).toBe(previousDisplayState);
 		expect(env.code).toBe(previousEnv);
 		expect(sample.lastUpdated).toBe(previousTimestamp);
 		expect(env.lastUpdated).toBe(previousEnvTimestamp);
-		expect(apply).not.toHaveBeenCalled();
 		expect(compilerChanged).not.toHaveBeenCalled();
 		expect(projectChanged).not.toHaveBeenCalled();
 		expect(state.projectChange.revision).toBe(initialRevision);

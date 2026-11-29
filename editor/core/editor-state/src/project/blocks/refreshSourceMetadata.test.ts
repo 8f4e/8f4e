@@ -12,6 +12,8 @@ import initState, {
 	serializeProjectLevel,
 	setGridSize,
 } from '../../index';
+import { createEditorCodeBlock } from './createEditorCodeBlock';
+import { refreshBlockSourceMetadata } from './refreshSourceMetadata';
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
@@ -38,6 +40,40 @@ function setup(projectSource = source) {
 function matched(block: EditorCodeBlock) {
 	return matchEditorDirectives(block.parsedDirectives, [{ name: 'future' }]);
 }
+
+describe('source-owned block directive facts', () => {
+	it('derives @disabled and @hide from chained and trailing directives', () => {
+		const block = createEditorCodeBlock({
+			code: ['module audio', 'int value 0 ; @disabled @hide', '; hidden', 'moduleEnd'],
+		});
+		refreshBlockSourceMetadata(block);
+		expect(block.disabled).toBe(true);
+		expect(block.directiveDisplayState).toEqual({ hideAfterSourceLineIndex: 1 });
+
+		block.code = ['module audio', '; @future', 'moduleEnd'];
+		refreshBlockSourceMetadata(block);
+		expect(block.disabled).toBe(false);
+		expect(block.directiveDisplayState).toEqual({});
+	});
+
+	it('uses the first argument-free @hide and preserves the disabled flag regardless of arguments', () => {
+		const block = createEditorCodeBlock({
+			code: [
+				'module audio',
+				'; @hide invalid',
+				'; @hide',
+				'; - invalid',
+				'; @hide',
+				'; @hide',
+				'; @disabled value',
+				'moduleEnd',
+			],
+		});
+		refreshBlockSourceMetadata(block);
+		expect(block.disabled).toBe(true);
+		expect(block.directiveDisplayState).toEqual({ hideAfterSourceLineIndex: 4 });
+	});
+});
 
 it('keeps the template header when renaming an expanded group and updating child paths', () => {
 	const { store, state } = setup(

@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { afterEach, expect, it, vi } from 'vitest';
 import initState, { serializeToProject, setGridSize } from '~/index';
+import * as blockDirectives from '../directives/parseBlockDirectives';
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
@@ -184,25 +185,27 @@ entryEnd`);
 
 it('derives the final generated source only once when authored config changes', () => {
 	const { state, store, load } = setup();
-	const derive = vi.fn();
-	cleanups.push(store.directives.register({ name: 'custom', apply: derive }));
-	store.set('envConstantContributions.test', ['; @custom']);
+	const parse = vi.spyOn(blockDirectives, 'parseBlockDirectives');
+	cleanups.push(() => parse.mockRestore());
+	const generatedCalls = () => parse.mock.calls.filter(([code]) => code[0] === 'constants env');
+	store.set('envConstantContributions.test', ['const TEST 0']);
 	store.subscribe('editorConfig.test', () => {
-		store.set('envConstantContributions.test', ['; @custom', `const TEST ${state.editorConfig.test}`]);
+		store.set('envConstantContributions.test', [`const TEST ${state.editorConfig.test}`]);
 	});
 	load('note settings\n; @config test 10\nnoteEnd');
-	expect(derive).toHaveBeenCalledOnce();
 	const root = state.project.rootLevel;
 	const environment = root.blocks.find(block => block.name === 'env')!;
+	expect(environment.code).toContain('const TEST 10');
+	expect(generatedCalls()).toEqual([[environment.code]]);
 	const settings = root.blocks.find(block => block.name === 'settings')!;
-	derive.mockClear();
+	parse.mockClear();
 	const result = store.projectTransactions.apply({
 		updates: [{ codeBlock: settings, code: ['note settings', '; @config test 20', 'noteEnd'] }],
 	});
 	expect(result.changed).toBe(true);
 	expect(environment.code).toContain('const TEST 20');
 	expect(environment.code).toContain('; @pos 0 0');
-	expect(derive).toHaveBeenCalledOnce();
+	expect(generatedCalls()).toEqual([[environment.code]]);
 });
 
 it('preserves authored entry tables when inserting, changing and removing execution blocks', () => {

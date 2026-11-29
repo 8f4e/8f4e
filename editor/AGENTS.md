@@ -24,7 +24,7 @@
 - Use public workspace exports. Keep imports side-effect free and inject host resources through factories. Each
   installation owns its state and disposes its registrations, listeners and resources.
 - Match cached directives with `matchEditorDirectives`. Use the independent layout service for contributions and
-  settled geometry. Unsubscribe before disposing contributions. Keep layout work out of directive drafts.
+  settled geometry. Unsubscribe before disposing contributions.
 - Use shared pointer events for controls and consume handled gestures before default selection and dragging. DOM
   listeners and pointer capability checks belong to input adapters and compositions.
 - Use generic drawer hooks and shared palette tokens. Prepare static glyph IDs outside the render path and retain

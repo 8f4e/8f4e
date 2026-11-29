@@ -1,4 +1,4 @@
-import type { EditorDirectiveDefinition, ParsedDirectiveRecord } from '@8f4e/editor-state-types';
+import type { ParsedDirectiveRecord } from '@8f4e/editor-state-types';
 import { parseDirectiveLineRecords, parseFunctionDocumentationTagLine } from '@8f4e/tokenizer';
 
 export { parseDirectiveLineRecords };
@@ -73,23 +73,13 @@ export function serializeDirectiveComments(directives: DirectiveComment[]): stri
 		.join(' ')}`;
 }
 
-export function createDirectiveDefinition(
-	name: string,
-	apply: NonNullable<EditorDirectiveDefinition['apply']>
-): EditorDirectiveDefinition {
-	return {
-		name,
-		apply,
-	};
-}
-
 /**
  * Selects matching records and resolves aliases to canonical directive names.
  * Preserves source order, duplicates, and source context without reparsing source.
  */
 export function matchEditorDirectives(
 	records: readonly ParsedDirectiveRecord[],
-	definitions: readonly Pick<EditorDirectiveDefinition, 'name' | 'aliases'>[]
+	definitions: readonly { name: string; aliases?: readonly string[] }[]
 ): ParsedDirectiveRecord[] {
 	const definitionEntries = definitions.flatMap(definition =>
 		[definition.name, ...(definition.aliases ?? [])].map(name => [name, definition] as const)

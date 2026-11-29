@@ -57,7 +57,6 @@ async function setup(text = source, installed = true) {
 				store,
 				events,
 				menus: store.menus,
-				directives: store.directives,
 				layout: store.layout,
 				loading: store.loading,
 				renderRegistry,
@@ -105,7 +104,6 @@ describe('wires plugin', () => {
 			layout: store.layout,
 			loading: store.loading,
 			menus: store.menus,
-			directives: store.directives,
 		});
 		cleanups.push(disposeWires);
 		render();

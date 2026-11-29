@@ -28,7 +28,6 @@ function setup(code = ['module audio', 'int value 0', 'moduleEnd']) {
 		events,
 		renderRegistry,
 		menus: store.menus,
-		directives: store.directives,
 		layout: store.layout,
 		loading: store.loading,
 	});

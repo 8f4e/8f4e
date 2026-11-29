@@ -1,10 +1,10 @@
 import { EventEmitter } from 'node:events';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import type { EditorDirectiveDefinition } from '@8f4e/editor-state-types';
 import { getProjectModules } from '@8f4e/language-spec';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import initState, { applyCodeBlockSourceEdits, serializeToProject, setGridSize } from '~/index';
+import * as blockDirectives from '../directives/parseBlockDirectives';
 
 const disposers: Array<() => void> = [];
 afterEach(() => {
@@ -27,8 +27,8 @@ describe('auto-managed root environment source', () => {
 	it('normalizes a project without env once before publishing source and compiler inputs', () => {
 		const { store, state, load, env } = setup();
 		store.set('envConstantContributions.provider', ['const PROVIDED 50']);
-		const apply = vi.fn<NonNullable<EditorDirectiveDefinition['apply']>>();
-		disposers.push(store.directives.register({ name: 'sample', apply }));
+		const parse = vi.spyOn(blockDirectives, 'parseBlockDirectives');
+		disposers.push(() => parse.mockRestore());
 		const onRootProject = vi.fn();
 		const onCompilerInput = vi.fn(() => serializeToProject(state));
 		store.subscribe('project.rootLevel', onRootProject);
@@ -39,13 +39,16 @@ entry main
 group child
 entry main
 module demo
-; @sample
+; @disabled
 moduleEnd
 entryEnd
 groupEnd
 entryEnd`);
 
-		expect(apply).toHaveBeenCalledOnce();
+		expect(parse.mock.calls.filter(([code]) => code[0] === 'module demo')).toEqual([
+			[['module demo', '; @disabled', 'moduleEnd']],
+		]);
+		expect(parse.mock.calls.filter(([code]) => code[0] === 'constants env')).toEqual([[env().code]]);
 		expect(onRootProject).toHaveBeenCalledOnce();
 		expect(onCompilerInput).toHaveBeenCalledOnce();
 		expect(state.projectChange).toEqual({ revision: 1, kind: 'replace' });
@@ -56,6 +59,7 @@ entryEnd`);
 		expect(env().code).toContain('; @pos 0 0');
 		expect(onCompilerInput.mock.results[0].value.constants[0].code).toEqual(env().code);
 		const nested = state.project.rootLevel.blocks.find(block => block.childLevel)!.childLevel!.blocks[0];
+		expect(nested.disabled).toBe(true);
 		expect(env().creationIndex).toBeGreaterThan(nested.creationIndex);
 	});
 

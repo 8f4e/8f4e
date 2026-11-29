@@ -53,7 +53,6 @@ function setup() {
 		events,
 		layout: store.layout,
 		menus: store.menus,
-		directives: store.directives,
 		loading: store.loading,
 		renderRegistry,
 	});
