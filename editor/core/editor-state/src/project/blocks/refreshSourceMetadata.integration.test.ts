@@ -172,7 +172,6 @@ it('derives source directive facts once and reuses them for layout changes', () 
 	const apply = vi.fn<NonNullable<EditorDirectiveDefinition['apply']>>((directive, draft) => {
 		if (directive.args.length > 0) return;
 		draft.blockState.disabled = true;
-		draft.blockState.alwaysOnTop = true;
 		draft.displayState.hideAfterSourceLineIndex = directive.sourceLineIndex;
 	});
 	const unregisterDirective = store.directives.register({ name: 'customFacts', apply });
@@ -187,17 +186,12 @@ module sample
 ; @customFacts off
 ; hidden content
 moduleEnd
-module sibling
-moduleEnd
 entryEnd`),
 		});
-		const { blocks } = state.project.activeLevel;
-		const block = blocks.find(block => block.name === 'sample')!;
-		const sibling = blocks.find(block => block.name === 'sibling')!;
+		const block = state.project.activeLevel.blocks.find(block => block.name === 'sample')!;
 		expect(apply).toHaveBeenCalledOnce();
-		expect(block).toMatchObject({ disabled: false, alwaysOnTop: false });
+		expect(block.disabled).toBe(false);
 		expect(block.directiveDisplayState).toEqual({});
-		expect(blocks.indexOf(block)).toBeLessThan(blocks.indexOf(sibling));
 		apply.mockClear();
 
 		const code = ['module sample', '; @customFacts', '; hidden content', 'moduleEnd'];
@@ -206,11 +200,9 @@ entryEnd`),
 		expect(state.gridSizeReady).toBe(false);
 		expect(block).toMatchObject({
 			disabled: true,
-			alwaysOnTop: true,
 			directiveDisplayState: { hideAfterSourceLineIndex: 1 },
 			height: 0,
 		});
-		expect(blocks.at(-1)).toBe(block);
 		expect(
 			serializeToProject(state).execution.find(block => block.type === 'module' && block.code[0] === code[0])
 		).toMatchObject({
@@ -241,8 +233,7 @@ entryEnd`),
 		contribution.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 0, heightInRows: 2 }] });
 		expect(block.height).toBe(5 * state.viewport.hGrid);
 		expect(block.gaps.get(0)?.size).toBe(2);
-		expect(block).toMatchObject({ disabled: true, alwaysOnTop: true });
-		expect(blocks.at(-1)).toBe(block);
+		expect(block.disabled).toBe(true);
 		expect(apply).not.toHaveBeenCalled();
 
 		const updatedCode = [

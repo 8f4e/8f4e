@@ -141,11 +141,6 @@ export interface EditorCodeBlock {
 	 * Populated once per update; consumers should prefer these over rescanning raw code lines.
 	 */
 	parsedDirectives: ParsedDirectiveRecord[];
-	/**
-	 * When true, this block belongs to the always-on-top z-order partition and renders above
-	 * all normal blocks. Set by `; @alwaysOnTop`. Defaults to false.
-	 */
-	alwaysOnTop: boolean;
 }
 
 /** World-space entry regions used for insertion and shared with presentation plugins. */

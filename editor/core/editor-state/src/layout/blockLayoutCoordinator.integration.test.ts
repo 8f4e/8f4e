@@ -101,9 +101,9 @@ entryEnd`);
 	expect(completed).toEqual([{ level: child, codeBlocks: [nested] }]);
 	completed.length = 0;
 	applyCodeBlockSourceEdits(test.store, [
-		{ codeBlock: nested, code: ['note nested', '; @pos 1 2', '; @alwaysOnTop', 'nested content', 'noteEnd'] },
+		{ codeBlock: nested, code: ['note nested', '; @pos 3 4', 'nested content', 'noteEnd'] },
 	]);
-	expect(child.blocks.map(block => block.name)).toEqual(['sibling', 'nested']);
+	expect(nested).toMatchObject({ x: 3 * vGrid, y: 4 * hGrid });
 	expect(completed).toEqual([{ level: child, codeBlocks: [nested] }]);
 	test.events.dispatch('openProjectGroup', { codeBlock: group });
 	expect(test.state.viewport).toMatchObject({ x: 160, y: 320 });
@@ -113,10 +113,10 @@ entryEnd`);
 it('registers pasted nested blocks and drops ownership when their group is deleted', () => {
 	const completed: CodeBlockLayoutsChangedEvent[] = [];
 	const test = setup(event => completed.push(event));
-	const apply = vi.fn<NonNullable<EditorDirectiveDefinition['apply']>>((_, draft) => {
-		draft.blockState.alwaysOnTop = true;
+	const apply = vi.fn<NonNullable<EditorDirectiveDefinition['apply']>>((directive, draft) => {
+		draft.displayState.hideAfterSourceLineIndex = directive.sourceLineIndex;
 	});
-	cleanups.push(test.store.directives.register({ name: 'customTop', apply }));
+	cleanups.push(test.store.directives.register({ name: 'customFold', apply }));
 	test.load('8f4e/v1');
 	test.events.dispatch('enterEditMode');
 	insertCodeBlocks(test.store, {
@@ -129,7 +129,7 @@ it('registers pasted nested blocks and drops ownership when their group is delet
 				childLevel: {
 					entries: [],
 					blocks: [
-						{ code: ['note nested', '; @customTop', 'noteEnd'], gridCoordinates: { x: 0, y: 0 } },
+						{ code: ['note nested', '; @customFold', 'noteEnd'], gridCoordinates: { x: 0, y: 0 } },
 						{ code: ['note ordinary', 'noteEnd'], gridCoordinates: { x: 2, y: 0 } },
 					],
 				},
@@ -139,8 +139,7 @@ it('registers pasted nested blocks and drops ownership when their group is delet
 	const group = test.state.project.activeLevel.blocks.find(block => block.childLevel)!;
 	const child = group.childLevel!;
 	const nested = child.blocks.find(block => block.name === 'nested')!;
-	expect(child.blocks.map(block => block.name)).toEqual(['ordinary', 'nested']);
-	expect(nested.alwaysOnTop).toBe(true);
+	expect(nested.directiveDisplayState).toEqual({ hideAfterSourceLineIndex: 2 });
 	expect(apply).toHaveBeenCalledOnce();
 	apply.mockClear();
 	test.events.dispatch('openProjectGroup', { codeBlock: group });

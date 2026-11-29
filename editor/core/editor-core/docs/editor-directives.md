@@ -787,39 +787,6 @@ moduleEnd
 - The `@pos` directive is the source of truth for a block's position in the project grid
 - During drag, `@pos` updates only on drag end (not during the drag)
 
-### `@alwaysOnTop`
-
-Mark a code block as persistently top-most so it always renders above normal blocks.
-
-```txt
-; @alwaysOnTop
-```
-
-Without this directive, clicking a block brings it above all other blocks. With `@alwaysOnTop`, blocks are divided into two z-order partitions:
-
-- **Normal blocks** — rendered first, in their relative array order
-- **Always-on-top blocks** — rendered last (on top of all normal blocks), in their relative array order
-
-Clicking a normal block brings it to the front of the normal segment only; it never rises above any always-on-top block.
-Clicking an always-on-top block brings it to the front of the always-on-top segment.
-
-**Important:**
-
-- Rendering and hit-testing both derive from the same `codeBlocks` array order; no separate rendering pass is used.
-- The directive takes no arguments; any text after `@alwaysOnTop` is ignored.
-
-Example:
-
-```txt
-module overlay
-; @alwaysOnTop
-; @pos 1 1
-output status 1
-moduleEnd
-```
-
-This block stays at `(1, 1)` in the project grid and is always rendered above normal code blocks.
-
 ### `@group`
 
 Assign a code block to a named group for coordinated movement.

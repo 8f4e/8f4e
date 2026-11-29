@@ -80,10 +80,6 @@ The existing higher-level functions can remain, but they should delegate to the 
 - Keep the shared helper narrow. The goal is to remove duplicated parsing rules, not to introduce a large directive framework.
 - Runtime directives (`; ~...`) and editor directives (`; @...`) may still need separate higher-level entry points even if they share the same low-level parsing primitive.
 
-## Related Items
-
-- Related: `364-centralize-alwaysontop-code-block-partition-logic.md`
-
 ## Notes
 
 - This is a maintainability refactor. It is worth doing before adding more directive aliases or more inline directive behavior.

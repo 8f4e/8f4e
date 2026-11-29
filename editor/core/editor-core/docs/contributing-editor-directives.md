@@ -82,7 +82,7 @@ Directive subscriptions are deferred; plugins can consume cached records from th
 ## Directive and Layout Flow
 
 1. Core parses source into cached records when preparing or changing source and retains block flags and display
-   transforms derived from its directive definitions, including the stacking partition.
+   transforms derived from its directive definitions.
 2. Core calculates dimensions, display rows, source-line gaps, and cursor coordinates using the retained facts,
    current selection, and independent layout requests. It does not evaluate directive handlers again.
 3. Layout subscribers receive the calculated block and current state. A plugin can read directives or other inputs,
@@ -226,7 +226,6 @@ If a directive needs more context than a single line, keep that extra derivation
 Use the directive's definition file to contribute block-level metadata such as:
 
 - `disabled`
-- `alwaysOnTop`
 - display transforms such as `@hide`
 
 If a directive changes how code should be displayed, that should be modeled as a directive-owned contribution to the display model, not as a renderer hack in `project`.

@@ -7,8 +7,6 @@ import type {
 } from '@8f4e/editor-state-types';
 import type { StateManager } from '@8f4e/state-manager';
 import upsertPositionDirective from '../directives/block/upsertPositionDirective';
-import replaceBlocksInPlace from '../project/blocks/replaceBlocksInPlace';
-import { bringCodeBlockToFrontWithinPartition } from '../project/blocks/zOrder';
 import { applyCodeBlockSourceEdits } from '../project/replaceBlockSources';
 import findCodeBlockAtViewportCoordinates from './findCodeBlockAtViewportCoordinates';
 
@@ -74,13 +72,13 @@ export default function registerBlockDragging(
 			if (dragSet.length === 0) finishDrag();
 		}
 
-		// Bring dragged module forward within its z-order partition.
-		// Normal blocks move to the end of the normal segment (before always-on-top blocks).
-		// Always-on-top blocks move to the end of the always-on-top segment (end of array).
-		replaceBlocksInPlace(
-			state.project.activeLevel.blocks,
-			bringCodeBlockToFrontWithinPartition(state.project.activeLevel.blocks, clickedBlock)
-		);
+		// Draw order and hit testing share the same array; keep its identity when raising a block.
+		const blocks = state.project.activeLevel.blocks;
+		const index = blocks.indexOf(clickedBlock);
+		if (index >= 0 && index < blocks.length - 1) {
+			blocks.splice(index, 1);
+			blocks.push(clickedBlock);
+		}
 	}
 
 	function onPointerMove(event: InternalPointerEvent) {

@@ -6,16 +6,11 @@ import type {
 	EditorDirectiveRegistry,
 	ParsedDirectiveRecord,
 } from '@8f4e/editor-state-types';
-import alwaysOnTopDirective from './block/alwaysOnTopDirective';
 import disabledDirective from './block/disabledDirective';
 import hideDirective from './block/hideDirective';
 import { matchEditorDirectives } from './directiveRecords';
 
-export const directiveDefinitions: EditorDirectiveDefinition[] = [
-	disabledDirective,
-	hideDirective,
-	alwaysOnTopDirective,
-];
+export const directiveDefinitions: EditorDirectiveDefinition[] = [disabledDirective, hideDirective];
 
 export function createBlockDirectiveRegistry(): EditorDirectiveRegistry & { definitions: EditorDirectiveDefinition[] } {
 	const definitions = [...directiveDefinitions];
@@ -42,7 +37,6 @@ export function deriveDirectiveFacts(
 		sourceCode: code,
 		blockState: {
 			disabled: false,
-			alwaysOnTop: false,
 		},
 		displayState: {},
 	};

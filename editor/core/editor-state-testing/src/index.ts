@@ -92,7 +92,6 @@ export function createMockCodeBlock(options: Partial<EditorCodeBlock> & { cursor
 		blockType: overrides.childLevel ? 'group' : 'unknown',
 		projectPath,
 		disabled: false,
-		alwaysOnTop: false,
 		parsedDirectives: [],
 	};
 
