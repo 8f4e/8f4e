@@ -44,7 +44,7 @@ function setup(response?: () => Promise<Response>) {
 	const started = async () => {
 		await vi.waitFor(() => expect(mountLandingEditor).toHaveBeenCalledOnce());
 	};
-	const mounted = async () => {
+	const mounted = async (): Promise<LandingEditorInstance> => {
 		await started();
 		return await vi.mocked(mountLandingEditor).mock.results[0].value;
 	};
@@ -62,6 +62,37 @@ test('reveals the homepage editor after its initial project load completes', asy
 	finish(new Response('8f4e/v1'));
 	await view.mounted();
 	await vi.waitFor(() => expect(view.canvas.classList.contains('editor-ready')).toBe(true));
+});
+
+test('draws S-curve wires through the landing editor composition', async () => {
+	const view = setup(
+		async () =>
+			new Response(`8f4e/v1
+entry main
+module osc
+; @pos 4 9
+float out 0.5
+moduleEnd
+module amp
+; @pos 45 14
+float* in &osc:out
+moduleEnd
+entryEnd`)
+	);
+	const editor = await view.mounted();
+	await vi.dynamicImportSettled();
+	for (const id of ['connectors', 's-curve-wires']) {
+		await expect
+			.poll(() => editor.state.loadingIndicators.find(item => item.id === `plugin:${id}`)?.status)
+			.toBe('done');
+	}
+	await expect.poll(() => editor.getCompilerDiagnostics()?.status, { timeout: 10000 }).toBe('ready');
+	editor.pauseRendering();
+	editor.state.viewport.x = 0;
+	editor.state.viewport.y = 0;
+	editor.resize(640, 320);
+	editor.renderFrame();
+	await expect(view.canvas).toMatchScreenshot('landing-s-curve-wires');
 });
 
 test.each([false, true])('waits for the editor mount and respects disposal (disposed=%s)', async disposed => {

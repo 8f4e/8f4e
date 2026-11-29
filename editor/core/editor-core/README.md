@@ -270,9 +270,10 @@ layers before its context. The standard compositions select the dotted backgroun
 stage; bare core installs no canvas background.
 Types and generic WebGL resource helpers are exported by `@8f4e/web-ui`.
 
-`@8f4e/editor-plugin-connectors` owns input/output connector sprites. `@8f4e/editor-plugin-wires` derives its own
-endpoints and draws them in a separate WebGL layer without depending on connector sprites. Core has no
-connector-specific GPU resources, and compiler semantics do not depend on either plugin.
+`@8f4e/editor-plugin-connectors` owns input/output connector sprites. Wire plugins such as the standard
+`@8f4e/editor-plugin-s-curve-wires` derive their own endpoints and draw them in a separate WebGL layer without
+depending on connector sprites. Core has no connector-specific GPU resources, and compiler semantics do not depend
+on either plugin.
 `@8f4e/editor-plugin-texture-runtime` owns editor-frame WASM execution and block-bound `@texture` framebuffer views through the same overlay hook.
 
 Both input adapters emit normalized `pointerdown`, `pointermove`, `pointerup`, and `pointercancel` events.

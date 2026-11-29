@@ -5,11 +5,12 @@ import initEditor, {
 	type EditorPluginContext,
 	getEditorBlockId,
 } from '@8f4e/editor-core';
+import { mountDefaultEditor } from '@8f4e/editor-default';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { connectorsPlugin } from '@8f4e/editor-plugin-connectors';
 import { coordinateGridPlugin } from '@8f4e/editor-plugin-coordinate-grid';
 import { createElasticViewportPlugin } from '@8f4e/editor-plugin-elastic-viewport';
-import { wiresPlugin } from '@8f4e/editor-plugin-wires';
+import { sCurveWiresPlugin } from '@8f4e/editor-plugin-s-curve-wires';
 import { displayRowToGridRow } from '@8f4e/editor-state';
 import type { InternalPointerEvent } from '@8f4e/editor-state-types';
 import { type GlyphIds, textToGlyphIds } from '@8f4e/web-ui';
@@ -46,7 +47,7 @@ async function initDefaults(codeBuffer: Uint8Array, memory: WebAssembly.Memory) 
 	(instance.exports.initDefaults as CallableFunction)();
 }
 
-async function setup(text = source, plugins: readonly EditorPlugin[] = [connectorsPlugin, wiresPlugin]) {
+async function setup(text = source, plugins: readonly EditorPlugin[] = [connectorsPlugin, sCurveWiresPlugin]) {
 	const project = parseProjectSource(text);
 	const compiled = await compileProject(project);
 	const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
@@ -119,6 +120,50 @@ function registerSourceText(context: EditorPluginContext) {
 	cleanups.push(removeText, removePreparation);
 }
 
+test('draws S-curve wires through the default editor composition', async () => {
+	const projectSource = `8f4e/v1
+entry main
+module oscillator
+; @pos 4 9
+float output 0.5
+moduleEnd
+module amplifier
+; @pos 52 15
+float* input &oscillator:output
+float output 0.25
+moduleEnd
+entryEnd`;
+	const canvas = document.createElement('canvas');
+	canvas.width = 800;
+	canvas.height = 400;
+	canvas.style.width = '800px';
+	canvas.style.height = '400px';
+	document.body.append(canvas);
+	cleanups.push(() => canvas.remove());
+	const editor = await mountDefaultEditor(canvas, {
+		initialProjectUrl: `data:text/plain,${encodeURIComponent(projectSource)}`,
+		storage: { getItem: () => null, setItem: () => {} } as unknown as Storage,
+	});
+	cleanups.push(() => editor.dispose());
+	await vi.dynamicImportSettled();
+	for (const id of ['connectors', 's-curve-wires', 'coordinate-grid', 'entry-outlines', 'keyboard-mode-switching']) {
+		await expect
+			.poll(() => editor.state.loadingIndicators.find(item => item.id === `plugin:${id}`)?.status)
+			.toBe('done');
+	}
+	await expect.poll(() => editor.getCompilerDiagnostics()?.status, { timeout: 10000 }).toBe('ready');
+	editor.pauseRendering();
+	editor.state.loadingIndicators = [];
+	editor.state.project.selectedCodeBlock = editor.state.project.activeLevel.blocks.find(
+		block => block.name === 'amplifier'
+	);
+	editor.state.viewport.x = 0;
+	editor.state.viewport.y = 0;
+	editor.resize(800, 400);
+	editor.renderFrame();
+	await expect(canvas).toMatchScreenshot('default-s-curve-wires');
+});
+
 test('draws a live wire with the connector presentation plugin omitted', async () => {
 	const { editor, canvas, gl, render, memory, compiled } = await setup(
 		`8f4e/v1
@@ -132,7 +177,7 @@ module amplifier
 float* input &oscillator:output
 moduleEnd
 entryEnd`,
-		[wiresPlugin]
+		[sCurveWiresPlugin]
 	);
 	const blocks = editor.state.project.activeLevel.blocks;
 	const outputBlock = blocks.find(block => block.name === 'oscillator')!;
@@ -187,7 +232,7 @@ entryEnd`,
 		[
 			coordinateGridPlugin,
 			connectorsPlugin,
-			wiresPlugin,
+			sCurveWiresPlugin,
 			createElasticViewportPlugin({ prefersReducedMotion: () => false }),
 		]
 	);
@@ -231,7 +276,7 @@ entryEnd`,
 		upload.mockClear();
 		sprites.mockClear();
 		editor.renderFrame();
-		// Wires run after sprites. The first four floats are the line's two pixel endpoints.
+		// Wires run after sprites. The first four floats are the curve's two pixel endpoints.
 		const bytes = upload.mock.calls.at(-1)?.[2] as Uint8Array;
 		const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 		return [data.getFloat32(0, true), data.getFloat32(4, true), data.getFloat32(8, true), data.getFloat32(12, true)];

@@ -148,6 +148,8 @@ optional modules, including directive-based lazy plugins, with no extra frame ca
 remain separate lazy chunks. Every optional feature is an individual entry in the same deferred list, including input
 plugins; their implementations load independently. Deferred features initialize from the current
 project, including edits or compilation results received while loading. Mounting does not wait for these features.
+The deferred `@8f4e/editor-plugin-s-curve-wires` plugin draws pixelated S-shaped connections with horizontal tangents
+at the connectors. The connector sprites remain a separate plugin, and wires follow rendered block positions.
 The render callback runs from plugin actions after initialization. The shared plugin setup context contains no
 browser resources. This composition supplies resources tied to the host, while browser plugins can own their
 browser API use.
