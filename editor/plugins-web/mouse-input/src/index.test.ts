@@ -4,6 +4,10 @@ import { createEditorRenderRegistry } from '@8f4e/web-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createMouseInputPlugin } from './index';
 
+const DOM_DELTA_PIXEL = 0;
+const DOM_DELTA_LINE = 1;
+const DOM_DELTA_PAGE = 2;
+
 const cleanups: Array<() => void> = [];
 afterEach(() => {
 	while (cleanups.length) cleanups.pop()!();
@@ -39,7 +43,8 @@ function setup(captureWheel = true) {
 		inputTarget.dispatchEvent(event);
 		return event;
 	};
-	const wheel = (deltaX = 3, deltaY = 5) => mouse('wheel', { deltaX, deltaY });
+	const wheel = (deltaX = 3, deltaY = 5, deltaMode = DOM_DELTA_PIXEL) =>
+		mouse('wheel', { deltaX, deltaY, deltaMode, DOM_DELTA_PIXEL, DOM_DELTA_LINE, DOM_DELTA_PAGE });
 	return { events, inputTarget, mouse, wheel, dispose };
 }
 
@@ -77,22 +82,27 @@ describe('mouse input', () => {
 	});
 
 	it.each([
-		[3, 5],
-		[-7, 9],
-		[8, -4],
-	])('forwards signed wheel deltas (%i, %i) as a viewport scroll', (deltaX, deltaY) => {
-		const test = setup();
-		expect(test.wheel(deltaX, deltaY).defaultPrevented).toBe(true);
-		expect(test.events.dispatch).toHaveBeenCalledExactlyOnceWith('viewportscroll', {
-			deltaX,
-			deltaY,
-			stopPropagation: false,
-		});
-	});
+		{ unit: 'pixels', mode: DOM_DELTA_PIXEL, deltaX: 3.5, deltaY: -5.25, expectedX: 3.5, expectedY: -5.25 },
+		{ unit: 'lines', mode: DOM_DELTA_LINE, deltaX: -2, deltaY: 3, expectedX: -32, expectedY: 48 },
+		{ unit: 'pages', mode: DOM_DELTA_PAGE, deltaX: 1, deltaY: -0.5, expectedX: 640, expectedY: -240 },
+	])(
+		'normalizes signed wheel deltas in $unit for viewport scrolling',
+		({ mode, deltaX, deltaY, expectedX, expectedY }) => {
+			const test = setup();
+			expect(test.wheel(deltaX, deltaY, mode).defaultPrevented).toBe(true);
+			expect(test.events.dispatch).toHaveBeenCalledExactlyOnceWith('viewportscroll', {
+				deltaX: expectedX,
+				deltaY: expectedY,
+				stopPropagation: false,
+			});
+		}
+	);
 
 	it('leaves wheel input to the page when wheel capture is disabled', () => {
 		const test = setup(false);
-		expect(test.wheel().defaultPrevented).toBe(false);
+		for (const mode of [DOM_DELTA_PIXEL, DOM_DELTA_LINE, DOM_DELTA_PAGE]) {
+			expect(test.wheel(3, 5, mode).defaultPrevented).toBe(false);
+		}
 		expect(test.events.dispatch).not.toHaveBeenCalled();
 		test.mouse('mousedown');
 		expect(test.events.dispatch).toHaveBeenCalledOnce();
