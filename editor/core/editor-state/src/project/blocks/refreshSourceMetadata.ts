@@ -49,8 +49,9 @@ export function refreshBlockSourceMetadata(block: EditorCodeBlock): void {
 	block.cursor.col = col;
 	block.parsedDirectives = parseBlockDirectives(block.code);
 	block.disabled = block.parsedDirectives.some(directive => directive.name === 'disabled');
-	const hide = block.parsedDirectives.find(directive => directive.name === 'hide' && directive.args.length === 0);
-	block.directiveDisplayState = hide ? { hideAfterSourceLineIndex: hide.sourceLineIndex } : {};
+	block.hideAfterSourceLineIndex = block.parsedDirectives.find(
+		directive => directive.name === 'hide' && directive.args.length === 0
+	)?.sourceLineIndex;
 	updateProjectGroupMemoryExposureDeclarations(block);
 	block.tabStopsByLine = getTabStopsByLine(block.code.length, block.parsedDirectives);
 	const previousName = block.name;

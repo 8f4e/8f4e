@@ -135,13 +135,12 @@ it('registers pasted nested blocks and drops ownership when their group is delet
 	const group = test.state.project.activeLevel.blocks.find(block => block.childLevel)!;
 	const child = group.childLevel!;
 	const nested = child.blocks.find(block => block.name === 'nested')!;
-	expect(nested.directiveDisplayState).toEqual({ hideAfterSourceLineIndex: 2 });
+	expect(nested.hideAfterSourceLineIndex).toBe(2);
 	const directives = nested.parsedDirectives;
-	const displayState = nested.directiveDisplayState;
 	test.events.dispatch('openProjectGroup', { codeBlock: group });
 	test.events.dispatch('goToRootProjectGroup');
 	expect(nested.parsedDirectives).toBe(directives);
-	expect(nested.directiveDisplayState).toBe(displayState);
+	expect(nested.hideAfterSourceLineIndex).toBe(2);
 	const contribution = test.store.layout.createContribution();
 	cleanups.push(contribution.dispose);
 	completed.length = 0;
@@ -152,7 +151,7 @@ it('registers pasted nested blocks and drops ownership when their group is delet
 	contribution.remove(nested);
 	expect(completed).toEqual([]);
 	expect(nested.parsedDirectives).toBe(directives);
-	expect(nested.directiveDisplayState).toBe(displayState);
+	expect(nested.hideAfterSourceLineIndex).toBe(2);
 });
 
 it('resolves source configuration for actual edits and membership changes, not group navigation', () => {

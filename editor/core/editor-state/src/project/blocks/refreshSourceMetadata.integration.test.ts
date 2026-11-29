@@ -168,18 +168,17 @@ entryEnd`),
 		});
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'sample')!;
 		expect(block.disabled).toBe(false);
-		expect(block.directiveDisplayState).toEqual({});
+		expect(block.hideAfterSourceLineIndex).toBeUndefined();
 		const initialDirectives = block.parsedDirectives;
 
 		const code = ['module sample', '; @disabled @hide', '; hidden content', 'moduleEnd'];
 		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code }]);
 		expect(block.parsedDirectives).not.toBe(initialDirectives);
 		const directives = block.parsedDirectives;
-		const displayState = block.directiveDisplayState;
 		expect(state.gridSizeReady).toBe(false);
 		expect(block).toMatchObject({
 			disabled: true,
-			directiveDisplayState: { hideAfterSourceLineIndex: 1 },
+			hideAfterSourceLineIndex: 1,
 			height: 0,
 		});
 		expect(
@@ -190,21 +189,21 @@ entryEnd`),
 		setGridSize(state, events, { vGrid: 6, hGrid: 12 });
 		expect(block.displayModel.lines.map(line => line.text)).toEqual([code[0], code[1], '...']);
 		expect(block.height).toBe(3 * state.viewport.hGrid);
-		expect(block.isCollapsed).toBe(true);
+		expect(block.displayModel.isCollapsed).toBe(true);
 
 		events.dispatch('enterEditMode');
 		store.set('project.selectedCodeBlock', block);
 		expect(block.displayModel.lines.map(line => line.text)).toEqual(code);
 		expect(block.height).toBe(code.length * state.viewport.hGrid);
-		expect(block.isCollapsed).toBe(false);
+		expect(block.displayModel.isCollapsed).toBe(false);
 
 		store.set('project.selectedCodeBlock', undefined);
 		expect(block.displayModel.lines.map(line => line.text)).toEqual([code[0], code[1], '...']);
-		expect(block.isCollapsed).toBe(true);
+		expect(block.displayModel.isCollapsed).toBe(true);
 
 		setGridSize(state, events, { vGrid: 8, hGrid: 16 });
 		expect(block.displayModel.lines.map(line => line.text)).toEqual([code[0], code[1], '...']);
-		expect(block.isCollapsed).toBe(true);
+		expect(block.displayModel.isCollapsed).toBe(true);
 		expect(block.height).toBe(3 * state.viewport.hGrid);
 
 		contribution.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 0, heightInRows: 2 }] });
@@ -212,7 +211,7 @@ entryEnd`),
 		expect(block.gaps.get(0)?.size).toBe(2);
 		expect(block.disabled).toBe(true);
 		expect(block.parsedDirectives).toBe(directives);
-		expect(block.directiveDisplayState).toBe(displayState);
+		expect(block.hideAfterSourceLineIndex).toBe(1);
 
 		const updatedCode = [
 			'module sample',
@@ -223,7 +222,7 @@ entryEnd`),
 		];
 		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: updatedCode }]);
 		expect(block.parsedDirectives).not.toBe(directives);
-		expect(block.directiveDisplayState).toEqual({ hideAfterSourceLineIndex: 2 });
+		expect(block.hideAfterSourceLineIndex).toBe(2);
 		expect(block.displayModel.lines.map(line => line.text)).toEqual([...updatedCode.slice(0, 3), '...']);
 		expect(block.height).toBe(6 * state.viewport.hGrid);
 	} finally {

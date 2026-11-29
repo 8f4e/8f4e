@@ -58,12 +58,12 @@ describe('pointer caret selection', () => {
 		const { store, state, events, loadSource, block } = setup();
 		loadSource('note test\n; @hide\n; @tab 4\n\tvalue\nnoteEnd');
 		const note = block('test');
-		expect(note.isCollapsed).toBe(true);
+		expect(note.displayModel.isCollapsed).toBe(true);
 		const contribution = store.layout.createContribution();
 		cleanups.push(contribution.dispose);
 		contribution.update(note, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 2, heightInRows: 2 }] });
 		store.set('project.selectedCodeBlock', note);
-		expect(note.isCollapsed).toBe(false);
+		expect(note.displayModel.isCollapsed).toBe(false);
 		setGridSize(state, events, { vGrid: 12, hGrid: 24 });
 		events.dispatch('codeBlockPointerDown', { codeBlock: note, relativeX: 96, relativeY: 132 });
 		expect(note.cursor).toEqual({ row: 3, col: 2, y: 120 });

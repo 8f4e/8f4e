@@ -48,12 +48,12 @@ describe('source-owned block directive facts', () => {
 		});
 		refreshBlockSourceMetadata(block);
 		expect(block.disabled).toBe(true);
-		expect(block.directiveDisplayState).toEqual({ hideAfterSourceLineIndex: 1 });
+		expect(block.hideAfterSourceLineIndex).toBe(1);
 
 		block.code = ['module audio', '; @future', 'moduleEnd'];
 		refreshBlockSourceMetadata(block);
 		expect(block.disabled).toBe(false);
-		expect(block.directiveDisplayState).toEqual({});
+		expect(block.hideAfterSourceLineIndex).toBeUndefined();
 	});
 
 	it('uses the first argument-free @hide and preserves the disabled flag regardless of arguments', () => {
@@ -71,7 +71,7 @@ describe('source-owned block directive facts', () => {
 		});
 		refreshBlockSourceMetadata(block);
 		expect(block.disabled).toBe(true);
-		expect(block.directiveDisplayState).toEqual({ hideAfterSourceLineIndex: 4 });
+		expect(block.hideAfterSourceLineIndex).toBe(4);
 	});
 });
 

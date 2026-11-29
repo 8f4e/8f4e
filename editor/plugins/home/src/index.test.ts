@@ -135,9 +135,9 @@ Second line
 Third line
 noteEnd`);
 		const before = test.position();
-		expect(test.block('target').isCollapsed).toBe(true);
+		expect(test.block('target').displayModel.isCollapsed).toBe(true);
 		test.events.dispatch('goHome');
-		expect(test.block('target').isCollapsed).toBe(false);
+		expect(test.block('target').displayModel.isCollapsed).toBe(false);
 		expect(test.position()).toEqual(test.expectedPosition('target', 'bottom'));
 		expect(test.position()).not.toEqual(before);
 	});
@@ -285,7 +285,7 @@ noteEnd`);
 		test.gridPending();
 		test.events.dispatch('goHome');
 		expect(test.state.project.selectedCodeBlock).toBe(test.block('target'));
-		expect(test.block('target').isCollapsed).toBe(false);
+		expect(test.block('target').displayModel.isCollapsed).toBe(false);
 		expect(test.position()).toEqual(test.expectedPosition('target', 'bottom'));
 		const homePosition = test.position();
 

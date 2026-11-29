@@ -95,7 +95,3 @@ export function matchEditorDirectives(
 		return [{ ...record, name: definition.name }];
 	});
 }
-
-export function hasDirective(code: string[], name: string): boolean {
-	return parseDirectiveRecords(code).some(directive => directive.name === name);
-}

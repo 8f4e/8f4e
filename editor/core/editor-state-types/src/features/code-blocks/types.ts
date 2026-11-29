@@ -12,7 +12,6 @@ import type {
 } from '@8f4e/language-spec';
 import type { Position } from '../../shared/types';
 import type { CodeBlockDisplayModel } from './buildDisplayModel';
-import type { DirectiveDisplayState } from './features/directives/types';
 
 /**
  * The type of an editor block, determined by structural ownership or document content markers.
@@ -76,8 +75,8 @@ export interface EditorCodeBlock {
 	/** Tab stops for every raw source line, prepared with parsed directives when source changes. */
 	tabStopsByLine: number[][];
 	lineNumberColumnWidth: number;
-	/** Display facts derived from source directives, independent of selection and pixel layout. */
-	directiveDisplayState: DirectiveDisplayState;
+	/** Source line of the first argument-free @hide directive, independent of selection and pixel layout. */
+	hideAfterSourceLineIndex?: number;
 	/** Logical rows currently presented by the editor, before render-only glyph resolution. */
 	displayModel: CodeBlockDisplayModel;
 	/** The gaps between lines */
@@ -103,10 +102,6 @@ export interface EditorCodeBlock {
 	/** Pixel-space Y coordinate, computed from gridY * hGrid (where hGrid = characterHeight) */
 	y: number;
 	lastUpdated: number;
-	/**
-	 * True when the block is currently rendered in a collapsed form.
-	 */
-	isCollapsed: boolean;
 	/**
 	 * Monotonically increasing index assigned when the code block is created.
 	 * Used to maintain stable ordering for compiler module list.
