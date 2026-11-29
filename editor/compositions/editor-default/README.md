@@ -185,7 +185,7 @@ when the project has MIDI configuration. Omitting these plugins also omits their
 The lazy test-runtime plugin is enabled with `; @config testRuntime.enabled true`. For projects with an
 enabled test entry, it executes tests once after successful compilation or recompilation, using the editor's current
 memory and publishing results under `state.info.testRuntime`. See the
-[test runtime plugin](../../plugins/test-runtime/README.md) for scheduling and memory ownership.
+[test runtime plugin](../../plugins-web/test-runtime/README.md) for scheduling and memory ownership.
 
 The default plugin set includes project URL loading and session persistence. It passes `fetch` and the optional
 `initialProjectUrl` to the URL loader, and storage, a namespaced key, and `restoreOnStartup: !initialProjectUrl` to

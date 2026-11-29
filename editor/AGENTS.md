@@ -4,8 +4,12 @@
 
 - `core/` groups reusable editor libraries. `core/editor-core` owns editor setup and lifecycle; editor-state owns
   generic project, editing, layout and input behavior. Web-ui owns drawing and GPU resources.
-- Feature logic lives in `plugins/<feature>` as independent `@8f4e/editor-plugin-<feature>` packages. Keep feature
-  state, config schemas, directive interpretation, presentation and actions in the owning plugin.
+- Feature logic lives in independent `@8f4e/editor-plugin-<feature>` packages. Use `plugins/<feature>` for plugins
+  without direct browser API dependencies and `plugins-web/<feature>` when production source uses browser APIs
+  or browser API types, including injected browser objects and nested worker or worklet source. Indirect use of
+  browser-backed editor services, test-only browser access and portable runtime utilities (timers, `performance`,
+  `console`) do not require moving a plugin to `plugins-web/`. Keep feature state, config schemas, directive
+  interpretation, presentation and actions in the owning plugin.
 - Default, gallery and landing in `compositions/` compose core and choose plugins, startup policy and browser
   dependencies. Websites own page layout, hosting and deployment. WebMCP is a page-owned adapter to one editor's public API.
 - The compiler plugin coordinates compilation and provides live artifact and memory handles. Runtime plugins own

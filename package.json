@@ -53,6 +53,8 @@
     "editor/compositions/*",
     "editor/plugins/*",
     "editor/plugins/*/packages/*",
+    "editor/plugins-web/*",
+    "editor/plugins-web/*/packages/*",
     "editor/editor-webmcp",
     "examples",
     "examples/tests",

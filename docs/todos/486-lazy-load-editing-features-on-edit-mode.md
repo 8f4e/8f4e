@@ -49,12 +49,12 @@ that already work in view mode, such as project controls, available according to
 
 - `editor/core/editor-state/src/index.ts`
 - `editor/core/editor-state/src/input/editorMode.ts`
-- `editor/plugins/keyboard-editing/`
+- `editor/plugins-web/keyboard-editing/`
 - `editor/core/editor-state/src/layout/text-geometry/`
 - `editor/core/editor-state/src/project/undoRedo.ts`
 - `editor/core/editor-state/src/project/` and `editor/core/editor-state/src/input/`
-- `editor/plugins/keyboard-navigation/`
-- `editor/plugins/keyboard-mode-switching/`
+- `editor/plugins-web/keyboard-navigation/`
+- `editor/plugins-web/keyboard-mode-switching/`
 - Default/gallery browser composition
 
 ## Risks & Considerations

@@ -119,7 +119,7 @@ remaining work.
 - `apps/cli/src/test/` - Native assertion compilation and runner adapter.
 - `editor/core/editor-core/` - Runtime option contribution and assertion result state contracts.
 - `editor/compositions/editor-default/` - Runtime registration, lazy loading, and compiler service integration.
-- `editor/plugins/compiler/packages/compiler-worker/` - Initialization imports and source-site metadata transport.
+- `editor/plugins-web/compiler/packages/compiler-worker/` - Initialization imports and source-site metadata transport.
 - A new editor test-runtime package, existing instantiation paths, and project/language documentation.
 - Compiler fixture sources and runner integration tests under `compiler/tests/`.
 
