@@ -93,7 +93,7 @@ it('starts without storage and waits for core initialization before resolving th
 			'code-block-background',
 			'code-rendering',
 			'connectors',
-			'loose-wires',
+			's-curve-wires',
 			'error-messages',
 			'jump-to-error',
 			'loading-indicators',

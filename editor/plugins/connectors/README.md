@@ -1,9 +1,8 @@
 # Connectors plugin
 
 `@8f4e/editor-plugin-connectors` owns input/output connector sprite layout and presentation.
-Install `connectorsPlugin` on its own to draw the widgets without a GPU wire layer. Browser
-compositions that want wires also install `@8f4e/editor-plugin-wires`. Compilation and memory resolution do not
-depend on either plugin.
+Install `connectorsPlugin` to draw the widgets without requiring a GPU wire layer. Compilation and memory
+resolution do not depend on connector presentation.
 
 Connector sprites draw through the ordered block drawer registry. They follow declaration rows and group
 `expose` rows, including the spacing contributed by other layout plugins. Group rows use compiler-resolved

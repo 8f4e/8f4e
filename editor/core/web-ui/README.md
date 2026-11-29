@@ -27,8 +27,9 @@ Canvas-wide render layers run in their registered stages, before or after sprite
 Web-ui supplies shader helpers and forwards palette changes, memory release, and disposal.
 `@8f4e/editor-plugin-dotted-background` supplies the procedural background before sprites; compositions choose which
 background layers to install. Glugglugglug owns sprite rendering.
-`@8f4e/editor-plugin-wires` owns the WebGL wire pass; `@8f4e/editor-plugin-texture-runtime` owns block-bound framebuffer
-views in the overlay, their optional WASM execution, and shared GPU resources.
+Canvas-wide layers can draw connections independently of block culling.
+`@8f4e/editor-plugin-texture-runtime` owns block-bound framebuffer views in the overlay, their optional WASM execution,
+and shared GPU resources.
 
 ## API
 
@@ -198,8 +199,8 @@ Supersession and disposal cancel pending attempts; results remain in state indep
 Font changes replace the masks and update drawing metrics. Registered render layers use the installed grid from each frame's
 presented viewport; a pending font selection leaves those dimensions unchanged until replacement completes.
 
-Input/output connector sprites belong to `@8f4e/editor-plugin-connectors`. The optional WebGL wire pass belongs to
-`@8f4e/editor-plugin-wires`.
+Input/output connector sprites can use code-block drawers. An optional canvas-wide render layer can draw wires
+independently of the sprites.
 
 `@8f4e/editor-plugin-assertion-markers` uses the generic code-block drawer hook to draw passed/failed assertion
 indicators after source text. The renderer has no assertion-specific drawer or marker fields.

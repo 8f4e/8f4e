@@ -5,11 +5,12 @@ import initEditor, {
 	type EditorPluginContext,
 	getEditorBlockId,
 } from '@8f4e/editor-core';
+import { mountDefaultEditor } from '@8f4e/editor-default';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { connectorsPlugin } from '@8f4e/editor-plugin-connectors';
 import { coordinateGridPlugin } from '@8f4e/editor-plugin-coordinate-grid';
 import { createElasticViewportPlugin } from '@8f4e/editor-plugin-elastic-viewport';
-import { wiresPlugin } from '@8f4e/editor-plugin-wires';
+import { sCurveWiresPlugin } from '@8f4e/editor-plugin-s-curve-wires';
 import { displayRowToGridRow } from '@8f4e/editor-state';
 import type { InternalPointerEvent } from '@8f4e/editor-state-types';
 import { type GlyphIds, textToGlyphIds } from '@8f4e/web-ui';
@@ -46,7 +47,7 @@ async function initDefaults(codeBuffer: Uint8Array, memory: WebAssembly.Memory) 
 	(instance.exports.initDefaults as CallableFunction)();
 }
 
-async function setup(text = source, plugins: readonly EditorPlugin[] = [connectorsPlugin, wiresPlugin]) {
+async function setup(text = source, plugins: readonly EditorPlugin[] = [connectorsPlugin, sCurveWiresPlugin]) {
 	const project = parseProjectSource(text);
 	const compiled = await compileProject(project);
 	const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
@@ -119,6 +120,50 @@ function registerSourceText(context: EditorPluginContext) {
 	cleanups.push(removeText, removePreparation);
 }
 
+test('draws S-curve wires through the default editor composition', async () => {
+	const projectSource = `8f4e/v1
+entry main
+module oscillator
+; @pos 4 9
+float output 0.5
+moduleEnd
+module amplifier
+; @pos 52 15
+float* input &oscillator:output
+float output 0.25
+moduleEnd
+entryEnd`;
+	const canvas = document.createElement('canvas');
+	canvas.width = 800;
+	canvas.height = 400;
+	canvas.style.width = '800px';
+	canvas.style.height = '400px';
+	document.body.append(canvas);
+	cleanups.push(() => canvas.remove());
+	const editor = await mountDefaultEditor(canvas, {
+		initialProjectUrl: `data:text/plain,${encodeURIComponent(projectSource)}`,
+		storage: { getItem: () => null, setItem: () => {} } as unknown as Storage,
+	});
+	cleanups.push(() => editor.dispose());
+	await vi.dynamicImportSettled();
+	for (const id of ['connectors', 's-curve-wires', 'coordinate-grid', 'entry-outlines', 'keyboard-mode-switching']) {
+		await expect
+			.poll(() => editor.state.loadingIndicators.find(item => item.id === `plugin:${id}`)?.status)
+			.toBe('done');
+	}
+	await expect.poll(() => editor.getCompilerDiagnostics()?.status, { timeout: 10000 }).toBe('ready');
+	editor.pauseRendering();
+	editor.state.loadingIndicators = [];
+	editor.state.project.selectedCodeBlock = editor.state.project.activeLevel.blocks.find(
+		block => block.name === 'amplifier'
+	);
+	editor.state.viewport.x = 0;
+	editor.state.viewport.y = 0;
+	editor.resize(800, 400);
+	editor.renderFrame();
+	await expect(canvas).toMatchScreenshot('default-s-curve-wires');
+});
+
 test('draws a live wire with the connector presentation plugin omitted', async () => {
 	const { editor, canvas, gl, render, memory, compiled } = await setup(
 		`8f4e/v1
@@ -132,7 +177,7 @@ module amplifier
 float* input &oscillator:output
 moduleEnd
 entryEnd`,
-		[wiresPlugin]
+		[sCurveWiresPlugin]
 	);
 	const blocks = editor.state.project.activeLevel.blocks;
 	const outputBlock = blocks.find(block => block.name === 'oscillator')!;
@@ -163,7 +208,7 @@ test('renders connectors and wires through the editor and restores them after GP
 
 test('elastic panning keeps wires attached while grid markers and hit targets follow the viewport', async () => {
 	const extraRows = Array.from({ length: 24 }, (_, index) => `float gain${index} 0`).join('\n');
-	const { editor, canvas, gl, context, events, renderer } = await setup(
+	const { editor, canvas, context, events, renderer } = await setup(
 		`8f4e/v1
 constants env
 ; @pos 100 100
@@ -187,7 +232,7 @@ entryEnd`,
 		[
 			coordinateGridPlugin,
 			connectorsPlugin,
-			wiresPlugin,
+			sCurveWiresPlugin,
 			createElasticViewportPlugin({ prefersReducedMotion: () => false }),
 		]
 	);
@@ -215,11 +260,9 @@ entryEnd`,
 	);
 	const start = performance.now() + 200;
 	const clock = vi.spyOn(performance, 'now');
-	const upload = vi.spyOn(gl, 'bufferSubData');
 	const sprites = vi.spyOn(renderer, 'drawSprite');
 	cleanups.push(() => {
 		clock.mockRestore();
-		upload.mockRestore();
 		sprites.mockRestore();
 	});
 	const marker = () =>
@@ -228,18 +271,11 @@ entryEnd`,
 			?.slice(0, 2);
 	const frame = (elapsed: number) => {
 		clock.mockReturnValue(start + elapsed);
-		upload.mockClear();
 		sprites.mockClear();
 		editor.renderFrame();
-		// Wires run after sprites. The first four floats are the line's two pixel endpoints.
-		const bytes = upload.mock.calls.at(-1)?.[2] as Uint8Array;
-		const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-		return [data.getFloat32(0, true), data.getFloat32(4, true), data.getFloat32(8, true), data.getFloat32(12, true)];
 	};
-	const [inputWireX, inputWireY, outputWireX, outputWireY] = frame(0);
+	frame(0);
 	expect(marker()).toEqual([63, 31]);
-	const initialOutputX = presentedOutputX;
-	const initialInputX = presentedInputX;
 	const pointer: InternalPointerEvent = {
 		x: 0,
 		y: 0,
@@ -256,15 +292,7 @@ entryEnd`,
 	const logicalOutputX = outputWorldX - state.viewport.x;
 	const logicalInputX = inputWorldX - state.viewport.x;
 	const logicalReplicaX = replica.x - state.viewport.x;
-	const expectWireAtPresentedPositions = (wire: number[]) => {
-		expect(wire).toEqual([
-			inputWireX + presentedInputX - initialInputX,
-			inputWireY,
-			outputWireX + presentedOutputX - initialOutputX,
-			outputWireY,
-		]);
-	};
-	const first = frame(16);
+	frame(16);
 	expect(marker()).toEqual([23, 31]);
 	const firstOutputLag = presentedOutputX - logicalOutputX;
 	const firstInputLag = presentedInputX - logicalInputX;
@@ -273,15 +301,21 @@ entryEnd`,
 	expect(firstInputLag).toBeGreaterThan(firstOutputLag);
 	expect(firstInputLag).toBeLessThan(40);
 	expect(presentedReplicaX - logicalReplicaX).toBe(firstOutputLag);
-	expectWireAtPresentedPositions(first);
 
-	const mid = frame(80);
+	frame(80);
 	expect(marker()).toEqual([23, 31]);
 	const outputLag = presentedOutputX - logicalOutputX;
 	const inputLag = presentedInputX - logicalInputX;
 	expect(outputLag).toBeGreaterThan(1);
 	expect(inputLag).toBeGreaterThan(outputLag);
-	expectWireAtPresentedPositions(mid);
+	// Capture the visible connectors and wire while the blocks are lagging by different amounts.
+	const crop = document.createElement('canvas');
+	crop.width = 240;
+	crop.height = 160;
+	crop.getContext('2d')!.drawImage(canvas, 280, 80, crop.width, crop.height, 0, 0, crop.width, crop.height);
+	document.body.append(crop);
+	cleanups.push(() => crop.remove());
+	await expect(crop).toMatchScreenshot('elastic-panning-wire');
 
 	const hit = vi.fn();
 	events.on('codeBlockPointerDown', hit, { capture: true });
@@ -295,9 +329,8 @@ entryEnd`,
 	events.off('codeBlockPointerDown', hit);
 
 	let didOvershoot = false;
-	let last = mid;
 	for (let elapsed = 96; elapsed <= 1000; elapsed += 16) {
-		last = frame(elapsed);
+		frame(elapsed);
 		didOvershoot ||= presentedOutputX < logicalOutputX;
 	}
 	expect(didOvershoot).toBe(true);
@@ -306,7 +339,6 @@ entryEnd`,
 		logicalInputX,
 		logicalReplicaX,
 	]);
-	expect(last).toEqual([inputWireX - 40, inputWireY, outputWireX - 40, outputWireY]);
 	expect([output.x, input.x, state.viewport.x]).toEqual([outputWorldX, inputWorldX, initialViewportX + 40]);
 });
 

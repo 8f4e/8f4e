@@ -114,7 +114,7 @@ describe('default editor plugins', () => {
 				'code-block-background',
 				'code-rendering',
 				'connectors',
-				'wires',
+				's-curve-wires',
 				'error-messages',
 				'jump-to-error',
 				'loading-indicators',
