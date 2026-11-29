@@ -70,7 +70,7 @@ Core retains insertion/removal helpers, entry assignment, identity allocation, f
 capture and restoration. The undo-redo plugin owns edit history and its policy.
 
 Source changes use `blocks/refreshSourceMetadata.ts` to parse directives and retain their block flags and display facts, update
-block type and valid grid coordinates, and settle stacking. The project transaction service owns synchronous mutation
+block type and valid grid coordinates. The project transaction service owns synchronous mutation
 transactions and coordinates source normalization, global configuration, generated environment source and layout.
 Source facts and compiler inputs settle without
 pixel geometry. Layout builds display rows from the retained facts and current selection without rerunning directive

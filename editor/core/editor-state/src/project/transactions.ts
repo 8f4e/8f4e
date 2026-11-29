@@ -26,7 +26,7 @@ import { createEditorCodeBlock } from './blocks/createEditorCodeBlock';
 import getCodeBlockNameFromSource from './blocks/getCodeBlockNameFromSource';
 import {
 	prepareProjectSourceMetadata,
-	refreshEditedBlocksMetadata,
+	refreshBlockSourceMetadata,
 	rememberEntry,
 } from './blocks/refreshSourceMetadata';
 import { supportsExecutionEntry } from './entries/supportsExecutionEntry';
@@ -150,7 +150,7 @@ export function createProjectTransactionService(
 	const materializeEnvironment = (mutation: Mutation) => {
 		if (!environment) return;
 		if (setSource(mutation, environment, generateEnvironmentSource(state.envConstantContributions))) {
-			refreshEditedBlocksMetadata([environment], directives, membership);
+			refreshBlockSourceMetadata(environment, directives);
 			coordinator.refreshBlocks([environment]);
 		}
 	};
@@ -313,7 +313,7 @@ export function createProjectTransactionService(
 				for (const [block, update] of candidates) {
 					if (update.code && setSource(mutation, block, update.code)) editedBlocks.push(block);
 				}
-				refreshEditedBlocksMetadata(editedBlocks, directives, membership);
+				for (const block of editedBlocks) refreshBlockSourceMetadata(block, directives);
 				for (const [block, update] of candidates) {
 					// Requested entries apply to the final source type, not an intermediate
 					// incomplete draft or the type before the source edit.

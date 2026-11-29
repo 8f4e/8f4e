@@ -20,7 +20,6 @@ constants editorDirectives
 ; @ config runtime <runtimeId>	Select the runtime backend for the project.
 ;
 ; Code block directives
-; @ alwaysOnTop	Keep the block rendered above normal blocks.
 ; @ button <memoryAddress> [offValue] [onValue]	Add a momentary button widget.
 ; @ bars <pointerSource> <elementCount> [minValue maxValue]	Draw vertical bars over a typed pointer range.
 ; @ disabled	Mark the block as disabled.

@@ -10,8 +10,8 @@ afterEach(() => {
 	while (cleanups.length) cleanups.pop()!();
 });
 
-function moduleSource(name: string, x: number, y: number, ...directives: string[]): string {
-	return [`module ${name}`, `; @pos ${x} ${y}`, ...directives, 'moduleEnd'].join('\n');
+function moduleSource(name: string, x: number, y: number): string {
+	return [`module ${name}`, `; @pos ${x} ${y}`, 'moduleEnd'].join('\n');
 }
 
 function projectSource(...blocks: string[]): string {
@@ -328,21 +328,17 @@ describe('codeBlockDragger', () => {
 		expect(test.state.project.draggedCodeBlock).toBeUndefined();
 	});
 
-	it('brings a normal block forward without crossing the always-on-top partition', () => {
-		const test = setup(projectSource(firstSource, secondSource, moduleSource('top', 45, 5, '; @alwaysOnTop')));
-		test.press(test.block('first'));
-		expect(test.visibleNames()).toEqual(['env', 'second', 'first', 'top']);
-	});
-
-	it('brings an always-on-top block forward within its partition', () => {
-		const test = setup(
-			projectSource(
-				firstSource,
-				moduleSource('top1', 25, 5, '; @alwaysOnTop'),
-				moduleSource('top2', 45, 5, '; @alwaysOnTop')
-			)
-		);
-		test.press(test.block('top1'));
-		expect(test.visibleNames()).toEqual(['env', 'first', 'top2', 'top1']);
+	it('raises the clicked block in place and targets it at subsequent overlapping presses', () => {
+		const test = setup(projectSource(firstSource, moduleSource('second', 10, 5), moduleSource('third', 15, 5)));
+		const { blocks } = test.state.project.activeLevel;
+		const first = test.block('first');
+		const third = test.block('third');
+		test.press(first);
+		test.release();
+		expect(test.state.project.activeLevel.blocks).toBe(blocks);
+		expect(test.visibleNames()).toEqual(['env', 'second', 'third', 'first']);
+		test.events.dispatch('pointerdown', test.pointer(third.x + 1, third.y + 1));
+		expect(test.state.project.selectedCodeBlock).toBe(first);
+		test.release();
 	});
 });

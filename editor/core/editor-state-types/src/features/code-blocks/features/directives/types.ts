@@ -2,8 +2,6 @@ import type { ParsedDirectiveRecord } from '../../types';
 
 export interface DirectiveBlockState {
 	disabled: boolean;
-	/** When true the block is always rendered above normal blocks. Set by `; @alwaysOnTop`. */
-	alwaysOnTop: boolean;
 }
 
 export interface DirectiveDisplayState {

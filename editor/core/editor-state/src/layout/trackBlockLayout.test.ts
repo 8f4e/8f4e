@@ -152,38 +152,6 @@ entryEnd`);
 	});
 });
 
-describe('block z-order on live source edits', () => {
-	it('re-partitions codeBlocks when @alwaysOnTop is added via live code edit', () => {
-		const { store, state, loadSource, block } = setup();
-		loadSource(
-			'entry main\nmodule normalA\nmoduleEnd\nmodule normalB\nmoduleEnd\nmodule topA\n; @alwaysOnTop\nmoduleEnd\nentryEnd'
-		);
-		const normalA = block('normalA');
-		const codeBlocks = state.project.activeLevel.blocks;
-		store.set('project.selectedCodeBlock', normalA);
-		store.projectTransactions.apply({
-			updates: [{ codeBlock: normalA, code: ['module normalA', '; @alwaysOnTop', 'moduleEnd'] }],
-		});
-		expect(normalA.alwaysOnTop).toBe(true);
-		expect(state.project.activeLevel.blocks).toBe(codeBlocks);
-		expect(codeBlocks.map(block => block.name)).toEqual(['env', 'normalB', 'normalA', 'topA']);
-	});
-
-	it('re-partitions codeBlocks when @alwaysOnTop is removed from the last of multiple top blocks via live code edit', () => {
-		const { store, state, loadSource, block } = setup();
-		loadSource(
-			'entry main\nmodule normalA\nmoduleEnd\nmodule normalB\nmoduleEnd\nmodule topA\n; @alwaysOnTop\nmoduleEnd\nmodule topB\n; @alwaysOnTop\nmoduleEnd\nentryEnd'
-		);
-		const topB = block('topB');
-		const codeBlocks = state.project.activeLevel.blocks;
-		store.set('project.selectedCodeBlock', topB);
-		store.projectTransactions.apply({ updates: [{ codeBlock: topB, code: ['module topB', 'moduleEnd'] }] });
-		expect(topB.alwaysOnTop).toBe(false);
-		expect(state.project.activeLevel.blocks).toBe(codeBlocks);
-		expect(codeBlocks.map(block => block.name)).toEqual(['env', 'normalA', 'normalB', 'topB', 'topA']);
-	});
-});
-
 describe('code block layout invalidation', () => {
 	it('supports explicit data-dependent block preparation without recalculating layout', () => {
 		const { store, state, events, loadSource, block } = setup(false);

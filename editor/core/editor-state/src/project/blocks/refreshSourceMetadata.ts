@@ -5,10 +5,10 @@ import type {
 	ProjectLevel,
 } from '@8f4e/editor-state-types';
 import {
+	type CompilerASTLine,
 	createChildProjectGroupPath,
 	isMemoryDeclarationInstructionName,
 	isReferenceSlotInstruction,
-	type CompilerASTLine,
 } from '@8f4e/language-spec';
 import { parseLine, prepareSourceLines } from '@8f4e/tokenizer';
 import parsePositionDirective from '../../directives/block/positionDirective';
@@ -18,12 +18,9 @@ import { clampSourcePosition } from '../../layout/text-geometry/clampSourcePosit
 import { getTabStopsByLine } from '../../layout/text-geometry/tabLayout';
 import { updateProjectGroupMemoryExposureDeclarations } from '../../memory/projectGroupMemoryExposures';
 import { supportsExecutionEntry } from '../entries/supportsExecutionEntry';
-import type { ProjectMembership } from '../membership';
 import { updateProjectLevelPath } from '../tree';
 import getCodeBlockNameFromSource from './getCodeBlockNameFromSource';
 import getCodeBlockTypeFromSource from './getCodeBlockTypeFromSource';
-import replaceBlocksInPlace from './replaceBlocksInPlace';
-import { partitionCodeBlocksByAlwaysOnTop } from './zOrder';
 
 function prepareBlockSource(code: string[]): CodeBlockSourcePreparation {
 	const prepared = prepareSourceLines(code);
@@ -59,7 +56,6 @@ export function refreshBlockSourceMetadata(block: EditorCodeBlock, directives: E
 	block.parsedDirectives = parseBlockDirectives(block.code);
 	const { blockState, displayState } = deriveDirectiveFacts(block.code, block.parsedDirectives, directives);
 	block.disabled = blockState.disabled;
-	block.alwaysOnTop = blockState.alwaysOnTop;
 	block.directiveDisplayState = displayState;
 	updateProjectGroupMemoryExposureDeclarations(block);
 	block.tabStopsByLine = getTabStopsByLine(block.code.length, block.parsedDirectives);
@@ -83,12 +79,7 @@ export function refreshBlockSourceMetadata(block: EditorCodeBlock, directives: E
 	}
 }
 
-function partitionProjectBlocks(project: ProjectLevel): void {
-	const sorted = partitionCodeBlocksByAlwaysOnTop(project.blocks);
-	if (sorted.some((block, index) => block !== project.blocks[index])) replaceBlocksInPlace(project.blocks, sorted);
-}
-
-/** Prepare newly attached source trees, including source-owned stacking in each level. */
+/** Prepare newly attached source trees and remember their execution entries. */
 export function prepareProjectSourceMetadata(
 	project: ProjectLevel,
 	blocks: readonly EditorCodeBlock[],
@@ -99,20 +90,4 @@ export function prepareProjectSourceMetadata(
 		rememberEntry(project, block);
 		if (block.childLevel) prepareProjectSourceMetadata(block.childLevel, block.childLevel.blocks, directives);
 	}
-	partitionProjectBlocks(project);
-}
-
-/** Refresh edited blocks without reapplying directives from unchanged child projects. */
-export function refreshEditedBlocksMetadata(
-	blocks: readonly EditorCodeBlock[],
-	directives: EditorDirectiveDefinition[],
-	membership: Pick<ProjectMembership, 'getOwner'>
-): void {
-	const projects = new Set<ProjectLevel>();
-	for (const block of blocks) {
-		refreshBlockSourceMetadata(block, directives);
-		const owner = membership.getOwner(block);
-		if (owner) projects.add(owner);
-	}
-	for (const project of projects) partitionProjectBlocks(project);
 }

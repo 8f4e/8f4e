@@ -188,7 +188,7 @@ describe('favorites plugin', () => {
 	it('lists standalone and trailing favorites once per block in creation order', async () => {
 		const test = setup([
 			'module target',
-			'; @favorite @alwaysOnTop @pos 50 20',
+			'; @favorite @pos 50 20',
 			'; @favorite',
 			'moduleEnd',
 			'module second',
@@ -197,6 +197,9 @@ describe('favorites plugin', () => {
 			'module other',
 			'moduleEnd',
 		]);
+		const { blocks } = test.state.project.activeLevel;
+		blocks.splice(blocks.indexOf(test.block), 1);
+		blocks.push(test.block);
 		test.events.dispatch('openSubMenu', { menu: 'favoritesMenu' });
 		await Promise.resolve();
 		const items = test.state.contextMenu.items.filter(item => item.action === 'jumpToFavoriteCodeBlock');

@@ -48,7 +48,6 @@ export function createEditorCodeBlock(overrides: Partial<EditorCodeBlock> = {}):
 		blockType: overrides.childLevel ? 'group' : 'unknown',
 		projectPath,
 		disabled: false,
-		alwaysOnTop: false,
 		parsedDirectives: [],
 	};
 

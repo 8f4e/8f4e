@@ -7,13 +7,13 @@ const contributedDirectives: EditorDirectiveDefinition[] = [
 	{
 		name: 'inlineDisplay',
 		aliases: ['inline'],
-		apply: (_, draft) => {
-			draft.blockState.alwaysOnTop = true;
+		apply: (directive, draft) => {
+			draft.displayState.hideAfterSourceLineIndex = directive.sourceLineIndex;
 		},
 	},
 	{
-		name: 'rowDisplay',
-		apply: (directive, draft) => {
+		name: 'customDisabled',
+		apply: (_, draft) => {
 			draft.blockState.disabled = true;
 		},
 	},
@@ -39,17 +39,17 @@ describe('directive registry', () => {
 	});
 
 	it('derives block and display facts', () => {
-		const code = ['module foo', '; @disabled @testDirective', '; @rowDisplay 3', 'moduleEnd'];
+		const code = ['module foo', '; @disabled @testDirective', '; @inlineDisplay', 'moduleEnd'];
 		const result = deriveDirectiveFacts(code, parseBlockDirectives(code), definitions);
-		expect(result.blockState).toEqual({ disabled: true, alwaysOnTop: false });
-		expect(result.displayState).toEqual({});
+		expect(result.blockState).toEqual({ disabled: true });
+		expect(result.displayState).toEqual({ hideAfterSourceLineIndex: 2 });
 	});
 
 	it('ignores unregistered directives', () => {
 		const code = ['; @unknown', '; @unregistered'];
 		const result = deriveDirectiveFacts(code, parseBlockDirectives(code));
 
-		expect(result.blockState).toEqual({ disabled: false, alwaysOnTop: false });
+		expect(result.blockState).toEqual({ disabled: false });
 	});
 
 	it('derives the authored fold location', () => {
@@ -60,9 +60,9 @@ describe('directive registry', () => {
 	});
 
 	it('applies standalone and trailing directives and aliases uniformly', () => {
-		const code = ['; @inline', 'int other 1 ; @rowDisplay 3 @testDirective'];
+		const code = ['; @inline', 'int other 1 ; @customDisabled @testDirective'];
 		const derived = deriveDirectiveFacts(code, parseBlockDirectives(code), definitions);
-		expect(derived.blockState.alwaysOnTop).toBe(true);
+		expect(derived.displayState.hideAfterSourceLineIndex).toBe(0);
 		expect(derived.blockState.disabled).toBe(true);
 	});
 });

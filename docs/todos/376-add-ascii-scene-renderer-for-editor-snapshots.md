@@ -57,7 +57,7 @@ The main snapshot coverage should live in `editor-state`, while the ASCII render
 - Keep dependencies limited to editor-state and shared pure helpers.
 
 ### Step 2: Define scene composition and paint-order rules
-- Mirror production ordering for normal blocks, always-on-top blocks, widgets, and overlays that should affect snapshots.
+- Mirror production ordering for blocks, widgets, and overlays that should affect snapshots.
 - Render into a shared 2D character buffer with overwrite semantics.
 - Keep the glyph vocabulary intentionally small and stable so snapshots stay readable.
 
@@ -90,7 +90,6 @@ The main snapshot coverage should live in `editor-state`, while the ASCII render
 ## Related Items
 
 - Related: `048-add-2d-engine-visual-regression-tests.md`
-- Related: `364-centralize-alwaysontop-code-block-partition-logic.md`
 
 ## Notes
 

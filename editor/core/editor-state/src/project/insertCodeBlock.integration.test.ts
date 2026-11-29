@@ -66,19 +66,13 @@ describe('source insertion', () => {
 		insert(['module supplied', 'moduleEnd']);
 		expect(state.project.activeLevel.blocks.at(-1)!.entry).toBe(expected);
 	});
-});
 
-describe('source insertion - alwaysOnTop z-order partitioning', () => {
-	it.each([false, true])('inserts a block in the correct z-order partition (alwaysOnTop=%s)', alwaysOnTop => {
+	it('appends newly inserted blocks to the existing draw order', () => {
 		const { state, insert } = setup([
-			{ code: ['module normal1', 'moduleEnd'] },
-			{ code: ['module top1', '; @alwaysOnTop', 'moduleEnd'] },
+			{ code: ['module first', 'moduleEnd'] },
+			{ code: ['module second', 'moduleEnd'] },
 		]);
-		insert(['module new', ...(alwaysOnTop ? ['; @alwaysOnTop'] : []), 'moduleEnd']);
-		const blocks = state.project.activeLevel.blocks;
-		expect(blocks.map(block => block.name)).toEqual(
-			alwaysOnTop ? ['normal1', 'top1', 'new'] : ['normal1', 'new', 'top1']
-		);
-		expect(blocks.find(block => block.name === 'new')!.alwaysOnTop).toBe(alwaysOnTop);
+		insert(['module third', 'moduleEnd']);
+		expect(state.project.activeLevel.blocks.map(block => block.name)).toEqual(['first', 'second', 'third']);
 	});
 });
