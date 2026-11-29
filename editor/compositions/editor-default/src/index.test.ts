@@ -102,8 +102,6 @@ describe('default editor plugins', () => {
 		expect(pluginIds).toContain('mouse-input');
 		expect(pluginIds).not.toContain('selection-animation');
 		expect(pluginIds).not.toContain('touch-input');
-		expect(pluginIds).not.toContain('wires');
-		expect(pluginIds).not.toContain('loose-wires');
 		expect(pluginIds[0]).toBe('compiler');
 		expect(pluginIds).toEqual(
 			expect.arrayContaining([

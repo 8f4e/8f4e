@@ -1,16 +1,11 @@
-const MAX_SEGMENTS = 64;
-export const S_CURVE_WIRE_VERTEX_COUNT = 6 * MAX_SEGMENTS;
-
 export const sCurveWireVertexShader = `#version 300 es
 	precision highp float;
 	precision highp int;
 
 	layout(location = 0) in vec4 a_endpoints;
-	layout(location = 1) in float a_thickness;
-	layout(location = 2) in vec4 a_color;
+	layout(location = 1) in vec2 a_thicknessAndSegments;
 	uniform vec2 u_pixelToClip;
 
-	flat out vec4 v_color;
 	flat out vec4 v_segment;
 	flat out vec2 v_previousStart;
 	flat out int v_hasPrevious;
@@ -27,22 +22,9 @@ export const sCurveWireVertexShader = `#version 300 es
 	}
 
 	void main() {
-		vec2 from = floor(a_endpoints.xy + 0.5);
-		vec2 to = floor(a_endpoints.zw + 0.5);
-		// Canonical order keeps the same pixel staircase when endpoints are reversed.
-		if (from.x > to.x || (from.x == to.x && from.y > to.y)) {
-			vec2 previous = from;
-			from = to;
-			to = previous;
-		}
-		vec2 span = to - from;
-		int segments = 1;
-		if (span.x != 0.0 && span.y != 0.0) {
-			// The cubic's maximum chord error is 3 * abs(dy) / (4 * segments^2).
-			// Use even counts with a half-pixel error target, capped for long offscreen wires.
-			float pairs = clamp(ceil(sqrt(abs(span.y) * 0.375)), 2.0, ${MAX_SEGMENTS / 2}.0);
-			segments = int(min(2.0 * pairs, max(span.x, abs(span.y))));
-		}
+		vec2 from = a_endpoints.xy;
+		vec2 to = a_endpoints.zw;
+		int segments = int(a_thicknessAndSegments.y);
 		int segment = gl_VertexID / 6;
 		if (segment >= segments) {
 			gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
@@ -52,10 +34,9 @@ export const sCurveWireVertexShader = `#version 300 es
 		vec2 start = sampleWire(from, to, float(segment) / float(segments));
 		vec2 end = sampleWire(from, to, float(segment + 1) / float(segments));
 		v_segment = vec4(start, end);
-		v_previousStart = sampleWire(from, to, float(max(segment - 1, 0)) / float(segments));
+		v_previousStart = segment > 0 ? sampleWire(from, to, float(segment - 1) / float(segments)) : start;
 		v_hasPrevious = segment > 0 ? 1 : 0;
-		v_color = a_color;
-		v_thickness = int(a_thickness);
+		v_thickness = int(a_thicknessAndSegments.x);
 
 		vec2 delta = end - start;
 		bool xMajor = abs(delta.x) >= abs(delta.y);
@@ -85,7 +66,7 @@ export const sCurveWireFragmentShader = `#version 300 es
 	precision highp int;
 
 	uniform vec2 u_pixelToClip;
-	flat in vec4 v_color;
+	uniform vec4 u_color;
 	flat in vec4 v_segment;
 	flat in vec2 v_previousStart;
 	flat in int v_hasPrevious;
@@ -119,6 +100,6 @@ export const sCurveWireFragmentShader = `#version 300 es
 		if (!coversPixel(pixel, v_segment.xy, v_segment.zw)) discard;
 		// Share only the pixels actually covered by the previous segment, even if its major axis differs.
 		if (v_hasPrevious != 0 && coversPixel(pixel, v_previousStart, v_segment.xy)) discard;
-		outColor = vec4(v_color.rgb * v_color.a, v_color.a);
+		outColor = vec4(u_color.rgb * u_color.a, u_color.a);
 	}
 `;

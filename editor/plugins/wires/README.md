@@ -1,8 +1,7 @@
 # Wires plugin
 
-`@8f4e/editor-plugin-wires` owns wire endpoint layout and the straight WebGL wire pass. Install `wiresPlugin` in
-place of [`@8f4e/editor-plugin-s-curve-wires`](../s-curve-wires/README.md), which is used by the standard editor
-compositions. `wiresPlugin` and `connectorsPlugin` can be installed separately; neither depends on the other.
+`@8f4e/editor-plugin-wires` owns wire endpoint layout and the straight WebGL wire pass. Install `wiresPlugin` to draw
+connections independently of connector sprite presentation.
 
 The wire tracker uses compiler metadata and settled editor layout to find declaration, fixed reference, and group
 `expose` endpoints, including endpoints outside the viewport. It indexes outputs by byte address for the current

@@ -173,7 +173,6 @@ entryEnd`),
 			.toBe('done');
 	}
 	await vi.waitFor(() => expect(editor.getCompilerDiagnostics()?.status).toBe('ready'));
-	expect(editor.state.editorConfigSchemaContributions.looseWires).toBeUndefined();
 	editor.pauseRendering();
 	const canvas = view.panel().querySelector('canvas')!;
 	canvas.style.width = '704px';

@@ -208,7 +208,7 @@ test('renders connectors and wires through the editor and restores them after GP
 
 test('elastic panning keeps wires attached while grid markers and hit targets follow the viewport', async () => {
 	const extraRows = Array.from({ length: 24 }, (_, index) => `float gain${index} 0`).join('\n');
-	const { editor, canvas, gl, context, events, renderer } = await setup(
+	const { editor, canvas, gl, context, events, renderer, memory, compiled } = await setup(
 		`8f4e/v1
 constants env
 ; @pos 100 100
@@ -249,22 +249,26 @@ entryEnd`,
 	const outputWorldX = output.x;
 	const inputWorldX = input.x;
 	let presentedOutputX = 0;
+	let presentedOutputY = 0;
 	let presentedInputX = 0;
+	let presentedInputY = 0;
 	let presentedReplicaX = 0;
 	cleanups.push(
 		context.renderRegistry.registerCanvasBackgroundDrawer(({ blockPositions }) => {
-			presentedOutputX = blockPositions.byCodeBlock.get(output)!.x;
-			presentedInputX = blockPositions.byCodeBlock.get(input)!.x;
+			const presentedOutput = blockPositions.byCodeBlock.get(output)!;
+			const presentedInput = blockPositions.byCodeBlock.get(input)!;
+			presentedOutputX = presentedOutput.x;
+			presentedOutputY = presentedOutput.y;
+			presentedInputX = presentedInput.x;
+			presentedInputY = presentedInput.y;
 			presentedReplicaX = blockPositions.byCodeBlock.get(replica)!.x;
 		})
 	);
 	const start = performance.now() + 200;
 	const clock = vi.spyOn(performance, 'now');
-	const upload = vi.spyOn(gl, 'bufferSubData');
 	const sprites = vi.spyOn(renderer, 'drawSprite');
 	cleanups.push(() => {
 		clock.mockRestore();
-		upload.mockRestore();
 		sprites.mockRestore();
 	});
 	const marker = () =>
@@ -273,18 +277,51 @@ entryEnd`,
 			?.slice(0, 2);
 	const frame = (elapsed: number) => {
 		clock.mockReturnValue(start + elapsed);
-		upload.mockClear();
 		sprites.mockClear();
 		editor.renderFrame();
-		// Wires run after sprites. The first four floats are the curve's two pixel endpoints.
-		const bytes = upload.mock.calls.at(-1)?.[2] as Uint8Array;
-		const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-		return [data.getFloat32(0, true), data.getFloat32(4, true), data.getFloat32(8, true), data.getFloat32(12, true)];
 	};
-	const [inputWireX, inputWireY, outputWireX, outputWireY] = frame(0);
+	const words = new Int32Array(memory.buffer);
+	const pointerAddress = compiled.memoryPlan.modules.amplifier.memory.input.allocationUnitAddress;
+	const connectedAddress = words[pointerAddress];
+	const expectWireAtPresentedPositions = () => {
+		const positions = [presentedOutputX, presentedOutputY, presentedInputX, presentedInputY];
+		const { vGrid, hGrid } = state.viewport;
+		const outputX = presentedOutputX + Math.round(output.width - 1.5 * vGrid);
+		const outputY = presentedOutputY + Math.round((displayRowToGridRow(2, output.gaps) + 0.5) * hGrid);
+		const inputX = presentedInputX + Math.round(1.5 * vGrid);
+		const inputY = presentedInputY + Math.round((displayRowToGridRow(2, input.gaps) + 0.5) * hGrid);
+		const probes = [
+			[outputX, outputY],
+			[inputX, inputY],
+			[outputX - 1, outputY],
+			[inputX + 1, inputY],
+		];
+		const read = () =>
+			probes.map(([x, y]) => {
+				const pixel = new Uint8Array(4);
+				gl.readPixels(x, canvas.height - 1 - y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+				return [...pixel];
+			});
+		const connected = read();
+		// Compare actual connector pixels against the same frame with the live connection temporarily disconnected.
+		words[pointerAddress] = -1;
+		try {
+			editor.renderFrame();
+			expect([presentedOutputX, presentedOutputY, presentedInputX, presentedInputY]).toEqual(positions);
+			const disconnected = read();
+			// The wire touches both connector centers and does not extend past them away from the gap.
+			expect(connected[0]).not.toEqual(disconnected[0]);
+			expect(connected[1]).not.toEqual(disconnected[1]);
+			expect(connected[2]).toEqual(disconnected[2]);
+			expect(connected[3]).toEqual(disconnected[3]);
+		} finally {
+			words[pointerAddress] = connectedAddress;
+			editor.renderFrame();
+		}
+	};
+	frame(0);
 	expect(marker()).toEqual([63, 31]);
-	const initialOutputX = presentedOutputX;
-	const initialInputX = presentedInputX;
+	expectWireAtPresentedPositions();
 	const pointer: InternalPointerEvent = {
 		x: 0,
 		y: 0,
@@ -301,15 +338,7 @@ entryEnd`,
 	const logicalOutputX = outputWorldX - state.viewport.x;
 	const logicalInputX = inputWorldX - state.viewport.x;
 	const logicalReplicaX = replica.x - state.viewport.x;
-	const expectWireAtPresentedPositions = (wire: number[]) => {
-		expect(wire).toEqual([
-			inputWireX + presentedInputX - initialInputX,
-			inputWireY,
-			outputWireX + presentedOutputX - initialOutputX,
-			outputWireY,
-		]);
-	};
-	const first = frame(16);
+	frame(16);
 	expect(marker()).toEqual([23, 31]);
 	const firstOutputLag = presentedOutputX - logicalOutputX;
 	const firstInputLag = presentedInputX - logicalInputX;
@@ -318,15 +347,15 @@ entryEnd`,
 	expect(firstInputLag).toBeGreaterThan(firstOutputLag);
 	expect(firstInputLag).toBeLessThan(40);
 	expect(presentedReplicaX - logicalReplicaX).toBe(firstOutputLag);
-	expectWireAtPresentedPositions(first);
+	expectWireAtPresentedPositions();
 
-	const mid = frame(80);
+	frame(80);
 	expect(marker()).toEqual([23, 31]);
 	const outputLag = presentedOutputX - logicalOutputX;
 	const inputLag = presentedInputX - logicalInputX;
 	expect(outputLag).toBeGreaterThan(1);
 	expect(inputLag).toBeGreaterThan(outputLag);
-	expectWireAtPresentedPositions(mid);
+	expectWireAtPresentedPositions();
 
 	const hit = vi.fn();
 	events.on('codeBlockPointerDown', hit, { capture: true });
@@ -340,9 +369,8 @@ entryEnd`,
 	events.off('codeBlockPointerDown', hit);
 
 	let didOvershoot = false;
-	let last = mid;
 	for (let elapsed = 96; elapsed <= 1000; elapsed += 16) {
-		last = frame(elapsed);
+		frame(elapsed);
 		didOvershoot ||= presentedOutputX < logicalOutputX;
 	}
 	expect(didOvershoot).toBe(true);
@@ -351,7 +379,7 @@ entryEnd`,
 		logicalInputX,
 		logicalReplicaX,
 	]);
-	expect(last).toEqual([inputWireX - 40, inputWireY, outputWireX - 40, outputWireY]);
+	expectWireAtPresentedPositions();
 	expect([output.x, input.x, state.viewport.x]).toEqual([outputWorldX, inputWorldX, initialViewportX + 40]);
 });
 

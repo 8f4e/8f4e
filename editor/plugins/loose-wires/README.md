@@ -1,8 +1,7 @@
 # Loose wires plugin
 
-Install `createLooseWiresPlugin()` from `@8f4e/editor-plugin-loose-wires` in place of another wire renderer. It is an
-alternative to the S-curve wire plugin used by the standard editor compositions. It resolves its own connections from
-compiler metadata and live memory without depending on the straight wire or connector sprite plugins. Endpoints follow
+Install `createLooseWiresPlugin()` from `@8f4e/editor-plugin-loose-wires` to render sagging connections. It resolves
+its own connections from compiler metadata and live memory, independently of connector presentation. Endpoints follow
 the blocks' rendered positions, including when blocks are offscreen. The connection tracker observes accepted compiler
 metadata changes separately from settled block layouts.
 

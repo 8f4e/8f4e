@@ -49,9 +49,8 @@ and take longer to spring back into place without changing logical positions or 
 browser's live reduced-motion preference.
 The deferred coordinate grid plugin draws dots and labels every 100 editor grid columns and 50 rows. These background
 markers follow the viewport directly, providing a fixed reference for the motion of the blocks.
-Like the default and landing editors, the gallery uses the deferred `@8f4e/editor-plugin-s-curve-wires` plugin to
-draw pixelated S-shaped connections with horizontal tangents at the connectors. Wires stay attached to their
-rendered connectors as blocks move.
+The deferred `@8f4e/editor-plugin-s-curve-wires` plugin draws pixelated S-shaped connections with horizontal
+tangents at the connectors. Wires stay attached to their rendered connectors as blocks move.
 
 The `@8f4e/editor-plugin-project-files/export` plugin exports the entire current project as `.8f4e` source.
 Export Project and Cmd/Ctrl+S each choose a destination (or download a file) every time. The gallery retains

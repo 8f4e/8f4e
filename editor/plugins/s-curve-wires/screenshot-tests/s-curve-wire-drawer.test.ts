@@ -1,10 +1,11 @@
 import { Engine } from 'glugglugglug';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { createSCurveWireDrawer } from '../src/s-curve-wire-drawer';
-import { S_CURVE_WIRE_VERTEX_COUNT } from '../src/s-curve-wire-shaders';
 
 type Point = readonly [number, number];
-type Wire = { from: Point; to: Point; thickness: 1 | 2 };
+type WireColor = readonly [number, number, number, number];
+type Wire = { from: Point; to: Point; thickness: 1 | 2; color?: WireColor };
+const DEFAULT_COLOR: WireColor = [1, 1, 1, 0.5];
 
 describe('pixelated S-curve wire shader', () => {
 	const size = 64;
@@ -24,28 +25,32 @@ describe('pixelated S-curve wire shader', () => {
 	function renderWires(wires: readonly Wire[]) {
 		const gl = engine.gl;
 		const draw = vi.spyOn(gl, 'drawArraysInstanced');
+		const batches: Array<[vertexCount: number, instanceCount: number]> = [];
 		try {
 			engine.renderFrame(() => {
 				drawer.reset();
-				for (const { from, to, thickness } of wires) drawer.drawWire(...from, ...to, thickness, [1, 1, 1, 0.5]);
+				for (const { from, to, thickness, color = DEFAULT_COLOR } of wires) {
+					drawer.drawWire(...from, ...to, thickness, color);
+				}
 				drawer.flush();
 			});
-			if (wires.length) {
-				expect(draw).toHaveBeenCalledExactlyOnceWith(gl.TRIANGLES, 0, S_CURVE_WIRE_VERTEX_COUNT, wires.length);
-			} else {
-				expect(draw).not.toHaveBeenCalled();
+			for (const [mode, first, vertices, instances] of draw.mock.calls) {
+				expect(mode).toBe(gl.TRIANGLES);
+				expect(first).toBe(0);
+				batches.push([vertices, instances]);
 			}
+			expect(batches.reduce((sum, [, count]) => sum + count, 0)).toBe(wires.length);
 		} finally {
 			draw.mockRestore();
 		}
 		const pixels = new Uint8Array(size * size * 4);
 		gl.readPixels(0, 0, size, size, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
 		expect(gl.getError()).toBe(gl.NO_ERROR);
-		return pixels;
+		return { pixels, batches };
 	}
 
 	function render(from: Point, to: Point, thickness: 1 | 2 = 1) {
-		return renderWires([{ from, to, thickness }]);
+		return renderWires([{ from, to, thickness }]).pixels;
 	}
 
 	function alphaAt(pixels: Uint8Array, x: number, y: number): number {
@@ -133,19 +138,52 @@ describe('pixelated S-curve wire shader', () => {
 	});
 
 	test('draws visible parts of long wires with both endpoints offscreen', () => {
-		const pixels = render([-40_000, -20_000], [40_064, 20_064]);
+		const { pixels, batches } = renderWires([{ from: [-40_000, -20_000], to: [40_064, 20_064], thickness: 1 }]);
+		expect(batches).toEqual([[384, 1]]);
 		expect(alphaAt(pixels, 32, 32)).toBe(128);
 		expect(alphaAt(pixels, 32, 34)).toBe(0);
 		expect(alphaAt(pixels, 32, 30)).toBe(0);
 	});
 
-	test('batches wires in one draw call and skips an empty frame', () => {
-		const pixels = renderWires([
-			{ from: [4, 8], to: [28, 24], thickness: 1 },
+	test('batches straight and short wires separately and skips an empty frame', () => {
+		const { pixels, batches } = renderWires([
+			{ from: [4, 8], to: [28, 8], thickness: 1 },
 			{ from: [36, 40], to: [60, 56], thickness: 2 },
+			{ from: [6, 24], to: [6, 40], thickness: 1 },
+			{ from: [36, 4], to: [60, 20], thickness: 1 },
+		]);
+		expect(batches).toEqual([
+			[6, 2],
+			[48, 2],
 		]);
 		expect(alphaAt(pixels, 4, 8)).toBe(128);
 		expect(alphaAt(pixels, 60, 56)).toBe(128);
-		expect(renderWires([])).toEqual(new Uint8Array(size * size * 4));
+		expect(renderWires([])).toEqual({ pixels: new Uint8Array(size * size * 4), batches: [] });
+	});
+
+	test('preserves the compositing order of overlapping different-colored wires', () => {
+		const normal: WireColor = [1, 0, 0, 0.5];
+		const highlight: WireColor = [0, 1, 0, 1];
+		const { pixels, batches } = renderWires([
+			{ from: [4, 32], to: [60, 32], thickness: 1, color: normal },
+			{ from: [32, 4], to: [32, 60], thickness: 1, color: highlight },
+			{ from: [8, 8], to: [56, 56], thickness: 1, color: normal },
+		]);
+		expect(batches).toEqual([
+			[6, 1],
+			[6, 1],
+			[96, 1],
+		]);
+		const center = ((size - 1 - 32) * size + 32) * 4;
+		const [red, green, blue, alpha] = pixels.subarray(center, center + 4);
+		// The opaque highlight covers the first wire, then the last translucent wire blends over it.
+		expect(red).toBe(128);
+		expect(green).toBeGreaterThanOrEqual(127);
+		expect(green).toBeLessThanOrEqual(128);
+		expect(blue).toBe(0);
+		expect(alpha).toBe(255);
+		const next = renderWires([{ from: [4, 8], to: [28, 8], thickness: 1, color: highlight }]);
+		expect(next.batches).toEqual([[6, 1]]);
+		expect(alphaAt(next.pixels, 32, 32)).toBe(0);
 	});
 });
