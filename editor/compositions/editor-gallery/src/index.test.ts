@@ -88,12 +88,14 @@ it('starts without storage and waits for core initialization before resolving th
 	expect(deferredPlugins.map(plugin => plugin.id)).not.toContain('keyboard-memory');
 	expect([...(options.plugins ?? []), ...deferredPlugins].map(plugin => plugin.id)).not.toContain('project-new');
 	expect(deferredPlugins.map(plugin => plugin.id)).not.toContain('project-files');
+	expect(deferredPlugins.map(plugin => plugin.id)).not.toContain('loose-wires');
+	expect(deferredPlugins.map(plugin => plugin.id)).not.toContain('wires');
 	expect([...(options.plugins ?? []), ...deferredPlugins].map(plugin => plugin.id)).toEqual(
 		expect.arrayContaining([
 			'code-block-background',
 			'code-rendering',
 			'connectors',
-			'loose-wires',
+			's-curve-wires',
 			'error-messages',
 			'jump-to-error',
 			'loading-indicators',

@@ -102,10 +102,10 @@ export function createDeferredEditorPlugin({
 			load: () => import('@8f4e/editor-plugin-connectors').then(module => module.connectorsPlugin),
 		},
 		{
-			id: 'loose-wires',
+			id: 's-curve-wires',
 			scope: 'view',
 			matches: () => true,
-			load: () => import('@8f4e/editor-plugin-loose-wires').then(module => module.createLooseWiresPlugin()),
+			load: () => import('@8f4e/editor-plugin-s-curve-wires').then(module => module.sCurveWiresPlugin),
 		},
 		{
 			id: 'assertion-markers',
