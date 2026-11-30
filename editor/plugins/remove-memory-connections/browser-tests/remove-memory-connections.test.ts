@@ -58,7 +58,7 @@ entryEnd`;
 		const openMenu = async () => {
 			pointer('contextmenu', block.x - state.viewport.x + 8, block.y - state.viewport.y + 8);
 			await vi.waitFor(() =>
-				expect(state.contextMenu.items.some(item => item.action === 'removeConnections')).toBe(true)
+				expect(state.contextMenu.items.some(item => item.title === 'Remove connections')).toBe(true)
 			);
 		};
 		await openMenu();
@@ -69,7 +69,7 @@ entryEnd`;
 		expect(state.contextMenu.open).toBe(false);
 		expect(block.code).toContain('float value');
 		await openMenu();
-		expect(state.contextMenu.items.find(item => item.action === 'removeConnections')?.disabled).toBe(true);
+		expect(state.contextMenu.items).toContainEqual({ title: 'Remove connections', disabled: true });
 	} finally {
 		editor?.dispose();
 		canvas.remove();

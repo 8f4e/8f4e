@@ -27,12 +27,13 @@ export function createPianoPlugin({
 			const unregisterInteraction = registerPianoInteraction(state, events, keyboardsByBlock, writeMemory);
 			const unregisterMenuItem = menus.registerItem('codeBlockMenu', ({ state, codeBlock }) => {
 				if (state.editorMode !== 'edit' || codeBlock.readOnly || !bindingsByBlock.get(codeBlock)?.length) return;
+				const title = 'Save piano values to code';
+				if (!state.callbacks.getWordFromMemory) return { title, disabled: true };
 				return {
-					title: 'Save piano values to code',
+					title,
 					action: saveAction,
 					payload: { codeBlock },
 					close: true,
-					disabled: !state.callbacks.getWordFromMemory,
 				};
 			});
 			const onSave = ({ codeBlock = state.project.selectedCodeBlock }: { codeBlock?: EditorCodeBlock } = {}) => {

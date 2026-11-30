@@ -32,7 +32,7 @@ test.each([
 					const removeMenu = context.menus.registerMenu('mainMenu', () => [
 						{ title: 'Actions', isSectionTitle: true },
 						{ title: 'Choose', action: 'choose', close: true },
-						{ title: 'More actions', close: false },
+						{ title: 'More actions', action: 'moreActions', close: false },
 						{ divider: true },
 						{ title: 'Unavailable', disabled: true },
 					]);

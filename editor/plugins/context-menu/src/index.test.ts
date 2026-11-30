@@ -78,26 +78,30 @@ it('requests activation for a forwarded press without requiring a preceding poin
 	test.events.dispatch('contextMenuPointerDown', { x: 32, y: 56 });
 	expect(test.activate).toHaveBeenCalledExactlyOnceWith({ index: 1, x: 32, y: 56 });
 });
-it('draws disabled items and dividers without hover highlighting', () => {
+it('does not highlight or activate passive rows, and leaves the menu open when they are pressed', () => {
 	const test = setup({
 		content: [
-			{ title: 'Unavailable', action: 'pick', disabled: true },
+			{ title: 'Actions', isSectionTitle: true },
+			{ title: 'Unavailable', disabled: true },
 			{ divider: true },
 			{ title: 'Pick', action: 'pick' },
 		],
 	});
-	for (const y of [40, 56]) {
+	for (const y of [40, 56, 72]) {
 		test.events.dispatch('contextMenuPointerMove', { x: 32, y });
 		test.render();
 		expect(test.draw.drawFill.mock.calls.every(call => call[2] === PALETTE_INDICES.floatingSurface)).toBe(true);
+		test.events.dispatch('contextMenuPointerDown', { x: 32, y });
 	}
+	expect(test.activate).not.toHaveBeenCalled();
+	expect(test.close).not.toHaveBeenCalled();
 	expect(test.draw.drawGlyphs).toHaveBeenCalledWith(
 		0,
 		0,
 		expect.arrayContaining([...textToGlyphIds('Unavailable')]),
 		PALETTE_INDICES.floatingMuted
 	);
-	expect(test.draw.drawGlyphs).toHaveBeenCalledTimes(2);
+	expect(test.draw.drawGlyphs).toHaveBeenCalledTimes(3);
 });
 it('tracks hover privately and requests activation of the hit row', () => {
 	const test = setup();

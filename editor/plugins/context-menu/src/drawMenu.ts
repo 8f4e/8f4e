@@ -12,7 +12,7 @@ export default function drawMenu(
 	draw.startGroup(layout.x, layout.y);
 	for (let index = 0; index < items.length; index++) {
 		const item = items[index];
-		const selected = index === highlighted && !item.disabled && !item.divider;
+		const selected = index === highlighted && Boolean(item.action);
 		draw.startGroup(0, index * layout.rowHeight);
 		draw.drawFill(
 			0,

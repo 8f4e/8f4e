@@ -5,15 +5,24 @@
 import type { State } from '../../index';
 import type { Position } from '../../shared/types';
 
-export interface ContextMenuItem {
-	action?: string;
+type MenuCommand = {
+	title: string;
+	action: string;
 	close?: boolean;
 	payload?: Record<string, unknown>;
-	disabled?: boolean;
-	divider?: boolean;
-	title?: string;
-	isSectionTitle?: boolean;
-}
+	disabled?: never;
+	divider?: never;
+	isSectionTitle?: never;
+};
+
+type PassiveMenuItem = (
+	| { title: string; disabled: true; divider?: never; isSectionTitle?: never }
+	| { title?: never; disabled?: never; divider: true; isSectionTitle?: never }
+	| { title: string; disabled?: never; divider?: never; isSectionTitle: true }
+) & { action?: never; close?: never; payload?: never };
+
+/** Only commands can be selected and dispatch actions. */
+export type ContextMenuItem = MenuCommand | PassiveMenuItem;
 
 /** Generates a complete menu from current state and its caller-owned payload. */
 export type MenuGenerator<Payload = unknown> = (
