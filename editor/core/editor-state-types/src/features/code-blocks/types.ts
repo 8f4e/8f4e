@@ -147,6 +147,7 @@ export interface ProjectLevel {
 	path: ProjectGroupPath;
 	blocks: EditorCodeBlock[];
 	viewport?: Position;
+	/** Selection for this level, retained while another level is visible. */
 	selectedBlock?: EditorCodeBlock;
 }
 
@@ -165,5 +166,4 @@ export type EditorProjectState = {
 	 */
 	nextCodeBlockCreationIndex: number;
 	draggedCodeBlock?: EditorCodeBlock;
-	selectedCodeBlock?: EditorCodeBlock;
 };

@@ -203,6 +203,15 @@ it('claims the button press and dispatches openProjectGroup on release inside', 
 	expect(test.openGroup).toHaveBeenCalledExactlyOnceWith({ codeBlock: test.block });
 });
 
+it('keeps a group button press active during a caret move in another block', () => {
+	const test = setup();
+	test.store.set('project.activeLevel.selectedBlock', test.ordinary);
+	expect(test.press().stopPropagation).toBe(true);
+	test.store.set('project.activeLevel.selectedBlock.cursor.col', 1);
+	expect(test.release().stopPropagation).toBe(true);
+	expect(test.openGroup).toHaveBeenCalledExactlyOnceWith({ codeBlock: test.block });
+});
+
 it('ignores non-primary and outside presses, and cancels when released outside or cancelled', () => {
 	const test = setup();
 	expect(test.press(test.block, { buttons: 2 }).stopPropagation).toBe(false);

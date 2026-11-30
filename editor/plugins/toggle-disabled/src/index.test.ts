@@ -105,7 +105,7 @@ describe('toggle disabled plugin', () => {
 
 	it('toggles the clicked block rather than the selected block and updates the menu label', async () => {
 		const test = setup();
-		test.store.set('project.selectedCodeBlock', test.other);
+		test.store.set('project.activeLevel.selectedBlock', test.other);
 		const { items, position } = await test.openMenu();
 		test.events.dispatch('activateContextMenuItem', {
 			index: items.findIndex(item => item.action === action),

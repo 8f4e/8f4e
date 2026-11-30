@@ -109,7 +109,7 @@ completion notification.
 
 - `state.project.rootLevel` - Recursive root project level
 - `state.project.activeLevel` - Direct reference to the project level currently rendered
-- `state.project.selectedCodeBlock` - Currently selected block reference
+- `state.project.activeLevel.selectedBlock` - Selection for the active level
 - Block-specific properties: position, size, blockType, code, cursor, display rows, and gaps
 
 Project-group blocks use the same `EditorCodeBlock` representation as other blocks. Their optional
@@ -121,7 +121,7 @@ Groups with identical name paths therefore remain distinct navigation targets; t
 source data, not navigation identity.
 
 `reconstruction.ts` builds graphical project trees and transfers remembered views, selections, and existing
-positions for same-project edits. The project transaction service installs the result and owns selection reset, layout/source
+positions for same-project edits. The project transaction service installs the result and owns layout/source
 refresh coordination, and compiler-input notifications.
 
 Core retains the selected source row/column, pointer-to-source mapping, and shared vertical coordinates for line
@@ -129,9 +129,9 @@ highlighting, tooltips, viewport centering, and navigation. The keyboard-editing
 presentation, including horizontal placement derived from shared tab/source geometry.
 
 **Open group**, **Go back**, and root navigation save the departing level's position and restore the destination's
-remembered position and selected block. If the group block was selected before entry, returning reselects it.
-Reopening a group also restores its last selection. An explicitly cleared selection stays cleared, and deleted blocks
-are not restored. A remembered position always takes precedence, including a remembered origin.
+remembered position. Each level owns its selection, so switching levels brings that selection into view.
+An explicitly cleared selection stays cleared, and deleted blocks are not selected on return.
+A remembered position always takes precedence, including a remembered origin.
 Project restoration captures the departing view for same-project edits and requests placement once after the
 project change and synchronous layout contributions settle. Only first visits resolve the initial viewport through
 the `resolveInitialProjectViewport` event. Core defers this request while the selected grid is pending and applies

@@ -50,7 +50,7 @@ describe('stack plugin', () => {
 		expect(test.block.displayModel.sourceLineIndexToDisplayRow[continuationRow]).toBeUndefined();
 		expect(test.draw.drawGlyphs).not.toHaveBeenCalled();
 
-		test.store.set('project.selectedCodeBlock', test.block);
+		test.store.set('project.activeLevel.selectedBlock', test.block);
 		expect(test.block.displayModel.sourceLineIndexToDisplayRow[continuationRow]).toBeDefined();
 		test.render();
 		expect(test.draw.drawGlyphs).toHaveBeenCalledWith(
@@ -60,7 +60,7 @@ describe('stack plugin', () => {
 			expect.any(Number)
 		);
 
-		test.store.set('project.selectedCodeBlock', undefined);
+		test.store.set('project.activeLevel.selectedBlock', undefined);
 		expect(test.block.displayModel.sourceLineIndexToDisplayRow[continuationRow]).toBeUndefined();
 		test.render();
 		expect(test.draw.drawGlyphs).not.toHaveBeenCalled();

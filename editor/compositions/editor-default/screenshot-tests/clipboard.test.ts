@@ -65,7 +65,7 @@ test('Ctrl/Cmd+V pastes plain text into the selected block through native clipbo
 			await userEvent.click(canvas, {
 				position: { x: block.x - state.viewport.x + 40, y: block.y - state.viewport.y + 3 * state.viewport.hGrid + 8 },
 			});
-			return state.project.selectedCodeBlock?.name;
+			return state.project.activeLevel.selectedBlock?.name;
 		})
 		.toBe('target');
 	const block = target();

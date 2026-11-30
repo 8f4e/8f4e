@@ -15,34 +15,28 @@ export default function trackBlockLayout(
 		coordinator.refreshProject(state.project.activeLevel);
 	};
 
-	// Membership and source preparation belong exclusively to the project transaction service.
-	// Selecting an already-owned level simply refreshes its visible geometry.
-	let previousProject = state.project.activeLevel;
-	const onCurrentProjectChanged = () => {
-		const project = state.project.activeLevel;
-		if (project !== previousProject) {
-			previousProject = project;
-			refreshCurrentProjectLayout();
-		}
+	let previousLevel = state.project.activeLevel;
+	let previousSelection = previousLevel.selectedBlock;
+	const onActiveLevelUpdated = () => {
+		const level = state.project.activeLevel;
+		const selection = level.selectedBlock;
+		const levelChanged = level !== previousLevel;
+		if (!levelChanged && selection === previousSelection) return;
+
+		const outgoingSelection = previousSelection;
+		previousLevel = level;
+		previousSelection = selection;
+		// Fold the outgoing selection and expand the incoming one before publishing either layout.
+		coordinator.batch(() => {
+			const changedBlocks = [outgoingSelection, levelChanged ? undefined : selection];
+			refreshBlockLayouts(changedBlocks.filter((block): block is EditorCodeBlock => block !== undefined));
+			if (levelChanged) refreshCurrentProjectLayout();
+		});
 	};
 
-	const updateSelectedCodeBlock = () => {
-		const block = state.project.selectedCodeBlock;
+	const updateSelectedCursor = () => {
+		const block = state.project.activeLevel.selectedBlock;
 		if (block) updateCursorY(block, state.viewport.hGrid);
-	};
-
-	const updateHideSelectionTransition = (
-		previousBlock: EditorCodeBlock | undefined,
-		nextBlock: EditorCodeBlock | undefined
-	) => {
-		refreshBlockLayouts([previousBlock, nextBlock].filter((block): block is EditorCodeBlock => block !== undefined));
-	};
-
-	let previousSelectedCodeBlock = state.project.selectedCodeBlock;
-	const onSelectedCodeBlockChanged = () => {
-		if (previousSelectedCodeBlock === state.project.selectedCodeBlock) return;
-		updateHideSelectionTransition(previousSelectedCodeBlock, state.project.selectedCodeBlock);
-		previousSelectedCodeBlock = state.project.selectedCodeBlock;
 	};
 
 	const onLayoutContributionsChanged = ({ codeBlock }: { codeBlock?: EditorCodeBlock }) => {
@@ -53,14 +47,12 @@ export default function trackBlockLayout(
 
 	events.on('codeBlockLayoutContributionsChanged', onLayoutContributionsChanged);
 	events.on('gridSizeChanged', refreshCurrentProjectLayout);
-	store.subscribe('project.activeLevel', onCurrentProjectChanged);
-	store.subscribe('project.selectedCodeBlock', onSelectedCodeBlockChanged);
-	store.subscribe('project.selectedCodeBlock.cursor', updateSelectedCodeBlock);
+	store.subscribe('project.activeLevel', onActiveLevelUpdated);
+	store.subscribe('project.activeLevel.selectedBlock.cursor', updateSelectedCursor);
 	return () => {
 		events.off('codeBlockLayoutContributionsChanged', onLayoutContributionsChanged);
 		events.off('gridSizeChanged', refreshCurrentProjectLayout);
-		store.unsubscribe('project.activeLevel', onCurrentProjectChanged);
-		store.unsubscribe('project.selectedCodeBlock', onSelectedCodeBlockChanged);
-		store.unsubscribe('project.selectedCodeBlock.cursor', updateSelectedCodeBlock);
+		store.unsubscribe('project.activeLevel', onActiveLevelUpdated);
+		store.unsubscribe('project.activeLevel.selectedBlock.cursor', updateSelectedCursor);
 	};
 }

@@ -130,7 +130,7 @@ export const enterGroupButtonPlugin: EditorPlugin = {
 		events.on('pointermove', onPointerMove, inputLayer);
 		events.on('pointerup', onPointerUp, inputLayer);
 		events.on('pointercancel', onPointerCancel, inputLayer);
-		store.subscribe('project.activeLevel', reset);
+		store.subscribe('project.activeLevel.blocks', reset);
 		store.subscribe('dialogStack', reset);
 		store.subscribe('contextMenu.open', reset);
 		return () => {
@@ -138,7 +138,7 @@ export const enterGroupButtonPlugin: EditorPlugin = {
 			events.off('pointermove', onPointerMove);
 			events.off('pointerup', onPointerUp);
 			events.off('pointercancel', onPointerCancel);
-			store.unsubscribe('project.activeLevel', reset);
+			store.unsubscribe('project.activeLevel.blocks', reset);
 			store.unsubscribe('dialogStack', reset);
 			store.unsubscribe('contextMenu.open', reset);
 			store.unsubscribe('editorConfig.color', updateShadowColor);

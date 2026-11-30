@@ -51,9 +51,9 @@ entryEnd`);
 		const block = editor.state.project.activeLevel.blocks.find(block => block.name === 'example')!;
 		store.set('project.activeLevel.blocks', [block]);
 		store.set('compiler.result', { ...compiled, inputRevision: editor.state.compilerInputRevision });
-		store.set('project.selectedCodeBlock', block);
+		store.set('project.activeLevel.selectedBlock', block);
 		store.set(
-			'project.selectedCodeBlock.cursor.row',
+			'project.activeLevel.selectedBlock.cursor.row',
 			block.code.findIndex(line => line.startsWith('call '))
 		);
 		store.set('viewport.x', 0);

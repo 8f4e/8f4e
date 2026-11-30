@@ -61,7 +61,7 @@ export function visitConnections(
 	visit: WireConnectionVisitor
 ): void {
 	for (const { codeBlock, x, y } of blockPositions.ordered) {
-		const isSelected = codeBlock === state.project.selectedCodeBlock;
+		const isSelected = codeBlock === state.project.activeLevel.selectedBlock;
 
 		if (!codeBlock.name) {
 			continue;

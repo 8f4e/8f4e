@@ -66,7 +66,7 @@ test('renders nested block highlights below selection and text with disabled and
 		const group = editor.state.project.rootLevel.blocks.find(block => block.name === 'fixture')!;
 		editor.navigation.openGroup(getEditorBlockId(group));
 		const block = editor.state.project.activeLevel.blocks.find(block => block.name === 'nested')!;
-		editor.state.project.selectedCodeBlock = block;
+		editor.state.project.activeLevel.selectedBlock = block;
 		block.cursor.row = 6;
 		block.cursor.y = editor.state.viewport.hGrid * 6;
 		editor.renderFrame();

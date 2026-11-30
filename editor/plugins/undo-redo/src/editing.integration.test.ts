@@ -491,11 +491,11 @@ describe('undo and redo of public source edits through plugin events', () => {
 		const { editing, navigation, events, state, store } = setup(project);
 		Object.assign(state.viewport, { x: 64, y: 96 });
 		const group = state.project.rootLevel.blocks.find(block => block.name === 'voice')!;
-		store.set('project.selectedCodeBlock', group);
+		store.set('project.activeLevel.selectedBlock', group);
 		events.dispatch('openProjectGroup', { codeBlock: group });
 		Object.assign(state.viewport, { x: -320, y: 160 });
 		const inner = state.project.activeLevel.blocks.find(block => block.name === 'inner')!;
-		store.set('project.selectedCodeBlock', inner);
+		store.set('project.activeLevel.selectedBlock', inner);
 		editing.applyEdits({
 			expectedRevision: editing.getRevision(),
 			edits: [
@@ -511,20 +511,22 @@ describe('undo and redo of public source edits through plugin events', () => {
 		expect(state.project.activeLevel.blocks.some(block => block.name === 'updatedInner')).toBe(true);
 		expect(state.project.activeLevel.blocks.some(block => block.name === 'added')).toBe(true);
 		expect(state.project.activeLevel.path).toBe('voice');
-		expect(state.project.selectedCodeBlock?.name).toBe('updatedInner');
-		expect(state.project.selectedCodeBlock).toBe(inner);
+		expect(state.project.activeLevel.selectedBlock?.name).toBe('updatedInner');
+		expect(state.project.activeLevel.selectedBlock).toBe(inner);
 		expect(state.viewport).toMatchObject({ x: -320, y: 160 });
 		events.dispatch('undo');
 		expect(state.project.activeLevel.path).toBe('voice');
-		expect(state.project.selectedCodeBlock?.name).toBe('inner');
+		expect(state.project.activeLevel.selectedBlock?.name).toBe('inner');
 		expect(state.viewport).toMatchObject({ x: -320, y: 160 });
 		events.dispatch('redo');
-		expect(state.project.selectedCodeBlock?.name).toBe('updatedInner');
+		expect(state.project.activeLevel.selectedBlock?.name).toBe('updatedInner');
 		expect(state.viewport).toMatchObject({ x: -320, y: 160 });
 		navigation.goToRoot();
 		expect(state.viewport).toMatchObject({ x: 64, y: 96 });
-		expect(state.project.selectedCodeBlock).toBe(state.project.rootLevel.blocks.find(block => block.name === 'voice'));
-		expect(state.project.selectedCodeBlock).not.toBe(group);
+		expect(state.project.activeLevel.selectedBlock).toBe(
+			state.project.rootLevel.blocks.find(block => block.name === 'voice')
+		);
+		expect(state.project.activeLevel.selectedBlock).not.toBe(group);
 		const snapshot = serializeToProject(state);
 		expect(snapshot.execution.find(block => block.type === 'group')).toMatchObject({
 			entries: ['local', 'localEmpty'],
@@ -533,7 +535,7 @@ describe('undo and redo of public source edits through plugin events', () => {
 		expect(JSON.stringify(snapshot)).not.toContain('selectedBlock');
 		events.dispatch('loadProject', { project: snapshot });
 		expect(state.viewport).toMatchObject({ x: 0, y: 0 });
-		expect(state.project.selectedCodeBlock).toBeUndefined();
+		expect(state.project.activeLevel.selectedBlock).toBeUndefined();
 		const replacementGroup = state.project.rootLevel.blocks.find(block => block.name === 'voice')!;
 		expect(replacementGroup.childLevel!.viewport).toBeUndefined();
 		navigation.openGroup(getEditorBlockId(replacementGroup));
@@ -547,13 +549,13 @@ describe('undo and redo of public source edits through plugin events', () => {
 		expect(original.childLevel!.path).toBe(copy.childLevel!.path);
 		navigation.openGroup(getEditorBlockId(original));
 		Object.assign(state.viewport, { x: 64, y: 96 });
-		store.set('project.selectedCodeBlock', original.childLevel!.blocks[0]);
+		store.set('project.activeLevel.selectedBlock', original.childLevel!.blocks[0]);
 		navigation.goToRoot();
-		store.set('project.selectedCodeBlock', copy);
+		store.set('project.activeLevel.selectedBlock', copy);
 		navigation.openGroup(getEditorBlockId(copy));
 		Object.assign(state.viewport, { x: -320, y: 160 });
 		const edited = copy.childLevel!.blocks[0];
-		store.set('project.selectedCodeBlock', edited);
+		store.set('project.activeLevel.selectedBlock', edited);
 		const editedSource = ['module changed', 'moduleEnd'];
 		editing.applyEdits({
 			expectedRevision: editing.getRevision(),
@@ -562,7 +564,7 @@ describe('undo and redo of public source edits through plugin events', () => {
 		const expectRestoredCopy = (name: string) => {
 			const restored = owner(copy.creationIndex).childLevel!;
 			expect(state.project.activeLevel).toBe(restored);
-			expect(state.project.selectedCodeBlock).toBe(restored.blocks[0]);
+			expect(state.project.activeLevel.selectedBlock).toBe(restored.blocks[0]);
 			expect(restored.blocks[0].name).toBe(name);
 			expect(state.viewport).toMatchObject({ x: -320, y: 160 });
 			const originalLevel = owner(original.creationIndex).childLevel!;
@@ -575,10 +577,10 @@ describe('undo and redo of public source edits through plugin events', () => {
 		events.dispatch('redo');
 		expectRestoredCopy('changed');
 		navigation.goToRoot();
-		expect(state.project.selectedCodeBlock).toBe(owner(copy.creationIndex));
+		expect(state.project.activeLevel.selectedBlock).toBe(owner(copy.creationIndex));
 		navigation.openGroup(getEditorBlockId(owner(original.creationIndex)));
 		expect(state.viewport).toMatchObject({ x: 64, y: 96 });
-		expect(state.project.selectedCodeBlock).toBe(owner(original.creationIndex).childLevel!.blocks[0]);
+		expect(state.project.activeLevel.selectedBlock).toBe(owner(original.creationIndex).childLevel!.blocks[0]);
 		navigation.goToRoot();
 		navigation.openGroup(getEditorBlockId(owner(copy.creationIndex)));
 		events.dispatch('undo');
@@ -595,20 +597,20 @@ describe('undo and redo of public source edits through plugin events', () => {
 
 	it('keeps the same owning group view when a rename is undone and redone', () => {
 		const { events, navigation, state, store, group } = setupGroup('voices');
-		store.set('project.selectedCodeBlock', group);
+		store.set('project.activeLevel.selectedBlock', group);
 		applyCodeBlockSourceEdits(store, [{ codeBlock: group, code: ['group ensemble', 'groupEnd'] }], {
 			history: 'checkpoint',
 		});
 		navigation.openGroup(getEditorBlockId(group));
 		Object.assign(state.viewport, { x: 123, y: 456 });
-		store.set('project.selectedCodeBlock', group.childLevel!.blocks[0]);
+		store.set('project.activeLevel.selectedBlock', group.childLevel!.blocks[0]);
 		const expectRenamedView = (name: string) => {
 			const owner = state.project.rootLevel.blocks.find(block => block.creationIndex === group.creationIndex)!;
 			expect(owner.name).toBe(name);
 			expect(state.project.activeLevel).toBe(owner.childLevel);
 			expect(owner.childLevel!.path).toBe(name);
 			expect(owner.childLevel!.blocks[0].projectPath).toBe(name);
-			expect(state.project.selectedCodeBlock).toBe(owner.childLevel!.blocks[0]);
+			expect(state.project.activeLevel.selectedBlock).toBe(owner.childLevel!.blocks[0]);
 			expect(state.viewport).toMatchObject({ x: 123, y: 456 });
 		};
 		events.dispatch('undo');
@@ -622,7 +624,7 @@ describe('undo and redo of public source edits through plugin events', () => {
 		try {
 			const { editing, events, state, store } = setup();
 			const block = state.project.activeLevel.blocks.find(block => block.name === 'original')!;
-			store.set('project.selectedCodeBlock', block);
+			store.set('project.activeLevel.selectedBlock', block);
 			block.cursor.row = 1;
 			block.cursor.col = block.code[1].length;
 			applyCodeBlockSourceEdits(store, [

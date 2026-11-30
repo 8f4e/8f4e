@@ -1,6 +1,6 @@
 import type { EditorCodeBlock, EventDispatcher, ProjectLevel, State } from '@8f4e/editor-state-types';
 import type { StateManager } from '@8f4e/state-manager';
-import { placeCurrentProjectViewport, rememberCurrentProjectView } from '../viewport/updateViewport';
+import { placeCurrentProjectViewport, rememberCurrentProjectViewport } from '../viewport/updateViewport';
 import { findParentProjectLevel } from './tree';
 
 export interface OpenProjectGroupEvent {
@@ -14,11 +14,9 @@ export default function registerGroupNavigation(store: StateManager<State>, even
 	function showProject(project: ProjectLevel): void {
 		const current = state.project.activeLevel;
 		if (project === current) return;
-		rememberCurrentProjectView(state);
-		store.set('project.selectedCodeBlock', undefined);
-		store.set('project.activeLevel', project);
+		rememberCurrentProjectViewport(state);
 		if (project.selectedBlock && !project.blocks.includes(project.selectedBlock)) project.selectedBlock = undefined;
-		store.set('project.selectedCodeBlock', project.selectedBlock);
+		store.set('project.activeLevel', project);
 		placeCurrentProjectViewport(state, events);
 	}
 

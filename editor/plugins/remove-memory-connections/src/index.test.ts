@@ -75,7 +75,7 @@ describe('remove memory connections plugin', () => {
 	it('targets the clicked block through the menu and disables the action after removal', async () => {
 		const test = setup();
 		const other = test.state.project.rootLevel.blocks.find(block => block !== test.block)!;
-		test.state.project.selectedCodeBlock = other;
+		test.state.project.activeLevel.selectedBlock = other;
 		const originalOtherCode = [...other.code];
 		await test.openMenu();
 		const index = test.state.contextMenu.items.findIndex(item => item.action === 'removeConnections');

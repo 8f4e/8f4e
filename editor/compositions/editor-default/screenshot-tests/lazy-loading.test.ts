@@ -76,7 +76,7 @@ test.each(['project load', 'source edit', 'group navigation'] as const)(
 				editor.renderFrame();
 				await expect(canvas).toMatchScreenshot('parent-viewport-before-group');
 				const group = editor.state.project.activeLevel.blocks.find(block => block.name === 'audioGroup')!;
-				context.store.set('project.selectedCodeBlock', group);
+				context.store.set('project.activeLevel.selectedBlock', group);
 				editor.renderFrame();
 				await expect(canvas).toMatchScreenshot('parent-selection-before-group');
 				editor.navigation.openGroup(getEditorBlockId(group));
@@ -97,7 +97,7 @@ test.each(['project load', 'source edit', 'group navigation'] as const)(
 				expect(editor.state.viewport).toMatchObject({ x: -64, y: -96 });
 				editor.renderFrame();
 				const group = editor.state.project.activeLevel.blocks.find(block => block.name === 'audioGroup')!;
-				expect(editor.state.project.selectedCodeBlock).toBe(group);
+				expect(editor.state.project.activeLevel.selectedBlock).toBe(group);
 				await expect(canvas).toMatchScreenshot('parent-selection-before-group');
 				editor.navigation.openGroup(getEditorBlockId(group));
 				expect(editor.state.viewport).toMatchObject({ x: -128, y: -160 });

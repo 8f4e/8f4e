@@ -18,7 +18,7 @@ export function createCameraController(
 	};
 	const inputGate = { capture: true, layer: INPUT_LAYERS.modalOverlay + 1 };
 	events.on('viewportChanged', onViewportChanged);
-	store.subscribe('project.activeLevel', reset);
+	store.subscribe('project.activeLevel.blocks', reset);
 	events.on('gridSizeChanged', reset);
 	events.on('pointerdown', guardPointerPress, inputGate);
 	events.on('contextmenu', guardPointerPress, inputGate);
@@ -34,7 +34,7 @@ export function createCameraController(
 		},
 		destroy() {
 			events.off('viewportChanged', onViewportChanged);
-			store.unsubscribe('project.activeLevel', reset);
+			store.unsubscribe('project.activeLevel.blocks', reset);
 			events.off('gridSizeChanged', reset);
 			events.off('pointerdown', guardPointerPress);
 			events.off('contextmenu', guardPointerPress);

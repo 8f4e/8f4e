@@ -446,13 +446,13 @@ it('stacks chained texture directives without sharing or overwriting their GPU s
 
 it('hides texture views and their reserved space when source is collapsed', async () => {
 	const test = await setup();
-	test.store.set('project.selectedCodeBlock', test.block);
+	test.store.set('project.activeLevel.selectedBlock', test.block);
 	test.editTextures('; @hide\n; @textureUpload &rgba rgba 1 1\n; @texture &rgba 512:16 1 1');
 	const sourceWidth = getCodeBlockGridWidth(test.block.code, test.block.tabStopsByLine) * test.state.viewport.vGrid;
 	expect(test.block.width).toBeGreaterThan(sourceWidth);
 	expect(test.block.gaps.size).toBeGreaterThan(0);
 
-	test.store.set('project.selectedCodeBlock', undefined);
+	test.store.set('project.activeLevel.selectedBlock', undefined);
 	expect(test.block.displayModel.lines.at(-1)?.isPlaceholder).toBe(true);
 	expect(test.block.width).toBe(sourceWidth);
 	expect(test.block.gaps.size).toBe(0);

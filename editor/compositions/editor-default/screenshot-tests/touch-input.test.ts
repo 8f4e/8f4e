@@ -70,11 +70,11 @@ test('coarse-pointer composition combines one-finger panning with mouse-compatib
 			.poll(async () => {
 				const block = targetBlock();
 				await tap(block.x - state.viewport.x + 8, block.y - state.viewport.y + 8);
-				return state.project.selectedCodeBlock?.name;
+				return state.project.activeLevel.selectedBlock?.name;
 			})
 			.toBe('target');
 		await tap(400, 20);
-		await expect.poll(() => state.project.selectedCodeBlock).toBeUndefined();
+		await expect.poll(() => state.project.activeLevel.selectedBlock).toBeUndefined();
 		const { x: blockX, y: blockY } = targetBlock();
 		const { x, y } = state.viewport;
 		for (const id of ['jump-to-error', 'coordinate-grid']) {
@@ -94,7 +94,7 @@ test('coarse-pointer composition combines one-finger panning with mouse-compatib
 			.toEqual({ x: x - 40, y: y - 32 });
 		const block = targetBlock();
 		expect({ x: block.x, y: block.y }).toEqual({ x: blockX, y: blockY });
-		expect(state.project.selectedCodeBlock).toBeUndefined();
+		expect(state.project.activeLevel.selectedBlock).toBeUndefined();
 		context.store.set('loadingIndicators', []);
 		// Capture the settled view, not a transient spring offset from the touch gesture.
 		const clock = vi.spyOn(performance, 'now').mockReturnValueOnce(performance.now() + 200);
@@ -102,7 +102,7 @@ test('coarse-pointer composition combines one-finger panning with mouse-compatib
 		clock.mockRestore();
 		await expect(readAsciiViewport(canvas)).toMatchFileSnapshot('./__snapshots__/after-touch-pan.viewport.snap');
 		await tap(block.x - state.viewport.x + 8, block.y - state.viewport.y + 8);
-		await expect.poll(() => state.project.selectedCodeBlock?.name).toBe('target');
+		await expect.poll(() => state.project.activeLevel.selectedBlock?.name).toBe('target');
 		// Check source-line navigation and input layers through the real touch adapter.
 		context.store.set('codeErrors.fixture', [
 			{ codeBlockId: block.creationIndex, lineNumber: 2, message: 'Touch fixture error' },

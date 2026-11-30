@@ -31,24 +31,24 @@ describe('projectGroupNavigation', () => {
 		const child = createMockCodeBlock({ name: 'oscillator' });
 		const group = createMockCodeBlock({ name: 'Audio', childLevel: { entries: [], path: 'Audio', blocks: [child] } });
 		const { state, dispatch } = setupNavigation([group]);
-		state.project.selectedCodeBlock = group;
+		state.project.activeLevel.selectedBlock = group;
 		const revision = state.projectChange.revision;
 
 		dispatch('openProjectGroup', { codeBlock: group });
-		expect(state.project.selectedCodeBlock).toBeUndefined();
-		state.project.selectedCodeBlock = child;
+		expect(state.project.activeLevel.selectedBlock).toBeUndefined();
+		state.project.activeLevel.selectedBlock = child;
 		dispatch('goToParentProjectGroup');
-		expect(state.project.selectedCodeBlock).toBe(group);
+		expect(state.project.activeLevel.selectedBlock).toBe(group);
 
 		dispatch('openProjectGroup', { codeBlock: group });
-		expect(state.project.selectedCodeBlock).toBe(child);
-		state.project.selectedCodeBlock = undefined;
+		expect(state.project.activeLevel.selectedBlock).toBe(child);
+		state.project.activeLevel.selectedBlock = undefined;
 		dispatch('goToParentProjectGroup');
-		state.project.selectedCodeBlock = undefined;
+		state.project.activeLevel.selectedBlock = undefined;
 		dispatch('openProjectGroup', { codeBlock: group });
-		expect(state.project.selectedCodeBlock).toBeUndefined();
+		expect(state.project.activeLevel.selectedBlock).toBeUndefined();
 		dispatch('goToParentProjectGroup');
-		expect(state.project.selectedCodeBlock).toBeUndefined();
+		expect(state.project.activeLevel.selectedBlock).toBeUndefined();
 		expect(state.projectChange.revision).toBe(revision);
 	});
 
@@ -56,13 +56,13 @@ describe('projectGroupNavigation', () => {
 		const group = createMockCodeBlock({ name: 'Audio', childLevel: { entries: [], path: 'Audio', blocks: [] } });
 		const removed = createMockCodeBlock({ name: 'removed' });
 		const { state, dispatch } = setupNavigation([group, removed]);
-		state.project.selectedCodeBlock = removed;
+		state.project.activeLevel.selectedBlock = removed;
 		dispatch('openProjectGroup', { codeBlock: group });
 		state.project.rootLevel.blocks.pop();
 
 		dispatch('goToParentProjectGroup');
 
-		expect(state.project.selectedCodeBlock).toBeUndefined();
+		expect(state.project.activeLevel.selectedBlock).toBeUndefined();
 		expect(state.project.rootLevel.selectedBlock).toBeUndefined();
 	});
 
@@ -106,19 +106,19 @@ describe('projectGroupNavigation', () => {
 		});
 		const { state, dispatch } = setupNavigation([group]);
 
-		state.project.selectedCodeBlock = group;
+		state.project.activeLevel.selectedBlock = group;
 		dispatch('openProjectGroup', { codeBlock: group });
 		Object.assign(state.viewport, { x: 128, y: 256 });
-		state.project.selectedCodeBlock = nestedGroup;
+		state.project.activeLevel.selectedBlock = nestedGroup;
 		dispatch('openProjectGroup', { codeBlock: nestedGroup });
 		Object.assign(state.viewport, { x: 512, y: -640 });
 		dispatch('goToRootProjectGroup');
 		expect(state.viewport).toMatchObject({ x: 64, y: -96 });
-		expect(state.project.selectedCodeBlock).toBe(group);
+		expect(state.project.activeLevel.selectedBlock).toBe(group);
 
 		dispatch('openProjectGroup', { codeBlock: group });
 		expect(state.viewport).toMatchObject({ x: 128, y: 256 });
-		expect(state.project.selectedCodeBlock).toBe(nestedGroup);
+		expect(state.project.activeLevel.selectedBlock).toBe(nestedGroup);
 		dispatch('openProjectGroup', { codeBlock: nestedGroup });
 		expect(state.viewport).toMatchObject({ x: 512, y: -640 });
 		dispatch('goToParentProjectGroup');
@@ -167,35 +167,35 @@ entryEnd`),
 			const revision = state.projectChange.revision;
 			const compilerRevision = state.compilerInputRevision;
 
-			store.set('project.selectedCodeBlock', original);
+			store.set('project.activeLevel.selectedBlock', original);
 			events.dispatch('openProjectGroup', { codeBlock: original });
 			updateViewport(state, 64, 80, events);
-			store.set('project.selectedCodeBlock', originalChild);
+			store.set('project.activeLevel.selectedBlock', originalChild);
 			events.dispatch('goToRootProjectGroup');
 
-			store.set('project.selectedCodeBlock', copy);
+			store.set('project.activeLevel.selectedBlock', copy);
 			events.dispatch('openProjectGroup', { codeBlock: copy });
 			updateViewport(state, 160, 192, events);
-			store.set('project.selectedCodeBlock', copiedChild);
+			store.set('project.activeLevel.selectedBlock', copiedChild);
 			events.dispatch('openProjectGroup', { codeBlock: copiedChild });
 			updateViewport(state, 320, 256, events);
-			store.set('project.selectedCodeBlock', copiedInner);
+			store.set('project.activeLevel.selectedBlock', copiedInner);
 
 			events.dispatch('goToParentProjectGroup');
 			expect(state.project.activeLevel).toBe(copy.childLevel);
 			expect(state.viewport).toMatchObject({ x: 160, y: 192 });
-			expect(state.project.selectedCodeBlock).toBe(copiedChild);
+			expect(state.project.activeLevel.selectedBlock).toBe(copiedChild);
 
 			events.dispatch('openProjectGroup', { codeBlock: copiedChild });
 			expect(state.viewport).toMatchObject({ x: 320, y: 256 });
-			expect(state.project.selectedCodeBlock).toBe(copiedInner);
+			expect(state.project.activeLevel.selectedBlock).toBe(copiedInner);
 			events.dispatch('goToRootProjectGroup');
-			expect(state.project.selectedCodeBlock).toBe(copy);
+			expect(state.project.activeLevel.selectedBlock).toBe(copy);
 
 			events.dispatch('openProjectGroup', { codeBlock: original });
 			expect(state.project.activeLevel).toBe(original.childLevel);
 			expect(state.viewport).toMatchObject({ x: 64, y: 80 });
-			expect(state.project.selectedCodeBlock).toBe(originalChild);
+			expect(state.project.activeLevel.selectedBlock).toBe(originalChild);
 			expect(state.projectChange.revision).toBe(revision);
 			expect(state.compilerInputRevision).toBe(compilerRevision);
 		} finally {
@@ -221,13 +221,13 @@ entryEnd`),
 	it('leaves the viewport and selection unchanged when already at the root', () => {
 		const block = createMockCodeBlock();
 		const { state, events, dispatch } = setupNavigation([block]);
-		state.project.selectedCodeBlock = block;
+		state.project.activeLevel.selectedBlock = block;
 
 		dispatch('goToRootProjectGroup');
 		dispatch('goToParentProjectGroup');
 
 		expect(state.viewport).toMatchObject({ x: 64, y: -96 });
-		expect(state.project.selectedCodeBlock).toBe(block);
+		expect(state.project.activeLevel.selectedBlock).toBe(block);
 		expect(events.dispatch).not.toHaveBeenCalled();
 	});
 
@@ -239,8 +239,7 @@ entryEnd`),
 		const rootCodeBlocks = [groupBlock];
 		const state = createMockState({
 			project: {
-				rootLevel: { entries: [], path: '', blocks: rootCodeBlocks },
-				selectedCodeBlock: groupBlock,
+				rootLevel: { blocks: rootCodeBlocks, selectedBlock: groupBlock },
 			},
 			viewport: { x: 64, y: 96 },
 		});
@@ -255,7 +254,7 @@ entryEnd`),
 
 		expect(state.project.rootLevel.blocks).toBe(rootCodeBlocks);
 		expect(state.project.activeLevel.blocks).toBe(nestedProjectCodeBlocks);
-		expect(state.project.selectedCodeBlock).toBeUndefined();
+		expect(state.project.activeLevel.selectedBlock).toBeUndefined();
 		expect(state.viewport.x).toBe(0);
 		expect(state.viewport.y).toBe(0);
 	});

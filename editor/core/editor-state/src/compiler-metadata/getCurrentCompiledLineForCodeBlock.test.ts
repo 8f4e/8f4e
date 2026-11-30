@@ -63,8 +63,8 @@ describe.each(['module', 'function'] as const)('current compiled lines in a %s',
 		applyCodeBlockSourceEdits(test.store, [
 			{ codeBlock: test.block, code: [test.block.code[0], '; comment', '', ...test.block.code.slice(1)] },
 		]);
-		test.store.set('project.selectedCodeBlock', test.block);
-		test.store.set('project.selectedCodeBlock.cursor.row', 5);
+		test.store.set('project.activeLevel.selectedBlock', test.block);
+		test.store.set('project.activeLevel.selectedBlock.cursor.row', 5);
 		expect(getCurrentCompiledLineForCodeBlock(test.block, test.state)).toBeUndefined();
 		const compiled = await compileProject(serializeProjectLevel(test.state.project.rootLevel), {
 			includeStackAnalysis: true,

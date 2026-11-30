@@ -34,7 +34,11 @@ export function createSliderPlugin({
 					disabled: !state.callbacks.getWordFromMemory,
 				};
 			});
-			const onSave = ({ codeBlock = state.project.selectedCodeBlock }: { codeBlock?: EditorCodeBlock } = {}) => {
+			const onSave = ({
+				codeBlock = state.project.activeLevel.selectedBlock,
+			}: {
+				codeBlock?: EditorCodeBlock;
+			} = {}) => {
 				if (state.editorMode !== 'edit' || !codeBlock) return;
 				const edits = getSliderDefaultEdits(state, slidersByBlock.get(codeBlock) ?? []);
 				applyCodeBlockSourceEdits(store, edits);

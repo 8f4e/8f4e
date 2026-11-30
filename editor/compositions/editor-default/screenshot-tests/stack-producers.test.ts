@@ -56,11 +56,11 @@ entryEnd`);
 			...compiled,
 			inputRevision: editor.state.compilerInputRevision,
 		});
-		store.set('project.selectedCodeBlock', block);
-		store.set('project.selectedCodeBlock.cursor.row', 11);
+		store.set('project.activeLevel.selectedBlock', block);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 11);
 		editor.renderFrame();
 		await expect(canvas).toMatchScreenshot('conditional-result-producers');
-		store.set('project.selectedCodeBlock.cursor.row', 4);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 4);
 		const contribution = layout.createContribution();
 		contribution.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 2, heightInRows: 1 }] });
 		editor.renderFrame();

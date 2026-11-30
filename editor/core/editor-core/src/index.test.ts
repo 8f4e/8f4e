@@ -469,7 +469,7 @@ describe('editor init', () => {
 			jumpToCodeBlock(context.store, block.creationIndex, context.events);
 			const { x, y } = state.viewport;
 			expect(x).toBeGreaterThan(0);
-			expect(state.project.selectedCodeBlock).toBe(block);
+			expect(state.project.activeLevel.selectedBlock).toBe(block);
 			expect(viewportChanged).toHaveBeenCalledExactlyOnceWith({
 				previousX: 0,
 				previousY: 0,

@@ -105,7 +105,7 @@ entryEnd`);
 		const compilerRevision = state.compilerInputRevision;
 		expect(fixture.press().stopPropagation).toBe(true);
 		expect(fixture.blockPressed).not.toHaveBeenCalled();
-		expect(state.project.selectedCodeBlock).toBe(block);
+		expect(state.project.activeLevel.selectedBlock).toBe(block);
 		expect(state.viewport.x).toBe(block.x + block.width / 2 - 320);
 		expect(state.viewport.y).toBe(block.y + (error.lineNumber + 0.5) * state.viewport.hGrid - 192);
 		expect(editor.editing.getRevision()).toBe(revision);
@@ -145,7 +145,7 @@ entryEnd`);
 		const revision = editor.editing.getRevision();
 		expect(fixture.press(phase).stopPropagation).toBe(true);
 		expect(state.project.activeLevel.path).toBe('audio');
-		expect(state.project.selectedCodeBlock).toBe(block);
+		expect(state.project.activeLevel.selectedBlock).toBe(block);
 		expect(block.displayModel.sourceLineIndexToDisplayRow[error.lineNumber]).toBe(error.lineNumber);
 		expect(state.editorMode).toBe('view');
 		expect(state.viewport.x).toBe(block.x + block.width / 2 - 320);
@@ -177,7 +177,7 @@ entryEnd`);
 		expect(state.viewport).toMatchObject(previous);
 		context.events.off('pointerdown', intercept);
 		fixture.press();
-		expect(state.project.selectedCodeBlock).toBe(block);
+		expect(state.project.activeLevel.selectedBlock).toBe(block);
 	} finally {
 		fixture.dispose();
 	}

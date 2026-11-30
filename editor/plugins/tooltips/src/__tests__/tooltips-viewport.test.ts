@@ -74,8 +74,8 @@ entryEnd`
 	codeBlock.gridY = 4;
 	codeBlock.x = 440;
 	codeBlock.y = 64;
-	store.set('project.selectedCodeBlock', codeBlock);
-	store.set('project.selectedCodeBlock.cursor.row', row);
+	store.set('project.activeLevel.selectedBlock', codeBlock);
+	store.set('project.activeLevel.selectedBlock.cursor.row', row);
 	const buffer = new ArrayBuffer(65536);
 	const memoryViews: MemoryViews = {
 		int8: new Int8Array(buffer),

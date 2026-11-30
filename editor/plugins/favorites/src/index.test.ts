@@ -113,7 +113,7 @@ describe('favorites plugin', () => {
 	it('uses the clicked block and updates the menu label after toggling', async () => {
 		const test = setup();
 		const other = test.state.project.rootLevel.blocks.find(block => block !== test.block)!;
-		test.state.project.selectedCodeBlock = other;
+		test.state.project.activeLevel.selectedBlock = other;
 		const originalOtherCode = [...other.code];
 		await test.openMenu();
 		const index = test.state.contextMenu.items.findIndex(item => item.action === 'toggleFavoriteDirective');
@@ -181,7 +181,7 @@ describe('favorites plugin', () => {
 			'; @favorite'
 		);
 		test.events.dispatch('jumpToFavoriteCodeBlock', { creationIndex: test.block.creationIndex });
-		expect(test.state.project.selectedCodeBlock).toBeUndefined();
+		expect(test.state.project.activeLevel.selectedBlock).toBeUndefined();
 	});
 
 	it('lists standalone and trailing favorites once per block in creation order', async () => {
@@ -233,7 +233,7 @@ describe('favorites plugin', () => {
 			y: 8,
 			index: menuItemIndex,
 		});
-		expect(test.state.project.selectedCodeBlock).toBe(test.block);
+		expect(test.state.project.activeLevel.selectedBlock).toBe(test.block);
 		expect(viewportChanged).toHaveBeenCalledExactlyOnceWith(
 			expect.objectContaining({ x: test.state.viewport.x, y: test.state.viewport.y, source: 'navigation' })
 		);

@@ -60,7 +60,7 @@ test('draws blocks entering the viewport during navigation and culls blocks leav
 		jumpToCodeBlock(context.store, destination.creationIndex, context.events);
 		const { x, y } = state.viewport;
 		expect(x).toBeGreaterThan(0);
-		expect(state.project.selectedCodeBlock).toBe(destination);
+		expect(state.project.activeLevel.selectedBlock).toBe(destination);
 		visible.length = 0;
 		editor.renderFrame();
 		expect(visible).toEqual(['env', 'start']);

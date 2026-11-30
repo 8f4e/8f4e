@@ -36,10 +36,14 @@ export const stackConnectionsPlugin: EditorPlugin = {
 		let selectedBlock: EditorCodeBlock | undefined;
 		let rows: ReturnType<typeof prepareConnection> = [];
 		const refresh = () => {
-			selectedBlock = state.project.selectedCodeBlock;
+			selectedBlock = state.project.activeLevel.selectedBlock;
 			rows = selectedBlock ? prepareConnection(selectedBlock, state) : [];
 		};
-		const selectors = ['project.selectedCodeBlock.cursor.row', 'compiler.result', 'compilerInputRevision'] as const;
+		const selectors = [
+			'project.activeLevel.selectedBlock.cursor.row',
+			'compiler.result',
+			'compilerInputRevision',
+		] as const;
 		for (const selector of selectors) store.subscribe(selector, refresh);
 		const onLayoutsChanged = ({ codeBlocks }: CodeBlockLayoutsChangedEvent) => {
 			if (selectedBlock && codeBlocks.includes(selectedBlock)) refresh();

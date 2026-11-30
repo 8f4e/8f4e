@@ -63,9 +63,8 @@ interface PreviewCodeBlock {
 
 interface PreviewState {
 	project: {
-		activeLevel: { blocks: PreviewCodeBlock[] };
+		activeLevel: { blocks: PreviewCodeBlock[]; selectedBlock?: PreviewCodeBlock };
 		rootLevel: { blocks: PreviewCodeBlock[] };
-		selectedCodeBlock?: PreviewCodeBlock;
 	};
 	dialogStack: Array<{ id: string }>;
 	loadingIndicators: Array<{ id: string; status: string }>;
@@ -330,7 +329,7 @@ export async function generateProjectPreview({
 			state.viewport.x = targetBlock.x - previewPosition.x;
 			state.viewport.y = targetBlock.y - previewPosition.y;
 			state.featureFlags.canvasOverlays = false;
-			state.project.selectedCodeBlock = undefined;
+			state.project.activeLevel.selectedBlock = undefined;
 			state.dialogStack.length = 0;
 
 			await new Promise<void>(resolve => previewWindow.requestAnimationFrame(() => resolve()));

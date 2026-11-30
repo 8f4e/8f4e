@@ -65,7 +65,7 @@ test('coordinates independent keyboard plugins across cold editing, navigation, 
 		editor.renderFrame();
 		await expect(canvas).toMatchScreenshot('view-mode-hint');
 		const block = editor.state.project.activeLevel.blocks.find(block => block.name === 'test')!;
-		context.store.set('project.selectedCodeBlock', block);
+		context.store.set('project.activeLevel.selectedBlock', block);
 		block.cursor = { row: 3, col: 0, y: 0 };
 		const key = (key: string, modifiers: KeyboardEventInit = {}) => {
 			const event = new KeyboardEvent('keydown', { key, cancelable: true, bubbles: true, ...modifiers });
@@ -97,9 +97,9 @@ test('coordinates independent keyboard plugins across cold editing, navigation, 
 			'hello21world'
 		);
 		const selected = editor.state.project.activeLevel.blocks.find(block => block.name === 'test')!;
-		context.store.set('project.selectedCodeBlock', selected);
-		context.store.set('project.selectedCodeBlock.cursor.row', 2);
-		context.store.set('project.selectedCodeBlock.cursor.col', 5);
+		context.store.set('project.activeLevel.selectedBlock', selected);
+		context.store.set('project.activeLevel.selectedBlock.cursor.row', 2);
+		context.store.set('project.activeLevel.selectedBlock.cursor.col', 5);
 		expect(editor.state.editorMode).toBe('edit');
 		context.store.set('loadingIndicators', []);
 		editor.renderFrame();

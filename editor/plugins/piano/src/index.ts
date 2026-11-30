@@ -35,7 +35,11 @@ export function createPianoPlugin({
 					disabled: !state.callbacks.getWordFromMemory,
 				};
 			});
-			const onSave = ({ codeBlock = state.project.selectedCodeBlock }: { codeBlock?: EditorCodeBlock } = {}) => {
+			const onSave = ({
+				codeBlock = state.project.activeLevel.selectedBlock,
+			}: {
+				codeBlock?: EditorCodeBlock;
+			} = {}) => {
 				if (state.editorMode !== 'edit' || !codeBlock) return;
 				const edits = getPianoDefaultEdits(state, bindingsByBlock.get(codeBlock) ?? []);
 				applyCodeBlockSourceEdits(store, edits);

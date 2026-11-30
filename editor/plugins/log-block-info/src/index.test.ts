@@ -80,7 +80,7 @@ describe('log block info plugin', () => {
 	it('logs the clicked block and closes the menu without editing the project', async () => {
 		const test = setup();
 		const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-		test.store.set('project.selectedCodeBlock', test.other);
+		test.store.set('project.activeLevel.selectedBlock', test.other);
 		const revision = test.state.projectChange.revision;
 		const { items, position } = await test.openMenu();
 		test.events.dispatch('activateContextMenuItem', {
@@ -89,7 +89,7 @@ describe('log block info plugin', () => {
 		});
 		expect(log).toHaveBeenCalledExactlyOnceWith(test.block);
 		expect(test.state.contextMenu.open).toBe(false);
-		expect(test.state.project.selectedCodeBlock).toBe(test.other);
+		expect(test.state.project.activeLevel.selectedBlock).toBe(test.other);
 		expect(test.state.projectChange.revision).toBe(revision);
 	});
 
