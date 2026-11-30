@@ -237,6 +237,30 @@ describe('classifyIdentifier – check ordering regression', () => {
 		]);
 	});
 
+	it.each(['max', 'min'] as const)('classifies qualified %s queries', kind => {
+		const value = `${kind}(mod:buffer)`;
+		expect(classifyIdentifier(value)).toEqual({
+			type: ArgumentType.IDENTIFIER,
+			value,
+			referenceKind: `intermodular-element-${kind}`,
+			scope: 'intermodule',
+			targetModuleId: 'mod',
+			targetMemoryId: 'buffer',
+		});
+	});
+
+	it.each(['discount(buffer)', 'counted(buffer)', 'count(buffer', 'count(buffer)extra', 'word-size(buffer)'])(
+		'leaves non-query identifiers alone (%s)',
+		value => {
+			expect(classifyIdentifier(value)).toEqual({
+				type: ArgumentType.IDENTIFIER,
+				value,
+				referenceKind: 'plain',
+				scope: 'local',
+			});
+		}
+	);
+
 	it('rejects pointer identifiers deeper than the supported double-dereference syntax', () => {
 		expect(() => classifyIdentifier('***buffer')).toThrow('Invalid pointer depth.');
 	});

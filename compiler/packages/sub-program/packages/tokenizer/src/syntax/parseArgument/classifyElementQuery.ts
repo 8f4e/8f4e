@@ -1,196 +1,61 @@
-import type { ArgumentIdentifier } from '@8f4e/language-spec';
-import { ArgumentType } from '@8f4e/language-spec';
+import { type ArgumentIdentifier, ArgumentType } from '@8f4e/language-spec';
 import { SyntaxErrorCode, SyntaxIssue } from '../syntaxError';
 
-/**
- * Classifies local, intermodular, and pointee metadata query identifier forms.
- *
- * @param value - Identifier token that may contain a metadata query.
- * @returns Classified metadata-query identifier, or `null` when the token is not a metadata query.
- */
+type ElementQueryKind = 'count' | 'word-size' | 'max' | 'min';
+
+function getElementQueryKind(name: string): ElementQueryKind | undefined {
+	switch (name) {
+		case 'count':
+		case 'max':
+		case 'min':
+			return name;
+		case 'sizeof':
+			return 'word-size';
+	}
+}
+
+/** Classifies local, intermodular, and pointee metadata queries. */
 export function classifyElementQuery(value: string): ArgumentIdentifier | null {
-	switch (value[0]) {
-		case 'c':
-			return classifyCountQuery(value);
-		case 's':
-			return classifyWordSizeQuery(value);
-		case 'm':
-			if (value.startsWith('max(')) {
-				return classifyMaxQuery(value);
-			}
-			return classifyMinQuery(value);
-		default:
-			return null;
-	}
-}
+	if (!value.endsWith(')')) return null;
+	const open = value.indexOf('(');
+	if (open === -1) return null;
+	const kind = getElementQueryKind(value.slice(0, open));
+	if (!kind) return null;
 
-function classifyCountQuery(value: string): ArgumentIdentifier | null {
-	const targetMemoryId = extractQueryInner(value, 'count(');
-	if (targetMemoryId === null) {
-		return null;
-	}
-
-	const intermodule = parseIntermodularElementQuery(targetMemoryId);
-	if (intermodule) {
-		return {
-			type: ArgumentType.IDENTIFIER,
-			value,
-			referenceKind: 'intermodular-element-count',
-			scope: 'intermodule',
-			targetModuleId: intermodule.targetModuleId,
-			targetMemoryId: intermodule.targetMemoryId,
-		};
-	}
-
-	if (targetMemoryId.startsWith('*')) {
-		const pointeeTargetMemoryId = getPointeeQueryTarget(value, targetMemoryId);
-		return {
-			type: ArgumentType.IDENTIFIER,
-			value,
-			referenceKind: 'pointee-element-count',
-			scope: 'local',
-			targetMemoryId: pointeeTargetMemoryId,
-			isPointee: true,
-		};
-	}
-
-	return {
-		type: ArgumentType.IDENTIFIER,
-		value,
-		referenceKind: 'element-count',
-		scope: 'local',
-		targetMemoryId,
-	};
-}
-
-function classifyWordSizeQuery(value: string): ArgumentIdentifier | null {
-	const targetMemoryId = extractQueryInner(value, 'sizeof(');
-	if (targetMemoryId === null) {
-		return null;
-	}
-
-	const intermodule = parseIntermodularElementQuery(targetMemoryId);
-	if (intermodule) {
-		return {
-			type: ArgumentType.IDENTIFIER,
-			value,
-			referenceKind: 'intermodular-element-word-size',
-			scope: 'intermodule',
-			targetModuleId: intermodule.targetModuleId,
-			targetMemoryId: intermodule.targetMemoryId,
-		};
-	}
-
-	if (targetMemoryId.startsWith('*')) {
-		const pointeeTargetMemoryId = getPointeeQueryTarget(value, targetMemoryId);
-		return {
-			type: ArgumentType.IDENTIFIER,
-			value,
-			referenceKind: 'pointee-element-word-size',
-			scope: 'local',
-			targetMemoryId: pointeeTargetMemoryId,
-			isPointee: true,
-		};
-	}
-
-	return {
-		type: ArgumentType.IDENTIFIER,
-		value,
-		referenceKind: 'element-word-size',
-		scope: 'local',
-		targetMemoryId,
-	};
-}
-
-function classifyMaxQuery(value: string): ArgumentIdentifier | null {
-	const targetMemoryId = extractQueryInner(value, 'max(');
-	if (targetMemoryId === null) {
-		return null;
-	}
-
-	const intermodule = parseIntermodularElementQuery(targetMemoryId);
-	if (intermodule) {
-		return {
-			type: ArgumentType.IDENTIFIER,
-			value,
-			referenceKind: 'intermodular-element-max',
-			scope: 'intermodule',
-			targetModuleId: intermodule.targetModuleId,
-			targetMemoryId: intermodule.targetMemoryId,
-		};
-	}
-
-	if (targetMemoryId.startsWith('*')) {
-		const pointeeTargetMemoryId = getPointeeQueryTarget(value, targetMemoryId);
-		return {
-			type: ArgumentType.IDENTIFIER,
-			value,
-			referenceKind: 'pointee-element-max',
-			scope: 'local',
-			targetMemoryId: pointeeTargetMemoryId,
-			isPointee: true,
-		};
-	}
-
-	return {
-		type: ArgumentType.IDENTIFIER,
-		value,
-		referenceKind: 'element-max',
-		scope: 'local',
-		targetMemoryId,
-	};
-}
-
-function classifyMinQuery(value: string): ArgumentIdentifier | null {
-	const targetMemoryId = extractQueryInner(value, 'min(');
-	if (targetMemoryId === null) {
-		return null;
-	}
-
-	const intermodule = parseIntermodularElementQuery(targetMemoryId);
-	if (intermodule) {
-		return {
-			type: ArgumentType.IDENTIFIER,
-			value,
-			referenceKind: 'intermodular-element-min',
-			scope: 'intermodule',
-			targetModuleId: intermodule.targetModuleId,
-			targetMemoryId: intermodule.targetMemoryId,
-		};
-	}
-
-	if (targetMemoryId.startsWith('*')) {
-		const pointeeTargetMemoryId = getPointeeQueryTarget(value, targetMemoryId);
-		return {
-			type: ArgumentType.IDENTIFIER,
-			value,
-			referenceKind: 'pointee-element-min',
-			scope: 'local',
-			targetMemoryId: pointeeTargetMemoryId,
-			isPointee: true,
-		};
-	}
-
-	return {
-		type: ArgumentType.IDENTIFIER,
-		value,
-		referenceKind: 'element-min',
-		scope: 'local',
-		targetMemoryId,
-	};
-}
-
-function extractQueryInner(value: string, prefix: string): string | null {
-	if (!value.startsWith(prefix) || !value.endsWith(')')) {
-		return null;
-	}
-
-	const inner = value.slice(prefix.length, -1);
-	if (inner.trim().length === 0) {
+	const targetMemoryId = value.slice(open + 1, -1);
+	if (targetMemoryId.trim().length === 0) {
 		throw new SyntaxIssue(SyntaxErrorCode.INVALID_IDENTIFIER, `Metadata query target is missing: ${value}`);
 	}
 
-	return inner;
+	const intermodule = parseIntermodularElementQuery(targetMemoryId);
+	if (intermodule) {
+		return {
+			type: ArgumentType.IDENTIFIER,
+			value,
+			referenceKind: `intermodular-element-${kind}`,
+			scope: 'intermodule',
+			...intermodule,
+		};
+	}
+
+	if (targetMemoryId.startsWith('*')) {
+		return {
+			type: ArgumentType.IDENTIFIER,
+			value,
+			referenceKind: `pointee-element-${kind}`,
+			scope: 'local',
+			targetMemoryId: getPointeeQueryTarget(value, targetMemoryId),
+			isPointee: true,
+		};
+	}
+
+	return {
+		type: ArgumentType.IDENTIFIER,
+		value,
+		referenceKind: `element-${kind}`,
+		scope: 'local',
+		targetMemoryId,
+	};
 }
 
 function getPointeeQueryTarget(value: string, targetMemoryId: string): string {

@@ -10,6 +10,9 @@ const ast = compileToAST(sourceLines, {
 
 The tokenizer owns source-to-AST parsing and syntax-level validation that can be decided from tokens, block placement, or argument shape alone. It also exports focused syntax helpers for argument parsing, memory-reference token classification, block classification, and instruction argument validation.
 
+Memory metadata queries (`count`, `sizeof`, `min`, and `max`) use one argument parser for local targets, targets
+in other modules, and local pointees.
+
 `parseInstructionTokens(line, lineNumber)` returns a `SyntaxResult<string[]>` for source-editing tools.
 It preserves quoted strings and escape sequences and stops at an unquoted comment delimiter. It does not validate
 instruction names or argument shapes; use `parseLine` when a validated AST line is needed.
