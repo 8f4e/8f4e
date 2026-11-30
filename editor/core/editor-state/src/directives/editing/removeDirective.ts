@@ -1,3 +1,4 @@
+import { findInstructionCommentStart } from '@8f4e/tokenizer';
 import { parseDirectiveLineRecords, serializeDirectiveComments } from '../directiveRecords';
 
 /**
@@ -28,7 +29,7 @@ export function removeDirective(code: string[], name: string): string[] {
 
 		const serialized = serializeDirectiveComments(remaining);
 		if (directives[0].isTrailing) {
-			const source = line.slice(0, line.indexOf(';'));
+			const source = line.slice(0, findInstructionCommentStart(line));
 			return [serialized ? source + serialized : source.trimEnd()];
 		}
 		return serialized ? [serialized] : [];

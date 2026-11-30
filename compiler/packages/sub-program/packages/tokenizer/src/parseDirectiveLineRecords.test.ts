@@ -9,6 +9,8 @@ describe('parseDirectiveLineRecords', () => {
 		{ line: 'int foo 1 ; @watch', name: 'watch', args: [], isTrailing: true },
 		{ line: 'int foo 1 ; @watch value', name: 'watch', args: ['value'], isTrailing: true },
 		{ line: 'module sample ; @disabled', name: 'disabled', args: [], isTrailing: true },
+		{ line: 'push "a;b" ; @disabled', name: 'disabled', args: [], isTrailing: true },
+		{ line: String.raw`push "a\"; b" ; @watch`, name: 'watch', args: [], isTrailing: true },
 	])('parses a directive: $line', ({ line, name, args, isTrailing }) => {
 		expect(parseDirectiveLineRecords(line)).toEqual([{ name, args, isTrailing }]);
 	});
@@ -30,6 +32,8 @@ describe('parseDirectiveLineRecords', () => {
 	it.each([
 		'',
 		'push 1',
+		'push "a; @disabled label"',
+		'push "unfinished; @disabled',
 		'; this is a plain comment',
 		'; mention @disabled in prose',
 		'int foo 1 ; mention @disabled in prose',

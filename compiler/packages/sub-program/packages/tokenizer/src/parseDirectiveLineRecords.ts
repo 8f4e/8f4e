@@ -1,4 +1,5 @@
 import { parseFunctionDocumentationTagLine } from './parseFunctionDocumentation';
+import { findInstructionCommentStart } from './parseLine';
 
 type ParsedDirectiveLineRecord = { name: string; args: string[]; isTrailing: boolean };
 
@@ -51,7 +52,7 @@ export function parseDirectiveLineRecords(line: string): ParsedDirectiveLineReco
 		return parseDirectiveCommentSegment(line.replace(/^\s*;\s*/, ''), false);
 	}
 
-	const commentStart = line.indexOf(';');
+	const commentStart = findInstructionCommentStart(line);
 	if (commentStart === -1) {
 		return [];
 	}

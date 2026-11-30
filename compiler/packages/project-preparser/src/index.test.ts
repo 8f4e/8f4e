@@ -104,6 +104,8 @@ describe('parseProjectSource', () => {
 		{ code: ['module sample', '; mention @disabled in prose', 'moduleEnd'], disabled: undefined },
 		{ code: ['module sample', 'int value 1 ; mention @disabled in prose', 'moduleEnd'], disabled: undefined },
 		{ code: ['module sample', '; @disabledElsewhere', 'moduleEnd'], disabled: undefined },
+		{ code: ['module sample', 'push "a; @disabled label"', 'moduleEnd'], disabled: undefined },
+		{ code: ['module sample', 'push "a;b" ; @disabled', 'moduleEnd'], disabled: true },
 	])('sets disabled metadata from directive comments: $code', ({ code, disabled }) => {
 		const project = parseProjectSource(['8f4e/v1', 'entry main', ...code, 'entryEnd'].join('\n'));
 		const block = getProjectModules(project)[0];

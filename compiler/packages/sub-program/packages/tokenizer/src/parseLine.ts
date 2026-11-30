@@ -3,50 +3,53 @@ import { parseArgument } from './syntax/parseArgument';
 import { SyntaxErrorCode, SyntaxIssue } from './syntax/syntaxError';
 import validateInstructionArguments from './syntax/validateInstructionArguments';
 
-/**
- * Tokenizes an instruction line, treating quoted strings as single tokens.
- * Stops at an unquoted semicolon (comment delimiter).
- * Escape sequences inside quotes are preserved for parseArgument to decode.
- */
-function tokenizeInstruction(line: string): string[] {
-	const tokens: string[] = [];
+/** Scans one line, collecting tokens when called by the strict parser. */
+function scanInstruction(line: string, tokens?: string[]): number {
 	let i = 0;
-	const len = line.length;
-
-	while (i < len) {
+	while (i < line.length) {
 		if (/\s/.test(line[i])) {
 			i++;
 			continue;
 		}
 
-		if (line[i] === ';') break;
+		if (line[i] === ';') return i;
 
+		const start = i;
 		if (line[i] === '"') {
-			let token = '"';
 			i++;
-			while (i < len && line[i] !== '"') {
-				if (line[i] === '\\' && i + 1 < len) {
-					token += line[i] + line[i + 1];
-					i += 2;
-				} else {
-					token += line[i++];
+			while (i < line.length && line[i] !== '"') {
+				i += line[i] === '\\' ? 2 : 1;
+			}
+			if (i >= line.length) {
+				if (tokens) {
+					throw new SyntaxIssue(SyntaxErrorCode.INVALID_STRING_LITERAL, 'Unterminated string literal');
 				}
+				return -1;
 			}
-			if (i >= len) {
-				throw new SyntaxIssue(SyntaxErrorCode.INVALID_STRING_LITERAL, 'Unterminated string literal');
-			}
-			token += '"';
 			i++;
-			tokens.push(token);
 		} else {
-			let token = '';
-			while (i < len && !/\s/.test(line[i]) && line[i] !== ';') {
-				token += line[i++];
+			while (i < line.length && !/\s/.test(line[i]) && line[i] !== ';') {
+				i++;
 			}
-			if (token) tokens.push(token);
 		}
+
+		tokens?.push(line.slice(start, i));
 	}
 
+	return -1;
+}
+
+/** Returns the first unquoted semicolon, or -1. Incomplete strings have no comment. */
+export function findInstructionCommentStart(line: string): number {
+	const firstSemicolon = line.indexOf(';');
+	if (firstSemicolon === -1) return -1;
+	const firstQuote = line.indexOf('"');
+	return firstQuote === -1 || firstQuote > firstSemicolon ? firstSemicolon : scanInstruction(line);
+}
+
+function tokenizeInstruction(line: string): string[] {
+	const tokens: string[] = [];
+	scanInstruction(line, tokens);
 	return tokens;
 }
 

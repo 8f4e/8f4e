@@ -1,3 +1,4 @@
+import { findInstructionCommentStart } from '@8f4e/tokenizer';
 import { parseDirectiveLineRecords, serializeDirectiveComments } from '../directiveRecords';
 
 /**
@@ -29,6 +30,6 @@ export function updateDirectiveArgs(code: string[], name: string, updater: (args
 		const serialized = serializeDirectiveComments(
 			directives.map(directive => (directive.name === name ? { name, args: updater(directive.args) } : directive))
 		)!;
-		return directives[0].isTrailing ? line.slice(0, line.indexOf(';')) + serialized : serialized;
+		return directives[0].isTrailing ? line.slice(0, findInstructionCommentStart(line)) + serialized : serialized;
 	});
 }
