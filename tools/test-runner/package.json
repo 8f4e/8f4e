@@ -20,6 +20,7 @@
   "author": "Andor Polgar",
   "license": "MIT",
   "dependencies": {
+    "@8f4e/compiler-wasm-utils": "*",
     "@8f4e/language-spec": "*"
   },
   "devDependencies": {

@@ -1,7 +1,17 @@
 import { describe, expect, test } from 'vitest';
 
 import { WASM_MEMORY_PAGE_SIZE } from './consts';
-import { deriveEffectiveMemorySize } from './deriveEffectiveMemorySize';
+import { deriveEffectiveMemoryPages, deriveEffectiveMemorySize } from './deriveEffectiveMemorySize';
+
+test.each([
+	[0, 1],
+	[WASM_MEMORY_PAGE_SIZE - 1, 1],
+	[WASM_MEMORY_PAGE_SIZE, 1],
+	[WASM_MEMORY_PAGE_SIZE + 1, 2],
+	[WASM_MEMORY_PAGE_SIZE * 2 + 1, 3],
+])('derives %i required bytes as %i whole pages', (requiredBytes, expectedPages) => {
+	expect(deriveEffectiveMemoryPages(requiredBytes)).toBe(expectedPages);
+});
 
 describe('deriveEffectiveMemorySize', () => {
 	test('returns minimum 1 page for zero bytes', () => {

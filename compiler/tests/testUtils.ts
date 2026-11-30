@@ -11,12 +11,11 @@ import type {
 	PlannedMemoryModule,
 	ProjectObjectModel,
 } from '@8f4e/language-spec';
-import { WASM_MEMORY_PAGE_SIZE } from '@8f4e/language-spec';
 import { formatTestFailures, hasTestEntry, runTests } from '@8f4e/test-runner';
 import { promises as fs } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { compileProject, parseProjectSource } from '../src';
+import { compileProject, deriveEffectiveMemoryPages, parseProjectSource } from '../src';
 import { resolveTestInclude } from './testIncludeResolver';
 
 export interface FixtureCompileSnapshots {
@@ -70,7 +69,7 @@ export async function collectFixtureProgramFiles(directory = testRoot): Promise<
 }
 
 export function createMemory(requiredMemoryBytes: number): WebAssembly.Memory {
-	const memorySizePages = Math.max(1, Math.ceil(requiredMemoryBytes / WASM_MEMORY_PAGE_SIZE));
+	const memorySizePages = deriveEffectiveMemoryPages(requiredMemoryBytes);
 	return new WebAssembly.Memory({ initial: memorySizePages, maximum: memorySizePages, shared: true });
 }
 

@@ -14,7 +14,7 @@ npx nx run @8f4e/compiler:build
 Save the following as `quickstart.mjs` in the repository root:
 
 ```js
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
+import { compileProject, deriveEffectiveMemoryPages, parseProjectSource } from '@8f4e/compiler';
 
 const project = parseProjectSource(`8f4e/v1
 entry main
@@ -38,7 +38,7 @@ functionEnd int
 `);
 
 const firstResult = await compileProject(project);
-const pages = Math.max(1, Math.ceil(firstResult.requiredMemoryBytes / 65536));
+const pages = deriveEffectiveMemoryPages(firstResult.requiredMemoryBytes);
 const memory = new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
 const { instance } = await WebAssembly.instantiate(new Uint8Array(firstResult.codeBuffer), {
 	host: { memory },
@@ -159,7 +159,7 @@ The following example completes the whole lifecycle with only the public `@8f4e/
 self-contained `8f4e/v1` document, so no editor state, include resolver, or project file is required.
 
 ```js
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
+import { compileProject, deriveEffectiveMemoryPages, parseProjectSource } from '@8f4e/compiler';
 
 const source = `8f4e/v1
 
@@ -185,7 +185,7 @@ entryEnd`;
 const project = parseProjectSource(source);
 const result = await compileProject(project);
 
-const pages = Math.max(1, Math.ceil(result.requiredMemoryBytes / 65536));
+const pages = deriveEffectiveMemoryPages(result.requiredMemoryBytes);
 const memory = new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
 const { instance } = await WebAssembly.instantiate(result.codeBuffer, { host: { memory } });
 
@@ -202,7 +202,8 @@ Four details make the example work:
 - `initDefaults()` writes declaration defaults into linear memory. Call it before invoking any entry, otherwise
   `counter` reads the allocation's initial zeroes instead of `41`.
 - `result.requiredMemoryBytes` is the exact byte count the program needs. WebAssembly memory is sized in pages of
-  `65536` bytes, so the page count is that value rounded up, with a floor of one page.
+  `65536` bytes. `deriveEffectiveMemoryPages` rounds the byte count up, with a floor of one page. Use
+  `deriveEffectiveMemorySize` if you need the same allocation in bytes.
 - `result.memoryPlan.modules.counter.memory.value.byteAddress` is the byte address of a declaration. Hosts read it
   from their own view of `memory.buffer`; 8f4e stores integers little-endian, so pass `true` to `getInt32`.
 - `#export` publishes the `double` function under its source name, which becomes `instance.exports.double`.

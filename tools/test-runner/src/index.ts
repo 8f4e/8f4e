@@ -1,5 +1,6 @@
+import { deriveEffectiveMemoryPages } from '@8f4e/compiler-wasm-utils';
 import type { AssertionSite, CompileResult, ProjectObjectModel } from '@8f4e/language-spec';
-import { ASSERTION_IMPORT_NAMES, WASM_MEMORY_PAGE_SIZE } from '@8f4e/language-spec';
+import { ASSERTION_IMPORT_NAMES } from '@8f4e/language-spec';
 
 /** One invocation; loops can execute the same static site several times. */
 export type TestAssertionResult = {
@@ -27,7 +28,7 @@ export function hasTestEntry(project: ProjectObjectModel): boolean {
 }
 
 function createMemory(requiredMemoryBytes: number): WebAssembly.Memory {
-	const pages = Math.max(1, Math.ceil(requiredMemoryBytes / WASM_MEMORY_PAGE_SIZE));
+	const pages = deriveEffectiveMemoryPages(requiredMemoryBytes);
 	return new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
 }
 

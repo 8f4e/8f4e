@@ -470,6 +470,24 @@ entryEnd
 		});
 	});
 
+	it('runs a project whose shared memory needs more than one page', async () => {
+		await fs.mkdir(tmpDir, { recursive: true });
+		const input = path.join(tmpDir, 'second-page.8f4e');
+		await fs.writeFile(
+			input,
+			`8f4e/v1
+entry main
+module main
+int8u[] padding 65536
+int value 42
+moduleEnd
+entryEnd
+`
+		);
+		const { stdout } = await execCli(['run', input, '--cycles', '1', '--dump', 'value']);
+		expect(JSON.parse(stdout)).toEqual({ value: 42 });
+	});
+
 	it('loads raw file bytes directly into a target buffer', async () => {
 		const { stdout } = await execCli([
 			'run',

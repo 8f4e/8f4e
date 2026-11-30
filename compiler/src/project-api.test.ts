@@ -1,7 +1,7 @@
 import type { ProjectObjectModel } from '@8f4e/language-spec';
-import { WASM_MEMORY_PAGE_SIZE } from '@8f4e/language-spec';
+import { ALLOCATION_UNIT_BYTE_SIZE, WASM_MEMORY_PAGE_SIZE } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
-import { compileProject, parseProjectSource } from '.';
+import { compileProject, deriveEffectiveMemoryPages, deriveEffectiveMemorySize, parseProjectSource } from '.';
 
 const source = [
 	'8f4e/v1',
@@ -104,16 +104,30 @@ entryEnd`);
 		expect(relocatedResult.memoryPlan.modules.relocated.memory.output.byteAddress).toBe(36);
 		expect(relocatedResult.requiredMemoryBytes).toBe(40);
 
-		const memory = new WebAssembly.Memory({
-			initial: Math.ceil(relocatedResult.requiredMemoryBytes / WASM_MEMORY_PAGE_SIZE),
-			maximum: Math.ceil(relocatedResult.requiredMemoryBytes / WASM_MEMORY_PAGE_SIZE),
-			shared: true,
-		});
+		const pages = deriveEffectiveMemoryPages(relocatedResult.requiredMemoryBytes);
+		const memory = new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
 		const { instance } = await WebAssembly.instantiate(relocatedResult.codeBuffer, { host: { memory } });
 		(instance.exports.initDefaults as CallableFunction)();
 		(instance.exports.main as CallableFunction)();
 
 		expect(new Int32Array(memory.buffer)[9]).toBe(7);
+	});
+
+	it.each([
+		[0, 1],
+		[WASM_MEMORY_PAGE_SIZE, 1],
+		[WASM_MEMORY_PAGE_SIZE + ALLOCATION_UNIT_BYTE_SIZE, 2],
+	])('matches compiled shared-memory limits at %i required bytes', async (requiredBytes, expectedPages) => {
+		const project = requiredBytes === 0 ? parseProjectSource('8f4e/v1\nentry main\nentryEnd') : relocatedProject;
+		const result = await compileProject(project, {
+			startingMemoryAllocationUnitAddress: Math.max(0, requiredBytes / ALLOCATION_UNIT_BYTE_SIZE - 2),
+		});
+		expect(result.requiredMemoryBytes).toBe(requiredBytes);
+		const pages = deriveEffectiveMemoryPages(result.requiredMemoryBytes);
+		expect(pages).toBe(expectedPages);
+		const memory = new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
+		expect(memory.buffer.byteLength).toBe(deriveEffectiveMemorySize(result.requiredMemoryBytes));
+		await expect(WebAssembly.instantiate(result.codeBuffer, { host: { memory } })).resolves.toBeDefined();
 	});
 
 	it('preserves module array order while grouping execution by entry', async () => {

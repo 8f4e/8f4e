@@ -63,10 +63,13 @@ compilation. Supply matching callbacks when instantiating the emitted Wasm. Call
 condition/equality checks and own their reporting policy. They can collect both successful and failed assertions:
 
 ```ts
+import { compileProject, deriveEffectiveMemoryPages } from '@8f4e/compiler';
+
 const compiled = await compileProject(project, { enableAssertions: true });
+const pages = deriveEffectiveMemoryPages(compiled.requiredMemoryBytes);
 const memory = new WebAssembly.Memory({
-  initial: Math.max(1, Math.ceil(compiled.requiredMemoryBytes / 65536)),
-  maximum: Math.max(1, Math.ceil(compiled.requiredMemoryBytes / 65536)),
+  initial: pages,
+  maximum: pages,
   shared: true,
 });
 const results = [];

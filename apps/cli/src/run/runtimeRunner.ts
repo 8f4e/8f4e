@@ -1,3 +1,4 @@
+import { deriveEffectiveMemoryPages } from '@8f4e/compiler';
 import type { PlannedMemoryDeclaration } from '@8f4e/language-spec';
 import { createMemoryLookup } from './memoryLookup';
 import type { CreateRuntimeRunnerOptions, MemoryLookup, RuntimeRunner } from './types';
@@ -127,7 +128,7 @@ function readBytes(view: DataView, data: PlannedMemoryDeclaration): Uint8Array {
 }
 
 function createWebAssemblyMemory(requiredMemoryBytes: number): WebAssemblyMemoryLike {
-	const memorySizePages = Math.max(1, Math.ceil(requiredMemoryBytes / 65536));
+	const memorySizePages = deriveEffectiveMemoryPages(requiredMemoryBytes);
 	return new (getWebAssemblyApi().Memory)({
 		initial: memorySizePages,
 		maximum: memorySizePages,
