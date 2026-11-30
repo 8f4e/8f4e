@@ -87,7 +87,7 @@ describe('session persistence plugin', () => {
 		test.events.dispatch('loadProject', { project });
 		test.events.dispatch('enterEditMode');
 		const block = test.state.project.activeLevel.blocks.find(block => block.name === 'retained')!;
-		test.store.set('project.selectedCodeBlock', block);
+		test.store.set('project.activeLevel.selectedBlock', block);
 		block.cursor.row = 2;
 		block.cursor.col = block.code[2].length;
 		applyCodeBlockSourceEdits(test.store, [
@@ -187,7 +187,7 @@ describe('session persistence plugin', () => {
 		test.events.dispatch('enterEditMode');
 		const block = test.state.project.activeLevel.blocks.find(block => block.name === 'retained')!;
 		const original = test.store.projectTransactions.capture();
-		test.store.set('project.selectedCodeBlock', block);
+		test.store.set('project.activeLevel.selectedBlock', block);
 		block.cursor.row = 2;
 		block.cursor.col = block.code[2].length;
 		applyCodeBlockSourceEdits(test.store, [
@@ -197,9 +197,9 @@ describe('session persistence plugin', () => {
 		test.store.projectTransactions.restore(original);
 		const restored = test.state.project.activeLevel.blocks.find(block => block.name === 'retained')!;
 		test.storage.setItem.mockClear();
-		test.store.set('project.selectedCodeBlock', restored);
-		test.store.set('project.selectedCodeBlock', restored);
-		test.store.set('project.selectedCodeBlock.cursor.row', 1);
+		test.store.set('project.activeLevel.selectedBlock', restored);
+		test.store.set('project.activeLevel.selectedBlock', restored);
+		test.store.set('project.activeLevel.selectedBlock.cursor.row', 1);
 		applyCodeBlockSourceEdits(test.store, [{ codeBlock: restored, code: [...restored.code] }]);
 		await vi.advanceTimersByTimeAsync(2000);
 		expect(test.storage.setItem).not.toHaveBeenCalled();
@@ -329,7 +329,7 @@ describe('session persistence plugin', () => {
 		const group = test.state.project.activeLevel.blocks.find(block => block.name === 'voice')!;
 		test.storage.setItem.mockClear();
 		Object.assign(test.state.viewport, { x: 256, y: -128 });
-		test.store.set('project.selectedCodeBlock', group);
+		test.store.set('project.activeLevel.selectedBlock', group);
 		test.events.dispatch('openProjectGroup', { codeBlock: group });
 		expect(test.state.project.rootLevel.viewport).toEqual({ x: 256, y: -128 });
 		expect(test.state.project.rootLevel.selectedBlock).toBe(group);

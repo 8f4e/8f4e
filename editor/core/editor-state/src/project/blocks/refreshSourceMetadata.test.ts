@@ -147,11 +147,11 @@ describe('cached directive records', () => {
 	it('shares prepared tab geometry across cursor and layout changes and refreshes it before source layouts', () => {
 		const { store, events, audio } = setup('8f4e/v1\nentry main\nmodule audio\n; @tab 8\n\tvalue\nmoduleEnd\nentryEnd');
 		const block = audio();
-		store.set('project.selectedCodeBlock', block);
+		store.set('project.activeLevel.selectedBlock', block);
 		const tabStops = block.tabStopsByLine;
 		expect(tabStops).toEqual([[], [8], [8], [8]]);
-		store.set('project.selectedCodeBlock.cursor.row', 2);
-		store.set('project.selectedCodeBlock.cursor.col', 1);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 2);
+		store.set('project.activeLevel.selectedBlock.cursor.col', 1);
 		events.dispatch('gridSizeChanged');
 		expect(block.tabStopsByLine).toBe(tabStops);
 		const received: number[][][] = [];
@@ -229,7 +229,7 @@ describe('cached directive records', () => {
 		);
 		const block = audio();
 		const original = store.projectTransactions.capture();
-		store.set('project.selectedCodeBlock', block);
+		store.set('project.activeLevel.selectedBlock', block);
 		block.cursor = { row: 1, col: block.code[1].length, y: 0 };
 		applyCodeBlockSourceEdits(store, [
 			{ codeBlock: block, code: block.code.map((line, row) => (row === 1 ? `${line} changed` : line)) },

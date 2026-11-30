@@ -57,7 +57,7 @@ export default function registerBlockDragging(
 		}
 
 		const clickedBlock = findCodeBlockAtViewportCoordinates(state, x, y);
-		store.set('project.selectedCodeBlock', clickedBlock);
+		store.set('project.activeLevel.selectedBlock', clickedBlock);
 		if (!clickedBlock || clickedBlock.readOnly) return;
 		if (state.editorMode === 'edit') {
 			state.project.draggedCodeBlock = clickedBlock;

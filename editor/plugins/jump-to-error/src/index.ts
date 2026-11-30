@@ -74,7 +74,7 @@ export function createJumpToErrorPlugin({ layer }: { layer: number }): EditorPlu
 					if (parent) events.dispatch('openProjectGroup', { codeBlock: parent });
 					else events.dispatch('goToRootProjectGroup');
 				}
-				store.set('project.selectedCodeBlock', codeBlock);
+				store.set('project.activeLevel.selectedBlock', codeBlock);
 				// Selection reveals folded source before resolving its displayed row.
 				const row = codeBlock.displayModel.sourceLineIndexToDisplayRow[error.lineNumber];
 				if (row === undefined) return;

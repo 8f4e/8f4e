@@ -84,7 +84,7 @@ it('resolves first-visit placement after source and layout settle, before the gr
 	expect(notifications).toEqual(['layout', 'placement']);
 	expect(state.gridSizeReady).toBe(true);
 	expect(test.position()).toEqual({ x: 60, y: 240 });
-	expect(state.project.selectedCodeBlock).toBeUndefined();
+	expect(state.project.activeLevel.selectedBlock).toBeUndefined();
 
 	markGridSizePending(state);
 	setGridSize(state, events, TEST_GRID_SIZE);

@@ -192,8 +192,8 @@ describe('slider plugin', () => {
 			'; @pos 40 20',
 			'moduleEnd',
 		]);
-		test.store.set('project.selectedCodeBlock', test.block);
-		test.store.set('project.selectedCodeBlock', undefined);
+		test.store.set('project.activeLevel.selectedBlock', test.block);
+		test.store.set('project.activeLevel.selectedBlock', undefined);
 		expect(test.block.displayModel.sourceLineIndexToDisplayRow[sliderLine]).toBeUndefined();
 		expect(test.block.gaps.size).toBe(0);
 
@@ -209,7 +209,7 @@ describe('slider plugin', () => {
 		expect.soft(test.write).not.toHaveBeenCalled();
 		test.events.dispatch('pointerup');
 
-		test.store.set('project.selectedCodeBlock', test.block);
+		test.store.set('project.activeLevel.selectedBlock', test.block);
 		expect(test.block.gaps.get(sliderLine)).toEqual({ size: 2 });
 		test.render();
 		expect(test.draw.drawFill).toHaveBeenCalled();
@@ -365,7 +365,7 @@ describe('slider plugin', () => {
 		});
 		const observed: string[][] = [];
 		test.store.subscribe('compilerInputRevision', () => observed.push([...test.block.code]));
-		test.state.project.selectedCodeBlock = undefined;
+		test.state.project.activeLevel.selectedBlock = undefined;
 		test.events.dispatch(item.action!, item.payload);
 		expect(test.block.code).toContain('float gain 0.7');
 		expect(test.state.compilerInputRevision).toBe(test.initialRevision + 1);
@@ -378,7 +378,7 @@ describe('slider plugin', () => {
 	it('uses the selected block for a save action without a target', async () => {
 		const test = await setup();
 		test.press(0.5);
-		test.state.project.selectedCodeBlock = test.block;
+		test.state.project.activeLevel.selectedBlock = test.block;
 		test.events.dispatch('saveSliderValuesToCode');
 		expect(test.block.code).toContain('float gain 0.5');
 	});

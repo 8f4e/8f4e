@@ -60,7 +60,7 @@ test('draws blocks entering the viewport during navigation and culls blocks leav
 		jumpToCodeBlock(context.store, destination.creationIndex, context.events);
 		const { x, y } = state.viewport;
 		expect(x).toBeGreaterThan(0);
-		expect(state.project.selectedCodeBlock).toBe(destination);
+		expect(state.project.activeLevel.selectedBlock).toBe(destination);
 		visible.length = 0;
 		editor.renderFrame();
 		expect(visible).toEqual(['env', 'start']);
@@ -81,12 +81,30 @@ test('draws blocks entering the viewport during navigation and culls blocks leav
 		context.events.dispatch('pointerdown', { ...pointer }, { phase: 'capture' });
 		expect(onBlockPress).not.toHaveBeenCalled();
 
+		// Same-level membership changes must not snap the camera to its logical destination.
+		const {
+			insertedBlocks: [unrelated],
+		} = context.store.projectTransactions.apply({
+			inserts: [
+				{
+					targetLevel: state.project.activeLevel,
+					source: { code: ['note unrelated', '; @pos 1000 1000', 'noteEnd'] },
+				},
+			],
+		});
+		expect(unrelated).toBeDefined();
 		now.mockReturnValue(1100);
 		visible.length = 0;
 		editor.renderFrame();
 		expect(presented).toEqual({ x: Math.round(x / 2), y: Math.round(y / 2) });
 		expect(visible).toEqual(['middle']);
 		await expect(readAsciiViewport(canvas)).toMatchFileSnapshot('./__snapshots__/mid-navigation.viewport.snap');
+
+		expect(context.store.projectTransactions.apply({ deletes: [unrelated] }).changed).toBe(true);
+		now.mockReturnValue(1150);
+		editor.renderFrame();
+		expect(presented.x).toBeGreaterThan(Math.round(x / 2));
+		expect(presented.x).toBeLessThan(x);
 
 		now.mockReturnValue(1200);
 		visible.length = 0;

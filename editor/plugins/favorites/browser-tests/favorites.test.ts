@@ -89,7 +89,7 @@ entryEnd`;
 			);
 			clickItem(state.contextMenu.items.findIndex(item => item.payload?.creationIndex === block.creationIndex));
 			expect(state.contextMenu.open).toBe(false);
-			expect(state.project.selectedCodeBlock).toBe(block);
+			expect(state.project.activeLevel.selectedBlock).toBe(block);
 		} finally {
 			editor?.dispose();
 			canvas.remove();

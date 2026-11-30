@@ -71,7 +71,7 @@ entryEnd`;
 		await userEvent.click(canvas, { position: { x: 620, y: 344 } });
 		const row =
 			block().displayModel.sourceLineIndexToDisplayRow[editor.state.codeErrors['test-runtime'][0].lineNumber]!;
-		expect(editor.state.project.selectedCodeBlock).toBe(block());
+		expect(editor.state.project.activeLevel.selectedBlock).toBe(block());
 		expect(editor.state.viewport.x).toBe(Math.round(block().x + block().width / 2 - 320));
 		expect(editor.state.viewport.y).toBe(
 			Math.round(block().y + (displayRowToGridRow(row, block().gaps) + 0.5) * editor.state.viewport.hGrid - 192)

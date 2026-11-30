@@ -77,6 +77,12 @@ export const enterGroupButtonPlugin: EditorPlugin = {
 			pressedBlock = undefined;
 			pressedInside = false;
 		};
+		let activeLevel = state.project.activeLevel;
+		const onActiveBlocksChanged = () => {
+			const level = state.project.activeLevel;
+			if (level !== activeLevel || (pressedBlock && !level.blocks.includes(pressedBlock))) reset();
+			activeLevel = level;
+		};
 		const hitTest = (block: EditorCodeBlock, { x, y }: InternalPointerEvent) => {
 			const button = buttons.get(block);
 			return !!button && contains(button, x - block.x + state.viewport.x, y - block.y + state.viewport.y);
@@ -130,7 +136,7 @@ export const enterGroupButtonPlugin: EditorPlugin = {
 		events.on('pointermove', onPointerMove, inputLayer);
 		events.on('pointerup', onPointerUp, inputLayer);
 		events.on('pointercancel', onPointerCancel, inputLayer);
-		store.subscribe('project.activeLevel', reset);
+		store.subscribe('project.activeLevel.blocks', onActiveBlocksChanged);
 		store.subscribe('dialogStack', reset);
 		store.subscribe('contextMenu.open', reset);
 		return () => {
@@ -138,7 +144,7 @@ export const enterGroupButtonPlugin: EditorPlugin = {
 			events.off('pointermove', onPointerMove);
 			events.off('pointerup', onPointerUp);
 			events.off('pointercancel', onPointerCancel);
-			store.unsubscribe('project.activeLevel', reset);
+			store.unsubscribe('project.activeLevel.blocks', onActiveBlocksChanged);
 			store.unsubscribe('dialogStack', reset);
 			store.unsubscribe('contextMenu.open', reset);
 			store.unsubscribe('editorConfig.color', updateShadowColor);

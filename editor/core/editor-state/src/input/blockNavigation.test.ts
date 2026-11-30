@@ -47,8 +47,7 @@ describe('codeBlockNavigation', () => {
 		// Create mock state using shared utility
 		state = createMockState({
 			project: {
-				selectedCodeBlock: selectedBlock,
-				activeLevel: { entries: [], path: '', blocks: [selectedBlock, leftBlock, rightBlock, upBlock, downBlock] },
+				activeLevel: { blocks: [selectedBlock, leftBlock, rightBlock, upBlock, downBlock], selectedBlock },
 			},
 		});
 
@@ -74,9 +73,9 @@ describe('codeBlockNavigation', () => {
 		// Initialize the effect
 		registerBlockNavigation(createStateManager(state), events);
 
-		state.project.selectedCodeBlock = undefined;
+		state.project.activeLevel.selectedBlock = undefined;
 		onNavigateCodeBlockHandler({ direction: 'right' });
-		expect(state.project.selectedCodeBlock).toBe(undefined);
+		expect(state.project.activeLevel.selectedBlock).toBe(undefined);
 	});
 
 	it('should navigate left when navigateCodeBlock event with left direction is dispatched', () => {
@@ -84,7 +83,7 @@ describe('codeBlockNavigation', () => {
 		registerBlockNavigation(createStateManager(state), events);
 
 		onNavigateCodeBlockHandler({ direction: 'left' });
-		expect(state.project.selectedCodeBlock).toBe(leftBlock);
+		expect(state.project.activeLevel.selectedBlock).toBe(leftBlock);
 	});
 
 	it('should navigate right when navigateCodeBlock event with right direction is dispatched', () => {
@@ -92,7 +91,7 @@ describe('codeBlockNavigation', () => {
 		registerBlockNavigation(createStateManager(state), events);
 
 		onNavigateCodeBlockHandler({ direction: 'right' });
-		expect(state.project.selectedCodeBlock).toBe(rightBlock);
+		expect(state.project.activeLevel.selectedBlock).toBe(rightBlock);
 	});
 
 	it('should align the target highlighted line during horizontal navigation', () => {
@@ -111,7 +110,7 @@ describe('codeBlockNavigation', () => {
 
 		onNavigateCodeBlockHandler({ direction: 'right' });
 
-		expect(state.project.selectedCodeBlock).toBe(rightBlock);
+		expect(state.project.activeLevel.selectedBlock).toBe(rightBlock);
 		expect(rightBlock.cursor.row).toBe(2);
 		expect(rightBlock.cursor.col).toBe(3);
 		expect(rightBlock.cursor.y).toBe(2 * state.viewport.hGrid);
@@ -124,7 +123,7 @@ describe('codeBlockNavigation', () => {
 		selectedBlock.cursor.y = 0;
 
 		onNavigateCodeBlockHandler({ direction: 'up' });
-		expect(state.project.selectedCodeBlock).toBe(upBlock);
+		expect(state.project.activeLevel.selectedBlock).toBe(upBlock);
 	});
 
 	it('should navigate down when navigateCodeBlock event with down direction is dispatched', () => {
@@ -136,7 +135,7 @@ describe('codeBlockNavigation', () => {
 		selectedBlock.cursor.y = 3 * state.viewport.hGrid;
 
 		onNavigateCodeBlockHandler({ direction: 'down' });
-		expect(state.project.selectedCodeBlock).toBe(downBlock);
+		expect(state.project.activeLevel.selectedBlock).toBe(downBlock);
 	});
 
 	it('should move to the first line of the current block before navigating upward', () => {
@@ -149,7 +148,7 @@ describe('codeBlockNavigation', () => {
 		const result = navigateToCodeBlockInDirection(createStateManager(state), 'up', events);
 
 		expect(result).toBe(true);
-		expect(state.project.selectedCodeBlock).toBe(selectedBlock);
+		expect(state.project.activeLevel.selectedBlock).toBe(selectedBlock);
 		expect(selectedBlock.cursor.row).toBe(0);
 		expect(selectedBlock.cursor.y).toBe(0);
 		expect(state.viewport.y).toBe(-176);
@@ -170,12 +169,12 @@ describe('codeBlockNavigation', () => {
 
 		const store = createStateManager(state);
 		const onSelectedRowChanged = vi.fn();
-		store.subscribe('project.selectedCodeBlock.cursor.row', onSelectedRowChanged);
+		store.subscribe('project.activeLevel.selectedBlock.cursor.row', onSelectedRowChanged);
 
 		const result = navigateToCodeBlockInDirection(store, 'up', events);
 
 		expect(result).toBe(true);
-		expect(state.project.selectedCodeBlock).toBe(selectedBlock);
+		expect(state.project.activeLevel.selectedBlock).toBe(selectedBlock);
 		expect(selectedBlock.cursor.row).toBe(0);
 		expect(onSelectedRowChanged).toHaveBeenCalledWith(0);
 	});
@@ -190,7 +189,7 @@ describe('codeBlockNavigation', () => {
 		const result = navigateToCodeBlockInDirection(createStateManager(state), 'down', events);
 
 		expect(result).toBe(true);
-		expect(state.project.selectedCodeBlock).toBe(selectedBlock);
+		expect(state.project.activeLevel.selectedBlock).toBe(selectedBlock);
 		expect(selectedBlock.cursor.row).toBe(3);
 		expect(selectedBlock.cursor.y).toBe(3 * state.viewport.hGrid);
 		expect(state.viewport.y).toBe(-128);
@@ -218,7 +217,7 @@ describe('codeBlockNavigation', () => {
 		const result = navigateToCodeBlockInDirection(createStateManager(state), 'up', events);
 
 		expect(result).toBe(true);
-		expect(state.project.selectedCodeBlock).toBe(upBlock);
+		expect(state.project.activeLevel.selectedBlock).toBe(upBlock);
 		expect(upBlock.cursor.row).toBe(2);
 		expect(upBlock.cursor.col).toBe(2);
 		expect(upBlock.cursor.y).toBe(2 * state.viewport.hGrid);
@@ -240,7 +239,7 @@ describe('codeBlockNavigation', () => {
 		const result = navigateToCodeBlockInDirection(createStateManager(state), 'down', events);
 
 		expect(result).toBe(true);
-		expect(state.project.selectedCodeBlock).toBe(downBlock);
+		expect(state.project.activeLevel.selectedBlock).toBe(downBlock);
 		expect(downBlock.cursor.row).toBe(0);
 		expect(downBlock.cursor.col).toBe(1);
 		expect(downBlock.cursor.y).toBe(0);
@@ -264,8 +263,7 @@ describe('codeBlockNavigation', () => {
 		state = createMockState({
 			editorMode,
 			project: {
-				selectedCodeBlock: selectedBlock,
-				activeLevel: { entries: [], path: '', blocks: [selectedBlock, leftBlock, rightBlock, upBlock, downBlock] },
+				activeLevel: { blocks: [selectedBlock, leftBlock, rightBlock, upBlock, downBlock], selectedBlock },
 			},
 			viewport: {
 				x: 0,
@@ -279,12 +277,12 @@ describe('codeBlockNavigation', () => {
 
 		const store = createStateManager(state);
 		const onSelectionChanged = vi.fn();
-		store.subscribe('project.selectedCodeBlock', onSelectionChanged);
+		store.subscribe('project.activeLevel.selectedBlock', onSelectionChanged);
 		registerBlockNavigation(store, events);
 
 		onNavigateCodeBlockHandler({ direction: 'right' });
 
-		expect(state.project.selectedCodeBlock).toBe(rightBlock);
+		expect(state.project.activeLevel.selectedBlock).toBe(rightBlock);
 		expect(onSelectionChanged).toHaveBeenCalledWith(rightBlock);
 		expect(state.viewport).toMatchObject({ x: 48, y: -96 });
 		expect(events.dispatch).toHaveBeenCalledExactlyOnceWith('viewportChanged', {
@@ -304,7 +302,7 @@ describe('codeBlockNavigation', () => {
 		state.project.activeLevel.blocks = [selectedBlock];
 
 		onNavigateCodeBlockHandler({ direction: 'right' });
-		expect(state.project.selectedCodeBlock).toBe(selectedBlock);
+		expect(state.project.activeLevel.selectedBlock).toBe(selectedBlock);
 		expect(events.dispatch).not.toHaveBeenCalled();
 	});
 
@@ -312,7 +310,7 @@ describe('codeBlockNavigation', () => {
 		it('should jump to code block by creationIndex', () => {
 			const result = jumpToCodeBlock(createStateManager(state), 2, events);
 			expect(result).toBe(true);
-			expect(state.project.selectedCodeBlock).toBe(rightBlock);
+			expect(state.project.activeLevel.selectedBlock).toBe(rightBlock);
 			expect(events.dispatch).toHaveBeenCalledExactlyOnceWith(
 				'viewportChanged',
 				expect.objectContaining({
@@ -326,8 +324,7 @@ describe('codeBlockNavigation', () => {
 		it('should return false when creationIndex does not match', () => {
 			const result = jumpToCodeBlock(createStateManager(state), 999, events);
 			expect(result).toBe(false);
-			// selectedCodeBlock should remain unchanged
-			expect(state.project.selectedCodeBlock).toBe(selectedBlock);
+			expect(state.project.activeLevel.selectedBlock).toBe(selectedBlock);
 		});
 
 		it('should center viewport on the jumped-to code block', () => {

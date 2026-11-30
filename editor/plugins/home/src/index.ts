@@ -83,7 +83,7 @@ export const homePlugin: EditorPlugin = {
 		};
 		const onGoHome = () => {
 			const home = findHome(state.project.activeLevel);
-			if (home) store.set('project.selectedCodeBlock', home.codeBlock);
+			if (home) store.set('project.activeLevel.selectedBlock', home.codeBlock);
 			const { x, y } = home
 				? centerViewportOnCodeBlock(state.viewport, home.codeBlock, { alignment: home.alignment })
 				: { x: 0, y: 0 };

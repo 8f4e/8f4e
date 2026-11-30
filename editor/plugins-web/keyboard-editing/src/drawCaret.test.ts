@@ -29,7 +29,7 @@ describe('editing caret presentation', () => {
 		[true, PALETTE_INDICES.inkFaint],
 	] as const)('prepares horizontal placement on installation with disabled=%s', (disabled, color) => {
 		const block = createMockCodeBlock({ code: ['module test', 'push 1'], disabled, cursor: { row: 1, col: 2, y: 48 } });
-		const state = createMockState({ editorMode: 'edit', project: { selectedCodeBlock: block } });
+		const state = createMockState({ editorMode: 'edit', project: { activeLevel: { selectedBlock: block } } });
 		const { draw, context, presentation } = setup(state, block);
 		presentation.drawCaret(context);
 		expect(draw.drawGlyphs).toHaveBeenCalledWith(40, 48, textToGlyphIds('_'), color);
@@ -45,7 +45,7 @@ describe('editing caret presentation', () => {
 			lineNumberColumnWidth: 2,
 			cursor: { row: 1, col: 2, y: 96 },
 		});
-		const state = createMockState({ editorMode: 'edit', project: { selectedCodeBlock: block } });
+		const state = createMockState({ editorMode: 'edit', project: { activeLevel: { selectedBlock: block } } });
 		const { draw, context, presentation, events } = setup(state, block);
 		presentation.drawCaret(context);
 		// A tab reaches column 4; the following character reaches 5, plus four gutter cells.
@@ -83,7 +83,7 @@ describe('editing caret presentation', () => {
 		const block = createMockCodeBlock({ code, tabStopsByLine: [[4], [4]], cursor: { row: 1, col: 2, y: 16 } });
 		const readSource = vi.fn(() => code);
 		Object.defineProperty(block, 'code', { get: readSource });
-		const state = createMockState({ editorMode: 'edit', project: { selectedCodeBlock: block } });
+		const state = createMockState({ editorMode: 'edit', project: { activeLevel: { selectedBlock: block } } });
 		const { draw, context, presentation, events, emitter } = setup(state, block);
 		expect(readSource).toHaveBeenCalled();
 		readSource.mockClear();
@@ -116,15 +116,15 @@ describe('editing caret presentation', () => {
 			tabStopsByLine: [[4], [4]],
 			cursor: { row: 1, col: 1, y: 16 },
 		});
-		const state = createMockState({ editorMode: 'edit', project: { selectedCodeBlock: block } });
+		const state = createMockState({ editorMode: 'edit', project: { activeLevel: { selectedBlock: block } } });
 		const { store, draw, context, presentation } = setup(state, block);
 		presentation.drawCaret(context);
 		expect(draw.drawGlyphs).toHaveBeenLastCalledWith(56, 16, textToGlyphIds('_'), PALETTE_INDICES.inkBase);
-		store.set('project.selectedCodeBlock.cursor.col', 2);
+		store.set('project.activeLevel.selectedBlock.cursor.col', 2);
 		presentation.drawCaret(context);
 		expect(draw.drawGlyphs).toHaveBeenLastCalledWith(64, 16, textToGlyphIds('_'), PALETTE_INDICES.inkBase);
 		presentation.dispose();
-		store.set('project.selectedCodeBlock.cursor.col', 3);
+		store.set('project.activeLevel.selectedBlock.cursor.col', 3);
 		presentation.drawCaret(context);
 		expect(draw.drawGlyphs).toHaveBeenLastCalledWith(64, 16, textToGlyphIds('_'), PALETTE_INDICES.inkBase);
 	});
@@ -133,11 +133,11 @@ describe('editing caret presentation', () => {
 		const firstBlock = createMockCodeBlock({ code: ['first'], cursor: { row: 0, col: 1, y: 0 } });
 		const secondBlock = createMockCodeBlock({ code: ['second'], cursor: { row: 0, col: 4, y: 32 } });
 		const first = setup(
-			createMockState({ editorMode: 'edit', project: { selectedCodeBlock: firstBlock } }),
+			createMockState({ editorMode: 'edit', project: { activeLevel: { selectedBlock: firstBlock } } }),
 			firstBlock
 		);
 		const second = setup(
-			createMockState({ editorMode: 'edit', project: { selectedCodeBlock: secondBlock } }),
+			createMockState({ editorMode: 'edit', project: { activeLevel: { selectedBlock: secondBlock } } }),
 			secondBlock
 		);
 		first.presentation.drawCaret(first.context);
@@ -158,7 +158,7 @@ describe('editing caret presentation', () => {
 		const block = createMockCodeBlock({ code: ['selected'], cursor: { row: 0, col: 1, y: 0 } });
 		const readSource = vi.fn(() => ['selected']);
 		Object.defineProperty(block, 'code', { get: readSource });
-		const state = createMockState({ editorMode: 'edit', project: { selectedCodeBlock: block } });
+		const state = createMockState({ editorMode: 'edit', project: { activeLevel: { selectedBlock: block } } });
 		const { events } = setup(state, block);
 		readSource.mockClear();
 		events.dispatch('codeBlockLayoutsChanged', {
@@ -170,7 +170,7 @@ describe('editing caret presentation', () => {
 
 	it('does not draw in view mode', () => {
 		const block = createMockCodeBlock();
-		const state = createMockState({ editorMode: 'view', project: { selectedCodeBlock: block } });
+		const state = createMockState({ editorMode: 'view', project: { activeLevel: { selectedBlock: block } } });
 		const { draw, context, presentation } = setup(state, block);
 		presentation.drawCaret(context);
 		expect(draw.drawGlyphs).not.toHaveBeenCalled();

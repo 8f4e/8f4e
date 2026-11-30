@@ -122,7 +122,7 @@ describe('piano plugin', () => {
 		test.render();
 		expect(test.draw.drawFill).not.toHaveBeenCalled();
 
-		test.store.set('project.selectedCodeBlock', test.codeBlock);
+		test.store.set('project.activeLevel.selectedBlock', test.codeBlock);
 		test.render();
 		expect(test.draw.drawFill).toHaveBeenCalled();
 		const key = test.point(2, 5);
@@ -130,7 +130,7 @@ describe('piano plugin', () => {
 		expect(test.memoryViews.int32[memory.notes.allocationUnitAddress]).toBe(50);
 		expect(test.memoryViews.int32[memory.count.allocationUnitAddress]).toBe(1);
 
-		test.store.set('project.selectedCodeBlock', undefined);
+		test.store.set('project.activeLevel.selectedBlock', undefined);
 		test.render();
 		expect(test.draw.drawFill).not.toHaveBeenCalled();
 		const pointerDown = vi.fn();
@@ -350,12 +350,12 @@ describe('piano plugin', () => {
 		]);
 		const memory = test.compiled.memoryPlan.modules.controls.memory;
 		const runtime = test.memoryViews.int32;
-		test.store.set('project.selectedCodeBlock', test.codeBlock);
+		test.store.set('project.activeLevel.selectedBlock', test.codeBlock);
 		runtime.set([50, 52], memory.visibleNotes.allocationUnitAddress);
 		runtime[memory.visibleCount.allocationUnitAddress] = 2;
 		runtime[memory.hiddenNotes.allocationUnitAddress] = 61;
 		runtime[memory.hiddenCount.allocationUnitAddress] = 1;
-		test.store.set('project.selectedCodeBlock', undefined);
+		test.store.set('project.activeLevel.selectedBlock', undefined);
 
 		const item = (await test.menuItems())[0];
 		expect(item?.action).toBe('savePianoValuesToCode');
@@ -370,7 +370,7 @@ describe('piano plugin', () => {
 	it('uses the selected block when saving without an explicit target', async () => {
 		const test = await setup();
 		test.press(0);
-		test.state.project.selectedCodeBlock = test.codeBlock;
+		test.state.project.activeLevel.selectedBlock = test.codeBlock;
 		test.events.dispatch('savePianoValuesToCode');
 		expect(test.codeBlock.code).toContain('int[] notes 4 48');
 	});

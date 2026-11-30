@@ -12,7 +12,7 @@ export function calculateBlockLayout(
 ): void {
 	const displayModel = buildDisplayModel(block.code, {
 		hideAfterSourceLineIndex: block.hideAfterSourceLineIndex,
-		isExpandedForEditing: block === state.project.selectedCodeBlock,
+		isExpandedForEditing: block === state.project.activeLevel.selectedBlock,
 	});
 	block.displayModel = displayModel;
 	block.lineNumberColumnWidth = block.code.length.toString().length;

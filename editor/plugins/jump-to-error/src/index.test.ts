@@ -100,7 +100,7 @@ it('centers the error source line with reserved rows above it and preserves sour
 	const viewportChanged = vi.fn();
 	test.events.on('viewportChanged', viewportChanged);
 	expect(test.press().stopPropagation).toBe(true);
-	expect(test.state.project.selectedCodeBlock).toBe(test.block);
+	expect(test.state.project.activeLevel.selectedBlock).toBe(test.block);
 	expect(test.state.viewport.x).toBe(test.block.x + test.block.width / 2 - 320);
 	expect(test.state.viewport.y).toBe(test.block.y + 5.5 * test.state.viewport.hGrid - 192);
 	expect(viewportChanged).toHaveBeenCalledExactlyOnceWith({
@@ -155,11 +155,11 @@ entryEnd`),
 	test.store.set('codeErrors.custom', [{ codeBlockId: child.creationIndex, lineNumber: 1, message: 'Child error' }]);
 	test.press();
 	expect(test.state.project.activeLevel).toBe(nested.childLevel);
-	expect(test.state.project.selectedCodeBlock).toBe(child);
+	expect(test.state.project.activeLevel.selectedBlock).toBe(child);
 	test.store.set('codeErrors.custom', [{ codeBlockId: copy.creationIndex, lineNumber: 0, message: 'Group error' }]);
 	test.press();
 	expect(test.state.project.activeLevel).toBe(root);
-	expect(test.state.project.selectedCodeBlock).toBe(copy);
+	expect(test.state.project.activeLevel.selectedBlock).toBe(copy);
 });
 
 it('releases its drawer, subscriptions, and input handlers on disposal', () => {

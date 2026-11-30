@@ -154,7 +154,7 @@ entryEnd`;
 	await expect.poll(() => editor.getCompilerDiagnostics()?.status, { timeout: 10000 }).toBe('ready');
 	editor.pauseRendering();
 	editor.state.loadingIndicators = [];
-	editor.state.project.selectedCodeBlock = editor.state.project.activeLevel.blocks.find(
+	editor.state.project.activeLevel.selectedBlock = editor.state.project.activeLevel.blocks.find(
 		block => block.name === 'amplifier'
 	);
 	editor.state.viewport.x = 0;
@@ -467,7 +467,7 @@ entryEnd`);
 		events.dispatch('pointerup');
 	}
 	// Keep the reference independent of the animated selection border.
-	editor.state.project.selectedCodeBlock = undefined;
+	editor.state.project.activeLevel.selectedBlock = undefined;
 	render();
 	await expect(canvas).toMatchScreenshot('module-overrides');
 });

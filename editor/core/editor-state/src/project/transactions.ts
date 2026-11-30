@@ -20,7 +20,7 @@ import type { LayoutCoordinator } from '../layout/blockLayoutCoordinator';
 import {
 	cancelPendingProjectViewport,
 	placeCurrentProjectViewport,
-	rememberCurrentProjectView,
+	rememberCurrentProjectViewport,
 } from '../viewport/updateViewport';
 import { createEditorCodeBlock } from './blocks/createEditorCodeBlock';
 import getCodeBlockNameFromSource from './blocks/getCodeBlockNameFromSource';
@@ -299,12 +299,13 @@ export function createProjectTransactionService(
 		return finishMutation(
 			mutation => {
 				if (history === 'checkpoint') events.dispatch('beforeProjectEdit');
+				const currentProject = projectState.activeLevel;
 				const nextProject = deletes.size
-					? survivingProject(projectState.rootLevel, projectState.activeLevel, deletes)!
-					: projectState.activeLevel;
-				const viewChanged = nextProject !== projectState.activeLevel;
+					? survivingProject(projectState.rootLevel, currentProject, deletes)!
+					: currentProject;
+				const viewChanged = nextProject !== currentProject;
 				if (viewChanged) {
-					rememberCurrentProjectView(state);
+					rememberCurrentProjectViewport(state);
 					cancelPendingProjectViewport(state);
 				}
 				const editedBlocks: EditorCodeBlock[] = [];
@@ -325,7 +326,9 @@ export function createProjectTransactionService(
 					const owner = membership.getOwner(block)!;
 					mutation.collections.add(owner);
 					owner.blocks.splice(owner.blocks.indexOf(block), 1);
-					if (owner.selectedBlock === block) owner.selectedBlock = undefined;
+					// Publish clearing the current selection only once the whole edit is applied.
+					if ((owner !== currentProject || viewChanged) && owner.selectedBlock === block)
+						owner.selectedBlock = undefined;
 				}
 				const insertedByLevel = new Map<ProjectLevel, EditorCodeBlock[]>();
 				for (const { targetLevel, source } of inserts) {
@@ -349,18 +352,18 @@ export function createProjectTransactionService(
 						block.y = block.gridY * state.viewport.hGrid;
 					}
 				}
-				if (viewChanged || (projectState.selectedCodeBlock && deletes.has(projectState.selectedCodeBlock))) {
-					store.set('project.selectedCodeBlock', undefined);
-				}
 				if (viewChanged) {
 					store.set('project.activeLevel', nextProject);
-					store.set('project.selectedCodeBlock', nextProject.selectedBlock);
-					coordinator.refreshProject(nextProject);
 					mutation.placeProject = nextProject;
+				} else if (currentProject.selectedBlock && deletes.has(currentProject.selectedBlock)) {
+					store.set('project.activeLevel.selectedBlock', undefined);
 				}
 				configPending = true;
 				coordinator.refreshBlocks(editedBlocks);
-				for (const project of mutation.collections) coordinator.refreshProject(project);
+				for (const project of mutation.collections) {
+					// The layout tracker already queued the destination when the active level changed.
+					if (!viewChanged || project !== nextProject) coordinator.refreshProject(project);
+				}
 			},
 			{ kind: 'edit', history }
 		);
@@ -370,13 +373,12 @@ export function createProjectTransactionService(
 		finishMutation(
 			mutation => {
 				const sameProject = kind !== 'replace';
-				if (sameProject) rememberCurrentProjectView(state);
+				if (sameProject) rememberCurrentProjectViewport(state);
 				cancelPendingProjectViewport(state);
 				const reconstructed = reconstructProject(snapshot, state.viewport, sameProject ? projectState : undefined);
 				const { rootLevel, activeLevel, nextCodeBlockCreationIndex } = reconstructed;
 				const wasEnvironmentSelected =
 					sameProject && environment && projectState.rootLevel.selectedBlock === environment;
-				store.set('project.selectedCodeBlock', undefined);
 				projectState.nextCodeBlockCreationIndex = nextCodeBlockCreationIndex;
 				if (!sameProject) {
 					environment = createEditorCodeBlock({
@@ -395,12 +397,10 @@ export function createProjectTransactionService(
 				coordinator.clearPending();
 				store.set('project.rootLevel', rootLevel);
 				store.set('project.activeLevel', activeLevel);
-				store.set('project.selectedCodeBlock', activeLevel.selectedBlock);
 				configPending = true;
 				environmentPending = environment !== undefined;
 				const initialMode = settlePending(mutation);
 				if (kind === 'replace') store.set('editorMode', initialMode ?? 'view');
-				coordinator.refreshProject(activeLevel);
 				mutation.placeProject = activeLevel;
 			},
 			{ kind }

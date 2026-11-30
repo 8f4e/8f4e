@@ -13,12 +13,19 @@ export function createCameraController(
 	const frame = { viewport, suppressBlockOffsets: false };
 	const transition = createCameraTransition(state.viewport);
 	const { onViewportChanged, reset } = transition;
+	let activeLevel = state.project.activeLevel;
+	const resetOnLevelChange = () => {
+		const level = state.project.activeLevel;
+		if (level === activeLevel) return;
+		activeLevel = level;
+		reset();
+	};
 	const guardPointerPress = (event: InternalPointerEvent) => {
 		if (transition.isTransitioning() && !prefersReducedMotion()) event.stopPropagation = true;
 	};
 	const inputGate = { capture: true, layer: INPUT_LAYERS.modalOverlay + 1 };
 	events.on('viewportChanged', onViewportChanged);
-	store.subscribe('project.activeLevel', reset);
+	store.subscribe('project.activeLevel.blocks', resetOnLevelChange);
 	events.on('gridSizeChanged', reset);
 	events.on('pointerdown', guardPointerPress, inputGate);
 	events.on('contextmenu', guardPointerPress, inputGate);
@@ -34,7 +41,7 @@ export function createCameraController(
 		},
 		destroy() {
 			events.off('viewportChanged', onViewportChanged);
-			store.unsubscribe('project.activeLevel', reset);
+			store.unsubscribe('project.activeLevel.blocks', resetOnLevelChange);
 			events.off('gridSizeChanged', reset);
 			events.off('pointerdown', guardPointerPress);
 			events.off('contextmenu', guardPointerPress);

@@ -19,11 +19,11 @@ export default function registerPointerCaretSelection(store: StateManager<State>
 			tabStopsByLine[Math.min(row, codeBlock.code.length - 1)] || []
 		);
 		const [boundedRow, boundedCol] = clampSourcePosition(codeBlock.code, row, col);
-		if (codeBlock !== state.project.selectedCodeBlock) {
+		if (codeBlock !== state.project.activeLevel.selectedBlock) {
 			return;
 		}
 
-		store.set('project.selectedCodeBlock.cursor', {
+		store.set('project.activeLevel.selectedBlock.cursor', {
 			...codeBlock.cursor,
 			row: boundedRow,
 			col: boundedCol,

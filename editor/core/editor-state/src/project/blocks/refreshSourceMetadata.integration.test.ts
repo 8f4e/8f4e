@@ -191,11 +191,11 @@ entryEnd`),
 		expect(block.height).toBe(3 * state.viewport.hGrid);
 
 		events.dispatch('enterEditMode');
-		store.set('project.selectedCodeBlock', block);
+		store.set('project.activeLevel.selectedBlock', block);
 		expect(block.displayModel.lines.map(line => line.text)).toEqual(code);
 		expect(block.height).toBe(code.length * state.viewport.hGrid);
 
-		store.set('project.selectedCodeBlock', undefined);
+		store.set('project.activeLevel.selectedBlock', undefined);
 		expect(block.displayModel.lines.map(line => line.text)).toEqual([code[0], code[1], '...']);
 
 		setGridSize(state, events, { vGrid: 8, hGrid: 16 });

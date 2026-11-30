@@ -430,6 +430,8 @@ describe('web-ui init', () => {
 		events.dispatch('viewportChanged', { previousX: 24, previousY: 32, x: 124, y: 72, source: 'navigation' });
 		events.dispatch.mockClear();
 		view.renderFrame(1000);
+		store.set('project.activeLevel.selectedBlock', block);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 1);
 		view.renderFrame(1100);
 		const { viewport, blockPositions } = onBackground.mock.lastCall![0];
 		expect(viewport).toBe(onLayer.mock.lastCall![0].viewport);

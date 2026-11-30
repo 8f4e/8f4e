@@ -181,7 +181,7 @@ entryEnd`),
 	// Refresh the overlay layout without transient loading times in the capture.
 	editor.state.loadingIndicators = [];
 	const rendering = editor.state.project;
-	rendering.selectedCodeBlock = rendering.activeLevel.blocks.find(block => block.name === 'amp');
+	rendering.activeLevel.selectedBlock = rendering.activeLevel.blocks.find(block => block.name === 'amp');
 	editor.resize(704, 352);
 	editor.renderFrame();
 	await expect(canvas).toMatchScreenshot(screenshot);

@@ -24,11 +24,11 @@ describe('keyboard editing', () => {
 		const environment = test.state.project.activeLevel.blocks.find(block => block.name === 'env')!;
 		const originalCode = environment.code;
 		const revision = test.state.projectChange.revision;
-		test.store.set('project.selectedCodeBlock', environment);
-		test.store.set('project.selectedCodeBlock.cursor', { row: 0, col: 0, y: 0 });
+		test.store.set('project.activeLevel.selectedBlock', environment);
+		test.store.set('project.activeLevel.selectedBlock.cursor', { row: 0, col: 0, y: 0 });
 		expect(test.key('ArrowRight').defaultPrevented).toBe(true);
 		expect(environment.cursor).toMatchObject({ row: 0, col: 1 });
-		test.store.set('project.selectedCodeBlock.cursor', {
+		test.store.set('project.activeLevel.selectedBlock.cursor', {
 			row: environment.code.length - 1,
 			col: environment.code.at(-1)!.length,
 			y: 0,
@@ -43,7 +43,7 @@ describe('keyboard editing', () => {
 
 	it('clamps the cursor after external source replacement and allows subsequent typing', () => {
 		const test = setup(plugin);
-		test.store.set('project.selectedCodeBlock.cursor', { row: 3, col: 9, y: 0 });
+		test.store.set('project.activeLevel.selectedBlock.cursor', { row: 3, col: 9, y: 0 });
 		applyCodeBlockSourceEdits(test.store, [{ codeBlock: test.block, code: ['module main', 'x'] }]);
 		expect(test.block.cursor).toMatchObject({ row: 1, col: 1 });
 		test.key('a');
@@ -68,7 +68,7 @@ describe('keyboard editing', () => {
 	])('publishes complete cursor coordinates together for $input', ({ input, row, col }) => {
 		const test = setup(plugin);
 		const positions: { row: number; col: number }[] = [];
-		test.store.subscribe('project.selectedCodeBlock.cursor', () => {
+		test.store.subscribe('project.activeLevel.selectedBlock.cursor', () => {
 			const { row, col } = test.block.cursor;
 			positions.push({ row, col });
 		});
@@ -214,7 +214,7 @@ describe('text pasting', () => {
 		const test = setup(plugin);
 		const original = [...test.block.code];
 		if (reason === 'view mode') test.store.set('editorMode', 'view');
-		if (reason === 'no selected block') test.store.set('project.selectedCodeBlock', undefined);
+		if (reason === 'no selected block') test.store.set('project.activeLevel.selectedBlock', undefined);
 		const event = test.paste(reason === 'empty text' ? '' : 'text');
 		expect(event.defaultPrevented).toBe(false);
 		expect(test.block.code).toEqual(original);

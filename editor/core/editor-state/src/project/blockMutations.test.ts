@@ -63,7 +63,7 @@ describe('block source edits', () => {
 		const { store, events, state, first, second, untouched } = setup();
 		const revision = state.projectChange.revision;
 		const compilerRevision = state.compilerInputRevision;
-		state.project.selectedCodeBlock = untouched;
+		state.project.activeLevel.selectedBlock = untouched;
 		const firstCode = ['module first', 'int value 1', 'moduleEnd'];
 		const secondCode = ['module second', 'int value 2', 'moduleEnd'];
 		const untouchedCode = untouched.code;
@@ -99,7 +99,7 @@ describe('block source edits', () => {
 		expect(onCompilerChange).toHaveBeenCalledTimes(1);
 		expect(onProjectChange).toHaveBeenCalledTimes(1);
 		expect(state.projectChange.revision).toBe(revision + 1);
-		expect(state.project.selectedCodeBlock).toBe(untouched);
+		expect(state.project.activeLevel.selectedBlock).toBe(untouched);
 	});
 
 	it('does not refresh or publish empty and unchanged batches', () => {
@@ -126,20 +126,26 @@ describe('block deletion', () => {
 		const owner = root.find(block => block.name === 'owner')!;
 		const compilerRevision = state.compilerInputRevision;
 		press(second);
-		store.set('project.selectedCodeBlock', first);
+		store.set('project.activeLevel.selectedBlock', first);
 		expect(state.project.draggedCodeBlock).toBe(second);
+		const onSelection = vi.fn((selected: EditorCodeBlock | undefined) => {
+			expect(selected).toBeUndefined();
+			expect(nested).toEqual([untouched]);
+		});
 		const onProjectChange = vi.fn(() => {
 			expect(nested).toEqual([untouched]);
-			expect(state.project.selectedCodeBlock).toBeUndefined();
+			expect(state.project.activeLevel.selectedBlock).toBeUndefined();
 			expect(state.project.draggedCodeBlock).toBeUndefined();
 			expect(state.compilerInputRevision).toBe(compilerRevision + 1);
 		});
+		store.subscribe('project.activeLevel.selectedBlock', onSelection);
 		store.subscribe('projectChange', onProjectChange);
 		expect(deleteCodeBlocks(store, [first, second])).toBe(true);
 		expect(owner.childLevel?.blocks).toBe(nested);
 		expect(state.project.activeLevel.blocks).toBe(nested);
 		expect(state.project.rootLevel.blocks).toBe(root);
 		expect(root).toContain(owner);
+		expect(onSelection).toHaveBeenCalledOnce();
 		expect(onProjectChange).toHaveBeenCalledTimes(1);
 	});
 
@@ -150,7 +156,7 @@ describe('block deletion', () => {
 		press(second);
 		expect(state.project.draggedCodeBlock).toBe(second);
 		expect(deleteCodeBlocks(store, [first])).toBe(true);
-		expect(state.project.selectedCodeBlock).toBe(second);
+		expect(state.project.activeLevel.selectedBlock).toBe(second);
 		expect(state.project.draggedCodeBlock).toBeUndefined();
 		expect(deleteCodeBlocks(store, [first])).toBe(false);
 		expect(deleteCodeBlocks(store, [])).toBe(false);

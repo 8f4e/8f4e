@@ -117,7 +117,7 @@ describe('editor state lifecycle', () => {
 		state.viewport.x = 0;
 		state.viewport.y = 0;
 		state.project.activeLevel.blocks = [codeBlock];
-		state.project.selectedCodeBlock = codeBlock;
+		state.project.activeLevel.selectedBlock = codeBlock;
 		state.contextMenu.open = true;
 		state.contextMenu.items = [
 			{

@@ -25,7 +25,7 @@ const editingActions = [
 describe('grouping plugin', () => {
 	it('contributes actions for the clicked group, with current labels', async () => {
 		const test = setup();
-		test.state.project.selectedCodeBlock = test.block('other');
+		test.state.project.activeLevel.selectedBlock = test.block('other');
 		const items = await test.openMenu();
 		for (const action of [...editingActions, 'copyGroupBlocks']) {
 			expect(items.find(item => item.action === action)?.payload?.codeBlock).toBe(test.block('first'));
@@ -173,7 +173,7 @@ describe('grouping plugin', () => {
 		const first = test.block('first');
 		const second = test.block('second');
 		test.startDrag(second);
-		test.store.set('project.selectedCodeBlock', first);
+		test.store.set('project.activeLevel.selectedBlock', first);
 		expect(test.state.project.draggedCodeBlock).toBe(second);
 		const revision = test.state.projectChange.revision;
 		const compilerRevision = test.state.compilerInputRevision;
@@ -181,7 +181,7 @@ describe('grouping plugin', () => {
 		expect(test.state.project.activeLevel.blocks).toBe(blocks);
 		expect(blocks.some(block => ['first', 'second'].includes(block.name))).toBe(false);
 		expect(test.block('other')).toBeDefined();
-		expect(test.state.project.selectedCodeBlock).toBeUndefined();
+		expect(test.state.project.activeLevel.selectedBlock).toBeUndefined();
 		expect(test.state.project.draggedCodeBlock).toBeUndefined();
 		expect(test.state.projectChange.revision).toBe(revision + 1);
 		expect(test.state.compilerInputRevision).toBe(compilerRevision + 1);

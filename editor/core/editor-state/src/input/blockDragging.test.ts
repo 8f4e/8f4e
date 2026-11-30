@@ -122,7 +122,7 @@ describe('codeBlockDragger', () => {
 		const environment = test.block('env');
 		const before = test.revision();
 		test.press(environment);
-		expect(test.state.project.selectedCodeBlock).toBe(environment);
+		expect(test.state.project.activeLevel.selectedBlock).toBe(environment);
 		expect(test.state.project.draggedCodeBlock).toBeUndefined();
 		expect(test.visibleNames()).toEqual(['env', 'first']);
 		expect(test.move(10, 20).stopPropagation).toBe(false);
@@ -291,7 +291,7 @@ describe('codeBlockDragger', () => {
 		const test = setup();
 		markGridSizePending(test.state);
 		test.press(test.block('first'));
-		expect(test.state.project.selectedCodeBlock).toBeUndefined();
+		expect(test.state.project.activeLevel.selectedBlock).toBeUndefined();
 		expect(test.state.project.draggedCodeBlock).toBeUndefined();
 	});
 
@@ -301,7 +301,7 @@ describe('codeBlockDragger', () => {
 		test.press(first);
 		test.move(10, 10);
 		test.release();
-		expect(test.state.project.selectedCodeBlock).toBe(first);
+		expect(test.state.project.activeLevel.selectedBlock).toBe(first);
 		expect(test.state.project.draggedCodeBlock).toBeUndefined();
 		expect(first).toMatchObject({ x: 50, y: 100 });
 		expect(test.visibleNames()).toEqual(['env', 'second', 'first']);
@@ -312,7 +312,7 @@ describe('codeBlockDragger', () => {
 		const first = test.block('first');
 		const { code } = first;
 		test.press(first);
-		expect(test.state.project.selectedCodeBlock).toBe(first);
+		expect(test.state.project.activeLevel.selectedBlock).toBe(first);
 		test.release();
 		expect(first).toMatchObject({ gridX: 5, gridY: 5 });
 		expect(first.code).toBe(code);
@@ -324,7 +324,7 @@ describe('codeBlockDragger', () => {
 		test.press(test.block('first'));
 		test.release();
 		test.events.dispatch('pointerdown', test.pointer(400, 400));
-		expect(test.state.project.selectedCodeBlock).toBeUndefined();
+		expect(test.state.project.activeLevel.selectedBlock).toBeUndefined();
 		expect(test.state.project.draggedCodeBlock).toBeUndefined();
 	});
 
@@ -338,7 +338,7 @@ describe('codeBlockDragger', () => {
 		expect(test.state.project.activeLevel.blocks).toBe(blocks);
 		expect(test.visibleNames()).toEqual(['env', 'second', 'third', 'first']);
 		test.events.dispatch('pointerdown', test.pointer(third.x + 1, third.y + 1));
-		expect(test.state.project.selectedCodeBlock).toBe(first);
+		expect(test.state.project.activeLevel.selectedBlock).toBe(first);
 		test.release();
 	});
 });
