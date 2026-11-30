@@ -23,7 +23,7 @@ Current examples include:
 - `@8f4e/compiler-wasm-utils` imports from language-spec source files.
 - compiled output shapes such as `CompiledFunction.typeIndex`, `FunctionMetadata.wasmIndex`, and
   `CompileResult.codeBuffer`.
-- WASM type registries such as `FunctionTypeRegistry` and `FunctionTypeSignature`.
+- the WASM function signature shape shared with lowering and the IR.
 - runtime contracts that expose `WebAssembly.Memory`, `WebAssembly.Instance`, and code buffers.
 - constants or options documented in terms of WASM pages, memory indexes, or shared-memory behavior.
 
@@ -86,7 +86,8 @@ backend.
 ## Success Criteria
 
 - [ ] `@8f4e/language-spec` has no dependency on `@8f4e/compiler-wasm-utils`.
-- [ ] WASM type registries and compiled WASM output shapes are owned by the WASM backend.
+- [x] The WASM function-type registry is private to the emitter.
+- [ ] Compiled WASM output shapes are owned by the WASM backend.
 - [ ] Runtime `WebAssembly.*` contracts are not exported from language-spec.
 - [ ] Target-neutral language, AST, diagnostics, and memory layout facts remain available without importing a backend.
 - [ ] Existing compiler, codegen, worker, runtime, and app builds pass after import updates.

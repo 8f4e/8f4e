@@ -15,15 +15,14 @@ import {
 	WASM_MEMORY_SIZE,
 	WASM_TYPE_VOID,
 } from '@8f4e/compiler-wasm-utils';
-import type { FunctionTypeRegistry, WasmIRInstruction } from '@8f4e/language-spec';
-import { getOrRegisterFunctionType } from './functionTypeRegistry';
+import type { FunctionTypeSignature, WasmIRInstruction } from '@8f4e/language-spec';
 
 /** Encodes the operations and resolves their symbolic references. */
 export function emitWasmInstructions(
 	instructions: readonly WasmIRInstruction[],
 	functionIndices: ReadonlyMap<string, number>,
 	dataIndices: ReadonlyMap<string, number>,
-	typeRegistry: FunctionTypeRegistry
+	getTypeIndex: (signature: FunctionTypeSignature) => number
 ): number[] {
 	const bytes: number[] = [];
 	for (const instruction of instructions) {
@@ -57,7 +56,7 @@ export function emitWasmInstructions(
 				const { results } = instruction;
 				bytes.push(instruction.opcode);
 				if (results.length <= 1) bytes.push(results[0] ?? WASM_TYPE_VOID);
-				else bytes.push(...signedLEB128(getOrRegisterFunctionType(typeRegistry, { params: [], results })));
+				else bytes.push(...signedLEB128(getTypeIndex({ params: [], results })));
 				break;
 			}
 			case 'branch':

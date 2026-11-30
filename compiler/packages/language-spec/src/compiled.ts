@@ -1,4 +1,4 @@
-import type { FunctionType, WasmTypeValue } from '@8f4e/compiler-wasm-utils';
+import type { WasmTypeValue } from '@8f4e/compiler-wasm-utils';
 import type { AssertionSite } from './assertions';
 import type { ComposedFunctionAST, ComposedModuleAST, FunctionAST, ValidatedAST, ValidatedFunctionAST } from './ast';
 import type { ASTCache } from './cache';
@@ -41,18 +41,6 @@ export type CompiledModuleLookup = Record<string, CompiledModule>;
 export interface FunctionTypeSignature {
 	params: WasmTypeValue[];
 	results: WasmTypeValue[];
-}
-
-/** Function type signature together with its index in the emitted type section. */
-export interface RegisteredFunctionTypeSignature extends FunctionTypeSignature {
-	typeIndex: number;
-}
-
-/** Registry of WebAssembly function types used while emitting a module. */
-export interface FunctionTypeRegistry {
-	types: FunctionType[];
-	signatures: RegisteredFunctionTypeSignature[];
-	baseTypeIndex: number;
 }
 
 /** Semantic function symbol, independent of WebAssembly layout. */
