@@ -4,11 +4,18 @@ priority: High
 effort: 3-6h
 created: 2026-03-14
 issue: https://github.com/8f4e/8f4e/issues/646
-status: Open
-completed: null
+status: Cancelled
+completed: 2026-11-29
 ---
 
 # TODO: Reuse WASM instance across incremental compiles
+
+## Resolution
+
+[PR #1301](https://github.com/8f4e/8f4e/pull/1301) removed the instance-reuse helper targeted by this proposal. The
+compiler worker now instantiates for initialization and validation, can patch retained memory on compatible
+recompiles, and does not own the execution runtime's instance. [Issue #646](https://github.com/8f4e/8f4e/issues/646)
+closed this plan without a replacement.
 
 ## Problem Description
 

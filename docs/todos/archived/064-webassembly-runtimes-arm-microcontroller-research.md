@@ -4,11 +4,17 @@ priority: Medium
 effort: 3-5 days
 created: 2025-09-10
 issue: https://github.com/8f4e/8f4e/issues/643
-status: Open
-completed: null
+status: Superseded
+completed: 2026-11-27
 ---
 
 # TODO: Research WebAssembly Runtimes for ARM Microcontroller Support
+
+## Resolution
+
+[PR #1451](https://github.com/8f4e/8f4e/pull/1451) shipped a Daisy Field runtime using WAMR ahead-of-time
+compilation on ARM Cortex-M7. [Issue #643](https://github.com/8f4e/8f4e/issues/643) closed the runtime-selection
+survey in favor of that implementation.
 
 The 8f4e project currently supports browser-based WebAssembly runtimes (WebWorker and AudioWorklet) but lacks native runtimes for embedded ARM microcontrollers. To implement the planned microcontroller runtime and DaisyARMCortexM7 support, we need comprehensive research on available WebAssembly runtimes suitable for ARM-based embedded systems.
 

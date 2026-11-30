@@ -1,5 +1,5 @@
 ---
-title: 'TODO: Add compile-time int cast helper'
+title: 'TODO: Decide whether to add a compile-time int cast helper'
 priority: Medium
 effort: 4-8h
 created: 2026-06-11
@@ -8,127 +8,39 @@ status: Open
 completed: null
 ---
 
-# TODO: Add Compile-Time `int(...)` Cast Helper
+# TODO: Decide whether to add a compile-time `int(...)` cast helper
 
-## Problem Description
+## Current Behavior
 
-Compile-time expressions can fold arithmetic such as `113*CLOUDS_RATIO`, but when the result is not known to be an
-integer type the value is awkward to use in integer-only positions such as array lengths, loop counts, and other
-compile-time size arguments.
+Compile-time [`round(...)`, `floor(...)`, and `ceil(...)`](../../compiler/docs/prefixes.md) already produce integer
+constants. The [reverb example](../../examples/src/projects/audio/reverb.8f4e) now uses `round(113*CLOUDS_RATIO)`
+to size a delay buffer, so its original need for compile-time conversion is covered.
 
-Runtime instructions such as `castToInt` do not help here because declarations like `float[] buffer DELAY_SIZE` need the
-value before runtime code exists.
+These helpers do not provide a single operation that truncates toward zero for both signs: truncation gives `1`
+for `1.9` and `-1` for `-1.9`. Runtime [`castToInt`](../../compiler/docs/instructions/conversion.md#casttoint) is not
+available when evaluating compile-time expressions.
 
-The reverb example needs sample-rate-relative constants such as:
+## Decision
 
-```8f4e
-const CLOUDS_RATIO SAMPLE_RATE/CLOUDS_SAMPLE_RATE
-const DELAY_SIZE int(113*CLOUDS_RATIO)
-float[] buffer DELAY_SIZE
-```
+Find a concrete compile-time use case that needs truncation toward zero for both signs and is not adequately served
+by the existing helpers. Decide whether that use case justifies an additional `int(...)` spelling. Record the
+decision either way; the reverb example does not need to change.
 
-## Proposed Solution
+## Implementation Scope If Adopted
 
-Add a compile-time helper form:
-
-```8f4e
-int(<compile-time-expression>)
-```
-
-`int(...)` should fold during compile-time argument resolution and return an integer constant. It should not emit runtime
-code and should not be implemented as a stdlib function.
-
-The helper should work in every position that already accepts compile-time constants or compile-time expressions:
-
-```8f4e
-const DELAY_SIZE int(113*CLOUDS_RATIO)
-float[] buffer int(DELAY_SIZE)
-push int(DELAY_SIZE)
-loop int(SAMPLE_RATE/60)
-```
-
-## Resolved Decisions
-
-- The helper name is `int`.
-- The helper is compile-time only.
-- The initial conversion should match runtime `castToInt` semantics: truncate toward zero.
-- The helper should mark the folded result as `isInteger: true`.
-- The helper should accept literals, constants, and existing compile-time expressions inside its argument.
-- The helper should be supported anywhere compile-time argument normalization already runs, not only for `push`.
-
-## Anti-Patterns
-
-- Do not add this as a runtime instruction.
-- Do not add this as a stdlib function; stdlib functions cannot affect declaration-time array sizes.
-- Do not special-case only `push int(...)`; array declarations and loop counts are the main use case.
-- Do not silently reinterpret arbitrary runtime stack values. The input must be resolvable at compile time.
-
-## Implementation Plan
-
-### Step 1: Extend Argument Parsing
-
-- Add syntax support for compile-time helper calls such as `int(<arg>)`.
-- Keep the AST shape distinct from normal function calls so it cannot be confused with runtime `call int`.
-- Reuse existing compile-time expression parsing where possible for the helper argument.
-
-### Step 2: Extend Compile-Time Resolution
-
-- Teach `tryResolveCompileTimeArgument` / related compile-time folding code to resolve `int(...)`.
-- Resolve the inner argument using the existing compile-time resolver.
-- Return `Math.trunc(inner.value)` with `isInteger: true`.
-- Preserve appropriate address safety metadata only when it is still valid; otherwise drop address metadata.
-
-### Step 3: Normalize All Compile-Time Argument Positions
-
-- Ensure the helper works through the existing normalization path for:
-  - `const` declarations
-  - memory declaration sizes
-  - `push` arguments
-  - `loop` counts
-  - any other instruction argument that already accepts compile-time folded values
-
-### Step 4: Add Tests
-
-- Add parser/tokenizer tests for valid and invalid `int(...)` forms.
-- Add compiler semantic tests for folded values:
-  - `int(1.9)` -> `1`, integer
-  - `int(-1.9)` -> `-1`, integer
-  - `int(113*CLOUDS_RATIO)` folds when `CLOUDS_RATIO` is known
-- Add integration-style examples for:
-  - `const SIZE int(...)`
-  - `float[] buffer int(...)`
-  - `push int(...)`
-  - `loop int(...)`
-
-## Validation Checkpoints
-
-- `npx nx run @8f4e/compiler:test`
-- `npx nx run @8f4e/examples-integration:test`
-- Compile a small example containing `float[] buffer int(113*48000/32000)`.
+- Reuse compile-time argument parsing and folding for literals, constants, and supported expressions. Produce an
+  integer constant without emitting code or changing runtime `castToInt`.
+- Support the same applicable positions as the rounding helpers, including constant declarations, array sizes,
+  `push`, and loop counts. Preserve address safety metadata only where it remains valid after conversion.
+- Test positive and negative fractions, malformed or non-compile-time arguments, and integer-only argument positions.
+  Run the compiler and examples-integration tests through Nx.
 
 ## Success Criteria
 
-- [ ] `int(...)` folds at compile time and produces integer constants.
-- [ ] `int(...)` works in array length declarations.
-- [ ] `int(...)` works in `push` and `loop` arguments.
-- [ ] Runtime behavior and the existing `castToInt` instruction are unchanged.
-
-## Affected Components
-
-- `compiler` - compile-time argument resolution and normalization.
-- tokenizer/parser package - argument syntax support for compile-time helper calls.
-- `examples` - examples can use `int(...)` for sample-rate-relative sizes after implementation.
-
-## Risks & Considerations
-
-- **Syntax ambiguity**: `int(...)` must remain a compile-time helper, not a runtime call.
-- **Rounding semantics**: use truncation toward zero to match `castToInt`; add `round(...)`, `floor(...)`, or `ceil(...)`
-  separately if they are needed later.
-- **Address metadata**: truncating address-derived expressions can invalidate safety metadata; prefer dropping metadata
-  unless it can be proven safe.
+- [ ] The decision states whether an exact compile-time truncation helper is needed and why.
+- [ ] If adopted, tests verify truncation toward zero for both signs and preserve existing rounding and runtime behavior.
 
 ## Related Items
 
-- **Related**: `docs/todos/379-add-exponentiation-support-to-compile-time-expressions.md`
-- **Related**: `docs/todos/432-centralize-compile-time-metadata-query-resolution.md`
-- **Related**: `docs/todos/434-show-const-values-in-tooltips.md`
+- [Archived TODO 379: Add exponentiation to compile-time expressions](archived/379-add-exponentiation-support-to-compile-time-expressions.md)
+- [Archived TODO 432: Centralize compile-time metadata query resolution](archived/432-centralize-compile-time-metadata-query-resolution.md)

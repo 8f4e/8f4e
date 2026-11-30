@@ -4,11 +4,16 @@ priority: Medium
 effort: 1-2d
 created: 2026-04-08
 issue: https://github.com/8f4e/8f4e/issues/558
-status: Open
-completed: null
+status: Completed
+completed: 2026-11-19
 ---
 
 # TODO: Add ASCII scene renderer for editor snapshot tests
+
+## Resolution
+
+[PR #1495](https://github.com/8f4e/8f4e/pull/1495) added the browser-free `AsciiRenderer` in `@8f4e/web-ui-testing`
+and whole-scene snapshots through the production Web UI frame loop, including overlap, clipping, and paint order.
 
 ## Problem Description
 

@@ -4,11 +4,16 @@ priority: Medium
 effort: 1-2d
 created: 2026-09-06
 issue: https://github.com/8f4e/8f4e/issues/958
-status: Open
-completed: null
+status: Completed
+completed: 2026-10-30
 ---
 
 # TODO: Lazy-load WASM Overlay Rendering
+
+## Resolution
+
+[PR #1340](https://github.com/8f4e/8f4e/pull/1340) replaced the eager Web UI overlay with a texture-runtime plugin
+that loads on project demand and creates graphics resources only for valid, visible textures.
 
 ## Problem Description
 
@@ -62,11 +67,11 @@ worth the lifecycle complexity.
 
 ## Related Items
 
-- [TODO 484: Lazy-load context-menu builders](archived/484-lazy-load-context-menu-builders.md) — another isolated initial-bundle reduction.
+- [TODO 484: Lazy-load context-menu builders](484-lazy-load-context-menu-builders.md) — another isolated initial-bundle reduction.
 
 ## References
 
-- [Web UI initialization](../../editor/core/web-ui/src/index.ts)
+- [Web UI initialization](../../../editor/core/web-ui/src/index.ts)
 
 ## Notes
 

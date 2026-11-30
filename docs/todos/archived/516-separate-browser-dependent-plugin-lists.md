@@ -4,8 +4,8 @@ priority: Low
 effort: TBD
 created: 2026-10-27
 issue: null
-status: Open
-completed: null
+status: Cancelled
+completed: 2026-11-30
 ---
 
 # TODO: Separate browser-dependent plugin lists
@@ -61,12 +61,12 @@ can be considered separately from the initial composition change.
 
 ## Related Items
 
-- [TODO 508: Design lazy loading for editor plugins](archived/508-design-editor-plugin-lazy-loading.md)
+- [TODO 508: Design lazy loading for editor plugins](508-design-editor-plugin-lazy-loading.md)
 
 ## References
 
-- [Editor plugin contract](../../editor/core/editor-core/README.md#plugins)
-- [Default editor composition](../../editor/compositions/editor-default/README.md)
+- [Editor plugin contract](../../../editor/core/editor-core/README.md#plugins)
+- [Default editor composition](../../../editor/compositions/editor-default/README.md)
 
 ## Notes
 

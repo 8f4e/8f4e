@@ -3,7 +3,7 @@ title: 'TODO: Investigate buffer boundaries for mutable pointers'
 priority: Medium
 effort: 2-4h
 created: 2026-03-26
-issue: https://github.com/8f4e/8f4e/issues/451
+issue: null
 status: Open
 completed: null
 ---
@@ -21,6 +21,10 @@ push end(*connection)
 
 The boundary excludes alignment padding, and an empty buffer ends at its start. This works because a fixed reference
 binds one allocated declaration at compile time.
+
+[Issue #451](https://github.com/8f4e/8f4e/issues/451) tracked a trailing address suffix and was closed after
+[PR #1456](https://github.com/8f4e/8f4e/pull/1456) introduced `end(...)`. This TODO does not propose reviving the
+suffix; it asks whether the current allocation's boundary can be exposed through a mutable pointer.
 
 Mutable pointers can be reassigned. Their pointee type describes an element's size, but does not establish the length
 or identity of the current allocation. Compiled `end(*pointer)` expressions therefore require a fixed reference.
@@ -59,7 +63,8 @@ logical ends and the existing `end()` query syntax before planning compiler or r
 ## Validation Checkpoints
 
 - Compare the proposal with the current fixed-reference behavior in `compiler/docs/prefixes.md`.
-- Review pointer provenance work in `docs/todos/431-separate-pointer-type-and-provenance-facts.md`.
+- Reuse the assignment and control-flow provenance rules tracked in [#1571](https://github.com/8f4e/8f4e/issues/1571)
+  when assessing a compile-time option. Keep this investigation focused on whether and how to expose buffer bounds.
 - Verify proposed semantics against reassignment, calls, interior pointers, empty buffers, and padded byte buffers.
 
 ## Success Criteria
@@ -78,5 +83,4 @@ logical ends and the existing `end()` query syntax before planning compiler or r
 
 ## Related Items
 
-- `docs/todos/431-separate-pointer-type-and-provenance-facts.md`
-- `docs/todos/320-add-pointee-start-address-prefix-for-pointers.md`
+- [Archived TODO 320: Add `&*name` for pointee start addresses](archived/320-add-pointee-start-address-prefix-for-pointers.md)

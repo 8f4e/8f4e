@@ -4,11 +4,17 @@ priority: Medium
 effort: 1-2d
 created: 2026-06-10
 issue: https://github.com/8f4e/8f4e/issues/946
-status: Open
-completed: null
+status: Completed
+completed: 2026-11-10
 ---
 
 # TODO: Add Reachability-Based Function Pruning
+
+## Resolution
+
+[PR #1447](https://github.com/8f4e/8f4e/pull/1447) added transitive Wasm IR reachability from exported roots and
+prunes unreachable functions and imports before emission. The source-facing function registry deliberately retains
+metadata needed by editor tooling.
 
 ## Problem Description
 

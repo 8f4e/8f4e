@@ -4,11 +4,17 @@ priority: Medium
 effort: 2-4h
 created: 2026-05-26
 issue: https://github.com/8f4e/8f4e/issues/714
-status: Open
-completed: null
+status: Superseded
+completed: 2026-11-29
 ---
 
 # TODO: Decide compiler broad type splitting strategy
+
+## Resolution
+
+Compiler stages, stack items, and memory plans have been split since this inventory was written.
+[Issue #1570](https://github.com/8f4e/8f4e/issues/1570) replaces it with the remaining map, scalar, and
+semantic-context decisions.
 
 ## Problem Description
 

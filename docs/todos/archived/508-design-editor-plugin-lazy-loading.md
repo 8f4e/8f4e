@@ -58,8 +58,8 @@ implementation exclusively in a dynamic chunk, outside the static entry dependen
 
 ## Related Items
 
-- [TODO 486: Lazy-load editing features on entering edit mode](../486-lazy-load-editing-features-on-edit-mode.md)
-- [TODO 483: Lazy-load WASM overlay rendering](../483-lazy-load-wasm-overlay-rendering.md)
+- [TODO 486: Lazy-load editing features on entering edit mode](486-lazy-load-editing-features-on-edit-mode.md)
+- [TODO 483: Lazy-load WASM overlay rendering](483-lazy-load-wasm-overlay-rendering.md)
 - [TODO 509: Rebuild editor colors from a small base palette](509-rebuild-editor-colors-from-base-palette.md)
 
 ## References

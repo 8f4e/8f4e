@@ -4,11 +4,16 @@ priority: Medium
 effort: 2-4h
 created: 2026-05-27
 issue: https://github.com/8f4e/8f4e/issues/716
-status: Open
-completed: null
+status: Superseded
+completed: 2026-11-29
 ---
 
 # TODO: Unify metadata query argument shape
+
+## Resolution
+
+Semantic metadata-query evaluation is centralized. [Issue #1574](https://github.com/8f4e/8f4e/issues/1574) replaces
+this proposal and tracks the remaining tokenizer and shared syntax-tree representation work.
 
 ## Problem Description
 

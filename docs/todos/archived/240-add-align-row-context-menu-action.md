@@ -4,11 +4,16 @@ priority: Medium
 effort: 4-8h
 created: 2026-02-18
 issue: https://github.com/8f4e/8f4e/issues/411
-status: Open
-completed: null
+status: Completed
+completed: 2026-10-22
 ---
 
 # TODO: Add row-align context-menu action with fixed spacing
+
+## Resolution
+
+[PR #1203](https://github.com/8f4e/8f4e/pull/1203) added the context-menu action to align blocks in a row and tests
+for spacing and ordering.
 
 ## Problem Description
 

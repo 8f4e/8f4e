@@ -4,11 +4,17 @@ priority: Medium
 effort: 2-4d
 created: 2026-09-06
 issue: https://github.com/8f4e/8f4e/issues/959
-status: Open
-completed: null
+status: Cancelled
+completed: 2026-11-03
 ---
 
 # TODO: Lazy-load Editing Features on Entering Edit Mode
+
+## Resolution
+
+[PR #1370](https://github.com/8f4e/8f4e/pull/1370) delivered mode-gated loading for keyboard editing.
+[Issue #959](https://github.com/8f4e/8f4e/issues/959) explicitly closed the broader authoring-only dependency audit
+and startup measurements as not planned.
 
 ## Problem Description
 
@@ -72,13 +78,13 @@ testing helpers. Changing the product website's initial mode is a separate produ
 
 ## Related Items
 
-- [TODO 274: Remove unused editor-core feature-flag configuration](archived/274-consolidate-default-feature-flags-source.md).
-- [TODO 484: Lazy-load context-menu builders](archived/484-lazy-load-context-menu-builders.md).
-- [TODO 485: Lazy-load project export formatting](archived/485-lazy-load-project-export-formatting.md).
+- [TODO 274: Remove unused editor-core feature-flag configuration](274-consolidate-default-feature-flags-source.md).
+- [TODO 484: Lazy-load context-menu builders](484-lazy-load-context-menu-builders.md).
+- [TODO 485: Lazy-load project export formatting](485-lazy-load-project-export-formatting.md).
 
 ## References
 
-- [Editor-state initialization](../../editor/core/editor-state/src/index.ts)
+- [Editor-state initialization](../../../editor/core/editor-state/src/index.ts)
 
 ## Notes
 

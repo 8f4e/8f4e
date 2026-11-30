@@ -119,7 +119,8 @@ Pointer-aware metadata reflects the 1-byte pointee type and tracked pointee coun
 - `sizeof(*name)` returns `1` for `int8*` and `int8u*` (pointee element word size)
 - `min(*name)` returns `-128` for `int8*` and `0` for `int8u*` (pointee minimum value)
 - `max(*name)` returns `127` for `int8*` and `255` for `int8u*` (pointee maximum value)
-- `count(*name)` returns the target element count when the pointer is initialized from a known memory start address, or `1` without tracked count metadata
+- `count(*name)` returns the target element count when the pointer is initialized from a tracked memory start address.
+  If the count is unknown, compilation fails.
 
 #### Examples
 
@@ -153,7 +154,8 @@ Pointer-aware metadata reflects the 2-byte pointee type and tracked pointee coun
 - `sizeof(*name)` returns `2` for `int16*` and `int16u*` (pointee element word size)
 - `min(*name)` returns `-32768` for `int16*` and `0` for `int16u*` (pointee minimum value)
 - `max(*name)` returns `32767` for `int16*` and `65535` for `int16u*` (pointee maximum value)
-- `count(*name)` returns the target element count when the pointer is initialized from a known memory start address, or `1` without tracked count metadata
+- `count(*name)` returns the target element count when the pointer is initialized from a tracked memory start address.
+  If the count is unknown, compilation fails.
 
 #### Examples
 

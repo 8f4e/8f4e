@@ -119,7 +119,8 @@ typed table indices, but raw integers should not automatically become callable w
 ## Related Items
 
 - **Related**: `docs/todos/435-add-polymorphic-function-overloads.md`
-- **Related**: `docs/todos/452-add-reachability-based-function-pruning.md`
+- [Archived TODO 452: Add reachability-based function pruning](archived/452-add-reachability-based-function-pruning.md)
+  records the direct-call baseline that indirect references must extend.
 
 ## Notes
 

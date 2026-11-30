@@ -3,7 +3,7 @@ title: 'TODO: Measure editor block-highlight parser scaling'
 priority: Medium
 effort: 3-6h
 created: 2026-10-14
-issue: https://github.com/8f4e/8f4e/issues/1011
+issue: null
 status: Open
 completed: null
 ---
@@ -12,19 +12,20 @@ completed: null
 
 ## Problem Description
 
-The editor's block-highlight parser already tracks the open-block count incrementally, uses a `Map` of stacks keyed
-by closing instruction, and keeps a separate stack of open `if` branches. It avoids full-history scans and temporary
-array copies when matching closing instructions and `else`.
+The editor's block-highlight parser already tracks the open-block count incrementally and uses separate stacks to
+match closing instructions and `else`. [PR #1106](https://github.com/8f4e/8f4e/pull/1106) closed the original
+linearization [issue #1011](https://github.com/8f4e/8f4e/issues/1011) and reported parser timings from 500 to 2,500
+sibling constructs.
 
-Highlight parsing runs when the code-rendering plugin prepares its private cache after layout changes. What remains
-unverified is the measured latency and allocation growth for large blocks. Existing correctness tests cover tolerant
-matching, but no benchmark yet demonstrates the expected approximately linear block-tracking cost.
+Highlight parsing runs when the code-rendering plugin prepares its private cache after layout changes. The earlier
+benchmark did not measure allocations, deep nesting, malformed input, or full highlight preparation. Those are the
+remaining measurement gaps; the parser rewrite itself is complete.
 
 ## Proposed Solution
 
-Benchmark the current parser on increasing source sizes with many short sibling constructs, deep nesting, and
-incomplete or mismatched blocks. Record runtime and allocations with a reproducible procedure. Measure parser work
-separately from complete highlight preparation so the results distinguish block tracking from layout calculations.
+Use sibling constructs as a baseline, then benchmark deep nesting and incomplete or mismatched blocks at increasing
+source sizes. Record runtime and allocations with a reproducible procedure. Measure parser work separately from
+complete highlight preparation so the results distinguish block tracking from layout calculations.
 
 Use the existing tolerant-matching tests as a correctness guard. Preserve highlight order, line numbers, depths,
 and malformed-input behavior in any optimization justified by the measurements.
@@ -42,8 +43,8 @@ and malformed-input behavior in any optimization justified by the measurements.
 - [x] The implementation tracks open-block counts and matching stacks incrementally without full-history searches or array copies.
 - [x] Tests cover result ordering, depths, and start/end line numbers for complete and incomplete source.
 - [x] Tests cover `else`, stray closers, and mismatched nesting.
-- [ ] Reproducible measurements document runtime and allocation growth across increasing source sizes.
-- [ ] Results assess approximately linear block-tracking growth and report complete highlight-preparation costs.
+- [ ] Reproducible runtime and allocation measurements compare sibling, nested, and malformed inputs at increasing sizes.
+- [ ] Results assess approximately linear block-tracking growth and report complete highlight-preparation costs separately.
 
 ## Affected Components
 
@@ -61,10 +62,10 @@ and malformed-input behavior in any optimization justified by the measurements.
 ## Validation Checkpoints
 
 - Run `npx nx run @8f4e/editor-plugin-code-rendering:test` and its typecheck.
-- Run the documented benchmark procedure and retain results for sibling, nested, and incomplete source.
+- Run the documented benchmark procedure and retain results for sibling, nested, incomplete, and mismatched source.
 
 ## Related Items
 
-- [Make parser stateful for block pairing and owning block context](378-make-parser-stateful-for-block-pairing-and-owning-block-context.md)
+- [Make parser stateful for block pairing and owning block context](archived/378-make-parser-stateful-for-block-pairing-and-owning-block-context.md)
   concerns the language parser. Coordinate any reusable structural metadata without making live highlights depend
   on successful compilation.

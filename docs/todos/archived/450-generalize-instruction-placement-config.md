@@ -4,11 +4,17 @@ priority: Medium
 effort: 4-8h
 created: 2026-06-08
 issue: https://github.com/8f4e/8f4e/issues/945
-status: Open
-completed: null
+status: Superseded
+completed: 2026-11-29
 ---
 
 # TODO: Generalize Instruction Placement Config
+
+## Resolution
+
+Late parameter checks are already parser-owned, and `paramShape` has been removed.
+[Issue #1575](https://github.com/8f4e/8f4e/issues/1575) tracks the remaining shared placement rules for directive
+and parameter prologues.
 
 ## Problem Description
 

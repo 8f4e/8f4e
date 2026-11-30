@@ -12,20 +12,16 @@ completed: null
 
 ## Problem Description
 
-`@8f4e/language-spec` should describe the 8f4e language and shared compiler-facing contracts, but it still owns several
-WebAssembly-specific output and runtime shapes.
+`@8f4e/language-spec` should describe 8f4e source and shared compiler facts without requiring a specific backend. The
+Wasm function-type registry is now private to the emitter, and the compiled-function metadata no longer exposes
+Wasm function or type indices. Do not reopen those changes.
 
-This makes the package less target-neutral than its name suggests and creates pressure for future code generators to
-depend on WASM concepts even when they target a different bytecode or runtime.
+What remains is ownership of the Wasm-specific contracts that are still public:
 
-Current examples include:
-
-- `@8f4e/compiler-wasm-utils` imports from language-spec source files.
-- compiled output shapes such as `CompiledFunction.typeIndex`, `FunctionMetadata.wasmIndex`, and
-  `CompileResult.codeBuffer`.
-- the WASM function signature shape shared with lowering and the IR.
-- runtime contracts that expose `WebAssembly.Memory`, `WebAssembly.Instance`, and code buffers.
-- constants or options documented in terms of WASM pages, memory indexes, or shared-memory behavior.
+- Symbolic IR and the Wasm function signature shape shared between lowering, optimization, and emission.
+- Emitted bytes and Wasm memory import limits in `CompileResult`, separate from its source and layout metadata.
+- Host and worker result types that carry `WebAssembly.Memory` and emitted bytes.
+- The `WASM_MEMORY_PAGE_SIZE` re-export and the dependency on `@8f4e/compiler-wasm-utils`.
 
 ## Proposed Solution
 
@@ -37,14 +33,17 @@ Keep language-spec focused on source-level and target-neutral language facts:
 - diagnostic codes and shared diagnostic data shapes.
 - target-neutral memory layout facts such as declaration addresses, sizes, and element types.
 
-Move WASM emission and runtime contracts to `@8f4e/wasm-codegen` or a small WASM-specific contract package owned by that
-backend.
+Give the Wasm IR a backend-owned home that lowering, optimization, and codegen can all import without depending on
+the emitter implementation. Put public artifact and host/worker contracts at their existing consumer boundaries
+instead of forcing unrelated clients to import codegen. Keep source-only compiled module and function metadata in
+language-spec where it is shared independently of emitted bytes.
 
 ## Anti-Patterns
 
 - Do not move target-neutral memory layout facts out of language-spec only because the current backend is WASM.
 - Do not make future bytecode targets depend on `@8f4e/compiler-wasm-utils`.
-- Do not preserve compatibility re-exports in language-spec for moved WASM-only contracts; the software is unreleased.
+- Do not preserve compatibility re-exports in language-spec for moved Wasm-only contracts; migrate consumers to the
+  owning boundary.
 - Do not hide WASM-specific names behind generic names while the shape still encodes WASM concepts.
 
 ## Implementation Plan
@@ -55,17 +54,18 @@ backend.
 - Decide which package should own each WASM-specific type or constant.
 - Keep source-level names in place when only the comments mention WASM but the data is target-neutral.
 
-### Step 2: Move WASM Output Contracts
+### Step 2: Move Wasm IR and emission contracts
 
-- Move compiled module/function output types that contain WASM indexes, type indexes, code buffers, or function type
-  registries into the WASM backend package.
-- Replace language-spec imports in compiler and runtime consumers with the new backend-owned imports.
-- Remove `@8f4e/compiler-wasm-utils` from language-spec dependencies when no remaining source file needs it.
+- Move the symbolic IR and Wasm function type signature together, accounting for all backend stages that exchange them.
+- Move emitted bytes and shared-memory import limits out of the language-spec contract. Keep the public compile
+  result in the compiler-facing API and compose it with the target-neutral metadata it already returns.
+- Point backend consumers directly to the owner of the Wasm page-size constant, then remove the language-spec
+  re-export and its Wasm utility dependency once no references remain.
 
-### Step 3: Move WASM Runtime Contracts
+### Step 3: Move Wasm host-memory contracts
 
-- Move runtime instance, memory, and code-buffer contracts out of language-spec.
-- Keep only target-neutral compiler result metadata in language-spec if it is shared by non-WASM backends.
+- Move worker and runtime result types that carry host memory and emitted code out of language-spec to the boundary
+  that produces and consumes them.
 - Update compiler-worker, runtime packages, CLI, and tests to import WASM runtime contracts from the WASM-specific owner.
 
 ### Step 4: Validate Package Boundaries
@@ -87,15 +87,17 @@ backend.
 
 - [ ] `@8f4e/language-spec` has no dependency on `@8f4e/compiler-wasm-utils`.
 - [x] The WASM function-type registry is private to the emitter.
-- [ ] Compiled WASM output shapes are owned by the WASM backend.
-- [ ] Runtime `WebAssembly.*` contracts are not exported from language-spec.
+- [x] Compiled-function source metadata no longer carries Wasm function or type indices.
+- [ ] Symbolic Wasm IR and emitted artifact contracts no longer live in language-spec.
+- [ ] Host-memory and worker contracts that carry `WebAssembly.Memory` are not exported from language-spec.
 - [ ] Target-neutral language, AST, diagnostics, and memory layout facts remain available without importing a backend.
 - [ ] Existing compiler, codegen, worker, runtime, and app builds pass after import updates.
 
 ## Affected Components
 
 - `compiler/packages/language-spec` - loses WASM-only output/runtime contracts.
-- `compiler/packages/wasm-codegen` - likely gains the WASM output and runtime contract types.
+- `compiler/packages/wasm-codegen` and the Wasm IR lowering and optimization packages - backend IR and artifact
+  contracts.
 - `compiler/src` - should remain an orchestrator using target-neutral contracts and the WASM backend API.
 - runtime and compiler-worker packages - may need import updates for WASM-specific result/runtime types.
 
@@ -103,12 +105,14 @@ backend.
 
 - **Boundary mistakes**: memory layout facts can look WASM-specific because WASM is the first backend. Keep logical layout
   in the source-of-truth package unless a field truly describes emitted WASM.
-- **Type churn**: public type imports will move. This is acceptable because the software is unreleased.
+- **Type churn**: public type imports may move. Keep user-facing compiler imports stable where the compiler facade
+  already owns the public contract, and document any intentional changes.
 - **Naming drift**: when a moved type keeps a WASM-specific name, keep that explicit rather than introducing generic
   aliases too early.
 
 ## Related Items
 
-- **Related**: PR #818, which extracted `@8f4e/wasm-codegen`.
-- **Related**: `docs/todos/459-extract-compiler-diagnostics-package.md`
-- **Related**: `docs/todos/426-decide-compiler-broad-type-splitting-strategy.md`
+- [Wasm codegen extraction](https://github.com/8f4e/8f4e/pull/818)
+- [Private Wasm type registry](https://github.com/8f4e/8f4e/pull/1591)
+- [Compiler diagnostics extraction](archived/459-extract-compiler-diagnostics-package.md)
+- [Remaining target-neutral compiler type questions](https://github.com/8f4e/8f4e/issues/1570) (separate scope)

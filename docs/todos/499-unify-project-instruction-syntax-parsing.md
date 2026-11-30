@@ -92,5 +92,5 @@ and diagnostic-context code where useful without introducing another project obj
 
 - [PR #1019](https://github.com/8f4e/8f4e/pull/1019) introduced `init` and simplified `expose`, revealing the
   inconsistent parsing paths.
-- [TODO 378](378-make-parser-stateful-for-block-pairing-and-owning-block-context.md) covers broader parser context and
-  diagnostic ownership.
+- [Archived TODO 378](archived/378-make-parser-stateful-for-block-pairing-and-owning-block-context.md) records the
+  completed parser-context and diagnostic-ownership work.

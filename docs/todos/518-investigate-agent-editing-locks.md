@@ -82,7 +82,7 @@ Any proposed lock should complement expected-revision checks. Expiration or take
 ## Related Items
 
 - [TODO 210: Expose editor editing handles and add an external WebMCP adapter](archived/210-add-editor-editing-handles-and-webmcp-adapter.md).
-- [TODO 492: Trigger autosave and history only on project changes](492-trigger-autosave-and-history-only-on-project-changes.md).
+- [Archived TODO 492: Trigger autosave and history only on project changes](archived/492-trigger-autosave-and-history-only-on-project-changes.md).
 
 ## Notes
 

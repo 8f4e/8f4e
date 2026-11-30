@@ -1,8 +1,7 @@
 # TODO Index
 
-This index is derived from the active files currently present in `docs/todos/`.
-
-Active todo files are listed below.
+The active list reflects the files currently in `docs/todos/`. The completed list also records superseded and
+cancelled proposals in `docs/todos/archived/`.
 
 ## Active TODOs
 
@@ -11,61 +10,34 @@ Active todo files are listed below.
 | ID | Title | Priority | Effort | Created | Summary |
 | ---- | ----- | -------- | ------ | ------- | ------- |
 | 278 | Add storeWords with explicit count and word size | 🔴 | 1-2d | 2026-02-23 | `storeBytes <count>` covers contiguous byte writes, but there is no equivalent explicit instruction for contiguous multi-byte word writes. |
-| 305 | Reuse WASM instance across incremental compiles | 🔴 | 3-6h | 2026-03-14 | The compiler worker currently recreates the WebAssembly instance on every compile, even when memory can be reused and the runtime shape has not changed. |
-| 492 | Trigger autosave and history only on project changes | 🔴 | 3-6h | 2026-10-10 | Selection can autosave unchanged source, add undo-history entries, and clear redo; use a project-change signal that also covers persisted editor metadata. |
-| 517 | Investigate env source overwrites | 🔴 | TBD | 2026-10-27 | Investigate generated environment source ownership and loading paths that overwrite user-authored env blocks; the desired behavior and fix remain undecided. |
 
 ### 🟡 Medium Priority
 
 | ID | Title | Priority | Effort | Created | Summary |
 | ---- | ----- | -------- | ------ | ------- | ------- |
-| 048 | Add 2D Engine Visual Regression Tests | 🟡 | 6-8 hours | 2025-08-28 | The 2D engine package currently lacks visual regression testing, which means: |
-| 058 | Research C/C++ WebAssembly Runtimes on Linux with ALSA Audio Support | 🟡 | 4-6 days | 2025-09-11 | The 8f4e project requires a native C/C++ runtime for Linux systems with ALSA audio integration to complement the existing browser-based WebAssembly runtimes. Currently, the proj... |
-| 064 | Research WebAssembly Runtimes for ARM Microcontroller Support | 🟡 | 3-5 days | 2025-09-10 | The 8f4e project currently supports browser-based WebAssembly runtimes (WebWorker and AudioWorklet) but lacks native runtimes for embedded ARM microcontrollers. To implement the... |
-| 240 | Add row-align context-menu action with fixed spacing | 🟡 | 4-8h | 2026-02-18 | There is no quick layout action to arrange multiple related code blocks into a clean horizontal row while keeping their relative left-to-right order. |
 | 291 | Add int64 support across compiler, runtime, and docs | 🟡 | 2-4d | 2026-03-09 | The language already has dedicated `float64` support, including 64-bit memory allocation and type-aware compiler paths, but there is no equivalent `int64` support. |
 | 297 | Add url editor directive for clickable links | 🟡 | 4-8h | 2026-03-12 | The editor currently has no directive for attaching a clickable external link to a code block. |
 | 302 | Add jump editor directive for code block navigation | 🟡 | 4-8h | 2026-03-14 | The editor currently supports code block navigation through the context-menu jump flow, but there is no in-code directive for linking one code block to another. |
-| 307 | Optimize state-manager selector tokenization and subscription lookup | 🟡 | 3-6h | 2026-03-14 | The state manager currently does repeated string splitting and repeated path traversal during every `set(...)` call. |
-| 315 | Optimize global editor directive recomputation | 🟡 | 3-6h | 2026-03-16 | The global editor directives effect currently rescans every code block whenever: |
-| 320 | Add `&*name` pointee start address prefix for pointers | 🟡 | 2-4h | 2026-03-26 | 8f4e already supports `&name` to push the start byte address of a memory item and `*name` to dereference a pointer. However, there is no compile-time identifier form for "start... |
-| 321 | Investigate buffer boundaries for mutable pointers | 🟡 | 2-4h | 2026-03-26 | Decide how mutable pointers could expose reliable buffer boundaries beyond the existing fixed-reference `end()` queries. |
-| 376 | Add ASCII scene renderer for editor snapshot tests | 🟡 | 1-2d | 2026-04-08 | The editor currently has strong unit coverage for directive parsing, layout derivation, and individual widget geometry, but it does not have a cheap whole-scene regression layer... |
-| 378 | Make parser stateful for block pairing and owning block context | 🟡 | 4-8h | 2026-04-08 | The tokenizer/parser already owns some cross-line structural syntax concerns such as `if` pairing and block-closure validation, but that statefulness is still too narrow in two... |
+| 321 | Investigate buffer boundaries for mutable pointers | 🟡 | 2-4h | 2026-03-26 | Compare ways to expose reliable bounds for mutable pointers without changing the existing fixed-reference `end()` contract. |
 | 380 | Remove hardcoded AudioWorklet buffer size from runtime contract | 🟡 | 1-2 days | 2026-04-21 | The audio-runtime plugin currently injects `const AUDIO_BUFFER_SIZE 128` as an auto-managed environment constant in `editor/plugins-web/audio-runtime/src/index.ts`. |
 | 383 | Extend CLI run with tracing and derived debug signals | 🟡 | 1-2d | 2026-04-23 | The new `cli run` command is already useful for inspecting final state after a fixed |
 | 385 | Guard i32.div_s signed overflow | 🟡 | 2-4h | 2026-04-30 | The `div` instruction emits WebAssembly `i32.div_s` for integer operands. The compiler already rejects division when the divisor is not known to be non-zero, which prevents the... |
-| 386 | Guard i32.rem_s divisor zero | 🟡 | 2-4h | 2026-04-30 | The `remainder` instruction emits WebAssembly `i32.rem_s` for integer operands. WebAssembly has no non-trapping variant for integer remainder. The raw opcode traps when the divi... |
-| 390 | Add compiler passive data inputs for array initialization | 🟡 | 1-2d | 2026-05-04 | The compiler now uses passive data segments to restore declared initial memory, but every segment is still derived from source-level memory declarations and compiler-owned inter... |
-| 398 | Add compiler peephole arithmetic strength reduction | 🟡 | 1-2 days | 2026-05-12 | The compiler now has compile-time folding and stack-level integer metadata, but runtime arithmetic codegen still emits direct WebAssembly arithmetic operations even when the top... |
+| 390 | Add compiler passive data inputs for array initialization | 🟡 | 1-2d | 2026-05-04 | Accept caller-supplied array bytes for self-contained Wasm artifacts and restore them with `initDefaults`; editor asset loading stays separate. |
+| 398 | Add compiler peephole arithmetic strength reduction | 🟡 | 1-2 days | 2026-05-12 | Evaluate conservative integer identities and strength reduction on symbolic Wasm IR; coordinate literal folding and measurement with TODO 521. |
 | 400 | Add serial input editor environment plugin | 🟡 | 1-2d | 2026-05-13 | Add a Web Serial editor environment plugin with shared serial info, fixed-size `@serialIn` framing, and `@serialInCallback` fanout to exported 8f4e functions. |
-| 426 | Decide compiler broad type splitting strategy | 🟡 | 2-4h | 2026-05-26 | Decide migration boundaries for broad language-spec shapes such as `DataStructure`, `LocalBinding`, `CompilationContext`, `MapBlockState`, `CollectedNamespace`, and address-bearing constants before implementing more type splits. |
 | 427 | Add depth-aware pointer metadata query dereferencing | 🟡 | 2-4h | 2026-05-27 | `sizeof(**ptr)` and `max(**ptr)` should carry explicit dereference depth and resolve against double-pointer metadata instead of targeting a literal `*ptr` identifier. |
-| 429 | Unify metadata query argument shape | 🟡 | 2-4h | 2026-05-27 | Replace per-helper metadata query reference kinds with one structured query shape carrying query kind, target scope, and dereference depth. |
 | 430 | Nest pointer metadata shape | 🟡 | 4-8h | 2026-05-27 | Move scattered pointer fields into a shared nested pointer metadata shape used consistently by memory, locals, and stack address metadata. |
-| 431 | Separate pointer type and provenance facts | 🟡 | 2-4h | 2026-05-27 | Model declared pointer type facts separately from value provenance facts so helpers like `count(*ptr)` only use explicit count provenance. |
-| 432 | Centralize compile-time metadata query resolution | 🟡 | 2-4h | 2026-05-27 | Split metadata query resolution into target lookup and query evaluation so local, intermodule, and pointer helpers share one resolver path. |
 | 434 | Show const values in declaration tooltips | 🟡 | 2-4h | 2026-05-28 | Selected-line tooltips should show resolved value and type rows for highlighted `const` declaration lines when compiler metadata is available. |
-| 450 | Generalize instruction placement config | 🟡 | 4-8h | 2026-06-08 | Make instruction placement metadata generic enough to express shared source-placement checks, starting with named prologue rules for directives and function parameters. |
-| 452 | Add Reachability-Based Function Pruning | 🟡 | 1-2d | 2026-06-10 | Replace conservative function pruning with a reachability pass so functions only called by uncalled functions are also omitted. |
 | 453 | Add indirect calls and function reference type | 🟡 | 2-4d | 2026-06-11 | Add typed function references backed by WebAssembly table indices so 8f4e can store, load, and call runtime-selected functions through `call_indirect`. |
-| 454 | Add compile-time int cast helper | 🟡 | 4-8h | 2026-06-11 | Add a compile-time-only `int(...)` helper for folding numeric constants into integer arguments such as array lengths and loop counts. |
+| 454 | Decide whether to add a compile-time int cast helper | 🟡 | 4-8h | 2026-06-11 | Decide whether exact truncation toward zero warrants `int(...)` now that the rounding helpers cover the original reverb use case. |
 | 457 | Make load infer narrow width from pointer metadata | 🟡 | 4-8h | 2026-06-12 | Let plain `load` choose narrow signed or unsigned integer loads when address metadata proves the pointee width, while keeping raw integer addresses 32-bit. |
-| 459 | Extract compiler diagnostics package | 🟡 | 2-4h | 2026-06-15 | Move compiler diagnostic construction into a small shared package so compiler-adjacent packages can emit consistent diagnostics without importing compiler internals. |
-| 461 | Decouple language-spec from WASM output contracts | 🟡 | 1-2d | 2026-06-16 | Move WASM-only output and runtime contracts out of language-spec while keeping target-neutral language facts there. |
-| 483 | Lazy-load WASM overlay rendering | 🟡 | 1-2d | 2026-09-06 | Load the framebuffer overlay drawer and RGBA layer only when a project configures an overlay. |
-| 486 | Lazy-load editing features on entering edit mode | 🟡 | 2-4d | 2026-09-06 | Keep authoring-only effects out of view-mode startup and load them before editing becomes available. |
-| 491 | Migrate project testing to native assertions | 🟡 | 2-4d | 2026-10-09 | Use TODO 490 in the shared runner, migrate fixtures and CLI, remove the precompiler, and add an editor test runtime. |
-| 493 | Index compiled functions by project block ID | 🟡 | 2-4h | 2026-10-14 | Reuse a compilation-derived Map for function-block layout, stack-widget, and tooltip lookups instead of repeatedly scanning all compiled functions. |
-| 494 | Measure editor block-highlight parser scaling | 🟡 | 3-6h | 2026-10-14 | Benchmark the existing stack-based parser across increasing source sizes and report runtime, allocations, and complete highlight-preparation costs. |
-| 498 | Consolidate shared editor test-state builders | 🟡 | 4-8h | 2026-10-14 | Share complete typed state defaults and migrate cast-based editor/runtime fixtures so missing required fields are caught earlier. |
+| 461 | Decouple language-spec from WASM output contracts | 🟡 | 1-2d | 2026-06-16 | Move the remaining Wasm IR, emitted output, and host-memory contracts to their owners; keep language metadata target-neutral. |
+| 494 | Measure editor block-highlight parser scaling | 🟡 | 3-6h | 2026-10-14 | Extend the existing sibling timing benchmark with allocations, nested and malformed cases, and complete highlight-preparation costs. |
 | 499 | Unify project instruction syntax parsing | 🟡 | 4-8h | 2026-10-14 | Move exposure syntax into the tokenizer alongside pass and init, with shared comment handling, validation, and source diagnostics. |
-| 501 | Preserve known pointee counts of one | 🟡 | 1-2h | 2026-10-16 | Retain proven single-element pointee counts so count(*pointer) resolves correctly while unknown counts remain errors. |
 | 502 | Add browser-driven accessibility color-scheme overrides | 🟡 | 2-4d | 2026-10-18 | Add tested alternative editor palettes selected automatically from supported browser contrast and forced-color preferences. |
-| 504 | Add a color-theme contrast audit tool | 🟡 | 1-2d | 2026-10-21 | Measure critical foreground/background pairs in resolved editor themes and report contrast failures, including alpha compositing. |
+| 504 | Add a color-theme contrast audit tool | 🟡 | 1-2d | 2026-10-21 | Reuse contrast and compositing helpers to audit rendered color pairs and report results for default and bundled themes. |
 | 506 | Add an inline sample browser directive | 🟡 | TBD | 2026-10-22 | Render a folder/file browser inside a code block and update a bound binary asset URL when a sample is selected. |
 | 512 | Investigate integer sprite instance packing | 🟡 | TBD | 2026-10-26 | Evaluate a 12-byte integer sprite layout against the 20-byte baseline, checking coordinate limits, code complexity, and measured CPU/GPU costs. |
-| 513 | Benchmark fixed-grid glyph addressing | 🟡 | TBD | 2026-10-26 | Compare calculated glyph rectangles with the GPU rectangle lookup, verifying equivalent rendering and measured gains before restricting the atlas layout. |
 | 514 | Investigate viewport culling for code text | 🟡 | TBD | 2026-10-26 | Determine visible text row and column ranges before sprite submission, preserving partial glyphs and layout while measuring traversal, upload, and CPU/GPU savings. |
 | 520 | Explore performance controls and custom banks for Grids | 🟡 | TBD | 2026-11-10 | Start with momentary fills and Snap/Morph playback, then explore density, timing, velocity, and MIDI-derived banks. |
 | 521 | Benchmark Wasm IR simplifications | 🟡 | TBD | 2026-11-10 | Compare local fusion, literal propagation and integer folding, dead local writes, and conditional branch simplification on the DX7. |
@@ -77,28 +49,54 @@ Active todo files are listed below.
 | ID | Title | Priority | Effort | Created | Summary |
 | ---- | ----- | -------- | ------ | ------- | ------- |
 | 515 | Share editor plugin test setup | 🟢 | TBD | 2026-10-27 | Explore shared setup for compiled projects, memory, editor lifecycle, and drawing; decide the scope and API later. |
-| 516 | Separate browser-dependent plugin lists | 🟢 | TBD | 2026-10-27 | Expose separate plugins and browserPlugins lists in browser composition while sharing the plugin contract and lifecycle. |
 | 518 | Investigate optional editing locks for agent sessions | 🟢 | TBD | 2026-10-28 | Evaluate whether temporary agent editing sessions improve on revision checks, including takeover, timeout, revocation, and project-switch behavior. |
 
 ## Completed TODOs
 
 | ID | Title | Completed | Notes |
 | ---- | ----- | --------- | ----- |
+| 516 | Separate browser-dependent plugin lists | 2026-11-30 | Cancelled: browser-dependent plugins already live in separate packages after [PR #1572](https://github.com/8f4e/8f4e/pull/1572); separate host-facing lists are not planned. |
+| 305 | Reuse WASM instance across incremental compiles | 2026-11-29 | Cancelled: the targeted worker reuse helper was removed; future investigations would start from the current initialization and execution lifecycles. |
+| 315 | Optimize global editor directive recomputation | 2026-11-29 | Superseded by [issue #1569](https://github.com/8f4e/8f4e/issues/1569) for remaining incremental resolution; per-block parsing is already cached. |
+| 426 | Decide compiler broad type splitting strategy | 2026-11-29 | Superseded by [issue #1570](https://github.com/8f4e/8f4e/issues/1570) for the remaining map, scalar, and semantic-context design decisions. |
+| 429 | Unify metadata query argument shape | 2026-11-29 | Superseded by [issue #1574](https://github.com/8f4e/8f4e/issues/1574) for the remaining tokenizer and syntax-tree migration. |
+| 431 | Separate pointer type and provenance facts | 2026-11-29 | Superseded by [issue #1571](https://github.com/8f4e/8f4e/issues/1571) for pointer provenance across assignments and control flow. |
+| 450 | Generalize instruction placement config | 2026-11-29 | Superseded by [issue #1575](https://github.com/8f4e/8f4e/issues/1575) for shared directive and parameter prologue rules. |
+| 048 | Add 2D Engine Visual Regression Tests | 2026-11-27 | Superseded: the replacement Glugglugglug renderer has browser screenshot tests, tracked baselines, and a submission benchmark. |
+| 058 | Research C/C++ WebAssembly Runtimes on Linux with ALSA Audio Support | 2026-11-27 | Superseded: the Linux host shipped with Wasmtime and JACK, making the ALSA runtime survey unnecessary. |
+| 064 | Research WebAssembly Runtimes for ARM Microcontroller Support | 2026-11-27 | Superseded: the Daisy Field runtime shipped with WAMR on ARM Cortex-M7. |
+| 320 | Add `&*name` pointee start address prefix for pointers | 2026-11-26 | Implemented and tested the `&*name` pointee start-address form in [PR #1214](https://github.com/8f4e/8f4e/pull/1214). |
+| 517 | Investigate env source overwrites | 2026-11-24 | [PR #1530](https://github.com/8f4e/8f4e/pull/1530) separated generated environment ownership; authored modules and nested environment blocks are preserved. |
 | 500 | Keep planned memory and its source together | 2026-11-20 | Planned declarations carry their source directly; group initializers, default resolution, and editor lookup no longer join parallel arrays. |
+| 376 | Add ASCII scene renderer for editor snapshot tests | 2026-11-19 | Added browser-free whole-scene snapshots through the real Web UI frame loop in [PR #1495](https://github.com/8f4e/8f4e/pull/1495). |
+| 378 | Make parser stateful for block pairing and owning block context | 2026-11-11 | The tokenizer owns block pairing; syntax diagnostics carry the enclosing source location in [PR #1455](https://github.com/8f4e/8f4e/pull/1455). |
+| 459 | Extract compiler diagnostics package | 2026-11-11 | Extracted the shared compiler diagnostics package in [PR #1455](https://github.com/8f4e/8f4e/pull/1455). |
+| 452 | Add Reachability-Based Function Pruning | 2026-11-10 | [PR #1447](https://github.com/8f4e/8f4e/pull/1447) prunes unreachable functions and imports from emitted Wasm while preserving source-facing metadata. |
 | 388 | Add PixelCode font to sprite-generator | 2026-11-06 | Added `pixelcode6x12` from PixelCode v2.2 with native pixel conversion, lazy loading, attribution, and rendering checks. |
 | 389 | Add EagleSpCGA Alt3 8x8 font to sprite-generator | 2026-11-06 | Added `eaglespcgaalt38x8` from the Oldschool PC Font Pack v2.2 bitmap strike; verified Unicode mapping and original pixels. |
 | 465 | Add Sergamon font to the editor | 2026-11-06 | Added `sergamon8x16` directly from v2.2.3 source grids, with lazy loading, attribution, and rendering checks. |
 | 466 | Add Scientifica font to the editor | 2026-11-06 | Added regular `scientifica5x11` from the v2.3 BDF, preserving its condensed metrics and source pixels. |
+| 486 | Lazy-load editing features on entering edit mode | 2026-11-03 | Cancelled remaining scope after [PR #1370](https://github.com/8f4e/8f4e/pull/1370) delivered mode-gated keyboard editing. |
 | 519 | Add group-scoped source templates | 2026-11-02 | Added isolated source inlining and silent rightmost-instance extraction, compiler-stage validation, automatic definition creation, and the shared four-voice DX7 template; verified compiler, editor, browser, and playback behavior. |
+| 493 | Index compiled functions by project block ID | 2026-11-01 | Added a per-compilation block-ID index, tests, and cold/warm benchmarks in [PR #1107](https://github.com/8f4e/8f4e/pull/1107). |
+| 483 | Lazy-load WASM overlay rendering | 2026-10-30 | [PR #1340](https://github.com/8f4e/8f4e/pull/1340) replaced the eager overlay with a project-activated texture plugin. |
+| 492 | Trigger autosave and history only on project changes | 2026-10-29 | Autosave and undo/redo now respond to persisted project changes in [PR #1212](https://github.com/8f4e/8f4e/pull/1212). |
 | 505 | Add an initial editor mode directive | 2026-10-29 | Added load-only `@mode edit` and `@mode view`; removed the host initial-mode option and compatibility fallbacks. |
 | 508 | Design lazy loading for editor plugins | 2026-10-29 | Project-signal registry and ordinary loader plugin; plot imports on demand, with manual rescanning, late layout refresh, and per-editor cleanup. |
 | 210 | Expose editor editing handles and add an external WebMCP adapter | 2026-10-28 | Public atomic editing handles and an external single-editor bridge; both websites bind site tools to the current project, with browser switching and native tool verification. |
 | 503 | Explore WebMCP tools for inspecting and editing projects | 2026-10-28 | Superseded; reopened TODO 210 defines public editing handles and an external page-owned WebMCP adapter. |
+| 513 | Benchmark fixed-grid glyph addressing | 2026-10-27 | Adopted grid addressing and recorded equivalent visuals and no reliable GPU speedup in [PR #1264](https://github.com/8f4e/8f4e/pull/1264). |
+| 307 | Optimize state-manager selector tokenization and subscription lookup | 2026-10-26 | Cached selector tokens and shared subscription lookup, with regression tests and a benchmark in [PR #1213](https://github.com/8f4e/8f4e/pull/1213). |
 | 401 | Tighten runtime browser API typing | 2026-10-26 | Narrow Web Audio adapter types and shared runtime message unions replace production `any` and `@ts-expect-error` escapes. |
 | 510 | Use glyph masks and a GPU color palette | 2026-10-26 | R8 masks and stable GPU palette indices replace colored font copies; the default atlas drops from 4 MiB to 96 KiB while retaining 20-byte instances. |
 | 511 | Compose input and output icons at runtime | 2026-10-26 | Inputs and six-state outputs use shared font/fill sprites; prerendered connectors are removed, with visual and rendering-cost checks recorded. |
 | 509 | Rebuild editor colors from a small base palette | 2026-10-26 | Shared configurable accents, predefined shades and opacity, and generic core/plugin sprite lookups replace feature-specific colors. |
 | 507 | Design plugin fill-color contributions | 2026-10-26 | Cancelled; TODO 509 replaces plugin-owned color registration with a shared base palette and generated shades. |
+| 386 | Guard i32.rem_s divisor zero | 2026-10-25 | Stack analysis rejects divisors not known to be nonzero; [PR #1217](https://github.com/8f4e/8f4e/pull/1217) added docs and remainder fixtures. |
+| 432 | Centralize compile-time metadata query resolution | 2026-10-25 | Centralized metadata-query target lookup and evaluation in [PR #1216](https://github.com/8f4e/8f4e/pull/1216). |
+| 240 | Add row-align context-menu action with fixed spacing | 2026-10-22 | Shipped the context-menu action and spacing/order regression coverage in [PR #1203](https://github.com/8f4e/8f4e/pull/1203). |
+| 498 | Consolidate shared editor test-state builders | 2026-10-22 | Consolidated typed editor test defaults and fixtures in [PR #1210](https://github.com/8f4e/8f4e/pull/1210). |
+| 501 | Preserve known pointee counts of one | 2026-10-22 | Preserved known counts of one without falling back for unknown counts in [PR #1204](https://github.com/8f4e/8f4e/pull/1204). |
 | 271 | Add float64 support for loadFloat instruction | 2026-10-21 | Completed in [PR #1120](https://github.com/8f4e/8f4e/pull/1120); linked issue #422 was closed as completed. |
 | 496 | Use Set and Map for binary-asset lookups | 2026-10-21 | Completed in [PR #1104](https://github.com/8f4e/8f4e/pull/1104); linked issue #1013 was closed as completed. |
 | 475 | Remove dead compiler block-state caches | 2026-10-20 | Completed in [PR #1101](https://github.com/8f4e/8f4e/pull/1101); linked issue #954 was closed as completed. |
@@ -107,7 +105,8 @@ Active todo files are listed below.
 | 424 | Rename compiler allocation-grid metadata to allocation-unit terminology | 2026-10-19 | Completed in [PR #1111](https://github.com/8f4e/8f4e/pull/1111); linked issue #712 was closed as completed. |
 | 269 | Add float64 support for round instruction | 2026-10-15 | Completed in [PR #1040](https://github.com/8f4e/8f4e/pull/1040); linked issue #415 was closed as completed. |
 | 497 | Unify editor memory resolution for exposed aliases | 2026-10-14 | Added shared target resolution across widgets, connectors, and environment bindings, with canonical-owner control saving and regression coverage. |
-| 490 | Add native compiler assertions | 2026-10-09 | Added opt-in assert/assertEqual, typed callbacks, disabled operand drops, and compiler source-site metadata; existing testing remains in place pending TODO 491. |
+| 491 | Migrate project testing to native assertions | 2026-10-09 | The shared runner and CLI migrated to native assertions; [PR #1005](https://github.com/8f4e/8f4e/pull/1005) added the editor test runtime. |
+| 490 | Add native compiler assertions | 2026-10-09 | Added opt-in assert/assertEqual, typed callbacks, disabled operand drops, and compiler source-site metadata; the follow-up migration is recorded in TODO 491. |
 | 480 | Simplify map codegen with reverse row order | 2026-10-09 | Preserved first-match behavior with two map temporaries; added numeric edge-case project fixtures and a one-time benchmark showing 2.40–2.47× faster 64-row lookups and 1,863 → 895 byte fixtures. |
 | 487 | Save projects to reusable browser file handles | 2026-10-04 | Separated explicit source saves from session autosave; added per-editor writable file associations, Save As, safe project replacement, cancellation, and upload/download fallback. |
 | 481 | Centralize compiler local allocation | 2026-10-01 | Added shared allocation, typed-allocation, reuse, and reset helpers across compiler stages; 2,000-local warm-cache compilation fell from 322.048 ms to 3.363 ms in the documented benchmark. |
