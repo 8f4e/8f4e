@@ -2908,5 +2908,20 @@
 			"gzip": 691,
 			"brotli": 600
 		}
+	},
+	{
+		"schemaVersion": 1,
+		"recordedAt": "2026-11-30T16:42:22.861Z",
+		"commit": "956b6a33d5108cec46ef14a0892433bf36e5ee5b",
+		"branch": "",
+		"releaseTag": "@8f4e/compiler@14.3.3",
+		"packageName": "@8f4e/compiler",
+		"projectName": "@8f4e/compiler",
+		"version": "14.3.3",
+		"bytes": {
+			"raw": 1365,
+			"gzip": 649,
+			"brotli": 574
+		}
 	}
 ]
