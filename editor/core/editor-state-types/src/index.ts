@@ -195,7 +195,6 @@ export interface State {
 	codeErrors: Record<string, CodeError[]>;
 	/** Contributed operations and their retained results, in insertion order. */
 	loadingIndicators: LoadingIndicator[];
-	dialog: DialogContent;
 	dialogStack: DialogContent[];
 	/** Whether the requested grid dimensions are installed and layout is settled. The previous grid remains usable while pending. */
 	gridSizeReady: boolean;

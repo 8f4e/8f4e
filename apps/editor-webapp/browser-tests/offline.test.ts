@@ -153,9 +153,13 @@ self.addEventListener('install', event => {
 `
 		);
 		await page.reload();
-		await expect.poll(() => page.evaluate(() => window.state.dialog.text)).toContain('Downloading the update');
-		expect(await page.evaluate(() => window.state.dialog.title)).toBe('Update available');
-		expect(await page.evaluate(() => window.state.dialog.buttons.map(button => button.title))).toEqual(['Later']);
+		await expect
+			.poll(() => page.evaluate(() => window.state.dialogStack.at(-1)?.text ?? ''))
+			.toContain('Downloading the update');
+		expect(await page.evaluate(() => window.state.dialogStack.at(-1)?.title)).toBe('Update available');
+		expect(await page.evaluate(() => window.state.dialogStack.at(-1)?.buttons.map(button => button.title))).toEqual([
+			'Later',
+		]);
 		if (test.info().project.name === 'chromium') {
 			const { width, height } = page.viewportSize()!;
 			await expect(page).toHaveScreenshot('update-downloading-dialog.png', {
@@ -166,7 +170,9 @@ self.addEventListener('install', event => {
 			const registration = (await navigator.serviceWorker.getRegistration())!;
 			registration.installing!.postMessage('finish-update-test');
 		});
-		await expect.poll(() => page.evaluate(() => window.state.dialog.text)).toContain('An update is ready');
+		await expect
+			.poll(() => page.evaluate(() => window.state.dialogStack.at(-1)?.text ?? ''))
+			.toContain('An update is ready');
 		await page.locator('#glcanvas').screenshot({ path: '.playwright-results/update-dialog.png' });
 		expect(await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting)).toBe(true);
 		expect(await call(page, 'get_project')).toContain('module savedBeforeUpdate');
@@ -180,7 +186,7 @@ self.addEventListener('install', event => {
 		expect(await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting)).toBe(true);
 		await page.reload();
 		await waitForEditor(page);
-		await expect.poll(() => page.evaluate(() => window.state.dialog.id)).toBe('pwa-update');
+		await expect.poll(() => page.evaluate(() => window.state.dialogStack.at(-1)?.id)).toBe('pwa-update');
 		await Promise.all([
 			page.waitForEvent('load'),
 			otherPage.waitForEvent('load'),

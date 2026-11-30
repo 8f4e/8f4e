@@ -1,8 +1,8 @@
 # Dialogs plugin
 
 `@8f4e/editor-plugin-dialogs` presents the editor's dialog stack. It owns sizing, positioning, text wrapping,
-button layout and hit testing, and canvas drawing. Install the exported `dialogsPlugin` through the ordinary `plugins` array
-or a deferred registry after the first render.
+button layout and hit testing, and canvas drawing. Call `createDialogsPlugin()` to install it through the ordinary
+`plugins` array or a deferred registry after the first render.
 
 ## Opening and closing dialogs
 
@@ -25,8 +25,8 @@ while a dialog is open. A dialog opened before plugin installation is presented 
 
 ## Presentation boundary
 
-`state.dialogStack` contains original `DialogContent` values; `state.dialog` contains the original top dialog's
-content, or empty content when the stack is empty. Neither contains calculated geometry or clipped labels.
+`state.dialogStack` contains original `DialogContent` values; its last item is the visible dialog, or there is no
+visible dialog when the stack is empty. The stack contains no calculated geometry or clipped labels.
 The plugin caches presentation data per editor and refreshes it when the stack, viewport size, or font grid changes.
 Wrapped button rows have a one-cell vertical gap, which contributes to the dialog height.
 
@@ -38,6 +38,10 @@ probes never activate buttons.
 The plugin draws its backdrop and content through the renderer's `registerModalOverlay` hook. This sprite stage
 runs after ordinary canvas overlays even when `featureFlags.canvasOverlays` is false. Layout and input listeners
 are removed on plugin disposal; dialog content remains editor-owned.
+
+For host previews that need a real click, `createDialogsPlugin` accepts an optional `registerButtonTargetResolver`
+callback. It provides a resolver for a visible dialog ID and button action ID, returning only the current viewport-relative
+click target. The resolver does not activate a button and its registration is removed on disposal.
 
 ## Validation
 

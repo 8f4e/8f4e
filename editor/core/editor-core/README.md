@@ -246,8 +246,9 @@ as canvas overlays and runs after context-menu overlays, independently of `featu
 
 The editor owns dialog content and lifecycle. Plugins dispatch `addDialog` with `DialogContent`
 (`{ id, title, text, buttons }`), `removeDialog` with an ID or `{ id }`, and `clearDialogs` to empty the stack.
-Adding an existing ID replaces it at the top. `state.dialogStack` keeps original content and `state.dialog` exposes
-the visible dialog's content. Buttons specify `title`, optional `action`/`payload`, and optional `close: false`.
+Adding an existing ID replaces it at the top. `state.dialogStack` keeps original content, with the visible dialog
+at the end of the stack (`state.dialogStack.at(-1)`). Buttons specify `title`, optional `action`/`payload`, and optional
+`close: false`.
 The editor closes a dialog before dispatching its button action by default.
 
 Modal input is blocked by the editor even without a drawing plugin. The editor forwards completed presses through

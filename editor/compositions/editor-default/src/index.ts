@@ -2,6 +2,7 @@ import initEditor, { type Editor, type EditorOptions } from '@8f4e/editor-core';
 import { codeBlockBackgroundPlugin } from '@8f4e/editor-plugin-code-block-background';
 import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
 import { type CompilerDiagnostics, createCompilerPlugin } from '@8f4e/editor-plugin-compiler';
+import type { DialogButtonTargetResolver } from '@8f4e/editor-plugin-dialogs';
 import { dottedBackgroundPlugin } from '@8f4e/editor-plugin-dotted-background';
 import { homePlugin } from '@8f4e/editor-plugin-home';
 import { createDeferredPluginLoaderPlugin } from '@8f4e/editor-plugin-lazy-loader';
@@ -14,6 +15,8 @@ import { Engine } from 'glugglugglug';
 import { resolveStdlibInclude } from './stdlib-resolver';
 
 const DEFAULT_STORAGE_NAMESPACE = 'editor';
+
+export type { DialogButtonTargetResolver } from '@8f4e/editor-plugin-dialogs';
 
 export type DefaultEditorInstance = Editor & { getCompilerDiagnostics: () => CompilerDiagnostics | null };
 
@@ -33,6 +36,7 @@ export function createDefaultEditorPlugins(options: {
 	getCodeBuffer: () => Uint8Array;
 	getAssertionSites: ReturnType<typeof createCompilerPlugin>['getAssertionSites'];
 	sharedAudioContext?: AudioContext;
+	registerDialogButtonTargetResolver?: (resolve: DialogButtonTargetResolver) => () => void;
 }): NonNullable<EditorOptions['plugins']> {
 	const motionPreference = options.canvas.ownerDocument.defaultView!.matchMedia('(prefers-reduced-motion: reduce)');
 	const prefersReducedMotion = () => motionPreference.matches;
@@ -63,6 +67,8 @@ export function createDefaultEditorPlugins(options: {
 }
 
 export interface DefaultEditorMountOptions {
+	/** Optional host preview hook for resolving live dialog button click targets. */
+	registerDialogButtonTargetResolver?: (resolve: DialogButtonTargetResolver) => () => void;
 	/** Replaces the default feature plugins. The compiler is always installed first. */
 	plugins?: EditorOptions['plugins'];
 	/** Borrow this context when its sample rate matches the project. The host owns its lifetime. */
@@ -97,6 +103,7 @@ export async function mountDefaultEditor(
 		featureFlags,
 		initialProjectUrl,
 		includeKeyboardModeSwitching,
+		registerDialogButtonTargetResolver,
 		storage = localStorage,
 		storageNamespace = DEFAULT_STORAGE_NAMESPACE,
 	}: DefaultEditorMountOptions = {}
@@ -118,6 +125,7 @@ export async function mountDefaultEditor(
 					touchNavigation,
 					pwaUpdates,
 					includeKeyboardModeSwitching,
+					registerDialogButtonTargetResolver,
 					getMemory: compiler.getMemory,
 					writeMemory: compiler.writeMemory,
 					getCodeBuffer: compiler.getCodeBuffer,

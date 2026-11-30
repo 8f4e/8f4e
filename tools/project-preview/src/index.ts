@@ -21,7 +21,7 @@ export const DEFAULT_PREVIEW_FRAMES_PER_SECOND = 1;
 export const DEFAULT_PREVIEW_RUN_FOR_MS = DEFAULT_PREVIEW_START_AT_MS;
 
 const AUDIO_PERMISSION_DIALOG_ID = 'audio-worklet-permission';
-const AUDIO_PERMISSION_BUTTON_TITLE = 'Allow';
+const AUDIO_PERMISSION_BUTTON_ACTION = 'grantAudioPermission';
 
 export interface ProjectPreviewPosition {
 	/** Horizontal distance between the image's left edge and the code block's left edge. */
@@ -61,27 +61,14 @@ interface PreviewCodeBlock {
 	y: number;
 }
 
-interface PreviewDialogButton {
-	height: number;
-	title: string;
-	width: number;
-	x: number;
-	y: number;
-}
-
 interface PreviewState {
 	project: {
 		activeLevel: { blocks: PreviewCodeBlock[] };
 		rootLevel: { blocks: PreviewCodeBlock[] };
 		selectedCodeBlock?: PreviewCodeBlock;
 	};
-	dialog: {
-		buttons: PreviewDialogButton[];
-		id: string;
-		x: number;
-		y: number;
-	};
 	dialogStack: Array<{ id: string }>;
+	loadingIndicators: Array<{ id: string; status: string }>;
 	featureFlags: {
 		canvasOverlays: boolean;
 	};
@@ -97,6 +84,7 @@ interface PreviewState {
 interface PreviewWindow {
 	requestAnimationFrame: (callback: () => void) => number;
 	state?: PreviewState;
+	getPreviewDialogButtonTarget?: (dialogId: string, buttonAction: string) => { x: number; y: number } | undefined;
 }
 
 function resolveEditorAssetsPath(): string {
@@ -241,7 +229,10 @@ export async function generateProjectPreview({
 			response => new URL(response.url()).pathname === '/project.8f4e',
 			{ timeout: timeoutMs }
 		);
-		await page.goto(`${previewServer.url}/?projectUrl=${encodeURIComponent('/project.8f4e')}`, {
+		const editorUrl = new URL(previewServer.url);
+		editorUrl.searchParams.set('projectUrl', '/project.8f4e');
+		if (shouldStartAudio) editorUrl.searchParams.set('previewDialogTargets', '1');
+		await page.goto(editorUrl.href, {
 			waitUntil: 'domcontentloaded',
 			timeout: timeoutMs,
 		});
@@ -266,36 +257,35 @@ export async function generateProjectPreview({
 
 		const canvas = page.locator('#glcanvas');
 		if (shouldStartAudio) {
+			let target: { x: number; y: number };
 			try {
-				await page.waitForFunction(
-					([dialogId, buttonTitle]) => {
-						const state = (globalThis as unknown as PreviewWindow).state;
-						return state?.dialog.id === dialogId && state.dialog.buttons.some(button => button.title === buttonTitle);
+				const position = await page.waitForFunction(
+					({ dialogId, buttonAction }) => {
+						const preview = globalThis as unknown as PreviewWindow;
+						if (
+							!preview.state?.loadingIndicators.some(
+								indicator => indicator.id === 'plugin:mouse-input' && indicator.status === 'done'
+							)
+						)
+							return;
+						return preview.getPreviewDialogButtonTarget?.(dialogId, buttonAction);
 					},
-					[AUDIO_PERMISSION_DIALOG_ID, AUDIO_PERMISSION_BUTTON_TITLE],
+					{
+						dialogId: AUDIO_PERMISSION_DIALOG_ID,
+						buttonAction: AUDIO_PERMISSION_BUTTON_ACTION,
+					},
 					{ timeout: timeoutMs }
 				);
+				const resolved = await position.jsonValue();
+				await position.dispose();
+				if (!resolved) throw new Error('Audio permission target disappeared');
+				target = resolved;
 			} catch {
 				const suffix = pageErrors.length > 0 ? ` Browser error: ${pageErrors.at(-1)}` : '';
 				throw new Error(`Project did not request audio runtime permission before the timeout.${suffix}`);
 			}
 
-			const allowButtonPosition = await page.evaluate(
-				([dialogId, buttonTitle]) => {
-					const state = (globalThis as unknown as PreviewWindow).state;
-					const button = state?.dialog.buttons.find(candidate => candidate.title === buttonTitle);
-					if (!state || state.dialog.id !== dialogId || !button) {
-						throw new Error('Audio permission dialog disappeared before it could be accepted');
-					}
-					return {
-						x: state.dialog.x + button.x + button.width / 2,
-						y: state.dialog.y + button.y + button.height / 2,
-					};
-				},
-				[AUDIO_PERMISSION_DIALOG_ID, AUDIO_PERMISSION_BUTTON_TITLE]
-			);
-
-			await canvas.click({ position: allowButtonPosition });
+			await canvas.click({ position: target });
 			if (firstCaptureTimeMs > 0) {
 				await page.waitForTimeout(firstCaptureTimeMs);
 			}
