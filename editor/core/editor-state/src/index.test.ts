@@ -61,7 +61,6 @@ describe('editor state lifecycle', () => {
 		const store = initState(events, {
 			callbacks: {},
 		});
-		store.set('editorConfigSchemaContributions.test', { root: 'testSetting', schema: { type: 'string' } });
 		const code = ['note local.editorConfig', '; @config testSetting sample', 'noteEnd'];
 
 		events.dispatch('loadProject', { project: { ...EMPTY_DEFAULT_PROJECT, notes: [{ id: 0, code }] } });
@@ -72,7 +71,15 @@ describe('editor state lifecycle', () => {
 				.project.rootLevel.blocks.filter(block => block.blockType === 'note')
 				.map(block => block.code)
 		).toEqual([code]);
+		const state = store.getState();
+		expect(state.codeErrors['editor-directives'][0]?.message).toContain("unknown config path 'testSetting'");
+		const projectRevision = state.projectChange.revision;
+		const compilerRevision = state.compilerInputRevision;
+		store.set('editorConfigSchemaContributions.test', { root: 'testSetting', schema: { type: 'string' } });
 		expect(store.getState().editorConfig.testSetting).toBe('sample');
+		expect(state.codeErrors['editor-directives']).toEqual([]);
+		expect(state.projectChange.revision).toBe(projectRevision);
+		expect(state.compilerInputRevision).toBe(compilerRevision);
 
 		events.dispatch('loadProject', { project: EMPTY_DEFAULT_PROJECT });
 

@@ -8,8 +8,7 @@ import type {
 } from '@8f4e/editor-state-types';
 import createStateManager, { type StateManager } from '@8f4e/state-manager';
 import createDefaultEditorState from './defaultEditorState';
-import { registerExportFileNameEditorConfigValidator } from './editor-config/exportFileName';
-import { registerEditorConfigSchemaContributionsValidator } from './editor-config/schemaContributionValidator';
+import { exportFileNameSchemaContribution } from './editor-config/exportFileName';
 import registerBlockDragging from './input/blockDragging';
 import registerBlockNavigation from './input/blockNavigation';
 import registerEditorModeHandlers from './input/editorMode';
@@ -47,14 +46,15 @@ export default function initializeEditorState(events: EventDispatcher, options: 
 	const baseState = {
 		...createDefaultEditorState(options.featureFlags),
 		callbacks: options.callbacks,
-		editorConfigSchemaContributions: options.editorConfigSchemaContributions ?? {},
+		editorConfigSchemaContributions: {
+			...options.editorConfigSchemaContributions,
+			'builtin:export': exportFileNameSchemaContribution,
+		},
 	};
 
 	const store = createStateManager<State>(baseState);
 	cleanups.push(store.dispose);
 
-	registerEditorConfigSchemaContributionsValidator(store);
-	registerExportFileNameEditorConfigValidator(store);
 	cleanups.push(registerDialogHandlers(store, events));
 	// Menus must consume pointer events before code blocks and viewport interactions.
 	cleanups.push(registerContextMenuHandlers(store, events, menus));

@@ -31,7 +31,7 @@ export default function resolveProjectDirectives(
 	const { initialMode, configEntries, errors } = resolveGlobalEditorDirectives(projectCodeBlocks);
 	const { config: nextEditorConfig, errors: configErrors } = resolveEditorConfigEntries(
 		configEntries,
-		state.editorConfigValidators
+		state.editorConfigSchemaContributions
 	);
 	const nextErrors = [...errors, ...configErrors];
 

@@ -21,7 +21,6 @@ import type { ActivateDialogButtonEvent, DialogButton, DialogContent } from './f
 import type {
 	EditorConfig,
 	EditorConfigSchemaContributionRegistry,
-	EditorConfigValidatorRegistry,
 	JSONSchemaLike,
 } from './features/editor-config/types';
 import type { ConsoleState, LogMessage } from './features/logger/types';
@@ -183,7 +182,6 @@ export interface State {
 	editorConfig: EditorConfig;
 	/** Transient renderer settings, separate from the project's resolved configuration. */
 	appearance: { fontOverride?: string };
-	editorConfigValidators: EditorConfigValidatorRegistry;
 	editorConfigSchemaContributions: EditorConfigSchemaContributionRegistry;
 	/** Source lines contributed to the generated environment constants block, keyed by contributor. */
 	envConstantContributions: Record<string, string[]>;
@@ -209,12 +207,6 @@ export type * from './features/code-blocks/projectTransactions';
 export type * from './features/code-blocks/types';
 export type * from './features/code-blocks/utils/types';
 export type * from './features/editor-config/types';
-export type {
-	EditorConfig,
-	EditorConfigEntry,
-	EditorConfigValidator,
-	EditorConfigValidatorRegistry,
-} from './features/editor-config/types';
 export type * from './features/logger/types';
 export type * from './features/menu/types';
 export type * from './features/program-compiler/types';

@@ -10,7 +10,6 @@ import initState, {
 	sameProjectSnapshot,
 	setGridSize,
 } from '~/index';
-import { createSchemaEditorConfigValidator } from '../editor-config/schemaValidator';
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
@@ -102,10 +101,7 @@ describe('project and compiler input revisions', () => {
 
 	it('advance once for a saved drag position and settle its directives', () => {
 		const { store, state, events, block, load, expectChanges } = setup();
-		store.set(
-			'editorConfigValidators.example',
-			createSchemaEditorConfigValidator({ root: 'example', schema: { type: 'integer' } })
-		);
+		store.set('editorConfigSchemaContributions.example', { root: 'example', schema: { type: 'integer' } });
 		load('entry main\nmodule main\n; @pos 0 0\n; @config example 120\npush 1\ndrop\nmoduleEnd\nentryEnd');
 		const main = block('main');
 		events.dispatch('pointerdown', pointer());

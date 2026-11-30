@@ -76,8 +76,8 @@ layers do not need font-specific notifications.
 
 ### `registerWebUiConfig(store)`
 
-Registers schema-backed validators for `; @config font <name>` and `; @config color.<base> <value>` in the shared
-configuration registry. Editor-core calls this before installing plugins and loading the initial project.
+Registers fallback schemas for `; @config font <name>` and `; @config color.<base> <value>` in
+`editorConfigSchemaContributions`. Editor-core calls this before installing plugins and loading the initial project.
 Editor-state parses and resolves configuration generically; web-ui owns supported fonts, color validation, and defaults.
 
 `getAppearanceFont(state, defaultFont)` selects the transient `state.appearance.fontOverride`, the authored

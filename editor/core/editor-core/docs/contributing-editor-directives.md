@@ -171,6 +171,9 @@ helpers under `directives/block/`.
 
 If you are adding project-level settings owned by an extension or runtime, prefer a schema-backed `@config` root
 registered through `editorConfigSchemaContributions` instead of adding a new `~` directive.
+This is also where the editor's built-in schemas are registered. Host and plugin contributions are tried in
+registry order and take precedence for their entire root; built-in schemas are fallbacks only for unclaimed roots.
+The `builtin:` contribution ID prefix is reserved for those fallbacks.
 Schema fields with `format: 'memory-address'` resolve numeric addresses and memory references to compiled word addresses
 when read through `resolveSchemaConfigRoot(...)` with state. When a config directive appears in a module block,
 memory-formatted values can use a local memory name; the config parser normalizes it to `module:memory` before consumers

@@ -580,13 +580,15 @@ describe('binary assets plugin', () => {
 		);
 		const test = await setup();
 		expect(test.state.loadingIndicators).toHaveLength(1);
+		const { binaryAssets, ...otherSchemas } = test.state.editorConfigSchemaContributions;
+		expect(binaryAssets).toBeDefined();
 		test.disposePlugin();
 		expect(fetchMock.mock.calls[0][1]?.signal?.aborted).toBe(true);
 		finish(new Response(new Uint8Array(10)));
 		await new Promise(resolve => setTimeout(resolve, 0));
 		expect(test.state.loadingIndicators).toMatchObject([{ id: 'asset:sound', status: 'cancelled' }]);
 		expect(test.state.envConstantContributions).toEqual({});
-		expect(test.state.editorConfigSchemaContributions).toEqual({});
+		expect(test.state.editorConfigSchemaContributions).toEqual(otherSchemas);
 		expect(test.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
 		test.store.set('compiler.result.memoryPlan', test.state.compiler.result.memoryPlan);
 		expect(test.memory.every(value => value === 0)).toBe(true);

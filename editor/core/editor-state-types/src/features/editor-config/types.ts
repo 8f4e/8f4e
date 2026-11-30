@@ -29,9 +29,12 @@ export interface EditorConfigSchemaContribution {
 	root: string;
 	defaults?: Record<string, unknown>;
 	schema: JSONSchemaLike;
+	/** Return a diagnostic for a feature-specific constraint before ordinary schema validation. */
+	validateValue?: (entry: EditorConfigEntry, schema: JSONSchemaLike) => string | undefined;
 }
 
 export interface EditorConfigSchemaContributionRegistry {
+	/** IDs beginning with `builtin:` are reserved for editor-owned fallbacks. */
 	[contributionId: string]: EditorConfigSchemaContribution | undefined;
 }
 
@@ -41,15 +44,4 @@ export interface EditorConfigEntry {
 	sourceLineIndex: number;
 	codeBlockId: number;
 	moduleId?: string;
-}
-
-export type EditorConfigValidator = {
-	knownPaths: string[];
-	matches: (path: string) => boolean;
-	validate: (entry: EditorConfigEntry) => string | undefined;
-	parse?: (entry: EditorConfigEntry) => EditorConfigValue;
-};
-
-export interface EditorConfigValidatorRegistry {
-	[featureId: string]: EditorConfigValidator | undefined;
 }

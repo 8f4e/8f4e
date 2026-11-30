@@ -28,7 +28,6 @@ export { parseBlockDirectives } from './directives/parseBlockDirectives';
 export { default as getExportBaseName } from './editor-config/getExportBaseName';
 export {
 	collectSchemaConfigPaths,
-	createSchemaEditorConfigValidator,
 	getSchemaForConfigPath,
 	parseSchemaConfigValue,
 	resolveSchemaConfigRoot,

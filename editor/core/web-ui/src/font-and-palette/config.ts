@@ -1,15 +1,14 @@
 import { BASE_COLORS, isPaletteColor, type PaletteConfig, resolvePalette } from '@8f4e/editor-palette';
-import { createSchemaEditorConfigValidator } from '@8f4e/editor-state';
-import type { EditorConfig, State } from '@8f4e/editor-state-types';
+import type { EditorConfig, EditorConfigSchemaContribution, State } from '@8f4e/editor-state-types';
 import { DEFAULT_FONT, FONT_NAMES, type Font } from '@8f4e/sprite-generator';
 import type { StateManager } from '@8f4e/state-manager';
 
-const fontEditorConfigValidator = createSchemaEditorConfigValidator({
+const fontSchemaContribution: EditorConfigSchemaContribution = {
 	root: 'font',
 	schema: { type: 'string', enum: FONT_NAMES },
-});
+};
 
-const colorEditorConfigValidator = createSchemaEditorConfigValidator({
+const colorSchemaContribution: EditorConfigSchemaContribution = {
 	root: 'color',
 	schema: {
 		type: 'object',
@@ -23,11 +22,14 @@ const colorEditorConfigValidator = createSchemaEditorConfigValidator({
 
 		return undefined;
 	},
-});
+};
 
 export function registerWebUiConfig(store: StateManager<State>): void {
-	store.set('editorConfigValidators.font', fontEditorConfigValidator);
-	store.set('editorConfigValidators.color', colorEditorConfigValidator);
+	store.set('editorConfigSchemaContributions', {
+		...store.getState().editorConfigSchemaContributions,
+		'builtin:font': fontSchemaContribution,
+		'builtin:color': colorSchemaContribution,
+	});
 }
 
 /** Choose the renderer font without modifying resolved project configuration. */

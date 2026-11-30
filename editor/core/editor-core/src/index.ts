@@ -34,7 +34,6 @@ export type {
 } from '@8f4e/editor-state';
 export {
 	collectSchemaConfigPaths,
-	createSchemaEditorConfigValidator,
 	EditorEditingError,
 	getEditorBlockId,
 	getSchemaForConfigPath,
