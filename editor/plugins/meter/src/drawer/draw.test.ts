@@ -1,5 +1,5 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing';
+import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
 import { getMemoryValueSpec } from '@8f4e/editor-state/memory';
 import { describe, expect, it, vi } from 'vitest';
 import type { Meter } from '../types';

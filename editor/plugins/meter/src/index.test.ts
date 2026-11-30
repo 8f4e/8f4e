@@ -132,7 +132,7 @@ describe('meter plugin', () => {
 			}
 		);
 		test.memoryViews.float32[replacement.memoryPlan.modules.audio.memory.renamed.allocationUnitAddress] = 0.5;
-		test.store.set('compiler.result', { ...replacement, inputRevision: test.state.compilerInputRevision });
+		test.publishCompileResult(replacement);
 		test.render();
 		const width = test.block.width - (test.block.lineNumberColumnWidth + 2) * test.state.viewport.vGrid;
 		expect(test.draw.drawFill).toHaveBeenCalledWith(

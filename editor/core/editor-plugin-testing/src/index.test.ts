@@ -21,6 +21,25 @@ it('loads all blocks and initializes isolated memory for each compiled fixture',
 	expect(second.memoryViews.int32[address]).toBe(7);
 });
 
+it('resolves project font and palette settings when loading a compiled fixture', async () => {
+	const fixture = await setupCompiledBlockTest(
+		[
+			'8f4e/v1',
+			'note settings',
+			'; @config font spleen5x8',
+			'; @config color.ink #361845',
+			'noteEnd',
+			'entry main',
+			...source,
+			'entryEnd',
+		],
+		{ blockName: 'voice' }
+	);
+
+	expect(fixture.state.editorConfig).toEqual({ font: 'spleen5x8', color: { ink: '#361845' } });
+	expect(fixture.state.codeErrors['editor-directives']).toEqual([]);
+});
+
 it('draws only the selected block, clears earlier draw calls, and keeps services during plugin uninstall', async () => {
 	const setup = vi.fn();
 	const fixture = await setupCompiledBlockTest(source, {

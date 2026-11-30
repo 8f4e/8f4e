@@ -1,4 +1,4 @@
-import initState, {
+import {
 	createEditorCommandApi,
 	type EditorEditingHandle,
 	type EditorNavigationHandle,
@@ -12,17 +12,10 @@ import type {
 	State,
 } from '@8f4e/editor-state-types';
 import type { ProjectObjectModel } from '@8f4e/language-spec';
-import initView, {
-	createEditorRenderRegistry,
-	type MemoryViews,
-	type RenderStats,
-	registerWebUiConfig,
-	type SpriteEngine,
-	type WebUiOptions,
-} from '@8f4e/web-ui';
+import initView, { type MemoryViews, type RenderStats, type SpriteEngine, type WebUiOptions } from '@8f4e/web-ui';
 
 import { disposeAll } from './disposeAll';
-import initEvents from './events';
+import { createEditorServices } from './editorServices';
 import { createMemoryViewManager } from './memoryViewManager';
 import { type EditorPlugin, installEditorPlugins } from './plugins';
 
@@ -79,7 +72,7 @@ export type {
 	OffscreenCodeBlockDrawer,
 	SpriteEngine,
 } from '@8f4e/web-ui';
-export { default as createEditorEventDispatcher, type EventDispatcher } from './events';
+export type { EventDispatcher } from './events';
 export { createMemoryViewManager, type MemoryRef } from './memoryViewManager';
 export type { EditorPlugin, EditorPluginContext } from './plugins';
 // Re-export helper functions
@@ -169,39 +162,24 @@ export default async function init(
 		}
 
 		const { memoryViews, updateMemoryViews } = createMemoryViewManager(new ArrayBuffer(0));
-		const events = initEvents();
+		const services = createEditorServices({
+			featureFlags: options.featureFlags,
+			callbacks: {
+				getWordFromMemory: (allocationUnitAddress: number) => memoryViews.int32[allocationUnitAddress],
+			},
+			editorConfigSchemaContributions: options.editorConfigSchemaContributions,
+		});
+		const { store, events, renderRegistry } = services.context;
 		beforeDispose = () => events.dispatch('dispose');
-		cleanups.push(() => events.dispose());
+		cleanups.push(services.dispose);
 		const onCompilationSucceeded = (result: ProgramArtifacts) => {
 			updateMemoryViews(result.memoryRef);
 		};
 		events.on('compilationSucceeded', onCompilationSucceeded);
 		cleanups.push(() => events.off('compilationSucceeded', onCompilationSucceeded));
-		let store: ReturnType<typeof initState>;
-		let view: Awaited<ReturnType<typeof initView>>;
-
-		store = initState(events, {
-			featureFlags: options.featureFlags,
-			callbacks: {
-				getWordFromMemory: (allocationUnitAddress: number) => memoryViews.int32[allocationUnitAddress],
-			},
-		});
-		cleanups.push(() => store.dispose());
-		registerWebUiConfig(store);
-		if (options.editorConfigSchemaContributions) store.registerConfigSchemas(options.editorConfigSchemaContributions);
 		const editing = createEditorCommandApi(store, events);
 		cleanups.push(editing.dispose);
-		const renderRegistry = createEditorRenderRegistry();
-		cleanups.push(
-			installEditorPlugins(options.plugins ?? [], {
-				store,
-				events,
-				menus: store.menus,
-				layout: store.layout,
-				loading: store.loading,
-				renderRegistry,
-			})
-		);
+		cleanups.push(installEditorPlugins(options.plugins ?? [], services.context));
 		const state = store.getState();
 
 		const initialCanvasSize = getCanvasDisplaySize(canvas) ?? {
@@ -210,12 +188,12 @@ export default async function init(
 		};
 		events.dispatch('resize', { canvasWidth: initialCanvasSize.width, canvasHeight: initialCanvasSize.height });
 		events.dispatch('loadProject', { project: options.initialProject ?? EMPTY_DEFAULT_PROJECT });
-		await events.dispatchAsync('prepareInitialProject');
+		await services.dispatchAsync('prepareInitialProject');
 		const browserWindow = canvas.ownerDocument?.defaultView ?? globalThis.window;
 		const reducedMotion = browserWindow?.matchMedia?.('(prefers-reduced-motion: reduce)');
 
 		rendererOwnedByView = true;
-		view = await initView(store, events, renderer, memoryViews, {
+		const view = await initView(store, events, renderer, memoryViews, {
 			loading: store.loading,
 			defaultFont: options.defaultFont,
 			prefersReducedMotion: () => reducedMotion?.matches ?? false,

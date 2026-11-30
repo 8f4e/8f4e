@@ -1,21 +1,20 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
-import { createEditorEventDispatcher, createMemoryViewManager, type EditorPlugin } from '@8f4e/editor-core';
-import initializeEditorState, { applyCodeBlockSourceEdits, setGridSize } from '@8f4e/editor-state';
+import { createMemoryViewManager, type EditorPlugin } from '@8f4e/editor-core';
+import { createHeadlessEditorServices } from '@8f4e/editor-core/testing';
+import { applyCodeBlockSourceEdits, projectCompilerResult, setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import type { EditorCodeBlock, EditorMode, EventDispatcher, State } from '@8f4e/editor-state-types';
-import { createEditorRenderRegistry, DrawContext, type MemoryViews } from '@8f4e/web-ui';
-import { type Mock, onTestFinished, vi } from 'vitest';
+import type { EditorCodeBlock, EditorMode, State } from '@8f4e/editor-state-types';
+import type { MemoryViews } from '@8f4e/web-ui';
+import { onTestFinished } from 'vitest';
+import { createDrawContextMock, type DrawContextMock } from './drawing.js';
 
 /** Creates real plugin services without starting the editor frame loop or loading a project. */
 export function createPluginTestHarness(callbacks: State['callbacks'] = {}) {
-	const dispatcher = createEditorEventDispatcher();
-	const events: EventDispatcher = dispatcher;
-	const store = initializeEditorState(events, { callbacks });
+	const { context, dispose: disposeServices } = createHeadlessEditorServices({ callbacks });
+	const { store, events, renderRegistry } = context;
 	const state = store.getState();
 	setGridSize(state, events, TEST_GRID_SIZE);
-	const renderRegistry = createEditorRenderRegistry();
-	const context = { store, events, menus: store.menus, layout: store.layout, loading: store.loading, renderRegistry };
-	const cleanups = new Set([dispatcher.dispose, store.dispose]);
+	const cleanups = new Set([disposeServices]);
 	let disposed = false;
 
 	/** Installs a plugin now and returns an idempotent disposer for that installation alone. */
@@ -31,21 +30,7 @@ export function createPluginTestHarness(callbacks: State['callbacks'] = {}) {
 
 	/** Publishes metadata for the loaded source without running the compiler plugin. */
 	function publishCompileResult(result: Omit<State['compiler']['result'], 'inputRevision'>): void {
-		const {
-			compiledModules,
-			compiledFunctions,
-			memoryPlan,
-			memoryDefaultsByModuleId,
-			projectMemoryExposuresByGroupPath,
-		} = result;
-		store.set('compiler.result', {
-			inputRevision: state.compilerInputRevision,
-			compiledModules,
-			compiledFunctions,
-			memoryPlan,
-			memoryDefaultsByModuleId,
-			projectMemoryExposuresByGroupPath,
-		});
+		store.set('compiler.result', projectCompilerResult(result, state.compilerInputRevision));
 	}
 
 	/** Uninstalls the plugins in reverse order before releasing the state and event services. */
@@ -88,42 +73,6 @@ export async function compileTestProject(source: readonly string[]): Promise<Com
 	initDefaults();
 	const { memoryViews } = createMemoryViewManager(memory);
 	return { project, compiled, memoryViews };
-}
-
-/** Creates fresh empty memory views for drawer unit tests, with explicitly supplied samples if needed. */
-export function createTestMemoryViews(overrides: Partial<MemoryViews> = {}): MemoryViews {
-	return { ...createMemoryViewManager(new ArrayBuffer(0)).memoryViews, ...overrides };
-}
-
-type RecordedDrawMethod =
-	| 'startGroup'
-	| 'endGroup'
-	| 'drawSprite'
-	| 'drawFill'
-	| 'drawGlyphs'
-	| 'drawNumericText'
-	| 'drawResolvedText';
-
-type DrawContextMock = DrawContext & { [Method in RecordedDrawMethod]: Mock<DrawContext[Method]> } & {
-	clear(): void;
-};
-
-/** Records draw calls with Vitest spies without drawing pixels or rewriting coordinates. */
-export function createDrawContextMock(): DrawContextMock {
-	const calls = {
-		startGroup: vi.fn<DrawContext['startGroup']>(),
-		endGroup: vi.fn<DrawContext['endGroup']>(),
-		drawSprite: vi.fn<DrawContext['drawSprite']>(),
-		drawFill: vi.fn<DrawContext['drawFill']>(),
-		drawGlyphs: vi.fn<DrawContext['drawGlyphs']>(),
-		drawNumericText: vi.fn<DrawContext['drawNumericText']>(),
-		drawResolvedText: vi.fn<DrawContext['drawResolvedText']>(),
-	};
-	return Object.assign(new DrawContext({ drawSprite: calls.drawSprite }, TEST_GRID_SIZE.vGrid), calls, {
-		clear() {
-			for (const call of Object.values(calls)) call.mockClear();
-		},
-	});
 }
 
 interface CompiledBlockTestOptions {

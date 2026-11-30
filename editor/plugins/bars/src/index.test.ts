@@ -82,7 +82,7 @@ describe('bars plugin', () => {
 		const samples = replacement.memoryPlan.modules.audio.memory.samples;
 		expect(samples.byteAddress).not.toBe(test.compiled.memoryPlan.modules.audio.memory.samples.byteAddress);
 		test.memoryViews.int8.fill(3, samples.byteAddress, samples.byteAddress + 4);
-		test.store.set('compiler.result', { ...replacement, inputRevision: test.state.compilerInputRevision });
+		test.publishCompileResult(replacement);
 		test.render();
 		const bars = vi.mocked(test.draw.drawFill).mock.calls.filter(call => call[2] === PALETTE_INDICES.detailBase);
 		expect(bars.map(call => call[4])).toEqual(Array(4).fill(test.state.viewport.hGrid * 8));

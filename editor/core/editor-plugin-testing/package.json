@@ -8,6 +8,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./drawing": {
+      "types": "./dist/drawing.d.ts",
+      "default": "./dist/drawing.js"
     }
   },
   "sideEffects": false,

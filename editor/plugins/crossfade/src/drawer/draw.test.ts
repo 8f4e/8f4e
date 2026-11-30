@@ -1,5 +1,5 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing';
+import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
 import { describe, expect, it, vi } from 'vitest';
 import type { Crossfade } from '../types';
 import drawCrossfades from './draw';

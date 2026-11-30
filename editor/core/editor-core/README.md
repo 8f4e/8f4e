@@ -72,8 +72,8 @@ Plugins receive the existing state manager and event dispatcher directly. Store 
 is excluded from the plugin context type. This is a trusted extension interface.
 
 Use [`@8f4e/editor-plugin-testing`](../editor-plugin-testing/README.md) for plugin tests that need real editor
-services without a canvas or a frame loop. The harness uses the same dispatcher as the editor, available separately
-as `createEditorEventDispatcher()`.
+services without a canvas or a frame loop. The harness uses `@8f4e/editor-core/testing` to set up the same event,
+state, and render services and configuration schemas as a mounted editor.
 
 Core lifecycle notifications use the `EditorLifecycleEvents` map from `@8f4e/editor-state-types`. Event names infer
 their payloads for subscriptions and synchronous/asynchronous dispatch. Required payloads, such as the completed

@@ -23,7 +23,7 @@ describe('crossfade plugin', () => {
 		expect(memory.dry.allocationUnitAddress).not.toBe(previous.dry.allocationUnitAddress);
 		expect(memory.wet.allocationUnitAddress).not.toBe(previous.wet.allocationUnitAddress);
 
-		test.store.set('compiler.result', { ...replacement, inputRevision: test.state.compilerInputRevision });
+		test.publishCompileResult(replacement);
 		expect(layoutsChanged).not.toHaveBeenCalled();
 		test.render();
 		const [x, y] = vi.mocked(test.draw.startGroup).mock.calls[0];
