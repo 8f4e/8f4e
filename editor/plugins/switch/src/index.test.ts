@@ -132,7 +132,10 @@ describe('switch plugin', () => {
 		view[index] = offValue;
 
 		test.press();
-		expect(test.write).toHaveBeenLastCalledWith({ byteAddress, valueType }, onValue);
+		expect(test.write).toHaveBeenLastCalledWith(
+			{ byteAddress, valueType },
+			valueType === 'float32' ? Math.fround(onValue) : onValue
+		);
 		test.render();
 		expect(test.draw.drawGlyphs).toHaveBeenCalledWith(
 			expect.any(Number),
@@ -141,7 +144,10 @@ describe('switch plugin', () => {
 			PALETTE_INDICES.darkBase
 		);
 		test.press();
-		expect(test.write).toHaveBeenLastCalledWith({ byteAddress, valueType }, offValue);
+		expect(test.write).toHaveBeenLastCalledWith(
+			{ byteAddress, valueType },
+			valueType === 'float32' ? Math.fround(offValue) : offValue
+		);
 	});
 
 	it('derives switch geometry and draws the current memory value', async () => {
@@ -184,6 +190,26 @@ describe('switch plugin', () => {
 		);
 		test.press();
 		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: test.address * 4, valueType: 'int32' }, -5);
+	});
+
+	it('toggles between wrapped unsigned switch values and draws each state', async () => {
+		const test = await setup(['module controls', 'int8u[] gate 2 0 61', '; @switch &gate -1 256', 'moduleEnd']);
+		const { byteAddress } = test.state.compiler.result.memoryPlan.modules.controls.memory.gate;
+		const memory = test.memoryViews.uint8;
+		memory[byteAddress + 1] = 61;
+
+		test.press();
+		expect(memory[byteAddress]).toBe(255);
+		test.press();
+		expect(memory[byteAddress]).toBe(0);
+		test.render();
+		const x = test.codeBlock.width - 32;
+		expect(test.draw.drawGlyphs).toHaveBeenCalledWith(x, 32, textToGlyphIds('[ |]'), PALETTE_INDICES.darkBase);
+		test.press();
+		test.render();
+		expect(memory[byteAddress]).toBe(255);
+		expect(memory[byteAddress + 1]).toBe(61);
+		expect(test.draw.drawGlyphs).toHaveBeenCalledWith(x, 32, textToGlyphIds('[| ]'), PALETTE_INDICES.darkBase);
 	});
 
 	it('hit-tests using the current block position and viewport offset', async () => {

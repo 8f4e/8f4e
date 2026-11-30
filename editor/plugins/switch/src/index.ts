@@ -10,10 +10,6 @@ const ON_LABEL = textToGlyphIds('[ |]');
 const OFF_LABEL = textToGlyphIds('[| ]');
 const INVALID_LABEL = textToGlyphIds('[__]');
 
-function storedValue(control: SwitchWidget, value: number): number {
-	return control.target.valueType === 'float32' ? Math.fround(value) : value;
-}
-
 export function createSwitchPlugin({
 	getMemory,
 	writeMemory,
@@ -31,8 +27,8 @@ export function createSwitchPlugin({
 			const unregisterDrawer = renderRegistry.registerCodeBlockDrawer(({ draw, codeBlock, memoryViews }) => {
 				for (const control of widgets.get(codeBlock) ?? []) {
 					const value = readNumericValue(control.read, memoryViews);
-					const isOn = value === storedValue(control, control.onValue);
-					if (isOn || value === storedValue(control, control.offValue)) {
+					const isOn = value === control.onValue;
+					if (isOn || value === control.offValue) {
 						const knobX = control.x + state.viewport.vGrid * (isOn ? 2 : 1);
 						draw.drawFill(control.x, control.y, PALETTE_INDICES.accentSurface, control.width, control.height);
 						draw.drawFill(knobX, control.y, PALETTE_INDICES.lightBase, state.viewport.vGrid, control.height);
@@ -60,10 +56,7 @@ export function createSwitchPlugin({
 				liveMemory.updateMemoryViews(memory);
 				const value = readNumericValue(control.read, liveMemory.memoryViews);
 				if (value === undefined) return;
-				writeMemory(
-					control.target,
-					value === storedValue(control, control.offValue) ? control.onValue : control.offValue
-				);
+				writeMemory(control.target, value === control.offValue ? control.onValue : control.offValue);
 			};
 			events.on('codeBlockPointerDown', onPointerDown, { capture: true, layer: INPUT_LAYERS.codeBlock });
 			return () => {

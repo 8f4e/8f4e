@@ -38,6 +38,7 @@ export {
 export type { MemoryScope, ResolvedMemoryTarget } from './memory/resolveMemoryTarget';
 export { default as resolveMemoryTarget } from './memory/resolveMemoryTarget';
 export {
+	coerceToMemoryValue,
 	getMemoryValueSpec,
 	getPointeeValueSpec,
 	type TypedValueSpec,

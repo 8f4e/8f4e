@@ -125,7 +125,7 @@ describe('button plugin', () => {
 		);
 		test.press();
 		test.render();
-		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'float32' }, 0.9);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'float32' }, Math.fround(0.9));
 		expect(test.draw.drawGlyphs).toHaveBeenCalledWith(
 			expect.any(Number),
 			32,
@@ -133,7 +133,7 @@ describe('button plugin', () => {
 			PALETTE_INDICES.darkBase
 		);
 		test.release();
-		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'float32' }, 0.1);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'float32' }, Math.fround(0.1));
 	});
 
 	it.each([
@@ -164,6 +164,26 @@ describe('button plugin', () => {
 			expect(test.memoryViews.uint8[neighbor]).toBe(61);
 		}
 	);
+
+	it('draws wrapped unsigned button values after pressing and releasing', async () => {
+		const test = await setup(['module controls', 'int8u[] gate 2 255 61', '; @button &gate -1 256', 'moduleEnd']);
+		const { byteAddress } = test.state.compiler.result.memoryPlan.modules.controls.memory.gate;
+		const memory = test.memoryViews.uint8;
+		memory[byteAddress] = 255;
+		memory[byteAddress + 1] = 61;
+		const x = test.codeBlock.width - 32;
+
+		test.press();
+		test.render();
+		expect(memory[byteAddress]).toBe(0);
+		expect(test.draw.drawGlyphs).toHaveBeenCalledWith(x, 32, textToGlyphIds('[ |]'), PALETTE_INDICES.darkBase);
+
+		test.release();
+		test.render();
+		expect(memory[byteAddress]).toBe(255);
+		expect(memory[byteAddress + 1]).toBe(61);
+		expect(test.draw.drawGlyphs).toHaveBeenCalledWith(x, 32, textToGlyphIds('[| ]'), PALETTE_INDICES.darkBase);
+	});
 
 	it('hit-tests using block position, viewport origin, and directive row', async () => {
 		const test = await setup();

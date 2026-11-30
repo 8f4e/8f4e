@@ -11,11 +11,8 @@ const INVALID_LABEL = textToGlyphIds('[__]');
 export function drawButtons(draw: DrawContext, state: State, buttons: ButtonWidget[], memory: MemoryViews): void {
 	for (const button of buttons) {
 		const value = readNumericValue(button.read, memory);
-		const isFloat32 = button.target.valueType === 'float32';
-		const onValue = isFloat32 ? Math.fround(button.onValue) : button.onValue;
-		const offValue = isFloat32 ? Math.fround(button.offValue) : button.offValue;
-		if (value === onValue || value === offValue) {
-			drawButton(draw, state, button, value === onValue);
+		if (value === button.onValue || value === button.offValue) {
+			drawButton(draw, state, button, value === button.onValue);
 		} else {
 			draw.drawGlyphs(button.x, button.y, INVALID_LABEL, PALETTE_INDICES.secondaryBase);
 		}

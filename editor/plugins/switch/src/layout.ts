@@ -1,6 +1,7 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
 import { displayRowToGridRow, matchEditorDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
 import {
+	coerceToMemoryValue,
 	getCodeBlockMemoryScope,
 	type PreparedNumericRead,
 	prepareDeclarationRead,
@@ -39,6 +40,7 @@ export function registerSwitchPreparation(
 				const memory = resolveMemoryAddress(state, getCodeBlockMemoryScope(graphicData), data.id)?.memory;
 				if (!memory) return;
 				const read = prepareDeclarationRead(memory);
+				const { valueType } = read.spec;
 				const row = graphicData.displayModel.sourceLineIndexToDisplayRow[data.lineNumber] ?? data.lineNumber;
 				widgets.get(graphicData)!.push({
 					width: state.viewport.vGrid * 4,
@@ -46,9 +48,9 @@ export function registerSwitchPreparation(
 					x: graphicData.width - 4 * state.viewport.vGrid,
 					y: displayRowToGridRow(row, graphicData.gaps) * state.viewport.hGrid,
 					read,
-					target: { byteAddress: memory.byteAddress, valueType: read.spec.valueType },
-					offValue: data.offValue,
-					onValue: data.onValue,
+					target: { byteAddress: memory.byteAddress, valueType },
+					offValue: coerceToMemoryValue(data.offValue, valueType),
+					onValue: coerceToMemoryValue(data.onValue, valueType),
 				});
 			});
 		}
