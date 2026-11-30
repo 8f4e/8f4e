@@ -1,9 +1,9 @@
+import type { RuntimeMemoryInfo } from '@8f4e/cli';
 import { execFile } from 'child_process';
 import { promises as fs } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { promisify } from 'util';
-
 import { describe, expect, it } from 'vitest';
 import wabt from 'wabt';
 
@@ -28,6 +28,22 @@ function execCli(args: string[]) {
 	return execFileAsync(process.execPath, [path.join(packageRoot, 'bin', 'cli.js'), ...args], {
 		cwd: packageRoot,
 	});
+}
+
+async function instantiateFixture(wasmPath: string, memoryPath: string) {
+	const [wasm, json] = await Promise.all([fs.readFile(wasmPath), fs.readFile(memoryPath, 'utf8')]);
+	const info = JSON.parse(json) as RuntimeMemoryInfo;
+	if (!info.memoryImportLimits) throw new Error('Expected memory import limits alongside the fixture');
+	const { minPages, maxPages } = info.memoryImportLimits;
+	const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
+	const { instance } = await WebAssembly.instantiate(wasm, { host: { memory } });
+	return { wasm, instance, memory, info };
+}
+
+async function compileAndInstantiateFixture(input: string, output: string, flags: string[]) {
+	const memoryPath = `${output}.json`;
+	await execCli(['compile', input, '--wasm-output', output, '--memory-output', memoryPath, ...flags]);
+	return instantiateFixture(output, memoryPath);
 }
 
 describe('cli', () => {
@@ -74,10 +90,7 @@ entryEnd
 		);
 		const wabtApi = await wabt();
 		async function compileAndCountRunCalls(...flags: string[]) {
-			await execCli(['compile', input, '--wasm-output', output, ...flags]);
-			const wasm = await fs.readFile(output);
-			const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
-			const { instance } = await WebAssembly.instantiate(wasm, { host: { memory } });
+			const { wasm, instance } = await compileAndInstantiateFixture(input, output, flags);
 			expect((instance.exports.run as () => number)()).toBe(16);
 
 			const module = wabtApi.readWasm(wasm, { threads: true });
@@ -157,10 +170,7 @@ entryEnd
 		);
 		const wabtApi = await wabt();
 		const countTees = async (...flags: string[]) => {
-			await execCli(['compile', input, '--wasm-output', output, ...flags]);
-			const wasm = await fs.readFile(output);
-			const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
-			const { instance } = await WebAssembly.instantiate(wasm, { host: { memory } });
+			const { wasm, instance } = await compileAndInstantiateFixture(input, output, flags);
 			expect((instance.exports.run as (value: number) => number)(7)).toBe(23);
 
 			const module = wabtApi.readWasm(wasm, { threads: true });
@@ -231,9 +241,7 @@ entryEnd
 `
 		);
 		const compile = async (...flags: string[]) => {
-			await execCli(['compile', input, '--wasm-output', output, ...flags]);
-			const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
-			const { instance } = await WebAssembly.instantiate(await fs.readFile(output), { host: { memory } });
+			const { instance } = await compileAndInstantiateFixture(input, output, flags);
 			return instance.exports;
 		};
 
@@ -249,10 +257,8 @@ entryEnd
 		const outputWasm = path.join(tmpDir, 'native.wasm');
 		const outputMemory = path.join(tmpDir, 'native-memory', 'memory.json');
 		await execCli(['compile', runtimeFixturePath, '--wasm-output', outputWasm, '--memory-output', outputMemory]);
-		const info = JSON.parse(await fs.readFile(outputMemory, 'utf8'));
-		const pages = Math.max(1, Math.ceil(info.requiredMemoryBytes / 65536));
-		const memory = new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
-		const { instance } = await WebAssembly.instantiate(await fs.readFile(outputWasm), { host: { memory } });
+		const { info, instance, memory } = await instantiateFixture(outputWasm, outputMemory);
+		expect(info.memoryImportLimits).toEqual({ minPages: 1, maxPages: 1 });
 		(instance.exports.initDefaults as () => void)();
 		(instance.exports.main as () => void)();
 		const view = new DataView(memory.buffer);
@@ -314,13 +320,11 @@ entryEnd
 			'--memory-output',
 			outputMemory,
 		]);
-		const info = JSON.parse(await fs.readFile(outputMemory, 'utf8'));
-		expect(Object.keys(info).sort()).toEqual(['memoryPlan', 'requiredMemoryBytes']);
+		const { info, instance, memory } = await instantiateFixture(outputWasm, outputMemory);
+		expect(Object.keys(info).sort()).toEqual(['memoryImportLimits', 'memoryPlan', 'requiredMemoryBytes']);
 		const voice = info.memoryPlan.modules['voice/audioout'].memory;
 		const local = info.memoryPlan.modules['local/audioout'].memory;
 		expect(voice.buffer.numberOfElements).toBe(64);
-		const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
-		const { instance } = await WebAssembly.instantiate(await fs.readFile(outputWasm), { host: { memory } });
 		(instance.exports.initDefaults as () => void)();
 		const view = new DataView(memory.buffer);
 		expect(view.getInt32(voice.rate.byteAddress, true)).toBe(16000);

@@ -1,4 +1,4 @@
-import type { ProjectObjectModel } from '@8f4e/language-spec';
+import { type ProjectObjectModel, WASM_MEMORY_PAGE_SIZE } from '@8f4e/language-spec';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type compileAndUpdateMemoryType from '../compileAndUpdateMemory';
@@ -23,43 +23,39 @@ describe('automatic memory sizing', () => {
 		({ default: compileAndUpdateMemory } = await import('../compileAndUpdateMemory'));
 	});
 
-	it('should automatically derive required memory and allocate pages in the host', async () => {
-		const modules = [
-			{
-				code: ['module test', 'int x', 'int y', 'moduleEnd'],
-			},
-		];
-
-		const result = await compileAndUpdateMemory(createInput(modules), {
+	it('allocates the minimum imported size when the program requires no bytes', async () => {
+		const result = await compileAndUpdateMemory(createInput([]), {
 			startingMemoryAllocationUnitAddress: 0,
 		});
 
-		// Should have successfully compiled
-		expect(result.compiledModules).toBeDefined();
-		expect(result.requiredMemoryBytes).toBeGreaterThan(0);
-		expect(result.allocatedMemoryBytes).toBe(65536);
-		expect(result.memoryRef).toBeInstanceOf(WebAssembly.Memory);
-
-		// Memory should be at least 1 WASM page (64 KiB) and page-aligned
-		expect(result.memoryRef.buffer.byteLength).toBeGreaterThanOrEqual(65536);
-		expect(result.memoryRef.buffer.byteLength % 65536).toBe(0);
+		expect(result.requiredMemoryBytes).toBe(0);
+		expect(result.allocatedMemoryBytes).toBe(WASM_MEMORY_PAGE_SIZE);
+		expect(result.memoryRef.buffer.byteLength).toBe(WASM_MEMORY_PAGE_SIZE);
 	});
 
-	it('should allocate minimum 1 page even for tiny programs', async () => {
-		const modules = [
-			{
-				code: ['module test', 'int x', 'moduleEnd'],
+	it('allocates and shrinks shared memory according to the emitted page limits', async () => {
+		const compileWithDeclarations = (...declarations: string[]) =>
+			compileAndUpdateMemory(createInput([{ code: ['module test', ...declarations, 'moduleEnd'] }]), {
+				startingMemoryAllocationUnitAddress: 0,
+			});
+
+		const larger = await compileWithDeclarations(`int8u[] padding ${WASM_MEMORY_PAGE_SIZE}`, 'int value 42');
+		expect(larger.requiredMemoryBytes).toBe(WASM_MEMORY_PAGE_SIZE + 4);
+		expect(larger.allocatedMemoryBytes).toBe(2 * WASM_MEMORY_PAGE_SIZE);
+		expect(new DataView(larger.memoryRef.buffer).getInt32(WASM_MEMORY_PAGE_SIZE, true)).toBe(42);
+
+		const smaller = await compileWithDeclarations('int value 7');
+		expect(smaller.requiredMemoryBytes).toBe(4);
+		expect(smaller.allocatedMemoryBytes).toBe(WASM_MEMORY_PAGE_SIZE);
+		expect(smaller.memoryRef).not.toBe(larger.memoryRef);
+		expect(smaller.memoryAction).toEqual({
+			action: 'recreated',
+			reason: {
+				kind: 'memory-size-changed',
+				prevBytes: 2 * WASM_MEMORY_PAGE_SIZE,
+				nextBytes: WASM_MEMORY_PAGE_SIZE,
 			},
-		];
-
-		const result = await compileAndUpdateMemory(createInput(modules), {
-			startingMemoryAllocationUnitAddress: 0,
 		});
-
-		// Should allocate at least 64 KiB (1 page)
-		expect(result.memoryRef.buffer.byteLength).toBe(65536);
-		expect(result.requiredMemoryBytes).toBeLessThan(65536); // Actual usage should be less than 1 page
-		expect(result.requiredMemoryBytes).toBeGreaterThan(0);
-		expect(result.allocatedMemoryBytes).toBe(65536);
+		expect(new DataView(smaller.memoryRef.buffer).getInt32(0, true)).toBe(7);
 	});
 });

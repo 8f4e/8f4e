@@ -1,4 +1,3 @@
-import { deriveEffectiveMemoryPages } from '@8f4e/compiler';
 import type { PlannedMemoryDeclaration } from '@8f4e/language-spec';
 import { createMemoryLookup } from './memoryLookup';
 import type { CreateRuntimeRunnerOptions, MemoryLookup, RuntimeRunner } from './types';
@@ -127,19 +126,17 @@ function readBytes(view: DataView, data: PlannedMemoryDeclaration): Uint8Array {
 	return Uint8Array.from(source);
 }
 
-function createWebAssemblyMemory(requiredMemoryBytes: number): WebAssemblyMemoryLike {
-	const memorySizePages = deriveEffectiveMemoryPages(requiredMemoryBytes);
-	return new (getWebAssemblyApi().Memory)({
-		initial: memorySizePages,
-		maximum: memorySizePages,
+export async function createRuntimeRunner(options: CreateRuntimeRunnerOptions): Promise<RuntimeRunner> {
+	const { compiledWasm, memoryPlan, memoryImportLimits } = options;
+	if (!memoryImportLimits) throw new Error('Cannot run a project with no compiled Wasm');
+	const { minPages, maxPages } = memoryImportLimits;
+	const lookup: MemoryLookup = createMemoryLookup(memoryPlan);
+	const memory = new (getWebAssemblyApi().Memory)({
+		initial: minPages,
+		maximum: maxPages,
 		shared: true,
 	});
-}
-
-export async function createRuntimeRunner(options: CreateRuntimeRunnerOptions): Promise<RuntimeRunner> {
-	const lookup: MemoryLookup = createMemoryLookup(options.memoryPlan);
-	const memory = createWebAssemblyMemory(options.requiredMemoryBytes);
-	const program = Buffer.from(options.compiledWasmBase64, 'base64');
+	const program = Buffer.from(compiledWasm, 'base64');
 	const { instance } = await getWebAssemblyApi().instantiate(program, {
 		host: { memory },
 	});

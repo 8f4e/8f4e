@@ -124,12 +124,14 @@ export async function runCompileCommand(args: string[]): Promise<void> {
 		applyEnvOverrides(project, envOverrides);
 	}
 
-	const { compiledWasm, requiredMemoryBytes, memoryPlan } = await compileProject(project, { compilerOptions });
+	const { compiledWasm, memoryImportLimits, requiredMemoryBytes, memoryPlan } = await compileProject(project, {
+		compilerOptions,
+	});
 
 	await fs.mkdir(path.dirname(resolvedWasmOutput), { recursive: true });
 	await fs.writeFile(resolvedWasmOutput, Buffer.from(compiledWasm, 'base64'));
 	if (resolvedMemoryOutput) {
-		const memoryInfo: RuntimeMemoryInfo = { requiredMemoryBytes, memoryPlan };
+		const memoryInfo: RuntimeMemoryInfo = { requiredMemoryBytes, memoryImportLimits, memoryPlan };
 		await fs.mkdir(path.dirname(resolvedMemoryOutput), { recursive: true });
 		await fs.writeFile(resolvedMemoryOutput, JSON.stringify(memoryInfo, null, 2) + '\n');
 	}

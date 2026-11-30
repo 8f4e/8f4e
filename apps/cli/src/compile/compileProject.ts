@@ -29,6 +29,7 @@ export async function compileProject(
 	}
 	if (includeWasm) {
 		outputProject.compiledWasm = moduleResult.compiledWasm;
+		if (moduleResult.memoryImportLimits) outputProject.memoryImportLimits = moduleResult.memoryImportLimits;
 	}
 
 	return {
@@ -41,6 +42,7 @@ export async function compileProject(
 		projectMemoryExposuresByGroupPath: moduleResult.projectMemoryExposuresByGroupPath,
 		compiledFunctions: moduleResult.compiledFunctions,
 		compiledWasm: moduleResult.compiledWasm,
+		memoryImportLimits: moduleResult.memoryImportLimits,
 		requiredMemoryBytes: moduleResult.requiredMemoryBytes,
 	};
 }

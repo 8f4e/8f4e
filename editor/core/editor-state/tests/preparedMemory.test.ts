@@ -52,8 +52,8 @@ async function setup(type = 'float', startingMemoryAllocationUnitAddress?: numbe
 	const state = createMockState();
 	state.compiler.result = { ...state.compiler.result, ...compiled };
 	state.callbacks.getWordFromMemory = vi.fn();
-	const pages = Math.max(1, Math.ceil(compiled.requiredMemoryBytes / 65536));
-	const memory = new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
+	const { minPages, maxPages } = compiled.memoryImportLimits;
+	const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
 	const { instance } = await WebAssembly.instantiate(new Uint8Array(compiled.codeBuffer), { host: { memory } });
 	(instance.exports.initDefaults as CallableFunction)();
 	const views = {

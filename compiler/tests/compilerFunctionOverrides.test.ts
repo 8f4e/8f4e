@@ -2,7 +2,7 @@ import { type CompilerCache, createFunctionId } from '@8f4e/language-spec';
 import { describe, expect, test } from 'vitest';
 
 import { compileProject, parseProjectSource } from '../src';
-import { getExportedFunction, instantiateFixtureProgramSource } from './testUtils';
+import { createMemory, getExportedFunction, instantiateFixtureProgramSource } from './testUtils';
 
 describe('function override metadata', () => {
 	test('updates the winner when declarations move or become disabled with a reused cache', async () => {
@@ -22,7 +22,7 @@ functionEnd int
 			const saved = structuredClone(project);
 			const compiled = await compileProject(project, {}, cache);
 			cache = compiled.cache;
-			const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+			const memory = createMemory(compiled.memoryImportLimits);
 			const { instance } = await WebAssembly.instantiate(new Uint8Array(compiled.codeBuffer), { host: { memory } });
 
 			expect(project).toEqual(saved);

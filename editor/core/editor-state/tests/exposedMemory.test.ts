@@ -41,7 +41,8 @@ async function setup() {
 	const state = createMockState();
 	state.compiler.result.memoryPlan = compiled.memoryPlan;
 	state.compiler.result.projectMemoryExposuresByGroupPath = compiled.projectMemoryExposuresByGroupPath;
-	const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+	const { minPages, maxPages } = compiled.memoryImportLimits;
+	const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
 	const { instance } = await WebAssembly.instantiate(new Uint8Array(compiled.codeBuffer), { host: { memory } });
 	(instance.exports.initDefaults as CallableFunction)();
 	const int32 = new Int32Array(memory.buffer);

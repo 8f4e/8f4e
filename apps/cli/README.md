@@ -69,8 +69,10 @@ cli compile instrument.8f4e --env SAMPLE_RATE=32000 --wasm-output instrument.was
 
 When `--wasm-output` is used, the CLI writes a decoded WebAssembly binary (`.wasm`) file.
 
-`--memory-output` writes JSON containing `requiredMemoryBytes` and the complete `memoryPlan` from the same
-compilation. The plan includes qualified module ids, byte addresses, types and element counts. It can be consumed
+`--memory-output` writes JSON containing the unrounded `requiredMemoryBytes`, the exact Wasm `memoryImportLimits`,
+and the complete `memoryPlan` from the same compilation. A standalone host can allocate shared memory using
+`minPages` and `maxPages` from the import limits; projects that emit no Wasm omit those limits. The memory plan
+includes qualified module ids, byte addresses, types and element counts. It can be consumed
 by the [runtime command generator](../runtime-command/README.md) to print numeric launch arguments for the
 [Linux audio/MIDI runtime](../runtime-linux/README.md). Compiled programs always import shared memory. Output paths
 must differ from each other and from the source project.

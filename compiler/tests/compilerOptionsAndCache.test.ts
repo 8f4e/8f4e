@@ -133,7 +133,7 @@ functionEnd int`);
 		project.functions[0]!.code[2] = 'push 2';
 		const second = await compileProject(project, { cache: first.cache });
 		const { instance } = await WebAssembly.instantiate(new Uint8Array(second.codeBuffer), {
-			host: { memory: createMemory(second.requiredMemoryBytes) },
+			host: { memory: createMemory(second.memoryImportLimits) },
 		});
 
 		expect(getExportedFunction(instance.exports, 'example')()).toBe(2);

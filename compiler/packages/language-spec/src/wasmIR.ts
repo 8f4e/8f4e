@@ -1,5 +1,5 @@
 import type { WasmTypeValue } from '@8f4e/compiler-wasm-utils';
-import type { FunctionTypeSignature } from './compiled';
+import type { FunctionTypeSignature, WasmMemoryImportLimits } from './compiled';
 import type { FunctionImportMetadata } from './functionTypes';
 
 /** Wasm operations with unencoded operands. A number denotes an opcode without immediates. */
@@ -30,7 +30,7 @@ export type WasmIRFunction = { readonly signature: FunctionTypeSignature } & (
 export interface WasmIR {
 	readonly functions: ReadonlyMap<string, WasmIRFunction>;
 	readonly exports: ReadonlyMap<string, string>;
-	readonly memory: FunctionImportMetadata & { readonly minPages: number; readonly maxPages: number };
+	readonly memory: FunctionImportMetadata & WasmMemoryImportLimits;
 	readonly dataSegments: ReadonlyMap<string, Uint8Array>;
 }
 

@@ -1,5 +1,4 @@
-import { deriveEffectiveMemoryPages } from '@8f4e/compiler-wasm-utils';
-import type { AssertionSite, CompileResult, ProjectObjectModel } from '@8f4e/language-spec';
+import type { AssertionSite, CompileResult, ProjectObjectModel, WasmMemoryImportLimits } from '@8f4e/language-spec';
 import { ASSERTION_IMPORT_NAMES } from '@8f4e/language-spec';
 
 /** One invocation; loops can execute the same static site several times. */
@@ -13,7 +12,7 @@ export type TestAssertionResult = {
 export type TestProgram = Pick<CompileResult, 'codeBuffer' | 'assertionSites'>;
 
 export type TestRunInput = TestProgram &
-	({ memory: WebAssembly.Memory } | ({ memory?: undefined } & Pick<CompileResult, 'requiredMemoryBytes'>));
+	({ memory: WebAssembly.Memory } | ({ memory?: undefined } & Pick<CompileResult, 'memoryImportLimits'>));
 
 /** Detects an enabled test entry or a root function exported as `test`. */
 export function hasTestEntry(project: ProjectObjectModel): boolean {
@@ -27,9 +26,8 @@ export function hasTestEntry(project: ProjectObjectModel): boolean {
 	);
 }
 
-function createMemory(requiredMemoryBytes: number): WebAssembly.Memory {
-	const pages = deriveEffectiveMemoryPages(requiredMemoryBytes);
-	return new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
+function createMemory({ minPages, maxPages }: WasmMemoryImportLimits): WebAssembly.Memory {
+	return new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
 }
 
 function getExportedFunction(instance: WebAssembly.Instance, name: string): CallableFunction {
@@ -53,7 +51,7 @@ export async function runTests(compiled: TestRunInput) {
 			passed: received === expected,
 		});
 	};
-	const memory = compiled.memory ?? createMemory(compiled.requiredMemoryBytes);
+	const memory = compiled.memory ?? createMemory(compiled.memoryImportLimits);
 	const host = {
 		memory,
 		[ASSERTION_IMPORT_NAMES.assert]: (condition: number, siteId: number) => {

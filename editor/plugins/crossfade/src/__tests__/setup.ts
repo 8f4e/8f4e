@@ -34,8 +34,8 @@ export async function setup(
 		source[0] === '8f4e/v1' ? source.join('\n') : ['8f4e/v1', 'entry main', ...source, 'entryEnd'].join('\n');
 	const project = parseProjectSource(text);
 	const compiled = await compileProject(project, { includeStackAnalysis: true });
-	const pages = Math.max(1, Math.ceil(compiled.requiredMemoryBytes / 65536));
-	const memory = new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
+	const { minPages, maxPages } = compiled.memoryImportLimits;
+	const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
 	const { instance } = await WebAssembly.instantiate(new Uint8Array(compiled.codeBuffer), { host: { memory } });
 	(instance.exports.initDefaults as CallableFunction)();
 	const memoryViews: MemoryViews = {

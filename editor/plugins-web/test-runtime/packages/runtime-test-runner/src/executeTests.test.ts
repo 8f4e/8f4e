@@ -23,7 +23,8 @@ moduleEnd
 entryEnd`),
 			{ enableAssertions: true }
 		);
-		const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+		const { minPages, maxPages } = compiled.memoryImportLimits;
+		const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
 		const { instance } = await WebAssembly.instantiate(new Uint8Array(compiled.codeBuffer), {
 			host: { memory, ...IGNORED_ASSERTION_IMPORTS },
 		});
@@ -63,10 +64,11 @@ moduleEnd
 entryEnd`),
 			{ enableAssertions: true }
 		);
+		const { minPages, maxPages } = compiled.memoryImportLimits;
 		const result = await executeTests({
 			codeBuffer: compiled.codeBuffer,
 			assertionSites: compiled.assertionSites!,
-			memory: new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true }),
+			memory: new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true }),
 		});
 		expect(result).toMatchObject({
 			status: 'error',

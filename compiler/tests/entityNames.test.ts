@@ -1,7 +1,7 @@
 import { SyntaxErrorCode } from '@8f4e/tokenizer';
 import { describe, expect, it } from 'vitest';
 import { compileProject, parseProjectSource } from '../src';
-import { getExportedFunction } from './testUtils';
+import { createMemory, getExportedFunction } from './testUtils';
 
 describe.each(['café', 'value🚀'])('compiler rejects non-ASCII entity name %s', name => {
 	it.each([
@@ -49,7 +49,7 @@ entryEnd`);
 		const result = await compileProject(project);
 		const bytes = new Uint8Array(result.codeBuffer);
 		expect(WebAssembly.validate(bytes)).toBe(true);
-		const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+		const memory = createMemory(result.memoryImportLimits);
 		const { instance } = await WebAssembly.instantiate(bytes, { host: { memory } });
 		getExportedFunction(instance.exports, 'initDefaults')();
 		getExportedFunction(instance.exports, 'main')();

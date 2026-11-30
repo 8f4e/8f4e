@@ -27,7 +27,8 @@ describe('resolveStdlibInclude', () => {
 		const result = await compileProject(project, {
 			resolveInclude: resolveStdlibInclude,
 		});
-		const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+		const { minPages, maxPages } = result.memoryImportLimits;
+		const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
 		const { instance } = await WebAssembly.instantiate(result.codeBuffer, { host: { memory } });
 
 		(instance.exports.main as () => void)();

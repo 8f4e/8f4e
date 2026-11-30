@@ -1,7 +1,8 @@
 import type { ProjectObjectModel } from '@8f4e/language-spec';
 import { ALLOCATION_UNIT_BYTE_SIZE, WASM_MEMORY_PAGE_SIZE } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
-import { compileProject, deriveEffectiveMemoryPages, deriveEffectiveMemorySize, parseProjectSource } from '.';
+import { disassembleWasm } from '../tests/wasmTestUtils';
+import { compileProject, parseProjectSource } from '.';
 
 const source = [
 	'8f4e/v1',
@@ -104,8 +105,8 @@ entryEnd`);
 		expect(relocatedResult.memoryPlan.modules.relocated.memory.output.byteAddress).toBe(36);
 		expect(relocatedResult.requiredMemoryBytes).toBe(40);
 
-		const pages = deriveEffectiveMemoryPages(relocatedResult.requiredMemoryBytes);
-		const memory = new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
+		const { minPages, maxPages } = relocatedResult.memoryImportLimits;
+		const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
 		const { instance } = await WebAssembly.instantiate(relocatedResult.codeBuffer, { host: { memory } });
 		(instance.exports.initDefaults as CallableFunction)();
 		(instance.exports.main as CallableFunction)();
@@ -123,10 +124,15 @@ entryEnd`);
 			startingMemoryAllocationUnitAddress: Math.max(0, requiredBytes / ALLOCATION_UNIT_BYTE_SIZE - 2),
 		});
 		expect(result.requiredMemoryBytes).toBe(requiredBytes);
-		const pages = deriveEffectiveMemoryPages(result.requiredMemoryBytes);
-		expect(pages).toBe(expectedPages);
-		const memory = new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
-		expect(memory.buffer.byteLength).toBe(deriveEffectiveMemorySize(result.requiredMemoryBytes));
+		expect(result.memoryImportLimits).toEqual({ minPages: expectedPages, maxPages: expectedPages });
+		const wat = await disassembleWasm(result.codeBuffer);
+		const memoryImport = wat
+			.split('\n')
+			.find(line => line.includes('(import "host" "memory"'))
+			?.trim();
+		expect(memoryImport).toBe(`(import "host" "memory" (memory (;0;) ${expectedPages} ${expectedPages} shared))`);
+		const { minPages, maxPages } = result.memoryImportLimits;
+		const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
 		await expect(WebAssembly.instantiate(result.codeBuffer, { host: { memory } })).resolves.toBeDefined();
 	});
 

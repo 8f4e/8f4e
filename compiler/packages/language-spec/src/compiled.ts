@@ -103,6 +103,12 @@ export interface CompilerCache {
 	ast: ASTCache<ValidatedAST>;
 }
 
+/** Page limits encoded in the compiled module's shared memory import. */
+export interface WasmMemoryImportLimits {
+	readonly minPages: number;
+	readonly maxPages: number;
+}
+
 export type CompileResult = {
 	/** Native assertion sites for this compilation, present only when assertions are enabled. */
 	assertionSites?: AssertionSite[];
@@ -113,6 +119,9 @@ export type CompileResult = {
 	memoryDefaultsByModuleId: Record<string, MemoryDefaults>;
 	pointerMetadataByModuleId: Record<string, MemoryPointerMetadataMap>;
 	projectMemoryExposuresByGroupPath: ProjectMemoryExposuresByGroupPath;
+	/** Use these limits to allocate the module's shared memory in a host. */
+	memoryImportLimits: WasmMemoryImportLimits;
+	/** Unrounded footprint of the memory plan, in bytes. */
 	requiredMemoryBytes: number;
 	cache: CompilerCache;
 };

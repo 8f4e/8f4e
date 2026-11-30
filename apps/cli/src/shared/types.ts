@@ -8,6 +8,7 @@ import type {
 	MemoryPointerMetadataMap,
 	ProjectIncludeResolver,
 	ProjectMemoryExposuresByGroupPath,
+	WasmMemoryImportLimits,
 } from '@8f4e/language-spec';
 
 export interface CompileProjectOptions {
@@ -18,22 +19,22 @@ export interface CompileProjectOptions {
 	resolveInclude?: ProjectIncludeResolver;
 }
 
-export interface CompileProjectResult {
+export interface CompileProjectResult extends RuntimeMemoryInfo {
 	outputProject: Record<string, unknown>;
 	compilerOptions?: CompileOptions;
 	compiledModules: CompiledModuleLookup;
-	memoryPlan: MemoryLayoutPlan;
 	memoryDefaultsByModuleId: Record<string, MemoryDefaults>;
 	pointerMetadataByModuleId: Record<string, MemoryPointerMetadataMap>;
 	projectMemoryExposuresByGroupPath: ProjectMemoryExposuresByGroupPath;
 	compiledFunctions?: CompiledFunctionLookup;
 	compiledWasm: string;
-	requiredMemoryBytes: number;
 }
 
 /** Compiler memory layout exported alongside a WebAssembly binary for standalone hosts. */
 export interface RuntimeMemoryInfo {
 	requiredMemoryBytes: number;
+	/** Absent when no Wasm binary was emitted. */
+	memoryImportLimits?: WasmMemoryImportLimits;
 	memoryPlan: MemoryLayoutPlan;
 }
 

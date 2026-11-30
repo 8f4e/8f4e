@@ -1,10 +1,4 @@
-import {
-	deriveEffectiveMemoryPages,
-	WASM_MEMORY_PAGE_SIZE,
-	WASM_TYPE_F32,
-	WASM_TYPE_F64,
-	WASM_TYPE_I32,
-} from '@8f4e/compiler-wasm-utils';
+import { WASM_MEMORY_PAGE_SIZE, WASM_TYPE_F32, WASM_TYPE_F64, WASM_TYPE_I32 } from '@8f4e/compiler-wasm-utils';
 import type {
 	AssertionCodegenSites,
 	AssertionImport,
@@ -99,7 +93,7 @@ export function lowerToWasmIR({
 	assertionCalls,
 	assertionImports = [],
 }: LowerModuleInput): WasmIR {
-	const pages = deriveEffectiveMemoryPages(requiredMemoryBytes);
+	const pages = Math.max(1, Math.ceil(requiredMemoryBytes / WASM_MEMORY_PAGE_SIZE));
 	const minimumMemoryBytes = pages * WASM_MEMORY_PAGE_SIZE;
 	const functions = new Map<string, WasmIRFunction>();
 	const exports = new Map<string, string>();

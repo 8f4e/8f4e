@@ -8,6 +8,6 @@ export default defineConfig(
 		formats: ['es'],
 		fileName: () => 'index.js',
 		emptyOutDir: false,
-		external: ['@8f4e/compiler-wasm-utils', '@8f4e/language-spec'],
+		external: ['@8f4e/language-spec'],
 	})
 );

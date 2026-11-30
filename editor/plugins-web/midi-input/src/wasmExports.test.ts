@@ -13,12 +13,13 @@ function answer
 push 7
 functionEnd int`)
 		);
+		const { minPages, maxPages } = compiled.memoryImportLimits;
 		let memory: WebAssembly.Memory | null = null;
 		let code = new Uint8Array();
 		const instantiate = vi.spyOn(WebAssembly, 'instantiate');
 		const getExports = createWasmExports({ getMemory: () => memory, getCodeBuffer: () => code });
 		expect(await getExports()).toBeUndefined();
-		memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+		memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
 		expect(await getExports()).toBeUndefined();
 		code = new Uint8Array(compiled.codeBuffer);
 		const [first, second] = await Promise.all([getExports(), getExports()]);
@@ -26,7 +27,7 @@ functionEnd int`)
 		expect((first!.answer as () => number)()).toBe(7);
 		expect(await getExports()).toBe(first);
 		expect(instantiate).toHaveBeenCalledOnce();
-		memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+		memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
 		expect(await getExports()).not.toBe(first);
 		code = new Uint8Array(code);
 		await getExports();

@@ -335,7 +335,8 @@ describe('compile project object model', () => {
 			{}
 		);
 
-		const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+		const { minPages, maxPages } = result.memoryImportLimits;
+		const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
 		const { instance } = await WebAssembly.instantiate(new Uint8Array(result.codeBuffer), { host: { memory } });
 		const externallyCallable = instance.exports.externallyCallable as () => number;
 		expect(externallyCallable()).toBe(42);

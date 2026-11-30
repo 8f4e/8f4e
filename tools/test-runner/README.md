@@ -22,7 +22,8 @@ if (hasTestEntry(project)) {
 ```
 
 Callers compile with assertions enabled, adding an include resolver when needed. All compiled programs use shared
-memory. `runTests(compiled)` allocates fresh shared memory, calls `initDefaults()` once, and executes `test()`.
+memory. `runTests(compiled)` allocates fresh shared memory using the compiler's import limits, calls
+`initDefaults()` once, and executes `test()`.
 It returns `instance`, `memory`, `assertions`, and `failures`. Callers retain the compiler's source-site lookup and
 other output themselves. The runner has no compiler implementation dependency or source transformation step.
 

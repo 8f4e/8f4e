@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compileProject, parseProjectSource } from '../src';
+import { createMemory } from './testUtils';
 import { disassembleWasm, getWasmFunctionExportIndex } from './wasmTestUtils';
 
 describe('large WebAssembly function indices', () => {
@@ -18,7 +19,7 @@ describe('large WebAssembly function indices', () => {
 		const wat = await disassembleWasm(result.codeBuffer);
 		expect(getWasmFunctionExportIndex(wat, 'selected')).toBe(functionIndex);
 
-		const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+		const memory = createMemory(result.memoryImportLimits);
 		const { instance } = await WebAssembly.instantiate(new Uint8Array(result.codeBuffer), { host: { memory } });
 		expect((instance.exports.selected as CallableFunction)()).toBe(functionIndex - 2);
 	});
@@ -36,7 +37,7 @@ describe('large WebAssembly function indices', () => {
 		);
 		expect(Math.max(...typeIndices)).toBeGreaterThan(255);
 
-		const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+		const memory = createMemory(result.memoryImportLimits);
 		const { instance } = await WebAssembly.instantiate(new Uint8Array(result.codeBuffer), { host: { memory } });
 		expect((instance.exports.selected as CallableFunction)()).toBe(1234);
 	});
