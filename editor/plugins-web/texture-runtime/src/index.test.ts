@@ -294,10 +294,6 @@ it.each([
 		2 * x,
 		y,
 	]);
-	const minGridWidth = test.block.lineNumberColumnWidth + 3 + Math.ceil((2 * x) / test.state.viewport.vGrid);
-	expect(test.block.width).toBe(
-		getCodeBlockGridWidth(test.block.code, test.block.tabStopsByLine, minGridWidth) * test.state.viewport.vGrid
-	);
 	expect(test.gl.texImage2D).toHaveBeenCalledOnce();
 });
 
@@ -450,12 +446,15 @@ it('stacks chained texture directives without sharing or overwriting their GPU s
 
 it('hides texture views and their reserved space when source is collapsed', async () => {
 	const test = await setup();
-	test.editTextures('; @hide\n; @textureUpload &rgba rgba 1 1\n; @texture &rgba 32 1 1');
-	test.events.dispatch('exitToViewMode');
+	test.store.set('project.selectedCodeBlock', test.block);
+	test.editTextures('; @hide\n; @textureUpload &rgba rgba 1 1\n; @texture &rgba 512:16 1 1');
+	const sourceWidth = getCodeBlockGridWidth(test.block.code, test.block.tabStopsByLine) * test.state.viewport.vGrid;
+	expect(test.block.width).toBeGreaterThan(sourceWidth);
+	expect(test.block.gaps.size).toBeGreaterThan(0);
+
+	test.store.set('project.selectedCodeBlock', undefined);
 	expect(test.block.displayModel.lines.at(-1)?.isPlaceholder).toBe(true);
-	expect(test.block.width).toBe(
-		getCodeBlockGridWidth(test.block.code, test.block.tabStopsByLine) * test.state.viewport.vGrid
-	);
+	expect(test.block.width).toBe(sourceWidth);
 	expect(test.block.gaps.size).toBe(0);
 	test.frame();
 	expect(test.gl.createTexture).not.toHaveBeenCalled();
