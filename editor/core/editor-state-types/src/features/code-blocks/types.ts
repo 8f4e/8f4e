@@ -33,6 +33,14 @@ export interface MemoryIdentifier {
 
 export type TypedValueKind = 'int8' | 'uint8' | 'int16' | 'uint16' | 'int32' | 'float32' | 'float64';
 
+/** A byte offset and its storage type in the current WebAssembly memory. */
+export interface MemoryWriteTarget {
+	byteAddress: number;
+	valueType: TypedValueKind;
+}
+
+export type MemoryWriter = (target: MemoryWriteTarget, value: number) => void;
+
 export interface CodeBlockSourcePreparation {
 	lines: Array<{ line: string; lineNumber: number }>;
 	instructionLineBySourceLine: Array<number | undefined>;

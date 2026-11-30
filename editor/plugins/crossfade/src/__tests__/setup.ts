@@ -2,6 +2,7 @@ import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import type { EditorPlugin } from '@8f4e/editor-core';
 import initState, { applyCodeBlockSourceEdits, setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
+import type { MemoryWriter } from '@8f4e/editor-state-types';
 import { createEditorRenderRegistry, type MemoryViews } from '@8f4e/web-ui';
 import { afterEach, vi } from 'vitest';
 import { createEvents } from './events';
@@ -14,9 +15,7 @@ afterEach(() => {
 });
 
 export async function setup(
-	createPlugin: (options: {
-		writeMemory: (address: number, value: number, isInteger: boolean) => void;
-	}) => EditorPlugin,
+	createPlugin: (options: { writeMemory: MemoryWriter }) => EditorPlugin,
 	source: string[],
 	{
 		installed = true,
@@ -48,8 +47,9 @@ export async function setup(
 		float64: new Float64Array(memory.buffer),
 	};
 	const events = createEvents();
-	const writeMemory = vi.fn((address: number, value: number, isInteger: boolean) => {
-		memoryViews[isInteger ? 'int32' : 'float32'][address] = value;
+	const writeMemory = vi.fn<MemoryWriter>(({ byteAddress, valueType }, value) => {
+		const view = memoryViews[valueType];
+		view[byteAddress / view.BYTES_PER_ELEMENT] = value;
 	});
 	const store = initState(events, {
 		callbacks: {

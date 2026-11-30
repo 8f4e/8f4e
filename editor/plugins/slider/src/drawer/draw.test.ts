@@ -1,4 +1,5 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
+import { prepareDeclarationRead } from '@8f4e/editor-state/memory';
 import { createMockState } from '@8f4e/editor-state-testing';
 import type { MemoryViews } from '@8f4e/web-ui';
 import { textToGlyphIds } from '@8f4e/web-ui';
@@ -14,10 +15,8 @@ const slider: Slider = {
 	width: 32,
 	height: 32,
 	memoryName: 'gain',
-	allocationUnitAddress: 0,
-	byteAddress: 0,
-	isInteger: false,
-	isFloat64: false,
+	target: { byteAddress: 0, valueType: 'float32' },
+	read: prepareDeclarationRead({ byteAddress: 0, elementWordSize: 4, isInteger: false, isUnsigned: false }),
 	min: 0,
 	max: 1,
 };

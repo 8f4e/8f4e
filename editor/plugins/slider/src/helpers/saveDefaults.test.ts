@@ -1,35 +1,25 @@
+import { createMemoryViewManager } from '@8f4e/editor-core';
+import { prepareDeclarationRead } from '@8f4e/editor-state/memory';
 import { createMockCodeBlock, createMockState } from '@8f4e/editor-state-testing';
 import type { EditorCodeBlock, State } from '@8f4e/editor-state-types';
 import { describe, expect, it } from 'vitest';
 import type { Slider } from '../types';
 import { getSliderDefaultEdits } from './saveDefaults';
 
-function createProjectState(blocks: EditorCodeBlock[], read: State['callbacks']['getWordFromMemory']): State {
+function createProjectState(blocks: EditorCodeBlock[]): State {
 	const state = createMockState();
 	state.project.rootLevel.blocks = blocks;
 	state.project.activeLevel.blocks = blocks;
-	state.callbacks.getWordFromMemory = read;
 	return state;
 }
 
-function createRawMemoryReader(values: Record<number, { type: 'int32' | 'float32' | 'float64'; value: number }>) {
-	const buffer = new ArrayBuffer(64);
-	const int32 = new Int32Array(buffer);
-	const float32 = new Float32Array(buffer);
-	const float64 = new Float64Array(buffer);
-
+function createMemoryViews(values: Record<number, { type: 'int32' | 'float32' | 'float64'; value: number }>) {
+	const { memoryViews } = createMemoryViewManager(new ArrayBuffer(64));
 	for (const [address, entry] of Object.entries(values)) {
-		const wordAddress = Number.parseInt(address, 10);
-		if (entry.type === 'int32') {
-			int32[wordAddress] = entry.value;
-		} else if (entry.type === 'float32') {
-			float32[wordAddress] = entry.value;
-		} else {
-			float64[wordAddress / 2] = entry.value;
-		}
+		const view = memoryViews[entry.type];
+		view[Number(address) / view.BYTES_PER_ELEMENT] = entry.value;
 	}
-
-	return (allocationUnitAddress: number) => int32[allocationUnitAddress];
+	return memoryViews;
 }
 
 describe('save slider default values to code', () => {
@@ -42,9 +32,8 @@ describe('save slider default values to code', () => {
 			{
 				moduleId: 'synth',
 				memoryName: 'foo',
-				allocationUnitAddress: 4,
-				byteAddress: 16,
-				isInteger: false,
+				target: { byteAddress: 16, valueType: 'float32' },
+				read: prepareDeclarationRead({ byteAddress: 16, elementWordSize: 4, isInteger: false, isUnsigned: false }),
 				x: 0,
 				y: 0,
 				width: 100,
@@ -55,9 +44,8 @@ describe('save slider default values to code', () => {
 			{
 				moduleId: 'synth',
 				memoryName: 'bar',
-				allocationUnitAddress: 5,
-				byteAddress: 20,
-				isInteger: true,
+				target: { byteAddress: 20, valueType: 'int32' },
+				read: prepareDeclarationRead({ byteAddress: 20, elementWordSize: 4, isInteger: true, isUnsigned: false }),
 				x: 0,
 				y: 0,
 				width: 100,
@@ -67,15 +55,13 @@ describe('save slider default values to code', () => {
 			},
 		];
 
-		const state = createProjectState(
-			[codeBlock],
-			createRawMemoryReader({
-				4: { type: 'float32', value: 0.75 },
-				5: { type: 'int32', value: 7 },
-			})
-		);
+		const state = createProjectState([codeBlock]);
+		const memory = createMemoryViews({
+			16: { type: 'float32', value: 0.75 },
+			20: { type: 'int32', value: 7 },
+		});
 
-		const edits = getSliderDefaultEdits(state, sliders);
+		const edits = getSliderDefaultEdits(state, sliders, memory);
 		expect(edits).toEqual([
 			{
 				codeBlock,
@@ -94,9 +80,8 @@ describe('save slider default values to code', () => {
 			{
 				moduleId: 'synth',
 				memoryName: 'gain',
-				allocationUnitAddress: 8,
-				byteAddress: 32,
-				isInteger: false,
+				target: { byteAddress: 32, valueType: 'float32' },
+				read: prepareDeclarationRead({ byteAddress: 32, elementWordSize: 4, isInteger: false, isUnsigned: false }),
 				x: 0,
 				y: 0,
 				width: 100,
@@ -107,14 +92,10 @@ describe('save slider default values to code', () => {
 			},
 		];
 
-		const state = createProjectState(
-			[codeBlock],
-			createRawMemoryReader({
-				8: { type: 'float32', value: 1 },
-			})
-		);
+		const state = createProjectState([codeBlock]);
+		const memory = createMemoryViews({ 32: { type: 'float32', value: 1 } });
 
-		expect(getSliderDefaultEdits(state, sliders)).toEqual([
+		expect(getSliderDefaultEdits(state, sliders, memory)).toEqual([
 			{ codeBlock, code: ['module synth', 'float gain 1.0 ; @slider &gain 0 1 0.01', 'moduleEnd'] },
 		]);
 	});
@@ -128,9 +109,8 @@ describe('save slider default values to code', () => {
 			{
 				moduleId: 'synth',
 				memoryName: 'gain',
-				allocationUnitAddress: 4,
-				byteAddress: 16,
-				isInteger: false,
+				target: { byteAddress: 16, valueType: 'float32' },
+				read: prepareDeclarationRead({ byteAddress: 16, elementWordSize: 4, isInteger: false, isUnsigned: false }),
 				x: 0,
 				y: 0,
 				width: 100,
@@ -141,19 +121,15 @@ describe('save slider default values to code', () => {
 			},
 		];
 
-		const state = createProjectState(
-			[codeBlock],
-			createRawMemoryReader({
-				4: { type: 'float32', value: 0.699999988079071 },
-			})
-		);
+		const state = createProjectState([codeBlock]);
+		const memory = createMemoryViews({ 16: { type: 'float32', value: 0.699999988079071 } });
 
-		expect(getSliderDefaultEdits(state, sliders)).toEqual([
+		expect(getSliderDefaultEdits(state, sliders, memory)).toEqual([
 			{ codeBlock, code: ['module synth', 'float gain 0.7', '; @slider &gain 0 1 0.01', 'moduleEnd'] },
 		]);
 	});
 
-	it('decodes float64 slider values from paired raw words', () => {
+	it('rounds a live float64 value according to the slider step', () => {
 		const codeBlock = createMockCodeBlock({
 			blockType: 'module',
 			code: ['module synth', 'float64 phase 0.0', '; @slider &phase 0 4 0.001', 'moduleEnd'],
@@ -162,10 +138,8 @@ describe('save slider default values to code', () => {
 			{
 				moduleId: 'synth',
 				memoryName: 'phase',
-				allocationUnitAddress: 4,
-				byteAddress: 16,
-				isInteger: false,
-				isFloat64: true,
+				target: { byteAddress: 16, valueType: 'float64' },
+				read: prepareDeclarationRead({ byteAddress: 16, elementWordSize: 8, isInteger: false, isUnsigned: false }),
 				x: 0,
 				y: 0,
 				width: 100,
@@ -176,14 +150,10 @@ describe('save slider default values to code', () => {
 			},
 		];
 
-		const state = createProjectState(
-			[codeBlock],
-			createRawMemoryReader({
-				4: { type: 'float64', value: Math.PI },
-			})
-		);
+		const state = createProjectState([codeBlock]);
+		const memory = createMemoryViews({ 16: { type: 'float64', value: Math.PI } });
 
-		expect(getSliderDefaultEdits(state, sliders)).toEqual([
+		expect(getSliderDefaultEdits(state, sliders, memory)).toEqual([
 			{ codeBlock, code: ['module synth', 'float64 phase 3.142', '; @slider &phase 0 4 0.001', 'moduleEnd'] },
 		]);
 	});
@@ -197,9 +167,8 @@ describe('save slider default values to code', () => {
 			{
 				moduleId: 'synth',
 				memoryName: 'foo',
-				allocationUnitAddress: 4,
-				byteAddress: 16,
-				isInteger: false,
+				target: { byteAddress: 16, valueType: 'float32' },
+				read: prepareDeclarationRead({ byteAddress: 16, elementWordSize: 4, isInteger: false, isUnsigned: false }),
 				x: 0,
 				y: 0,
 				width: 100,
@@ -209,8 +178,9 @@ describe('save slider default values to code', () => {
 			},
 		];
 
-		const state = createProjectState([codeBlock], undefined);
-		expect(getSliderDefaultEdits(state, sliders)).toEqual([]);
+		const state = createProjectState([codeBlock]);
+		const { memoryViews } = createMemoryViewManager(new ArrayBuffer(0));
+		expect(getSliderDefaultEdits(state, sliders, memoryViews)).toEqual([]);
 	});
 
 	it('skips sliders without a matching named scalar declaration', () => {
@@ -222,9 +192,8 @@ describe('save slider default values to code', () => {
 			{
 				moduleId: 'synth',
 				memoryName: 'foo',
-				allocationUnitAddress: 4,
-				byteAddress: 16,
-				isInteger: false,
+				target: { byteAddress: 16, valueType: 'float32' },
+				read: prepareDeclarationRead({ byteAddress: 16, elementWordSize: 4, isInteger: false, isUnsigned: false }),
 				x: 0,
 				y: 0,
 				width: 100,
@@ -234,7 +203,8 @@ describe('save slider default values to code', () => {
 			},
 		];
 
-		const state = createProjectState([codeBlock], createRawMemoryReader({ 4: { type: 'float32', value: 0.75 } }));
-		expect(getSliderDefaultEdits(state, sliders)).toEqual([]);
+		const state = createProjectState([codeBlock]);
+		const memory = createMemoryViews({ 16: { type: 'float32', value: 0.75 } });
+		expect(getSliderDefaultEdits(state, sliders, memory)).toEqual([]);
 	});
 });

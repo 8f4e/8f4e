@@ -2,6 +2,7 @@ import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import initState, { displayRowToGridRow, getCodeBlockGridWidth, setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
+import type { MemoryWriter } from '@8f4e/editor-state-types';
 import { createEditorRenderRegistry, type MemoryViews, textToGlyphIds } from '@8f4e/web-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createEvents } from './__tests__/events';
@@ -25,9 +26,9 @@ async function setup(code = source, installed = true, name = 'controls') {
 		float64: new Float64Array(buffer),
 	};
 	const events = createEvents();
-	const write = vi.fn((address: number, value: number, isInteger: boolean) => {
-		if (isInteger) memoryViews.int32[address] = value;
-		else memoryViews.float32[address] = value;
+	const write = vi.fn<MemoryWriter>(({ byteAddress, valueType }, value) => {
+		const view = memoryViews[valueType];
+		view[byteAddress / view.BYTES_PER_ELEMENT] = value;
 	});
 	const store = initState(events, {
 		callbacks: {
@@ -228,7 +229,10 @@ describe('piano plugin', () => {
 		test.click(2);
 		expect(test.memoryViews.int32[memory.notes.allocationUnitAddress]).toBe(52);
 		expect(test.memoryViews.int32[memory.count.allocationUnitAddress]).toBe(1);
-		expect(test.write).toHaveBeenCalledWith(memory.notes.allocationUnitAddress, 52, true);
+		expect(test.write).toHaveBeenCalledWith(
+			{ byteAddress: memory.notes.allocationUnitAddress * 4, valueType: 'int32' },
+			52
+		);
 		test.events.dispatch('savePianoValuesToCode', { codeBlock: test.codeBlock });
 		expect(test.codeBlock.code).toContain('int[] notes 4 52');
 		expect(test.codeBlock.code).toContain('int count 1');

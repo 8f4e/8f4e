@@ -1,15 +1,11 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
-import type { EditorCodeBlock } from '@8f4e/editor-state-types';
+import type { EditorCodeBlock, MemoryWriter } from '@8f4e/editor-state-types';
 import drawCrossfade from './drawer/draw';
 import { registerCrossfadeInteraction } from './state/interaction';
 import { registerCrossfadePreparation } from './state/layout';
 import type { Crossfade } from './types';
 
-export function createCrossfadePlugin({
-	writeMemory,
-}: {
-	writeMemory: (address: number, value: number, isInteger: boolean) => void;
-}): EditorPlugin {
+export function createCrossfadePlugin({ writeMemory }: { writeMemory: MemoryWriter }): EditorPlugin {
 	return {
 		id: 'crossfade',
 		setup: ({ store, events, layout, renderRegistry }) => {

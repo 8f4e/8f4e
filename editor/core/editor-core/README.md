@@ -52,7 +52,7 @@ const editor = await initEditor(canvas, {
 	plugins: [
 		createMouseInputPlugin({ inputTarget: canvas }),
 		toggleSkipExecutionPlugin,
-		createSwitchPlugin({ writeMemory }),
+		createSwitchPlugin({ getMemory, writeMemory }),
 	],
 });
 ```
@@ -504,7 +504,7 @@ Web-ui emits `fontChanged` with `{ font }` after installing a different font atl
 font-preview plugin uses this notification to show the new font's name, credits and all 256 characters in a 16×16 grid
 for three seconds. The panel scales down to fit smaller viewports.
 
-Runtime execution belongs to ordinary browser plugins. Each receives compiler getters through its factory, imports its own worker/worklet assets, contributes schemas and constants, and publishes its own info namespace. The audio plugin can borrow a host-supplied AudioContext. Runtimes can run concurrently; core owns no execution registry or selector. Shared `state.info` records remain available as data; updates do not invalidate code-block layout or text render data. Memory-writing plugins receive a `writeMemory(address, value, isInteger)` function directly from their host.
+Runtime execution belongs to ordinary browser plugins. Each receives compiler getters through its factory, imports its own worker/worklet assets, contributes schemas and constants, and publishes its own info namespace. The audio plugin can borrow a host-supplied AudioContext. Runtimes can run concurrently; core owns no execution registry or selector. Shared `state.info` records remain available as data; updates do not invalidate code-block layout or text render data. Memory-writing plugins receive a `writeMemory(target, value)` function directly from their host.
 
 Core advances `state.compilerInputRevision` after compilation inputs change. Install `@8f4e/editor-plugin-compiler` to observe that revision, schedule compilation and publish diagnostics, compiler metadata, and statistics. Core consumes its `compilationSucceeded` event with `ProgramArtifacts` (`memoryRef`) to update generic memory views. Public editor options no longer expose a callbacks bag; core constructs its internal browser callbacks. The compiler factory returns stable artifact getters and a memory writer for dependent feature and runtime plugins; core has no compile callback. Plugins dispose in reverse installation order, releasing runtime resources before their compiler dependency.
 

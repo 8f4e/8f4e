@@ -1,4 +1,10 @@
-import type { CodeBlockPointerDownEvent, EditorCodeBlock, EventDispatcher, State } from '@8f4e/editor-state-types';
+import type {
+	CodeBlockPointerDownEvent,
+	EditorCodeBlock,
+	EventDispatcher,
+	MemoryWriter,
+	State,
+} from '@8f4e/editor-state-types';
 import { INPUT_LAYERS } from '@8f4e/editor-state-types';
 import type { ButtonWidget } from '../types';
 
@@ -6,14 +12,14 @@ export function registerButtonInteraction(
 	state: State,
 	events: EventDispatcher,
 	buttonsByBlock: WeakMap<EditorCodeBlock, ButtonWidget[]>,
-	writeMemory: (address: number, value: number, isInteger: boolean) => void
+	writeMemory: MemoryWriter
 ): () => void {
 	let pressedButton: ButtonWidget | undefined;
 	const release = () => {
 		if (!pressedButton) return;
 		const button = pressedButton;
 		pressedButton = undefined;
-		writeMemory(button.allocationUnitAddress, button.offValue, button.isInteger);
+		writeMemory(button.target, button.offValue);
 	};
 	const onPointerDown = (event: CodeBlockPointerDownEvent) => {
 		const { x, y, codeBlock } = event;
@@ -28,7 +34,7 @@ export function registerButtonInteraction(
 			);
 		if (!pressedButton) return;
 		event.stopPropagation = true;
-		writeMemory(pressedButton.allocationUnitAddress, pressedButton.onValue, pressedButton.isInteger);
+		writeMemory(pressedButton.target, pressedButton.onValue);
 	};
 	events.on('codeBlockPointerDown', onPointerDown, { capture: true, layer: INPUT_LAYERS.codeBlock });
 	events.on('codeBlockPointerUp', release, { layer: INPUT_LAYERS.codeBlock });

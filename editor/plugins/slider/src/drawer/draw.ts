@@ -1,4 +1,5 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
+import { readNumericValue } from '@8f4e/editor-state/memory';
 import type { State } from '@8f4e/editor-state-types';
 import type { DrawContext, MemoryViews } from '@8f4e/web-ui';
 import { textToGlyphIds } from '@8f4e/web-ui';
@@ -7,15 +8,9 @@ import type { Slider } from '../types';
 const HANDLE_LABEL = textToGlyphIds('░');
 
 export function drawSliders(engine: DrawContext, state: State, sliders: Slider[], memoryViews: MemoryViews): void {
-	for (const { x, y, width, height, allocationUnitAddress, byteAddress, isInteger, isFloat64, min, max } of sliders) {
-		const value = isInteger
-			? memoryViews.int32[allocationUnitAddress]
-			: isFloat64
-				? memoryViews.float64[byteAddress / 8]
-				: memoryViews.float32[allocationUnitAddress];
-
-		// Handle edge case where min equals max
-		if (min === max) {
+	for (const { x, y, width, height, read, min, max } of sliders) {
+		const value = readNumericValue(read, memoryViews);
+		if (value === undefined || min === max) {
 			continue;
 		}
 

@@ -1,6 +1,8 @@
 import { CompilerError, serializeDiagnostic } from '@8f4e/compiler-diagnostics';
 import type { ResolveIncludeRequestMessage, ResolveIncludeResultMessage } from '@8f4e/compiler-worker';
 import CompilerWorker from '@8f4e/compiler-worker?worker';
+import { createMemoryViewManager } from '@8f4e/editor-core';
+import type { MemoryWriter } from '@8f4e/editor-state-types';
 import type {
 	AssertionSite,
 	CompileAndUpdateMemoryResult,
@@ -17,7 +19,7 @@ export interface CompilerService {
 		isCurrent: () => boolean
 	) => Promise<CompileAndUpdateMemoryResult>;
 	getMemory: () => WebAssembly.Memory | null;
-	writeMemory: (allocationUnitAddress: number, value: number, isInteger: boolean) => void;
+	writeMemory: MemoryWriter;
 	getCodeBuffer: () => Uint8Array;
 	getAssertionSites: () => AssertionSite[] | undefined;
 	dispose: () => void;
@@ -32,13 +34,7 @@ export function createCompilerService({
 } = {}): CompilerService {
 	let compilerWorker: Worker | null = null;
 	let memoryRef: WebAssembly.Memory | null = null;
-	let writeViews:
-		| {
-				buffer: ArrayBufferLike;
-				int32: Int32Array;
-				float32: Float32Array;
-		  }
-		| undefined;
+	let writeViews: ReturnType<typeof createMemoryViewManager> | undefined;
 	let codeBuffer: Uint8Array = new Uint8Array();
 	let assertionSites: AssertionSite[] | undefined;
 	let nextCompilationId = 0;
@@ -131,14 +127,12 @@ export function createCompilerService({
 			});
 		},
 		getMemory: () => memoryRef,
-		writeMemory: (address, value, isInteger) => {
+		writeMemory: (target, value) => {
 			if (!memoryRef) return;
-			const buffer = memoryRef.buffer;
-			if (!writeViews || writeViews.buffer !== buffer) {
-				writeViews = { buffer, int32: new Int32Array(buffer), float32: new Float32Array(buffer) };
-			}
-			if (isInteger) writeViews.int32[address] = value;
-			else writeViews.float32[address] = value;
+			writeViews ??= createMemoryViewManager(memoryRef);
+			writeViews.updateMemoryViews(memoryRef);
+			const view = writeViews.memoryViews[target.valueType];
+			view[target.byteAddress / view.BYTES_PER_ELEMENT] = value;
 		},
 		getCodeBuffer: () => codeBuffer,
 		getAssertionSites: () => assertionSites,

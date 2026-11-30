@@ -31,7 +31,8 @@ entryEnd`);
 	});
 	store.set('editorMode', 'edit');
 	const renderRegistry = createEditorRenderRegistry();
-	const disposePlugin = createSliderPlugin({ writeMemory: () => {} }).setup({
+	const buffer = new ArrayBuffer(65536);
+	const disposePlugin = createSliderPlugin({ getMemory: () => buffer, writeMemory: () => {} }).setup({
 		store,
 		events,
 		menus: store.menus,
@@ -47,7 +48,6 @@ entryEnd`);
 	store.set('editorMode', 'edit');
 	const codeBlock = state.project.activeLevel.blocks.find(block => block.name === 'audio')!;
 	store.set('project.activeLevel.blocks', [codeBlock]);
-	const buffer = new ArrayBuffer(65536);
 	const memoryViews: MemoryViews = {
 		int8: new Int8Array(buffer),
 		uint8: new Uint8Array(buffer),

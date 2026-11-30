@@ -3,6 +3,7 @@ import type {
 	EditorCodeBlock,
 	EventDispatcher,
 	InternalPointerEvent,
+	MemoryWriter,
 	State,
 } from '@8f4e/editor-state-types';
 import { INPUT_LAYERS } from '@8f4e/editor-state-types';
@@ -21,7 +22,7 @@ export function registerCrossfadeInteraction(
 	state: State,
 	events: EventDispatcher,
 	crossfadesByBlock: WeakMap<EditorCodeBlock, Crossfade[]>,
-	writeMemory: (address: number, value: number, isInteger: boolean) => void
+	writeMemory: MemoryWriter
 ): () => void {
 	let activeCrossfade: ActiveCrossfade | null = null;
 
@@ -32,8 +33,14 @@ export function registerCrossfadeInteraction(
 		const leftValue = (1 - position) / 2;
 		const rightValue = (1 + position) / 2;
 
-		writeMemory(crossfade.leftWordAddress, leftValue, false);
-		writeMemory(crossfade.rightWordAddress, rightValue, false);
+		writeMemory(
+			{ byteAddress: crossfade.leftWordAddress * Float32Array.BYTES_PER_ELEMENT, valueType: 'float32' },
+			leftValue
+		);
+		writeMemory(
+			{ byteAddress: crossfade.rightWordAddress * Float32Array.BYTES_PER_ELEMENT, valueType: 'float32' },
+			rightValue
+		);
 	};
 
 	const onCodeBlockPointerDown = (event: CodeBlockPointerDownEvent) => {

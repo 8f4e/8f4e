@@ -2,6 +2,7 @@ import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import initState, { setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
+import type { MemoryWriter } from '@8f4e/editor-state-types';
 import { createEditorRenderRegistry, type MemoryViews, textToGlyphIds } from '@8f4e/web-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createEvents } from './__tests__/events';
@@ -25,9 +26,9 @@ async function setup(code = source, installed = true, name = 'controls') {
 		float64: new Float64Array(buffer),
 	};
 	const events = createEvents();
-	const write = vi.fn((address: number, value: number, isInteger: boolean) => {
-		if (isInteger) memoryViews.int32[address] = value;
-		else memoryViews.float32[address] = value;
+	const write = vi.fn<MemoryWriter>(({ byteAddress, valueType }, value) => {
+		const view = memoryViews[valueType];
+		view[byteAddress / view.BYTES_PER_ELEMENT] = value;
 	});
 	const store = initState(events, {
 		callbacks: {},
@@ -77,9 +78,9 @@ describe('button plugin', () => {
 		const test = await setup(['module controls', 'int gate 0', 'int& output &gate ; @button output', 'moduleEnd']);
 		const address = test.state.compiler.result.memoryPlan.modules.controls.memory.gate.allocationUnitAddress;
 		test.press();
-		expect(test.write).toHaveBeenLastCalledWith(address, 1, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'int32' }, 1);
 		test.release();
-		expect(test.write).toHaveBeenLastCalledWith(address, 0, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'int32' }, 0);
 	});
 	it('derives geometry and draws released, pressed, and unmatched memory values', async () => {
 		const test = await setup();
@@ -103,9 +104,9 @@ describe('button plugin', () => {
 		test.store.set('editorMode', editing ? 'edit' : 'view');
 		test.events.dispatch('pointerdown', { ...test.point(), buttons: 1, altKey: false });
 		const address = test.state.compiler.result.memoryPlan.modules.controls.memory.gate.allocationUnitAddress;
-		expect(test.write).toHaveBeenLastCalledWith(address, 1, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'int32' }, 1);
 		test.release();
-		expect(test.write).toHaveBeenLastCalledWith(address, 0, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'int32' }, 0);
 		test.write.mockClear();
 		test.release();
 		expect(test.write).not.toHaveBeenCalled();
@@ -124,7 +125,7 @@ describe('button plugin', () => {
 		);
 		test.press();
 		test.render();
-		expect(test.write).toHaveBeenLastCalledWith(address, 0.9, false);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'float32' }, Math.fround(0.9));
 		expect(test.draw.drawGlyphs).toHaveBeenCalledWith(
 			expect.any(Number),
 			32,
@@ -132,7 +133,56 @@ describe('button plugin', () => {
 			PALETTE_INDICES.darkBase
 		);
 		test.release();
-		expect(test.write).toHaveBeenLastCalledWith(address, 0.1, false);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'float32' }, Math.fround(0.1));
+	});
+
+	it.each([
+		{ declaration: 'float64 gate 0.25', valueType: 'float64', offValue: 0.25, onValue: 0.75 },
+		{ declaration: 'int8u[] gate 2 250 61', valueType: 'uint8', offValue: 250, onValue: 127 },
+	] as const)(
+		'reads and writes the full $declaration value without changing adjacent bytes',
+		async ({ declaration, valueType, offValue, onValue }) => {
+			const test = await setup(['module controls', declaration, `; @button &gate ${offValue} ${onValue}`, 'moduleEnd']);
+			const { byteAddress } = test.state.compiler.result.memoryPlan.modules.controls.memory.gate;
+			const view = test.memoryViews[valueType];
+			const index = byteAddress / view.BYTES_PER_ELEMENT;
+			const neighbor = byteAddress + view.BYTES_PER_ELEMENT;
+			view[index] = offValue;
+			test.memoryViews.uint8[neighbor] = 61;
+
+			test.press();
+			expect(view[index]).toBe(onValue);
+			test.render();
+			expect(test.draw.drawGlyphs).toHaveBeenCalledWith(
+				expect.any(Number),
+				32,
+				textToGlyphIds('[ |]'),
+				PALETTE_INDICES.darkBase
+			);
+			test.release();
+			expect(view[index]).toBe(offValue);
+			expect(test.memoryViews.uint8[neighbor]).toBe(61);
+		}
+	);
+
+	it('draws wrapped unsigned button values after pressing and releasing', async () => {
+		const test = await setup(['module controls', 'int8u[] gate 2 255 61', '; @button &gate -1 256', 'moduleEnd']);
+		const { byteAddress } = test.state.compiler.result.memoryPlan.modules.controls.memory.gate;
+		const memory = test.memoryViews.uint8;
+		memory[byteAddress] = 255;
+		memory[byteAddress + 1] = 61;
+		const x = test.codeBlock.width - 32;
+
+		test.press();
+		test.render();
+		expect(memory[byteAddress]).toBe(0);
+		expect(test.draw.drawGlyphs).toHaveBeenCalledWith(x, 32, textToGlyphIds('[ |]'), PALETTE_INDICES.darkBase);
+
+		test.release();
+		test.render();
+		expect(memory[byteAddress]).toBe(255);
+		expect(memory[byteAddress + 1]).toBe(61);
+		expect(test.draw.drawGlyphs).toHaveBeenCalledWith(x, 32, textToGlyphIds('[| ]'), PALETTE_INDICES.darkBase);
 	});
 
 	it('hit-tests using block position, viewport origin, and directive row', async () => {
@@ -158,9 +208,9 @@ describe('button plugin', () => {
 			],
 		});
 		test.press();
-		expect(test.write).toHaveBeenLastCalledWith(expect.any(Number), 100, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: expect.any(Number), valueType: 'int32' }, 100);
 		test.release();
-		expect(test.write).toHaveBeenLastCalledWith(expect.any(Number), -5, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: expect.any(Number), valueType: 'int32' }, -5);
 		test.store.projectTransactions.apply({
 			updates: [
 				{ codeBlock: test.codeBlock, code: test.codeBlock.code.map((line, i) => (i === 2 ? '; no widget' : line)) },
@@ -203,12 +253,12 @@ describe('button plugin', () => {
 		const first = test.state.compiler.result.memoryPlan.modules.controls.memory.gate.allocationUnitAddress;
 		const second = test.state.compiler.result.memoryPlan.modules.controls.memory.second.allocationUnitAddress;
 		test.press(3);
-		expect(test.write).toHaveBeenLastCalledWith(first, 1, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: first * 4, valueType: 'int32' }, 1);
 		test.release();
 		test.press(4);
-		expect(test.write).toHaveBeenLastCalledWith(second, 20, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: second * 4, valueType: 'int32' }, 20);
 		test.release();
-		expect(test.write).toHaveBeenLastCalledWith(second, 10, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: second * 4, valueType: 'int32' }, 10);
 	});
 
 	it('resolves cross-module references through the public memory API', async () => {
@@ -223,9 +273,9 @@ describe('button plugin', () => {
 		]);
 		const address = test.state.compiler.result.memoryPlan.modules.other.memory.gate.allocationUnitAddress;
 		test.press();
-		expect(test.write).toHaveBeenLastCalledWith(address, 1, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'int32' }, 1);
 		test.release();
-		expect(test.write).toHaveBeenLastCalledWith(address, 0, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'int32' }, 0);
 	});
 
 	it('resolves group exposures and writes to their backing module', async () => {
@@ -242,9 +292,9 @@ describe('button plugin', () => {
 		]);
 		const address = test.state.compiler.result.memoryPlan.modules['controls/voice'].memory.gate.allocationUnitAddress;
 		test.press();
-		expect(test.write).toHaveBeenLastCalledWith(address, 1, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'int32' }, 1);
 		test.release();
-		expect(test.write).toHaveBeenLastCalledWith(address, 0, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'int32' }, 0);
 	});
 
 	it('rebinds after compiler memory metadata changes and drops unresolved buttons', async () => {
@@ -253,12 +303,16 @@ describe('button plugin', () => {
 		const layoutsChanged = vi.fn();
 		test.events.on('codeBlockLayoutsChanged', layoutsChanged);
 		const address = memory.gate.allocationUnitAddress + 4;
-		memory.gate = { ...memory.gate, allocationUnitAddress: address };
+		memory.gate = {
+			...memory.gate,
+			allocationUnitAddress: address,
+			byteAddress: address * Int32Array.BYTES_PER_ELEMENT,
+		};
 		test.store.set('compiler.result.memoryPlan.modules.controls.memory', { ...memory });
 		expect(layoutsChanged).not.toHaveBeenCalled();
 		test.press();
 		test.release();
-		expect(test.write).toHaveBeenLastCalledWith(address, 0, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'int32' }, 0);
 		delete memory.gate;
 		test.store.set('compiler.result.memoryPlan.modules.controls.memory', memory);
 		test.write.mockClear();
@@ -279,9 +333,9 @@ describe('button plugin', () => {
 			PALETTE_INDICES.darkBase
 		);
 		test.press();
-		expect(test.write).toHaveBeenLastCalledWith(address, 1, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'int32' }, 1);
 		test.release();
-		expect(test.write).toHaveBeenLastCalledWith(address, 0, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'int32' }, 0);
 	});
 
 	it.each(['; @button &missing', '; @button &gate bad'])(
@@ -311,7 +365,7 @@ describe('button plugin', () => {
 		const test = await setup();
 		test.press();
 		test.dispose();
-		expect(test.write).toHaveBeenLastCalledWith(expect.any(Number), 0, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: expect.any(Number), valueType: 'int32' }, 0);
 		test.write.mockClear();
 		test.press();
 		test.release();

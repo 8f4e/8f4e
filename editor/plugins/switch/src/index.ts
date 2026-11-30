@@ -1,6 +1,7 @@
-import type { EditorPlugin } from '@8f4e/editor-core';
+import { createMemoryViewManager, type EditorPlugin, type MemoryRef } from '@8f4e/editor-core';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import type { CodeBlockPointerDownEvent, EditorCodeBlock } from '@8f4e/editor-state-types';
+import { readNumericValue } from '@8f4e/editor-state/memory';
+import type { CodeBlockPointerDownEvent, EditorCodeBlock, MemoryWriter } from '@8f4e/editor-state-types';
 import { INPUT_LAYERS } from '@8f4e/editor-state-types';
 import { textToGlyphIds } from '@8f4e/web-ui';
 import { registerSwitchPreparation, type SwitchWidget } from './layout';
@@ -10,21 +11,24 @@ const OFF_LABEL = textToGlyphIds('[| ]');
 const INVALID_LABEL = textToGlyphIds('[__]');
 
 export function createSwitchPlugin({
+	getMemory,
 	writeMemory,
 }: {
-	writeMemory: (address: number, value: number, isInteger: boolean) => void;
+	getMemory: () => MemoryRef | null;
+	writeMemory: MemoryWriter;
 }): EditorPlugin {
 	return {
 		id: 'switch',
 		setup: ({ store, events, layout, renderRegistry }) => {
 			const state = store.getState();
+			const liveMemory = createMemoryViewManager(new ArrayBuffer(0));
 			const widgets = new WeakMap<EditorCodeBlock, SwitchWidget[]>();
 			const unregisterPreparation = registerSwitchPreparation(store, layout, widgets);
 			const unregisterDrawer = renderRegistry.registerCodeBlockDrawer(({ draw, codeBlock, memoryViews }) => {
 				for (const control of widgets.get(codeBlock) ?? []) {
-					const value = memoryViews.int32[control.allocationUnitAddress] || 0;
-					if (value === control.onValue || value === control.offValue) {
-						const isOn = value === control.onValue;
+					const value = readNumericValue(control.read, memoryViews);
+					const isOn = value === control.onValue;
+					if (isOn || value === control.offValue) {
 						const knobX = control.x + state.viewport.vGrid * (isOn ? 2 : 1);
 						draw.drawFill(control.x, control.y, PALETTE_INDICES.accentSurface, control.width, control.height);
 						draw.drawFill(knobX, control.y, PALETTE_INDICES.lightBase, state.viewport.vGrid, control.height);
@@ -47,13 +51,12 @@ export function createSwitchPlugin({
 					);
 				if (!control) return;
 				event.stopPropagation = true;
-				const readWord = state.callbacks.getWordFromMemory;
-				const value = readWord && (readWord(control.allocationUnitAddress) ?? 0);
-				writeMemory(
-					control.allocationUnitAddress,
-					value === control.offValue ? control.onValue : control.offValue,
-					control.isInteger
-				);
+				const memory = getMemory();
+				if (!memory) return;
+				liveMemory.updateMemoryViews(memory);
+				const value = readNumericValue(control.read, liveMemory.memoryViews);
+				if (value === undefined) return;
+				writeMemory(control.target, value === control.offValue ? control.onValue : control.offValue);
 			};
 			events.on('codeBlockPointerDown', onPointerDown, { capture: true, layer: INPUT_LAYERS.codeBlock });
 			return () => {

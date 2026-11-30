@@ -56,7 +56,7 @@ describe('compiler plugin', () => {
 		expect(test.compiler.getCodeBuffer()).toHaveLength(0);
 		expect(test.compiler.getAssertionSites()).toBeUndefined();
 		expect(test.store.getState().info.compiler).toBeUndefined();
-		test.compiler.writeMemory(0, 42, true);
+		test.compiler.writeMemory({ byteAddress: 0, valueType: 'int32' }, 42);
 		await startCompilation(test);
 		expect(test.store.getState().info.compiler).toBeUndefined();
 		expect(test.store.getState().loadingIndicators.filter(indicator => indicator.status === 'loading')).toMatchObject([
@@ -95,7 +95,7 @@ describe('compiler plugin', () => {
 		test.store.subscribe('compiler.result.memoryPlan', () => {
 			expect(test.compiler.getMemory()).toBe(memory);
 			expect(test.store.getState().compiler.isCompiling).toBe(true);
-			test.compiler.writeMemory(1, 42, true);
+			test.compiler.writeMemory({ byteAddress: 4, valueType: 'int32' }, 42);
 			order.push('memory');
 		});
 		test.worker.emitMessage(createSuccessMessage(codeBuffer, memory));

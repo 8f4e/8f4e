@@ -65,6 +65,13 @@ function prepareRead(address: PreparedAddressBinding, spec: TypedValueSpec): Pre
 	};
 }
 
+/** Prepares a typed read at the start of a resolved declaration's backing storage. */
+export function prepareDeclarationRead(
+	memory: Pick<PlannedMemoryDeclaration, 'byteAddress' | 'elementWordSize' | 'isInteger' | 'isUnsigned'>
+): PreparedNumericRead {
+	return prepareRead({ kind: 'fixed', byteAddress: memory.byteAddress }, getMemoryValueSpec(memory));
+}
+
 /** Prepares a scalar expression; dereferenced pointers follow live values and other expressions read backing storage. */
 export function prepareNumericRead(access: PreparedMemoryAccess): PreparedNumericRead | undefined {
 	const depth = getStorageDereferenceDepth(access);

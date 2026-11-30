@@ -1,6 +1,7 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import initState from '@8f4e/editor-state';
 import { createMockEventDispatcher } from '@8f4e/editor-state-testing';
+import type { MemoryWriter } from '@8f4e/editor-state-types';
 import { createEditorRenderRegistry } from '@8f4e/web-ui';
 import { describe, expect, it, vi } from 'vitest';
 import { createKeyboardMemoryPlugin } from './index';
@@ -32,8 +33,8 @@ entryEnd`
 	const compiled = await compileProject(project);
 	const memory = new Int32Array(65536 / 4);
 	const events = createMockEventDispatcher();
-	const writeMemory = vi.fn((address: number, value: number) => {
-		memory[address] = value;
+	const writeMemory = vi.fn<MemoryWriter>(({ byteAddress }, value) => {
+		memory[byteAddress / 4] = value;
 	});
 	const store = initState(events, {
 		callbacks: {},

@@ -33,8 +33,8 @@ describe('crossfade plugin', () => {
 			y: test.block.y + y + 1 - test.state.viewport.y,
 		});
 		expect(test.writeMemory.mock.calls).toEqual([
-			[memory.dry.allocationUnitAddress, 1, false],
-			[memory.wet.allocationUnitAddress, 0, false],
+			[{ byteAddress: memory.dry.byteAddress, valueType: 'float32' }, 1],
+			[{ byteAddress: memory.wet.byteAddress, valueType: 'float32' }, 0],
 		]);
 	});
 	it('writes both fixed-reference targets while dragging', async () => {

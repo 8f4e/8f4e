@@ -1,4 +1,10 @@
-import type { CodeBlockPointerDownEvent, EditorCodeBlock, EventDispatcher, State } from '@8f4e/editor-state-types';
+import type {
+	CodeBlockPointerDownEvent,
+	EditorCodeBlock,
+	EventDispatcher,
+	MemoryWriter,
+	State,
+} from '@8f4e/editor-state-types';
 import { INPUT_LAYERS } from '@8f4e/editor-state-types';
 import type { PianoKeyboard } from '../types';
 
@@ -26,7 +32,7 @@ export function registerPianoInteraction(
 	state: State,
 	events: EventDispatcher,
 	keyboardsByBlock: WeakMap<EditorCodeBlock, PianoKeyboard[]>,
-	writeMemory: (address: number, value: number, isInteger: boolean) => void
+	writeMemory: MemoryWriter
 ): () => void {
 	const onCodeBlockPointerDown = (event: CodeBlockPointerDownEvent) => {
 		const { x, y, codeBlock } = event;
@@ -68,10 +74,22 @@ export function registerPianoInteraction(
 
 		let index = 0;
 		for (const note of pressedKeys) {
-			writeMemory(keyboard.pressedKeysListMemory.allocationUnitAddress + index, note, true);
+			writeMemory(
+				{
+					byteAddress: (keyboard.pressedKeysListMemory.allocationUnitAddress + index) * Int32Array.BYTES_PER_ELEMENT,
+					valueType: 'int32',
+				},
+				note
+			);
 			index += 1;
 		}
-		writeMemory(keyboard.pressedKeyCountMemory.allocationUnitAddress, pressedKeys.size, true);
+		writeMemory(
+			{
+				byteAddress: keyboard.pressedKeyCountMemory.allocationUnitAddress * Int32Array.BYTES_PER_ELEMENT,
+				valueType: 'int32',
+			},
+			pressedKeys.size
+		);
 	};
 
 	events.on('codeBlockPointerDown', onCodeBlockPointerDown, { capture: true, layer: INPUT_LAYERS.codeBlock });

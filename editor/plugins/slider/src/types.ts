@@ -1,3 +1,5 @@
+import type { PreparedNumericRead } from '@8f4e/editor-state/memory';
+import type { MemoryWriteTarget } from '@8f4e/editor-state-types';
 export interface Slider {
 	/** Canonical owner of the backing declaration, including for exposed aliases. */
 	moduleId: string;
@@ -6,10 +8,8 @@ export interface Slider {
 	x: number;
 	y: number;
 	memoryName: string;
-	allocationUnitAddress: number;
-	byteAddress: number;
-	isInteger: boolean;
-	isFloat64?: boolean;
+	target: MemoryWriteTarget;
+	read: PreparedNumericRead;
 	min: number;
 	max: number;
 	step?: number;

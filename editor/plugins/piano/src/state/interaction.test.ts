@@ -1,5 +1,5 @@
 import { createMockCodeBlock, createMockMemoryDeclarationSource, createMockState } from '@8f4e/editor-state-testing';
-import type { EditorCodeBlock, EventDispatcher, State } from '@8f4e/editor-state-types';
+import type { EditorCodeBlock, EventDispatcher, MemoryWriter, State } from '@8f4e/editor-state-types';
 import { INPUT_LAYERS } from '@8f4e/editor-state-types';
 import { textToGlyphIds } from '@8f4e/web-ui';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
@@ -12,14 +12,14 @@ describe('piano interaction', () => {
 	let mockState: State;
 	let onCallbacks: Map<string, (...args: unknown[]) => void>;
 	let memoryStore: Map<number, number>;
-	let writeMemory: Mock<(address: number, value: number, isInteger: boolean) => void>;
+	let writeMemory: Mock<MemoryWriter>;
 
 	beforeEach(() => {
 		keyboardsByBlock = new WeakMap();
 		onCallbacks = new Map();
 		memoryStore = new Map();
-		writeMemory = vi.fn((address: number, value: number) => {
-			memoryStore.set(address, value);
+		writeMemory = vi.fn<MemoryWriter>(({ byteAddress }, value) => {
+			memoryStore.set(byteAddress / 4, value);
 		});
 
 		mockState = createMockState({
@@ -125,9 +125,9 @@ describe('piano interaction', () => {
 		clickKey(codeBlock, 2);
 
 		expect(memoryStore.get(5)).toBe(50);
-		expect(writeMemory).toHaveBeenCalledWith(5, 50, true);
+		expect(writeMemory).toHaveBeenCalledWith({ byteAddress: 20, valueType: 'int32' }, 50);
 		expect(memoryStore.get(20)).toBe(1);
-		expect(writeMemory).toHaveBeenLastCalledWith(20, 1, true);
+		expect(writeMemory).toHaveBeenLastCalledWith({ byteAddress: 80, valueType: 'int32' }, 1);
 		expect(codeBlock.code).toEqual(originalCode);
 
 		cleanup();

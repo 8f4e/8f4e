@@ -1,6 +1,6 @@
-import type { EditorPlugin } from '@8f4e/editor-core';
+import { createMemoryViewManager, type EditorPlugin, type MemoryRef } from '@8f4e/editor-core';
 import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
-import type { EditorCodeBlock } from '@8f4e/editor-state-types';
+import type { EditorCodeBlock, MemoryWriter } from '@8f4e/editor-state-types';
 import { drawSliders } from './drawer/draw';
 import { getSliderDefaultEdits } from './helpers/saveDefaults';
 import { registerSliderInteraction } from './state/interaction';
@@ -10,14 +10,17 @@ import type { Slider } from './types';
 const saveAction = 'saveSliderValuesToCode';
 
 export function createSliderPlugin({
+	getMemory,
 	writeMemory,
 }: {
-	writeMemory: (address: number, value: number, isInteger: boolean) => void;
+	getMemory: () => MemoryRef | null;
+	writeMemory: MemoryWriter;
 }): EditorPlugin {
 	return {
 		id: 'slider',
 		setup: ({ store, events, menus, layout, renderRegistry }) => {
 			const state = store.getState();
+			const liveMemory = createMemoryViewManager(new ArrayBuffer(0));
 			const slidersByBlock = new WeakMap<EditorCodeBlock, Slider[]>();
 			const unregisterPreparation = registerSliderPreparation(store, layout, slidersByBlock);
 			const unregisterDrawer = renderRegistry.registerCodeBlockDrawer(({ draw, codeBlock, memoryViews }) => {
@@ -27,7 +30,7 @@ export function createSliderPlugin({
 			const unregisterMenuItem = menus.registerItem('codeBlockMenu', ({ state, codeBlock }) => {
 				if (state.editorMode !== 'edit' || codeBlock.readOnly || !slidersByBlock.get(codeBlock)?.length) return;
 				const title = 'Save slider values to code';
-				if (!state.callbacks.getWordFromMemory) return { title, disabled: true };
+				if (!getMemory()) return { title, disabled: true };
 				return {
 					title,
 					action: saveAction,
@@ -41,7 +44,10 @@ export function createSliderPlugin({
 				codeBlock?: EditorCodeBlock;
 			} = {}) => {
 				if (state.editorMode !== 'edit' || !codeBlock) return;
-				const edits = getSliderDefaultEdits(state, slidersByBlock.get(codeBlock) ?? []);
+				const memory = getMemory();
+				if (!memory) return;
+				liveMemory.updateMemoryViews(memory);
+				const edits = getSliderDefaultEdits(state, slidersByBlock.get(codeBlock) ?? [], liveMemory.memoryViews);
 				applyCodeBlockSourceEdits(store, edits);
 			};
 			events.on(saveAction, onSave);

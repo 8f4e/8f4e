@@ -29,4 +29,4 @@ npx nx run @8f4e/editor-plugin-crossfade:typecheck
 npx nx run @8f4e/editor-plugin-crossfade:test:screenshot
 ```
 
-The host supplies `writeMemory(address, value, isInteger)` to the factory. It must write to the current compiler memory, including after memory replacement or growth. Core pointer reads remain available through editor state.
+The host supplies `writeMemory(target, value)` to the factory. It must write to the current compiler memory, including after memory replacement or growth. Core pointer reads remain available through editor state.

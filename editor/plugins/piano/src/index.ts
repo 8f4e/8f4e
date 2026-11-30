@@ -1,6 +1,6 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
 import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
-import type { EditorCodeBlock } from '@8f4e/editor-state-types';
+import type { EditorCodeBlock, MemoryWriter } from '@8f4e/editor-state-types';
 import { drawPianoKeyboards } from './drawer/draw';
 import { getPianoDefaultEdits } from './helpers/saveDefaults';
 import { registerPianoInteraction } from './state/interaction';
@@ -9,11 +9,7 @@ import type { PianoKeyboard, PianoMemoryBindings } from './types';
 
 const saveAction = 'savePianoValuesToCode';
 
-export function createPianoPlugin({
-	writeMemory,
-}: {
-	writeMemory: (address: number, value: number, isInteger: boolean) => void;
-}): EditorPlugin {
+export function createPianoPlugin({ writeMemory }: { writeMemory: MemoryWriter }): EditorPlugin {
 	return {
 		id: 'piano',
 		setup: ({ store, events, menus, layout, renderRegistry }) => {

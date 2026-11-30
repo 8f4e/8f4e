@@ -3,6 +3,7 @@ import type {
 	EditorCodeBlock,
 	EventDispatcher,
 	InternalPointerEvent,
+	MemoryWriter,
 	State,
 } from '@8f4e/editor-state-types';
 import { INPUT_LAYERS } from '@8f4e/editor-state-types';
@@ -17,7 +18,7 @@ export function registerSliderInteraction(
 	state: State,
 	events: EventDispatcher,
 	slidersByBlock: WeakMap<EditorCodeBlock, Slider[]>,
-	writeMemory: (address: number, value: number, isInteger: boolean) => void
+	writeMemory: MemoryWriter
 ): () => void {
 	let activeSlider: ActiveSlider | null = null;
 
@@ -35,13 +36,7 @@ export function registerSliderInteraction(
 		const upperBound = Math.max(slider.min, slider.max);
 		value = Math.max(lowerBound, Math.min(upperBound, value));
 
-		const hasFloatRange =
-			!Number.isInteger(slider.min) ||
-			!Number.isInteger(slider.max) ||
-			(slider.step !== undefined && !Number.isInteger(slider.step));
-		const shouldWriteInteger = slider.isInteger && !hasFloatRange;
-
-		writeMemory(slider.allocationUnitAddress, value, shouldWriteInteger);
+		writeMemory(slider.target, value);
 	};
 
 	const onCodeBlockPointerDown = (event: CodeBlockPointerDownEvent) => {

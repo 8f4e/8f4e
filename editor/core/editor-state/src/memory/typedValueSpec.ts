@@ -52,3 +52,23 @@ export function getPointeeValueSpec(
 		? getTypeSpec(memory.pointerDepth > dereferenceDepth ? 'int' : memory.pointeeBaseType)
 		: undefined;
 }
+
+/** Returns the value that a typed array of this storage kind would store. */
+export function coerceToMemoryValue(value: number, valueType: TypedValueKind): number {
+	switch (valueType) {
+		case 'int8':
+			return (value << 24) >> 24;
+		case 'uint8':
+			return value & 0xff;
+		case 'int16':
+			return (value << 16) >> 16;
+		case 'uint16':
+			return value & 0xffff;
+		case 'int32':
+			return value | 0;
+		case 'float32':
+			return Math.fround(value);
+		case 'float64':
+			return value;
+	}
+}
