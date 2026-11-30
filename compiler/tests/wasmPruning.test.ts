@@ -47,7 +47,7 @@ functionEnd int`);
 		);
 
 		const instance = new WebAssembly.Instance(wasm, {
-			host: { memory: createMemory(result.requiredMemoryBytes), increment: (value: number) => value + 1 },
+			host: { memory: createMemory(result.memoryImportLimits), increment: (value: number) => value + 1 },
 		});
 		expect(getExportedFunction(instance.exports, 'run')(99, 41)).toBe(42);
 	});

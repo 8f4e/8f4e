@@ -13,10 +13,9 @@ import {
 	resolveProjectIncludesAsync,
 	validateUniqueSiblingGroupNames,
 } from '@8f4e/project-preparser';
-import { deriveEffectiveMemorySize } from '@8f4e/wasm-codegen';
 import { compileProjectObjectModel } from './compileProjectObjectModel';
 
-export { deriveEffectiveMemorySize, parseProjectSource };
+export { parseProjectSource };
 
 /**
  * Resolves include blocks independently for every project unit in the recursive tree.

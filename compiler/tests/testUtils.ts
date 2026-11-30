@@ -10,8 +10,8 @@ import type {
 	PlannedMemoryDeclaration,
 	PlannedMemoryModule,
 	ProjectObjectModel,
+	WasmMemoryImportLimits,
 } from '@8f4e/language-spec';
-import { WASM_MEMORY_PAGE_SIZE } from '@8f4e/language-spec';
 import { formatTestFailures, hasTestEntry, runTests } from '@8f4e/test-runner';
 import { promises as fs } from 'fs';
 import path from 'path';
@@ -69,9 +69,8 @@ export async function collectFixtureProgramFiles(directory = testRoot): Promise<
 	return nestedFiles.flat().sort();
 }
 
-export function createMemory(requiredMemoryBytes: number): WebAssembly.Memory {
-	const memorySizePages = Math.max(1, Math.ceil(requiredMemoryBytes / WASM_MEMORY_PAGE_SIZE));
-	return new WebAssembly.Memory({ initial: memorySizePages, maximum: memorySizePages, shared: true });
+export function createMemory({ minPages, maxPages }: WasmMemoryImportLimits): WebAssembly.Memory {
+	return new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
 }
 
 export function getExportedFunction(
@@ -278,7 +277,7 @@ export async function instantiateFixtureProgramSource(
 ): Promise<InstantiatedFixtureProgram> {
 	const compiledFixture = await compileFixtureProgramSource(source, options);
 	const host = {
-		memory: createMemory(compiledFixture.compileResult.requiredMemoryBytes),
+		memory: createMemory(compiledFixture.compileResult.memoryImportLimits),
 		...options.hostImports,
 	};
 	const { instance } = await WebAssembly.instantiate(new Uint8Array(compiledFixture.compileResult.codeBuffer), {

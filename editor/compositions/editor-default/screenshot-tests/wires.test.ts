@@ -50,7 +50,8 @@ async function initDefaults(codeBuffer: Uint8Array, memory: WebAssembly.Memory) 
 async function setup(text = source, plugins: readonly EditorPlugin[] = [connectorsPlugin, sCurveWiresPlugin]) {
 	const project = parseProjectSource(text);
 	const compiled = await compileProject(project);
-	const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+	const { minPages, maxPages } = compiled.memoryImportLimits;
+	const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
 	await initDefaults(compiled.codeBuffer, memory);
 	const canvas = document.createElement('canvas');
 	canvas.width = 800;

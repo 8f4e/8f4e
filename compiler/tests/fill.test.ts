@@ -34,7 +34,7 @@ describe('native fill', () => {
 
 	it('exposes native out-of-bounds traps when memory guards are disabled', async () => {
 		const result = await compileProject(parseProjectSource(source), { enableMemoryGuards: false });
-		const memory = createMemory(result.requiredMemoryBytes);
+		const memory = createMemory(result.memoryImportLimits);
 		const bytes = new Uint8Array(memory.buffer);
 		const { instance } = await WebAssembly.instantiate(new Uint8Array(result.codeBuffer), { host: { memory } });
 		const fill = instance.exports.fillBytes as (address: number, value: number, count: number) => void;

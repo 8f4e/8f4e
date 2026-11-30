@@ -3,9 +3,10 @@ import { composeProgram } from '@8f4e/program-composer/internal';
 import { compileSubProgram } from '@8f4e/sub-program/internal';
 import { describe, expect, it, vi } from 'vitest';
 import { compileProject, parseProjectSource } from '../src';
+import { createMemory } from './testUtils';
 
 async function instantiate(result: CompileResult, callbacks: Record<string, CallableFunction> = {}) {
-	const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+	const memory = createMemory(result.memoryImportLimits);
 	const { instance } = await WebAssembly.instantiate(new Uint8Array(result.codeBuffer), {
 		host: { memory, ...callbacks },
 	});
@@ -485,7 +486,7 @@ entryEnd`),
 			{ enableAssertions: true }
 		);
 		const condition = vi.fn();
-		const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+		const memory = createMemory(result.memoryImportLimits);
 		const { instance } = await WebAssembly.instantiate(new Uint8Array(result.codeBuffer), {
 			host: { memory, assertCondition: condition },
 		});

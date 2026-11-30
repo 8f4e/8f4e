@@ -6,7 +6,7 @@ import { disassembleWasm, getWasmFunctionExportIndex } from './wasmTestUtils';
 
 async function instantiate(result: CompileResult, callbacks: Record<string, CallableFunction> = {}) {
 	const { instance } = await WebAssembly.instantiate(new Uint8Array(result.codeBuffer), {
-		host: { memory: createMemory(result.requiredMemoryBytes), ...callbacks },
+		host: { memory: createMemory(result.memoryImportLimits), ...callbacks },
 	});
 	return instance.exports;
 }

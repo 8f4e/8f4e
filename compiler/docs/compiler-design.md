@@ -93,7 +93,8 @@ The exported `initDefaults` function is responsible for restoring the full decla
 
 The initial `memory.fill` is part of the contract. It makes implicit defaults cheap and gives repeated `initDefaults()` calls the same reset semantics as a fresh memory instance for declared program memory.
 
-All declarations share the one `host.memory` import. `requiredMemoryBytes` covers the complete planned allocation.
+All declarations share the one `host.memory` import. `requiredMemoryBytes` covers the complete unrounded footprint.
+Lowering computes the page limits once, and the compile result reports the limits from the IR that codegen emits.
 
 ### Passive Data Segments
 

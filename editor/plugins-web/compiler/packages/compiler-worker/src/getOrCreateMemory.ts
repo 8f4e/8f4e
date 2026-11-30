@@ -1,48 +1,33 @@
-import type { GetOrCreateMemoryResult, MemoryAction } from '@8f4e/language-spec';
-import { WASM_MEMORY_PAGE_SIZE } from '@8f4e/language-spec';
+import type { GetOrCreateMemoryResult, MemoryReinitReason, WasmMemoryImportLimits } from '@8f4e/language-spec';
 import didProgramOrMemoryStructureChange, { type ProgramMemoryStructure } from './didProgramOrMemoryStructureChange';
 
-let memoryRefCache: WebAssembly.Memory | null = null;
-let currentMemorySize = 0;
+let memoryCache: (WasmMemoryImportLimits & { memoryRef: WebAssembly.Memory }) | undefined;
 
 export default function getOrCreateMemory(
-	allocatedMemoryBytes: number,
+	{ minPages, maxPages }: WasmMemoryImportLimits,
 	current: ProgramMemoryStructure,
 	previous?: ProgramMemoryStructure
 ): GetOrCreateMemoryResult {
-	const memoryStructureChanged = didProgramOrMemoryStructureChange(current, previous);
-	const memorySizeChange = currentMemorySize !== allocatedMemoryBytes;
-	const shouldRecreate = !memoryRefCache || memoryStructureChanged || memorySizeChange;
-	let memoryAction: MemoryAction;
-
-	if (shouldRecreate) {
-		const prevBytes = currentMemorySize;
-		// Round up requested bytes to whole wasm pages (64 KiB); WebAssembly.Memory is page-granular.
-		const pages = Math.ceil(allocatedMemoryBytes / WASM_MEMORY_PAGE_SIZE);
-
-		memoryRefCache = new WebAssembly.Memory({
-			initial: pages,
-			maximum: pages,
-			shared: true,
-		});
-		currentMemorySize = allocatedMemoryBytes;
-
-		// Determine the reason for recreation
-		if (prevBytes === 0) {
-			memoryAction = { action: 'recreated', reason: { kind: 'no-instance' } };
-		} else if (memorySizeChange) {
-			memoryAction = {
-				action: 'recreated',
-				reason: { kind: 'memory-size-changed', prevBytes, nextBytes: allocatedMemoryBytes },
-			};
-		} else {
-			// memoryStructureChanged must be true
-			memoryAction = { action: 'recreated', reason: { kind: 'memory-structure-changed' } };
-		}
-	} else {
-		// Memory is being reused
-		memoryAction = { action: 'reused' };
+	const cached = memoryCache;
+	const limitsChanged = !cached || cached.minPages !== minPages || cached.maxPages !== maxPages;
+	if (cached && !limitsChanged && !didProgramOrMemoryStructureChange(current, previous)) {
+		return { memoryRef: cached.memoryRef, memoryAction: { action: 'reused' } };
 	}
 
-	return { memoryRef: memoryRefCache!, memoryAction };
+	const memoryRef = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
+	memoryCache = { minPages, maxPages, memoryRef };
+
+	let reason: MemoryReinitReason;
+	if (!cached) {
+		reason = { kind: 'no-instance' };
+	} else if (limitsChanged) {
+		reason = {
+			kind: 'memory-size-changed',
+			prevBytes: cached.memoryRef.buffer.byteLength,
+			nextBytes: memoryRef.buffer.byteLength,
+		};
+	} else {
+		reason = { kind: 'memory-structure-changed' };
+	}
+	return { memoryRef, memoryAction: { action: 'recreated', reason } };
 }

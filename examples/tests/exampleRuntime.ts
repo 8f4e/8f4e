@@ -43,8 +43,8 @@ export async function loadExample(
 		resolveInclude: resolveStdlibInclude,
 		startingMemoryAllocationUnitAddress: offset,
 	});
-	const pages = Math.max(1, Math.ceil(result.requiredMemoryBytes / 65536));
-	const memory = new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
+	const { minPages, maxPages } = result.memoryImportLimits;
+	const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
 	const bytes = new Uint8Array(memory.buffer);
 	bytes.fill(0xa5);
 	const { instance } = await WebAssembly.instantiate(new Uint8Array(result.codeBuffer), { host: { memory } });

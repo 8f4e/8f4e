@@ -27,5 +27,14 @@ entryEnd`);
 			expect.arrayContaining([expect.objectContaining({ instruction: 'call' })])
 		);
 		expect(baseline.compiledWasm).not.toEqual(optimized.compiledWasm);
+		expect(optimized.memoryImportLimits).toEqual({ minPages: 1, maxPages: 1 });
+	});
+
+	it('reports no memory import limits when the CLI compiler emits no Wasm', async () => {
+		const project = parseProjectSource('8f4e/v1\nentry main\nentryEnd');
+		const result = await compileProject(project);
+
+		expect(result.compiledWasm).toBe('');
+		expect(result.memoryImportLimits).toBeUndefined();
 	});
 });

@@ -62,7 +62,8 @@ it('keeps generated runtime values consistent across copy, paste, save and open'
 		events.dispatch('enterEditMode');
 		const readValue = async () => {
 			const compiled = await compileProject(serializeToProject(state));
-			const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+			const { minPages, maxPages } = compiled.memoryImportLimits;
+			const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
 			const { instance } = await WebAssembly.instantiate(compiled.codeBuffer, { host: { memory } });
 			(instance.exports.initDefaults as CallableFunction)();
 			return new DataView(memory.buffer).getInt32(compiled.memoryPlan.modules.test.memory.value.byteAddress, true);

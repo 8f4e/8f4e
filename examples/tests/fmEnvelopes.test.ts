@@ -8,8 +8,8 @@ test('FM envelope groups start independently with their own timing and feed the 
 		resolveInclude: resolveStdlibInclude,
 		startingMemoryAllocationUnitAddress: 0,
 	});
-	const pages = Math.max(1, Math.ceil(result.requiredMemoryBytes / 65536));
-	const memory = new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
+	const { minPages, maxPages } = result.memoryImportLimits;
+	const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
 	new Uint8Array(memory.buffer).fill(0xa5);
 	const { instance } = await WebAssembly.instantiate(new Uint8Array(result.codeBuffer), { host: { memory } });
 	(instance.exports.initDefaults as () => void)();

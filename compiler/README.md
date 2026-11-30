@@ -38,8 +38,8 @@ functionEnd int
 `);
 
 const firstResult = await compileProject(project);
-const pages = Math.max(1, Math.ceil(firstResult.requiredMemoryBytes / 65536));
-const memory = new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
+const { minPages, maxPages } = firstResult.memoryImportLimits;
+const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
 const { instance } = await WebAssembly.instantiate(new Uint8Array(firstResult.codeBuffer), {
 	host: { memory },
 });
@@ -56,9 +56,10 @@ const secondResult = await compileProject(project, {
 });
 ```
 
-Run it with `node quickstart.mjs`; it prints `42` twice. `requiredMemoryBytes` determines the number of 64 KiB
-WebAssembly pages to allocate. Call `initDefaults()` before invoking entries so declared defaults, such as `41`, are
-present. The `byteAddress` field is measured in bytes, and the `true` argument to `getInt32` selects little-endian reads.
+Run it with `node quickstart.mjs`; it prints `42` twice. The compiler reports the emitted memory import limits in
+`memoryImportLimits` for host allocation. Call `initDefaults()` before invoking entries so declared defaults, such as
+`41`, are present. The `byteAddress` field is measured in bytes, and the `true` argument to `getInt32` selects
+little-endian reads.
 
 The compiler always imports shared memory. Hosts supply matching memory created with `shared: true` and an explicit
 maximum; ordinary memory cannot satisfy the compiled import.
@@ -185,8 +186,8 @@ entryEnd`;
 const project = parseProjectSource(source);
 const result = await compileProject(project);
 
-const pages = Math.max(1, Math.ceil(result.requiredMemoryBytes / 65536));
-const memory = new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
+const { minPages, maxPages } = result.memoryImportLimits;
+const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
 const { instance } = await WebAssembly.instantiate(result.codeBuffer, { host: { memory } });
 
 instance.exports.initDefaults();
@@ -201,8 +202,8 @@ Four details make the example work:
 
 - `initDefaults()` writes declaration defaults into linear memory. Call it before invoking any entry, otherwise
   `counter` reads the allocation's initial zeroes instead of `41`.
-- `result.requiredMemoryBytes` is the exact byte count the program needs. WebAssembly memory is sized in pages of
-  `65536` bytes, so the page count is that value rounded up, with a floor of one page.
+- `result.requiredMemoryBytes` is the unrounded memory footprint. Use `result.memoryImportLimits` to allocate
+  memory in 64 KiB WebAssembly pages; it reports the exact minimum and maximum encoded in the module.
 - `result.memoryPlan.modules.counter.memory.value.byteAddress` is the byte address of a declaration. Hosts read it
   from their own view of `memory.buffer`; 8f4e stores integers little-endian, so pass `true` to `getInt32`.
 - `#export` publishes the `double` function under its source name, which becomes `instance.exports.double`.
@@ -249,7 +250,8 @@ consumes resolved bodies and stack reports without replaying source declarations
 
 Compiled programs import one WebAssembly linear memory as `host.memory`. All module declarations share this address
 space. The memory planner lays modules out alphabetically by id, while module execution follows the composer-provided
-order. `CompileResult.requiredMemoryBytes` reports the allocation size, and `initDefaults()` initializes that memory.
+order. `CompileResult.requiredMemoryBytes` reports the unrounded footprint and `memoryImportLimits` reports the
+emitted page limits. `initDefaults()` initializes the declared range.
 
 Each module in `CompileResult.memoryPlan` lists every allocation in `declarations`, including anonymous
 declarations. The numeric declaration ID is its index in that list. Each declaration carries its source line in

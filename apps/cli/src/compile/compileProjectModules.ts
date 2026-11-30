@@ -4,28 +4,26 @@ import type {
 	CompiledModuleLookup,
 	CompileOptions,
 	MemoryDefaults,
-	MemoryLayoutPlan,
 	MemoryPointerMetadataMap,
 	ProjectIncludeResolver,
 	ProjectMemoryExposuresByGroupPath,
 	ProjectObjectModel,
 } from '@8f4e/language-spec';
 import { resolveStdlibInclude } from '../shared/stdlibResolver';
+import type { RuntimeMemoryInfo } from '../shared/types';
 
 interface CompileProjectModulesOptions {
 	compilerOptions: CompileOptions;
 	resolveInclude?: ProjectIncludeResolver;
 }
 
-interface CompileProjectModulesResult {
+interface CompileProjectModulesResult extends RuntimeMemoryInfo {
 	compiledModules: CompiledModuleLookup;
 	compiledFunctions?: CompiledFunctionLookup;
-	memoryPlan: MemoryLayoutPlan;
 	memoryDefaultsByModuleId: Record<string, MemoryDefaults>;
 	pointerMetadataByModuleId: Record<string, MemoryPointerMetadataMap>;
 	projectMemoryExposuresByGroupPath: ProjectMemoryExposuresByGroupPath;
 	compiledWasm: string;
-	requiredMemoryBytes: number;
 }
 
 function hasCompilableProgramBlocks(project: ProjectObjectModel): boolean {
@@ -64,6 +62,7 @@ export default async function compileProjectModules(
 		pointerMetadataByModuleId: result.pointerMetadataByModuleId,
 		projectMemoryExposuresByGroupPath: result.projectMemoryExposuresByGroupPath,
 		compiledWasm: Buffer.from(result.codeBuffer).toString('base64'),
+		memoryImportLimits: result.memoryImportLimits,
 		requiredMemoryBytes: result.requiredMemoryBytes,
 	};
 }

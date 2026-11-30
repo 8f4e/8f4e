@@ -35,7 +35,8 @@ afterEach(() => {
 async function setup(text = source, installed = true) {
 	const project = parseProjectSource(text);
 	const compiled = await compileProject(project);
-	const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+	const { minPages, maxPages } = compiled.memoryImportLimits;
+	const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
 	const { instance } = await WebAssembly.instantiate(new Uint8Array(compiled.codeBuffer), { host: { memory } });
 	(instance.exports.initDefaults as CallableFunction)();
 	const memoryViews: MemoryViews = {

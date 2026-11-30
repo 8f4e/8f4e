@@ -17,7 +17,6 @@ export { default as loop } from './controlFlow/loop';
 export { default as createDataCountSection } from './data/createDataCountSection';
 export { default as createDataSection } from './data/createDataSection';
 export { default as createPassiveDataSegment } from './data/createPassiveDataSegment';
-export { deriveEffectiveMemorySize } from './deriveEffectiveMemorySize';
 export { default as createVector } from './encoding/createVector';
 export { default as encodeString } from './encoding/encodeString';
 export { default as ieee754 } from './encoding/ieee754';

@@ -1,4 +1,4 @@
-import { compileProject, deriveEffectiveMemorySize } from '@8f4e/compiler';
+import { compileProject } from '@8f4e/compiler';
 import type {
 	CompileAndUpdateMemoryResult,
 	CompileOptions,
@@ -45,6 +45,7 @@ export default async function compileAndUpdateMemory(
 		codeBuffer,
 		compiledModules,
 		requiredMemoryBytes,
+		memoryImportLimits,
 		compiledFunctions,
 		memoryPlan,
 		memoryDefaultsByModuleId,
@@ -56,19 +57,12 @@ export default async function compileAndUpdateMemory(
 		resolveInclude,
 	});
 	compilerCache = cache;
-	const allocatedMemoryBytes = deriveEffectiveMemorySize(requiredMemoryBytes);
-	// We must recreate when size changes (even when shrinking) because the WASM module's
-	// declared maximum must match the memory's maximum exactly
 	const currentCompileState = {
 		compiledModules,
 		memoryPlan,
 		memoryDefaultsByModuleId,
 	};
-	const { memoryRef, memoryAction } = getOrCreateMemory(
-		allocatedMemoryBytes,
-		currentCompileState,
-		previousCompileState
-	);
+	const { memoryRef, memoryAction } = getOrCreateMemory(memoryImportLimits, currentCompileState, previousCompileState);
 
 	const memoryWasRecreated = memoryAction.action === 'recreated';
 	const { instance } = await WebAssembly.instantiate(new Uint8Array(codeBuffer), {
@@ -124,7 +118,7 @@ export default async function compileAndUpdateMemory(
 		memoryDefaultsByModuleId,
 		projectMemoryExposuresByGroupPath,
 		requiredMemoryBytes,
-		allocatedMemoryBytes,
+		allocatedMemoryBytes: memoryRef.buffer.byteLength,
 		astCacheStats: { ...cache.ast.stats },
 		memoryRef,
 		memoryAction,

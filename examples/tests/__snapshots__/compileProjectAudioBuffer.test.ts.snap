@@ -1146,6 +1146,10 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
       },
     },
   },
+  "memoryImportLimits": {
+    "maxPages": 1,
+    "minPages": 1,
+  },
   "memoryPlan": {
     "moduleList": [
       {

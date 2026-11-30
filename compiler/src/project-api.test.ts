@@ -1,6 +1,7 @@
 import type { ProjectObjectModel } from '@8f4e/language-spec';
-import { WASM_MEMORY_PAGE_SIZE } from '@8f4e/language-spec';
+import { ALLOCATION_UNIT_BYTE_SIZE, WASM_MEMORY_PAGE_SIZE } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
+import { disassembleWasm } from '../tests/wasmTestUtils';
 import { compileProject, parseProjectSource } from '.';
 
 const source = [
@@ -104,16 +105,35 @@ entryEnd`);
 		expect(relocatedResult.memoryPlan.modules.relocated.memory.output.byteAddress).toBe(36);
 		expect(relocatedResult.requiredMemoryBytes).toBe(40);
 
-		const memory = new WebAssembly.Memory({
-			initial: Math.ceil(relocatedResult.requiredMemoryBytes / WASM_MEMORY_PAGE_SIZE),
-			maximum: Math.ceil(relocatedResult.requiredMemoryBytes / WASM_MEMORY_PAGE_SIZE),
-			shared: true,
-		});
+		const { minPages, maxPages } = relocatedResult.memoryImportLimits;
+		const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
 		const { instance } = await WebAssembly.instantiate(relocatedResult.codeBuffer, { host: { memory } });
 		(instance.exports.initDefaults as CallableFunction)();
 		(instance.exports.main as CallableFunction)();
 
 		expect(new Int32Array(memory.buffer)[9]).toBe(7);
+	});
+
+	it.each([
+		[0, 1],
+		[WASM_MEMORY_PAGE_SIZE, 1],
+		[WASM_MEMORY_PAGE_SIZE + ALLOCATION_UNIT_BYTE_SIZE, 2],
+	])('matches compiled shared-memory limits at %i required bytes', async (requiredBytes, expectedPages) => {
+		const project = requiredBytes === 0 ? parseProjectSource('8f4e/v1\nentry main\nentryEnd') : relocatedProject;
+		const result = await compileProject(project, {
+			startingMemoryAllocationUnitAddress: Math.max(0, requiredBytes / ALLOCATION_UNIT_BYTE_SIZE - 2),
+		});
+		expect(result.requiredMemoryBytes).toBe(requiredBytes);
+		expect(result.memoryImportLimits).toEqual({ minPages: expectedPages, maxPages: expectedPages });
+		const wat = await disassembleWasm(result.codeBuffer);
+		const memoryImport = wat
+			.split('\n')
+			.find(line => line.includes('(import "host" "memory"'))
+			?.trim();
+		expect(memoryImport).toBe(`(import "host" "memory" (memory (;0;) ${expectedPages} ${expectedPages} shared))`);
+		const { minPages, maxPages } = result.memoryImportLimits;
+		const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
+		await expect(WebAssembly.instantiate(result.codeBuffer, { host: { memory } })).resolves.toBeDefined();
 	});
 
 	it('preserves module array order while grouping execution by entry', async () => {

@@ -210,6 +210,7 @@ export function compileSubProgram(program: ComposedProgram, options: CompileOpti
 		? withCompilerStage('local simplification', () => simplifyWasmLocals(wasmIR))
 		: wasmIR;
 	const codeBuffer = withCompilerStage('Wasm emission', () => emitWasmProgram(simplified));
+	const { minPages, maxPages } = simplified.memory;
 	const compiledFunctions = Object.fromEntries(
 		Object.entries(semanticReferences.functions).map(([id, { ast, metadata }]) => {
 			const functionResult: CompiledFunction = {
@@ -243,6 +244,7 @@ export function compileSubProgram(program: ComposedProgram, options: CompileOpti
 		memoryDefaultsByModuleId,
 		pointerMetadataByModuleId,
 		projectMemoryExposuresByGroupPath,
+		memoryImportLimits: { minPages, maxPages },
 		requiredMemoryBytes,
 		cache,
 	};

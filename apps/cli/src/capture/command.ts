@@ -124,11 +124,7 @@ export async function runCaptureCommand(args: string[]): Promise<void> {
 
 	const compileResult = await compileProject(project);
 
-	const runner = await createRuntimeRunner({
-		compiledWasmBase64: compileResult.compiledWasm,
-		memoryPlan: compileResult.memoryPlan,
-		requiredMemoryBytes: compileResult.requiredMemoryBytes,
-	});
+	const runner = await createRuntimeRunner(compileResult);
 
 	runner.initialize();
 

@@ -2,6 +2,7 @@ import { ErrorCode, getProjectGroups, getProjectModules } from '@8f4e/language-s
 import { promises as fs } from 'fs';
 import { describe, expect, it } from 'vitest';
 import { compileProject, parseProjectSource } from '../src';
+import { createMemory } from './testUtils';
 
 async function readProject(relativePath: string) {
 	return parseProjectSource(await fs.readFile(new URL(relativePath, import.meta.url), 'utf8'));
@@ -294,8 +295,7 @@ entryEnd`)
 			expect(exposures.find(exposure => exposure.name === 'out')?.targetMemory).toBe(backing.rendered);
 			expect(result.memoryPlan.modules[groupPath]).toBeUndefined();
 		}
-		const pages = Math.ceil(result.requiredMemoryBytes / 65536);
-		const memory = new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
+		const memory = createMemory(result.memoryImportLimits);
 		const { instance } = await WebAssembly.instantiate(new Uint8Array(result.codeBuffer), { host: { memory } });
 		(instance.exports.initDefaults as () => void)();
 		(instance.exports.main as () => void)();
@@ -352,8 +352,7 @@ entryEnd`);
 			expect(exposure.targetModuleId).toBe(backing);
 			expect(exposure.targetMemory).toBe(result.memoryPlan.modules[backing].memory[key]);
 
-			const pages = Math.ceil(result.requiredMemoryBytes / 65536);
-			const memory = new WebAssembly.Memory({ initial: pages, maximum: pages, shared: true });
+			const memory = createMemory(result.memoryImportLimits);
 			const { instance } = await WebAssembly.instantiate(new Uint8Array(result.codeBuffer), { host: { memory } });
 			(instance.exports.initDefaults as () => void)();
 			(instance.exports.main as () => void)();
