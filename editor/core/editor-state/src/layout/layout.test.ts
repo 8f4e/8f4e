@@ -107,7 +107,6 @@ describe('independent layout contributions', () => {
 		const compilerRevision = state.compilerInputRevision;
 		const height = block.height;
 		const width = block.width;
-		const lastUpdated = block.lastUpdated;
 		const first = layout.createContribution();
 		const second = layout.createContribution();
 		first.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 3 }], minGridWidth: 40 });
@@ -127,7 +126,6 @@ describe('independent layout contributions', () => {
 		expect(block.width).toBe(width);
 		expect(serializeToProject(state)).toEqual(source);
 		expect(state.project.selectedCodeBlock).toBe(block);
-		expect(block.lastUpdated).toBe(lastUpdated);
 		expect(state.projectChange.revision).toBe(revision);
 		expect(state.compilerInputRevision).toBe(compilerRevision);
 	});

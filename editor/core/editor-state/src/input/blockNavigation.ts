@@ -37,11 +37,8 @@ function alignTargetBlockCursorForHorizontalNavigation(
 	const targetPhysicalRow = Math.max(Math.floor(targetRelativeCursorY / state.viewport.hGrid), 0);
 	const displayModel = targetBlock.displayModel;
 	const targetDisplayRow = gridRowToDisplayRow(targetPhysicalRow, targetBlock.gaps);
-	const boundedDisplayRow = Math.min(
-		Math.max(targetDisplayRow, 0),
-		Math.max(displayModel.displayRowToSourceLineIndex.length - 1, 0)
-	);
-	const targetSourceLineIndex = displayModel.displayRowToSourceLineIndex[boundedDisplayRow] ?? 0;
+	const boundedDisplayRow = Math.min(Math.max(targetDisplayRow, 0), Math.max(displayModel.lines.length - 1, 0));
+	const targetSourceLineIndex = displayModel.lines[boundedDisplayRow]?.sourceLineIndex ?? 0;
 
 	setSelectedCodeBlockCursor(store, targetBlock, {
 		row: targetSourceLineIndex,
@@ -58,9 +55,9 @@ function setBlockCursorToDisplayRow(
 ): void {
 	const state = store.getState();
 	const displayModel = block.displayModel;
-	const maxDisplayRow = Math.max(displayModel.displayRowToSourceLineIndex.length - 1, 0);
+	const maxDisplayRow = Math.max(displayModel.lines.length - 1, 0);
 	const boundedDisplayRow = Math.min(Math.max(displayRow, 0), maxDisplayRow);
-	const targetSourceLineIndex = displayModel.displayRowToSourceLineIndex[boundedDisplayRow] ?? 0;
+	const targetSourceLineIndex = displayModel.lines[boundedDisplayRow]?.sourceLineIndex ?? 0;
 
 	setSelectedCodeBlockCursor(store, block, {
 		row: targetSourceLineIndex,
@@ -81,7 +78,7 @@ function moveSelectionToCurrentBlockVerticalEdge(
 ): boolean {
 	const state = store.getState();
 	const displayModel = block.displayModel;
-	const maxDisplayRow = Math.max(displayModel.displayRowToSourceLineIndex.length - 1, 0);
+	const maxDisplayRow = Math.max(displayModel.lines.length - 1, 0);
 	const currentDisplayRow = getSelectedBlockDisplayRow(state, block);
 	const edgeDisplayRow = direction === 'up' ? 0 : maxDisplayRow;
 
@@ -100,7 +97,7 @@ function alignTargetBlockCursorForVerticalNavigation(
 	direction: 'up' | 'down'
 ): void {
 	const displayModel = targetBlock.displayModel;
-	const maxDisplayRow = Math.max(displayModel.displayRowToSourceLineIndex.length - 1, 0);
+	const maxDisplayRow = Math.max(displayModel.lines.length - 1, 0);
 	const targetDisplayRow = direction === 'up' ? maxDisplayRow : 0;
 
 	setBlockCursorToDisplayRow(store, targetBlock, targetDisplayRow, sourceBlock.cursor.col);

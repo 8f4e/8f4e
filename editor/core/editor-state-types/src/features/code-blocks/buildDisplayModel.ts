@@ -6,7 +6,6 @@ export interface DisplayLine {
 
 export interface CodeBlockDisplayModel {
 	lines: DisplayLine[];
-	displayRowToSourceLineIndex: number[];
 	sourceLineIndexToDisplayRow: Array<number | undefined>;
 }
 

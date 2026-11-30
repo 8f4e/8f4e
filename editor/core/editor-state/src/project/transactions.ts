@@ -58,7 +58,6 @@ export interface ProjectTransactionService extends ProjectTransactions {
 interface SourceBefore {
 	code: string[];
 	entry: string | undefined;
-	lastUpdated: number;
 }
 
 interface Mutation {
@@ -83,7 +82,7 @@ function sourceAffectsCompilation(before: readonly string[], after: readonly str
 
 function rememberSource(mutation: Mutation, block: EditorCodeBlock): void {
 	if (!mutation.before.has(block)) {
-		mutation.before.set(block, { code: block.code, entry: block.entry, lastUpdated: block.lastUpdated });
+		mutation.before.set(block, { code: block.code, entry: block.entry });
 	}
 }
 
@@ -128,7 +127,6 @@ export function createProjectTransactionService(
 				compilation ||= sourceAffectsCompilation(before.code, block.code);
 			} else {
 				block.code = before.code;
-				block.lastUpdated = before.lastUpdated;
 			}
 			if (before.entry !== block.entry) {
 				changed = true;
@@ -142,7 +140,6 @@ export function createProjectTransactionService(
 		if (sameSource(code, block.code)) return false;
 		rememberSource(mutation, block);
 		block.code = code;
-		block.lastUpdated = Date.now();
 		return true;
 	};
 

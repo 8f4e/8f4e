@@ -76,7 +76,7 @@ Optional directive interpretation belongs in editor plugin packages. Generic par
 use `matchEditorDirectives(codeBlock.parsedDirectives, [{ name, aliases }])` to select their directives.
 Core keeps these records current when source changes, including directives whose plugins are not installed.
 The matcher selects names, normalizes aliases, and preserves source order, duplicates, and source context
-(`sourceLineIndex`, `sourceLine`, and `isTrailing`). It does not scan source or interpret feature arguments.
+(`sourceLineIndex` and `isTrailing`). It does not scan source or interpret feature arguments.
 
 Use `parseBlockDirectives(code)` for source that has not entered the editor, such as incoming modules, clipboard
 batches, or the lazy loader's whole-project snapshot. Live-block consumers must reuse `parsedDirectives`.

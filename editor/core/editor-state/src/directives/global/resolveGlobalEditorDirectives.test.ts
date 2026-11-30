@@ -14,7 +14,6 @@ describe('global editor directives', () => {
 						name: 'unknown',
 						args: ['x'],
 						sourceLineIndex: 0,
-						sourceLine: '; @unknown x',
 						isTrailing: false,
 					},
 				],

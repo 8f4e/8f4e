@@ -17,7 +17,7 @@ describe('parseDirectiveRecords', () => {
 
 	it('does not attach documentation continuations to preceding editor directives', () => {
 		expect(parseDirectiveRecords(['; @pos 1 2', '; @doc Description.', '; - Additional text.'])).toEqual([
-			{ name: 'pos', args: ['1', '2'], isTrailing: false, sourceLineIndex: 0, sourceLine: '; @pos 1 2' },
+			{ name: 'pos', args: ['1', '2'], isTrailing: false, sourceLineIndex: 0 },
 		]);
 	});
 
@@ -33,7 +33,6 @@ describe('parseDirectiveRecords', () => {
 				args: [],
 				isTrailing,
 				sourceLineIndex: 1,
-				sourceLine: line,
 			},
 		]);
 	});

@@ -67,12 +67,10 @@ describe('toggle disabled plugin', () => {
 		const revision = state.projectChange.revision;
 		const compilerRevision = state.compilerInputRevision;
 		expect(block.disabled).toBe(disabled);
-		block.lastUpdated = 1000;
 		events.dispatch(action, { codeBlock: block });
 		expect(block.disabled).toBe(!disabled);
 		expect(block.code.includes('; @disabled')).toBe(!disabled);
 		expect(block.code).toContain('; @pos 12 10');
-		expect(block.lastUpdated).toBeGreaterThan(1000);
 		expect(changes).toHaveBeenCalledOnce();
 		expect(state.projectChange.revision).toBe(revision + 1);
 		expect(state.compilerInputRevision).toBe(compilerRevision + 1);
