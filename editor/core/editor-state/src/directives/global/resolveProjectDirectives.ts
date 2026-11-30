@@ -1,6 +1,6 @@
 import type { EditorCodeBlock, EditorMode, State } from '@8f4e/editor-state-types';
 import type { StateManager } from '@8f4e/state-manager';
-import { resolveEditorConfigEntries, validateEditorConfigEntries } from '../../editor-config/resolveConfigEntries';
+import { resolveEditorConfigEntries } from '../../editor-config/resolveConfigEntries';
 import compareCodeBlocksByPosition from '../../project/blocks/compareCodeBlocksByPosition';
 import deepEqual from '../../utils/deepEqual';
 import { resolveGlobalEditorDirectives } from './resolveGlobalEditorDirectives';
@@ -29,8 +29,11 @@ export default function resolveProjectDirectives(
 	// The generated environment depends on resolved configuration, never the reverse.
 	const projectCodeBlocks = collectProjectCodeBlocks(root.blocks.filter(block => block !== environment));
 	const { initialMode, configEntries, errors } = resolveGlobalEditorDirectives(projectCodeBlocks);
-	const nextEditorConfig = resolveEditorConfigEntries(configEntries, state.editorConfigValidators);
-	const nextErrors = [...errors, ...validateEditorConfigEntries(configEntries, state.editorConfigValidators)];
+	const { config: nextEditorConfig, errors: configErrors } = resolveEditorConfigEntries(
+		configEntries,
+		state.editorConfigValidators
+	);
+	const nextErrors = [...errors, ...configErrors];
 
 	if (!deepEqual(nextEditorConfig, state.editorConfig)) {
 		store.set('editorConfig', nextEditorConfig);
