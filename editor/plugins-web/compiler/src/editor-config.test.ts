@@ -182,14 +182,18 @@ describe('compiler configuration directives', () => {
 			hostDebounce: { root: 'recompileDebounceDelay', schema: { type: 'string' } },
 		});
 		const state = test.store.getState();
-		const existingSchemas = { ...state.editorConfigSchemaContributions };
 
 		expect(test.install).toThrow(/recompileDebounceDelay/);
-		expect(state.editorConfigSchemaContributions).toEqual(existingSchemas);
+		test.load('120', '; @config compiler.functionInlining.enabled false');
+		expect(state.editorConfig.recompileDebounceDelay).toBe('120');
+		expect(state.codeErrors['editor-directives']).toEqual([
+			expect.objectContaining({
+				message: expect.stringContaining("unknown config path 'compiler.functionInlining.enabled'"),
+			}),
+		]);
 
 		unregister();
 		test.install();
-		test.load('120', '; @config compiler.functionInlining.enabled false');
 		expect(state.editorConfig.recompileDebounceDelay).toBe(120);
 		expect(state.editorConfig.compiler).toEqual({ functionInlining: { enabled: false } });
 	});
@@ -200,8 +204,6 @@ describe('compiler configuration directives', () => {
 		const revision = test.store.getState().compilerInputRevision;
 		test.dispose();
 		expect(test.store.getState().compilerInputRevision).toBe(revision);
-		expect(test.store.getState().editorConfigSchemaContributions.compiler).toBeUndefined();
-		expect(test.store.getState().editorConfigSchemaContributions.compilerDebounce).toBeUndefined();
 		expect(test.store.getState().editorConfig.recompileDebounceDelay).toBeUndefined();
 		expect(test.store.getState().editorConfig.compiler).toBeUndefined();
 		expect(test.store.getState().codeErrors['editor-directives']).toEqual([

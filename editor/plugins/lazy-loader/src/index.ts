@@ -26,6 +26,7 @@ export function createLazyPluginLoaderPlugin(plugins: readonly LazyEditorPlugin[
 			const { store, loading } = context;
 			const installed = new Map<string, () => void>();
 			const pending = new Map<string, LoadingIndicatorHandle>();
+			const failedSetups = new Set<string>();
 			let disposed = false;
 			let scanQueued = false;
 
@@ -35,7 +36,13 @@ export function createLazyPluginLoaderPlugin(plugins: readonly LazyEditorPlugin[
 				try {
 					const plugin = await entry.load();
 					if (disposed) return;
-					installed.set(entry.id, plugin.setup(context));
+					try {
+						installed.set(entry.id, plugin.setup(context));
+					} catch (error) {
+						// Unlike an import, setup may have side effects before it fails.
+						failedSetups.add(entry.id);
+						throw error;
+					}
 					indicator.done();
 				} catch (error) {
 					indicator.fail();
@@ -52,7 +59,12 @@ export function createLazyPluginLoaderPlugin(plugins: readonly LazyEditorPlugin[
 					project: collectProjectDirectives(rootLevel.blocks),
 				};
 				for (const entry of plugins) {
-					if (!installed.has(entry.id) && !pending.has(entry.id) && entry.matches(directives[entry.scope])) {
+					if (
+						!installed.has(entry.id) &&
+						!pending.has(entry.id) &&
+						!failedSetups.has(entry.id) &&
+						entry.matches(directives[entry.scope])
+					) {
 						void activate(entry);
 					}
 				}

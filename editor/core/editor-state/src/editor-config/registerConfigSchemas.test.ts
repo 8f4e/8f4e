@@ -1,6 +1,8 @@
 import { createMockEventDispatcher } from '@8f4e/editor-state-testing';
+import { parseProjectSource } from '@8f4e/project-preparser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import initState from '../initializeEditorState';
+import { createConfigSchemaRegistry } from './registerConfigSchemas';
 
 const createSchema = (root: string) => ({ root, schema: { type: 'string' } }) as const;
 const stores: ReturnType<typeof initState>[] = [];
@@ -19,52 +21,73 @@ describe('editor config schema registration', () => {
 		['settings', 'settings.child'],
 		['settings.child', 'settings'],
 	])('keeps the first owner for %s when %s overlaps it', (root, contender) => {
-		const store = setup();
+		const registry = createConfigSchemaRegistry();
 		const schema = createSchema(root);
-		store.registerConfigSchemas({ first: schema });
 		const refresh = vi.fn();
-		store.subscribe('editorConfigSchemaContributions', refresh);
+		registry.register({ first: schema }, refresh);
+		refresh.mockClear();
 
-		expect(() => store.registerConfigSchemas({ second: createSchema(contender) })).toThrow(
+		expect(() => registry.register({ second: createSchema(contender) }, refresh)).toThrow(
 			`it overlaps '${root}', already owned by 'first'`
 		);
-		expect(store.getState().editorConfigSchemaContributions.first).toBe(schema);
+		expect(registry.getSchemas()).toEqual({ first: schema });
 		expect(refresh).not.toHaveBeenCalled();
 	});
 
 	it('rejects reused IDs and atomic batches with overlapping entries', () => {
-		const store = setup();
+		const registry = createConfigSchemaRegistry();
 		const refresh = vi.fn();
-		store.subscribe('editorConfigSchemaContributions', refresh);
 
 		expect(() =>
-			store.registerConfigSchemas({ first: createSchema('settings'), next: createSchema('settings.child') })
+			registry.register({ first: createSchema('settings'), next: createSchema('settings.child') }, refresh)
 		).toThrow("it overlaps 'settings', already owned by 'first'");
 		expect(refresh).not.toHaveBeenCalled();
 
-		store.registerConfigSchemas({ first: createSchema('settings'), next: createSchema('settingsChild') });
+		registry.register({ first: createSchema('settings'), next: createSchema('settingsChild') }, refresh);
 		expect(refresh).toHaveBeenCalledOnce();
-		expect(() => store.registerConfigSchemas({ next: createSchema('unrelated') })).toThrow(
+		expect(() => registry.register({ next: createSchema('unrelated') })).toThrow(
 			"Editor config schema ID 'next' is already registered"
 		);
-		expect(store.getState().editorConfigSchemaContributions.next?.root).toBe('settingsChild');
+		expect(registry.getSchemas().next?.root).toBe('settingsChild');
 	});
 
 	it('lets a new owner claim a released namespace without interference from the old disposer', () => {
-		const store = setup();
-		const release = store.registerConfigSchemas({
+		const registry = createConfigSchemaRegistry();
+		const release = registry.register({
 			first: createSchema('settings.left'),
 			second: createSchema('settings.right'),
 		});
 		const third = createSchema('settings.center');
-		store.registerConfigSchemas({ third });
+		registry.register({ third });
 		release();
 		const replacement = createSchema('settings.left');
-		store.registerConfigSchemas({ first: replacement });
+		registry.register({ first: replacement });
 		release();
 
-		expect(store.getState().editorConfigSchemaContributions.first).toBe(replacement);
-		expect(store.getState().editorConfigSchemaContributions.third).toBe(third);
+		expect(registry.getSchemas()).toEqual({ first: replacement, third });
+	});
+
+	it('resolves with the registered owner even after a generic store write', () => {
+		const store = setup();
+		const state = store.getState();
+		const project = parseProjectSource('8f4e/v1\nnote settings\n; @config settings 42\nnoteEnd');
+		store.projectTransactions.load(project);
+		const release = store.registerConfigSchemas({ first: { root: 'settings', schema: { type: 'integer' } } });
+		expect(state.editorConfig.settings).toBe(42);
+
+		store.set('editorConfigSchemaContributions', {});
+
+		expect(() => store.registerConfigSchemas({ second: createSchema('settings') })).toThrow(
+			"it overlaps 'settings', already owned by 'first'"
+		);
+		store.projectTransactions.load(project);
+		expect(state.editorConfig.settings).toBe(42);
+
+		release();
+		expect(state.editorConfig.settings).toBeUndefined();
+		expect(state.codeErrors['editor-directives'][0]?.message).toContain("unknown config path 'settings'");
+		store.registerConfigSchemas({ second: createSchema('settings') });
+		expect(state.editorConfig.settings).toBe('42');
 	});
 
 	it('rejects a host option which overlaps a schema already registered during initialization', () => {

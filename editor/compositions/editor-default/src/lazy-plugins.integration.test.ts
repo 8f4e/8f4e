@@ -128,8 +128,7 @@ it('loads MIDI from restored raw configuration and registers its schema', async 
 
 it.each([false, true])('loads keyboard input from restored raw configuration in unopened groups=%s', async nested => {
 	const { state, entries } = restoreSession('config keyboard.keyCodeMemory audio:value', nested);
-	await vi.waitFor(() => expect(state.editorConfigSchemaContributions.keyboard).toBeDefined());
-	expect(state.editorConfig.keyboard).toEqual({ keyCodeMemory: 'audio:value' });
+	await vi.waitFor(() => expect(state.editorConfig.keyboard).toEqual({ keyCodeMemory: 'audio:value' }));
 	expect(state.codeErrors['editor-directives']).toEqual([]);
 	expect(entries.filter(entry => entry.load.mock.calls.length).map(entry => entry.id)).toEqual(['keyboard-memory']);
 });
@@ -174,15 +173,18 @@ it('loads binary assets from a restored session and announces their size as comp
 });
 
 it.each([
-	['raw configuration', 'config textureRuntime.enabled true'],
-	['a texture directive', 'texture &points 2 2 2'],
-	['an upload directive', 'textureUpload &points mono 2 2'],
-])('loads the texture runtime from %s in an unopened group', async (_label, directive) => {
+	['raw configuration', 'config textureRuntime.enabled true', { enabled: true }],
+	['a texture directive', 'texture &points 2 2 2', undefined],
+	['an upload directive', 'textureUpload &points mono 2 2', undefined],
+] as const)('loads the texture runtime from %s in an unopened group', async (_label, directive, config) => {
 	const { state, entries } = restoreSession(directive, true);
-	await vi.waitFor(() => {
-		expect(state.editorConfigSchemaContributions.textureRuntime).toBeDefined();
-		expect(state.codeErrors['editor-directives']).toEqual([]);
-	});
-	expect(entries.find(entry => entry.id === 'texture-runtime')!.load).toHaveBeenCalledOnce();
+	await vi.waitFor(() =>
+		expect(state.loadingIndicators).toContainEqual(
+			expect.objectContaining({ id: 'plugin:texture-runtime', status: 'done' })
+		)
+	);
+	expect(state.editorConfig.textureRuntime).toEqual(config);
+	expect(state.codeErrors['editor-directives']).toEqual([]);
 	expect(entries.filter(entry => entry.load.mock.calls.length).map(entry => entry.id)).toEqual(['texture-runtime']);
+	expect(entries.find(entry => entry.id === 'texture-runtime')!.load).toHaveBeenCalledOnce();
 });

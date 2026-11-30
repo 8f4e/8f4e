@@ -328,7 +328,7 @@ entryEnd`
 		expect(editor.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
 	});
 
-	it('reports a rejected schema registration and retries after its owner releases it', async () => {
+	it('reports a rejected schema registration once without retrying setup in the same editor', async () => {
 		const { registration, plugin } = entry();
 		plugin.setup = vi.fn(({ store }: EditorPluginContext) =>
 			store.registerConfigSchemas({ custom: { root: 'settings.amount', schema: { type: 'string' } } })
@@ -337,20 +337,39 @@ entryEnd`
 		const release = editor.store.registerConfigSchemas({
 			owner: { root: 'settings', schema: { type: 'object', properties: { amount: { type: 'integer' } } } },
 		});
-		const source = matchingSource.replace('moduleEnd', '; @config settings.amount 12\nmoduleEnd');
+		const source = matchingSource
+			.replace('moduleEnd', '; @config settings.amount 12\nmoduleEnd')
+			.replace('entryEnd', 'module unrelated\nmoduleEnd\nentryEnd');
+		const pluginErrors = () =>
+			editor.state.console.logs
+				.map(log => log.message)
+				.filter(message => message.startsWith('Failed to load plugin custom:'));
 		editor.load(source);
 		await vi.waitFor(() =>
 			expect(editor.state.loadingIndicators).toMatchObject([{ id: 'plugin:custom', status: 'failed' }])
 		);
-		expect(editor.state.console.logs.map(log => log.message).join('\n')).toContain("already owned by 'owner'");
+		expect(pluginErrors()).toEqual([expect.stringContaining("already owned by 'owner'")]);
+		expect(plugin.setup).toHaveBeenCalledOnce();
+		expect(editor.state.editorConfig).toEqual({ settings: { amount: 12 } });
+
+		const unrelated = editor.state.project.activeLevel.blocks.find(block => block.name === 'unrelated')!;
+		expect(
+			applyCodeBlockSourceEdits(editor.store, [{ codeBlock: unrelated, code: ['module renamed', 'moduleEnd'] }])
+		).toBe(true);
+		await Promise.resolve();
+		expect(registration.load).toHaveBeenCalledOnce();
 		expect(editor.state.editorConfig).toEqual({ settings: { amount: 12 } });
 
 		release();
+		editor.load(emptySource);
+		await Promise.resolve();
 		editor.load(source);
-		await vi.waitFor(() =>
-			expect(editor.state.loadingIndicators).toMatchObject([{ id: 'plugin:custom', status: 'done' }])
-		);
-		expect(editor.state.editorConfig).toEqual({ settings: { amount: '12' } });
+		await Promise.resolve();
+		expect(registration.load).toHaveBeenCalledOnce();
+		expect(plugin.setup).toHaveBeenCalledOnce();
+		expect(pluginErrors()).toHaveLength(1);
+		expect(editor.state.loadingIndicators).toMatchObject([{ id: 'plugin:custom', status: 'failed' }]);
+		expect(editor.state.editorConfig).toEqual({});
 	});
 
 	it('disposes every installed plugin in reverse installation order even if one cleanup fails', async () => {

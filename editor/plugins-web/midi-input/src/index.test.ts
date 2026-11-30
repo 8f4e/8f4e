@@ -130,13 +130,16 @@ describe('MIDI input plugin', () => {
 		});
 		const requestMIDIAccess = vi.fn(() => access);
 		const editor = await setup({ requestMIDIAccess });
+		expect(requestMIDIAccess).toHaveBeenCalledOnce();
 		editor.store.set('editorConfig.midi', undefined);
 		editor.dispose();
 		finish(midi.access);
 		await access;
 		expect(add).not.toHaveBeenCalled();
 		expect(editor.store.getState().info.midi).toBeUndefined();
-		expect(editor.store.getState().editorConfigSchemaContributions.midi).toBeUndefined();
+		expect(editor.store.getState().codeErrors['editor-directives']).toContainEqual(
+			expect.objectContaining({ message: expect.stringContaining("unknown config path 'midi.inputs.keys.port'") })
+		);
 	});
 
 	it('validates config through its owned schema', async () => {

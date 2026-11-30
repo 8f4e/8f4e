@@ -3,26 +3,25 @@ import { describe, expect, it } from 'vitest';
 import { resolveEditorConfigEntries } from './resolveConfigEntries';
 import { collectSchemaConfigPaths, resolveSchemaConfigRoot } from './schemaValidator';
 
-const state = createMockState({
-	editorConfigSchemaContributions: {
-		settings: {
-			root: 'settings',
-			defaults: { scale: 1 },
-			schema: {
-				type: 'object',
-				properties: {
-					scale: { type: 'number', minimum: 1 },
-					targetAddress: {
-						format: 'memory-address',
-						anyOf: [
-							{ type: 'integer', minimum: 0 },
-							{ type: 'string', pattern: '^[^:\\s]+:[^:\\s]+$' },
-						],
-					},
-				},
+const settings = {
+	root: 'settings',
+	defaults: { scale: 1 },
+	schema: {
+		type: 'object',
+		properties: {
+			scale: { type: 'number', minimum: 1 },
+			targetAddress: {
+				format: 'memory-address',
+				anyOf: [
+					{ type: 'integer', minimum: 0 },
+					{ type: 'string', pattern: '^[^:\\s]+:[^:\\s]+$' },
+				],
 			},
 		},
 	},
+} as const;
+
+const state = createMockState({
 	editorConfig: {
 		settings: {
 			scale: 2,
@@ -66,8 +65,7 @@ function entry(path: string, value: string, moduleId?: string) {
 }
 
 describe('editor config schema contributions', () => {
-	const resolve = (entries: ReturnType<typeof entry>[]) =>
-		resolveEditorConfigEntries(entries, state.editorConfigSchemaContributions);
+	const resolve = (entries: ReturnType<typeof entry>[]) => resolveEditorConfigEntries(entries, { settings });
 
 	it.each([
 		{ value: '24', expected: 24 },
@@ -97,7 +95,7 @@ describe('editor config schema contributions', () => {
 	});
 
 	it('resolves memory-address formatted config values against compiled memory maps', () => {
-		const config = resolveSchemaConfigRoot(state.editorConfigSchemaContributions.settings!, state.editorConfig, state);
+		const config = resolveSchemaConfigRoot(settings, state.editorConfig, state);
 
 		expect(config).toMatchObject({
 			scale: 2,

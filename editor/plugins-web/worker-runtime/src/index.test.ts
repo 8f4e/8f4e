@@ -133,10 +133,10 @@ it('waits for compiler memory, then resends updated artifacts without creating a
 
 it('defaults to disabled and owns its constants, worker, info, and schema', () => {
 	const test = setup([]);
-	expect(test.state.editorConfigSchemaContributions.workerRuntime).toBeDefined();
 	expect(test.workers).toHaveLength(0);
 	expect(test.state.envConstantContributions.workerRuntime).toBeUndefined();
 	test.configure(['enabled true']);
+	expect(test.state.editorConfig.workerRuntime).toEqual({ enabled: true });
 	expect(test.workers).toHaveLength(1);
 	expect(test.state.envConstantContributions.workerRuntime).toEqual(['const SAMPLE_RATE 50']);
 	test.workers[0].onMessage({
@@ -159,7 +159,7 @@ it('defaults to disabled and owns its constants, worker, info, and schema', () =
 	test.cleanup();
 	expect(test.workers[1].removeEventListener).toHaveBeenCalledOnce();
 	expect(test.workers[1].terminate).toHaveBeenCalledOnce();
-	expect(test.state.editorConfigSchemaContributions.workerRuntime).toBeUndefined();
+	expect(test.state.editorConfig.workerRuntime).toBeUndefined();
 	expect(test.state.envConstantContributions.workerRuntime).toBeUndefined();
 });
 

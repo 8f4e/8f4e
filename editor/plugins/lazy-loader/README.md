@@ -56,13 +56,14 @@ Removing a signal or leaving a group does not unload it. Entries install in impo
 order-dependent plugins in the fixed list.
 
 Each import/setup contributes ID `plugin:<entry.id>` and message `Loading <entry.id>...`. Successful setup marks
-it done, import/setup errors mark it failed, and disposal cancels pending work. Retrying replaces the same ID.
+it done, import/setup errors mark it failed, and disposal cancels pending work. Retrying an import replaces the same ID.
 Results remain in state independently of presentation; contributions work without the presentation plugin.
 
 Modules may be shared by JavaScript's import cache; setup and cleanup remain separate for every editor. The loader
 calls each plugin's ordinary `setup(context)` and owns its returned disposer. Editor disposal prevents queued scans
 and pending imports from installing plugins and releases installed plugins in reverse installation order. Import
-and setup failures are reported in the editor log; the next matching automatic scan can retry.
+and setup failures are reported in the editor log. The next matching automatic scan can retry a failed import,
+but a failed setup is not attempted again for that editor installation.
 
 The same package exports `createDeferredPluginLoaderPlugin({ load })` for optional features that should load
 regardless of project directives. It starts on core's `ready` event, after initial project loading/parsing, font-atlas

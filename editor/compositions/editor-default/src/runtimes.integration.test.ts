@@ -151,13 +151,20 @@ it('removes each plugin’s resources and contributions without disposing the ot
 	await vi.waitFor(() => expect(test.worklets).toHaveLength(1));
 	test.disposeWorker();
 	expect(test.workers[0].terminate).toHaveBeenCalledOnce();
-	expect(test.state.editorConfigSchemaContributions.workerRuntime).toBeUndefined();
+	expect(test.state.editorConfig.workerRuntime).toBeUndefined();
+	expect(test.state.editorConfig.audioRuntime).toMatchObject({ enabled: true });
+	expect(test.state.codeErrors['editor-directives']).toContainEqual(
+		expect.objectContaining({ message: expect.stringContaining("unknown config path 'workerRuntime.enabled'") })
+	);
 	expect(test.state.envConstantContributions.workerRuntime).toBeUndefined();
 	expect(test.worklets[0].disconnect).not.toHaveBeenCalled();
 	test.disposeAudio();
 	expect(test.worklets[0].disconnect).toHaveBeenCalledOnce();
 	expect(test.audioContext.close).not.toHaveBeenCalled();
-	expect(test.state.editorConfigSchemaContributions.audioRuntime).toBeUndefined();
+	expect(test.state.editorConfig.audioRuntime).toBeUndefined();
+	expect(test.state.codeErrors['editor-directives']).toContainEqual(
+		expect.objectContaining({ message: expect.stringContaining("unknown config path 'audioRuntime.enabled'") })
+	);
 	expect(test.state.envConstantContributions.audioRuntime).toBeUndefined();
 	cleanups.pop();
 	test.store.dispose();
