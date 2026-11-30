@@ -26,7 +26,7 @@ export interface EditorConfig extends EditorConfigObject {
 }
 
 export interface EditorConfigSchemaContribution {
-	root: string;
+	readonly root: string;
 	defaults?: Record<string, unknown>;
 	schema: JSONSchemaLike;
 	/** Return a diagnostic for a feature-specific constraint before ordinary schema validation. */
@@ -34,9 +34,11 @@ export interface EditorConfigSchemaContribution {
 }
 
 export interface EditorConfigSchemaContributionRegistry {
-	/** IDs beginning with `builtin:` are reserved for editor-owned fallbacks. */
-	[contributionId: string]: EditorConfigSchemaContribution | undefined;
+	readonly [contributionId: string]: EditorConfigSchemaContribution | undefined;
 }
+
+/** Claim schema IDs and namespaces atomically. Returns the owner's unregister function. */
+export type RegisterEditorConfigSchemas = (contributions: EditorConfigSchemaContributionRegistry) => () => void;
 
 export interface EditorConfigEntry {
 	path: string;

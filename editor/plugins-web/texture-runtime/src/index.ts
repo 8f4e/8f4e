@@ -78,7 +78,7 @@ export function createTextureRuntimePlugin({
 				}
 			}
 
-			store.set('editorConfigSchemaContributions.textureRuntime', TEXTURE_RUNTIME_CONFIG);
+			const unregisterSchema = store.registerConfigSchemas({ textureRuntime: TEXTURE_RUNTIME_CONFIG });
 			const bindings = createTextureBindings(store);
 			const textures = createTextureLayout(layout);
 			const unregisterLayer = renderRegistry.registerRenderLayer('afterSprites', ({ gl, palette }) => {
@@ -101,9 +101,7 @@ export function createTextureRuntimePlugin({
 				bindings.dispose();
 				textures.dispose();
 				unregisterLayer();
-				const schemas = { ...state.editorConfigSchemaContributions };
-				delete schemas.textureRuntime;
-				store.set('editorConfigSchemaContributions', schemas);
+				unregisterSchema();
 			};
 		},
 	};

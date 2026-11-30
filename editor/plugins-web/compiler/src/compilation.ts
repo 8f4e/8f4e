@@ -29,17 +29,19 @@ export default function installCompilation(
 		events,
 		loading,
 	}: Pick<EditorPluginContext, 'events' | 'loading'> & {
-		store: Pick<EditorPluginContext['store'], 'getState' | 'set' | 'subscribe' | 'unsubscribe'>;
+		store: Pick<
+			EditorPluginContext['store'],
+			'getState' | 'set' | 'subscribe' | 'unsubscribe' | 'registerConfigSchemas'
+		>;
 	},
 	compileCode: CompilerService['compileCode']
 ) {
-	const state = store.getState();
-	store.set('codeErrors.compiler', []);
-	store.set('editorConfigSchemaContributions', {
-		...state.editorConfigSchemaContributions,
+	const unregisterConfigSchemas = store.registerConfigSchemas({
 		compiler: compilerEditorConfigSchemaContribution,
 		compilerDebounce: recompileDebounceSchemaContribution,
 	});
+	const state = store.getState();
+	store.set('codeErrors.compiler', []);
 	let disposed = false;
 	let compiling = false;
 	let compileQueued = false;
@@ -165,10 +167,7 @@ export default function installCompilation(
 		scheduleRecompile.cancel();
 		store.unsubscribe('compilerInputRevision', onInputChanged);
 		store.set('info.compiler', undefined);
-		const schemas = { ...state.editorConfigSchemaContributions };
-		delete schemas.compiler;
-		delete schemas.compilerDebounce;
-		store.set('editorConfigSchemaContributions', schemas);
+		unregisterConfigSchemas();
 		const errors = { ...state.codeErrors };
 		delete errors.compiler;
 		store.set('codeErrors', errors);

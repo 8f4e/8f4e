@@ -62,8 +62,7 @@ Results remain in state independently of presentation; contributions work withou
 Modules may be shared by JavaScript's import cache; setup and cleanup remain separate for every editor. The loader
 calls each plugin's ordinary `setup(context)` and owns its returned disposer. Editor disposal prevents queued scans
 and pending imports from installing plugins and releases installed plugins in reverse installation order. Import
-failures are reported in the editor log; the next matching automatic scan can retry. Setup errors propagate through
-asynchronous activation, following the trusted-plugin error contract.
+and setup failures are reported in the editor log; the next matching automatic scan can retry.
 
 The same package exports `createDeferredPluginLoaderPlugin({ load })` for optional features that should load
 regardless of project directives. It starts on core's `ready` event, after initial project loading/parsing, font-atlas

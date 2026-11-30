@@ -125,7 +125,7 @@ export function createWorkerRuntimePlugin({
 					throw error;
 				}
 			}
-			store.set('editorConfigSchemaContributions.workerRuntime', WEB_WORKER_EDITOR_CONFIG);
+			const unregisterSchema = store.registerConfigSchemas({ workerRuntime: WEB_WORKER_EDITOR_CONFIG });
 			store.subscribe('editorConfig.workerRuntime', sync);
 			store.subscribe('compiler.isCompiling', sync);
 			sync();
@@ -137,9 +137,7 @@ export function createWorkerRuntimePlugin({
 				const constants = { ...state.envConstantContributions };
 				delete constants.workerRuntime;
 				store.set('envConstantContributions', constants);
-				const schemas = { ...state.editorConfigSchemaContributions };
-				delete schemas.workerRuntime;
-				store.set('editorConfigSchemaContributions', schemas);
+				unregisterSchema();
 			};
 		},
 	};

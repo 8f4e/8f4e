@@ -1,7 +1,11 @@
 import { BASE_COLORS, isPaletteColor, type PaletteConfig, resolvePalette } from '@8f4e/editor-palette';
-import type { EditorConfig, EditorConfigSchemaContribution, State } from '@8f4e/editor-state-types';
+import type {
+	EditorConfig,
+	EditorConfigSchemaContribution,
+	RegisterEditorConfigSchemas,
+	State,
+} from '@8f4e/editor-state-types';
 import { DEFAULT_FONT, FONT_NAMES, type Font } from '@8f4e/sprite-generator';
-import type { StateManager } from '@8f4e/state-manager';
 
 const fontSchemaContribution: EditorConfigSchemaContribution = {
 	root: 'font',
@@ -24,11 +28,10 @@ const colorSchemaContribution: EditorConfigSchemaContribution = {
 	},
 };
 
-export function registerWebUiConfig(store: StateManager<State>): void {
-	store.set('editorConfigSchemaContributions', {
-		...store.getState().editorConfigSchemaContributions,
-		'builtin:font': fontSchemaContribution,
-		'builtin:color': colorSchemaContribution,
+export function registerWebUiConfig(store: { registerConfigSchemas: RegisterEditorConfigSchemas }): void {
+	store.registerConfigSchemas({
+		font: fontSchemaContribution,
+		color: colorSchemaContribution,
 	});
 }
 

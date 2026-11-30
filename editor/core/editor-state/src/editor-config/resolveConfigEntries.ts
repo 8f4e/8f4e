@@ -7,6 +7,7 @@ import type {
 	EditorConfigValue,
 	JSONSchemaLike,
 } from '@8f4e/editor-state-types';
+import { isUnderConfigRoot } from './registerConfigSchemas';
 import {
 	collectSchemaConfigPaths,
 	getSchemaForConfigPath,
@@ -17,10 +18,6 @@ import { setEditorConfigPath } from './setConfigPath';
 import { formatDidYouMeanSuffix } from './suggestions';
 
 type Resolution = { value: EditorConfigValue } | { message: string };
-
-function isUnderRoot(path: string, root: string): boolean {
-	return path === root || path.startsWith(`${root}.`);
-}
 
 function resolveValue(
 	entry: EditorConfigEntry,
@@ -46,40 +43,25 @@ export function resolveEditorConfigEntries(
 ): { config: EditorConfig; errors: CodeError[] } {
 	const config: EditorConfig = {};
 	const errors: CodeError[] = [];
-	const contributions: EditorConfigSchemaContribution[] = [];
-	const fallbacks: EditorConfigSchemaContribution[] = [];
-	for (const [id, contribution] of Object.entries(registry)) {
-		if (contribution) (id.startsWith('builtin:') ? fallbacks : contributions).push(contribution);
-	}
-	let contributedPaths: string[] | undefined;
+	const contributions = Object.values(registry).filter(
+		(contribution): contribution is EditorConfigSchemaContribution => contribution !== undefined
+	);
 	let allPaths: string[] | undefined;
 
 	const resolveEntry = (entry: EditorConfigEntry): Resolution => {
-		let claimedRoot = false;
-		for (const contribution of contributions) {
-			const { root, schema } = contribution;
-			if (!isUnderRoot(entry.path, root)) continue;
-			claimedRoot = true;
-			const entrySchema = getSchemaForConfigPath(root, schema, entry.path);
-			if (entrySchema) return resolveValue(entry, contribution, entrySchema);
-			if (schema.type === 'object' && !schema.properties && schema.additionalProperties !== false) {
-				return { value: entry.value };
-			}
+		const contribution = contributions.find(({ root }) => isUnderConfigRoot(entry.path, root));
+		if (!contribution) {
+			allPaths ??= getKnownPaths(contributions);
+			return unknownPath(entry.path, allPaths);
 		}
 
-		// Host and plugin roots own their whole namespace, including unknown paths inside it.
-		if (claimedRoot) return unknownPath(entry.path, (contributedPaths ??= getKnownPaths(contributions)));
-
-		const fallback = fallbacks.find(({ root }) => isUnderRoot(entry.path, root));
-		if (fallback) {
-			const schema = getSchemaForConfigPath(fallback.root, fallback.schema, entry.path);
-			return schema
-				? resolveValue(entry, fallback, schema)
-				: unknownPath(entry.path, collectSchemaConfigPaths(fallback.root, fallback.schema));
+		const { root, schema } = contribution;
+		const entrySchema = getSchemaForConfigPath(root, schema, entry.path);
+		if (entrySchema) return resolveValue(entry, contribution, entrySchema);
+		if (schema.type === 'object' && !schema.properties && schema.additionalProperties !== false) {
+			return { value: entry.value };
 		}
-
-		allPaths ??= [...(contributedPaths ??= getKnownPaths(contributions)), ...getKnownPaths(fallbacks)];
-		return unknownPath(entry.path, allPaths);
+		return unknownPath(entry.path, collectSchemaConfigPaths(root, schema));
 	};
 
 	for (const entry of entries) {

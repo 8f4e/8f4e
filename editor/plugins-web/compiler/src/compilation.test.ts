@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { CompilerError } from '@8f4e/compiler-diagnostics';
+import type { EditorPluginContext } from '@8f4e/editor-core';
 import { createMockCodeBlock, createMockState } from '@8f4e/editor-state-testing';
 import type { EditorLoadingRegistry, State } from '@8f4e/editor-state-types';
 import createStateManager from '@8f4e/state-manager';
@@ -7,11 +8,14 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vite
 import { createSuccessMessage } from './__tests__/helpers';
 import compilerEffect from './compilation';
 import type { CompilerService } from './compiler-service';
-import { compilerEditorConfigSchemaContribution } from './editor-config';
+import { compilerEditorConfigSchemaContribution, recompileDebounceSchemaContribution } from './editor-config';
 
 describe('compilation scheduling and publication', () => {
 	let mockState: State;
-	let store: ReturnType<typeof createStateManager<State>>;
+	let store: ReturnType<typeof createStateManager<State>> & {
+		registerConfigSchemas: Mock<EditorPluginContext['store']['registerConfigSchemas']>;
+	};
+	let unregisterConfigSchemas: Mock<() => void>;
 	let mockCompileCode: Mock<CompilerService['compileCode']>;
 	let events: { on: EventEmitter['on']; off: EventEmitter['off']; dispatch: EventEmitter['emit'] };
 	let cleanup: () => void;
@@ -45,7 +49,8 @@ describe('compilation scheduling and publication', () => {
 
 		mockState.project.activeLevel.blocks.push(helperBlock);
 
-		store = createStateManager(mockState);
+		unregisterConfigSchemas = vi.fn();
+		store = { ...createStateManager(mockState), registerConfigSchemas: vi.fn(() => unregisterConfigSchemas) };
 	});
 
 	afterEach(() => {
@@ -296,10 +301,28 @@ describe('compilation scheduling and publication', () => {
 		expect(mockState.info.compiler).toEqual(acceptedStats);
 	});
 
-	it('contributes the compiler config schema', () => {
+	it('registers both compiler schemas together and releases their registration on disposal', () => {
 		cleanup = compilerEffect({ store, events, loading }, mockCompileCode).dispose;
 
-		expect(mockState.editorConfigSchemaContributions.compiler).toBe(compilerEditorConfigSchemaContribution);
+		expect(store.registerConfigSchemas).toHaveBeenCalledExactlyOnceWith({
+			compiler: compilerEditorConfigSchemaContribution,
+			compilerDebounce: recompileDebounceSchemaContribution,
+		});
+		cleanup();
+		expect(unregisterConfigSchemas).toHaveBeenCalledOnce();
+	});
+
+	it('leaves compilation state and subscriptions untouched when schema registration fails', () => {
+		const error = new Error('Configuration namespace already registered');
+		store.registerConfigSchemas.mockImplementationOnce(() => {
+			throw error;
+		});
+		const set = vi.spyOn(store, 'set');
+		const subscribe = vi.spyOn(store, 'subscribe');
+
+		expect(() => compilerEffect({ store, events, loading }, mockCompileCode)).toThrow(error);
+		expect(set).not.toHaveBeenCalled();
+		expect(subscribe).not.toHaveBeenCalled();
 	});
 
 	it('cancels scheduled compilation and clears its statistics when disposed', async () => {

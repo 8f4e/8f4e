@@ -65,7 +65,7 @@ describe('project initial mode', () => {
 		const block = state.project.rootLevel.blocks.find(block => block.blockType === 'note')!;
 		const original = store.projectTransactions.capture();
 		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: ['note mode', '; @mode view', 'noteEnd'] }]);
-		store.set('editorConfigSchemaContributions.test', { root: 'test', schema: { type: 'string' } });
+		store.registerConfigSchemas({ test: { root: 'test', schema: { type: 'string' } } });
 		expect(block.code).toContain('; @mode view');
 		expect(state.editorMode).toBe('view');
 		const edited = store.projectTransactions.capture();

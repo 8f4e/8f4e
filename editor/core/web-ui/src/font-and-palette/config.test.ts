@@ -33,6 +33,19 @@ describe('web-ui configuration', () => {
 		expect(state.editorConfig).toEqual({});
 	});
 
+	it('rejects overlapping registrations and keeps the original font and color rules', () => {
+		expect(() => store.registerConfigSchemas({ hostFont: { root: 'font', schema: { type: 'string' } } })).toThrow(
+			"it overlaps 'font', already owned by 'font'"
+		);
+		expect(() =>
+			store.registerConfigSchemas({ hostColor: { root: 'color.primary', schema: { type: 'string' } } })
+		).toThrow("it overlaps 'color', already owned by 'color'");
+
+		const state = load('font x11miscfixed6x10', 'color.primary #123456');
+		expect(state.editorConfig).toEqual({ font: 'x11miscfixed6x10', color: { primary: '#123456' } });
+		expect(state.codeErrors['editor-directives']).toEqual([]);
+	});
+
 	it.each(FONT_NAMES)('accepts the supported font %s from project source', font => {
 		const state = load(`font ${font}`);
 		expect(state.editorConfig.font).toBe(font);

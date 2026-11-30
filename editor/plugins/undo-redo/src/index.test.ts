@@ -242,7 +242,7 @@ describe('history tracking with real project mutations', () => {
 		store.subscribe('editorConfig.test', value => {
 			store.set('envConstantContributions.test', [`const GENERATED ${value}`]);
 		});
-		store.set('editorConfigSchemaContributions.test', { root: 'test', schema: { type: 'integer' } });
+		store.registerConfigSchemas({ test: { root: 'test', schema: { type: 'integer' } } });
 		expect(state.projectChange).toEqual({ revision: revision + 1, kind: 'generated' });
 		expect(environment().code).toContain('const GENERATED 42');
 		expect(capture).not.toHaveBeenCalled();
@@ -293,7 +293,7 @@ describe('history tracking with real project mutations', () => {
 	});
 
 	it('records a single authored checkpoint for a mixed authored and managed-environment batch', () => {
-		store.set('editorConfigSchemaContributions.test', { root: 'test', schema: { type: 'integer' } });
+		store.registerConfigSchemas({ test: { root: 'test', schema: { type: 'integer' } } });
 		store.subscribe('editorConfig.test', value => {
 			store.set('envConstantContributions.test', value === undefined ? [] : [`const GENERATED ${value}`]);
 		});

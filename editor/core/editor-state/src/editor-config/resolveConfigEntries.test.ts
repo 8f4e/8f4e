@@ -147,28 +147,16 @@ describe('editor config schema resolution', () => {
 		expect(unrelatedProperties).toHaveBeenCalledOnce();
 	});
 
-	it('prefers host and plugin roots over built-in fallbacks even for missing nested paths', () => {
-		const withFallbacks: EditorConfigSchemaContributionRegistry = {
-			'builtin:export': {
-				root: 'export',
-				schema: { type: 'object', properties: { fileName: { type: 'string' } } },
-			},
-			host: {
-				root: 'export',
-				schema: { type: 'object', properties: { format: { type: 'string' } } },
-			},
-			plugin: {
-				root: 'export',
-				schema: { type: 'object', properties: { format: { type: 'boolean' }, enabled: { type: 'boolean' } } },
-			},
-		};
+	it('resolves disjoint nested namespaces under the same parent', () => {
 		const { config, errors } = resolveEditorConfigEntries(
-			[entry('export.format', 'false'), entry('export.enabled', 'true'), entry('export.fileName', 'project')],
-			withFallbacks
+			[entry('preview.width', '320'), entry('preview.name', 'project')],
+			{
+				size: { root: 'preview.width', schema: { type: 'integer' } },
+				name: { root: 'preview.name', schema: { type: 'string' } },
+			}
 		);
-		expect(config).toEqual({ export: { format: 'false', enabled: true } });
-		expect(errors).toHaveLength(1);
-		expect(errors[0].message).toBe("@config: unknown config path 'export.fileName'");
+		expect(config).toEqual({ preview: { width: 320, name: 'project' } });
+		expect(errors).toEqual([]);
 	});
 
 	it('still accepts raw values under permissive contributed roots', () => {
@@ -192,7 +180,7 @@ describe('schema validator diagnostics', () => {
 		},
 	} satisfies EditorConfigSchemaContributionRegistry[string];
 	const diagnose = (configEntry: EditorConfigEntry) =>
-		resolveEditorConfigEntries([configEntry], { 'builtin:settings': settings }).errors[0]?.message;
+		resolveEditorConfigEntries([configEntry], { settings }).errors[0]?.message;
 
 	it('suggests a declared enum value for misspelled string values', () => {
 		expect(diagnose(entry('settings.mode', 'enabld'))).toBe(

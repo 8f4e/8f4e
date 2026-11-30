@@ -37,10 +37,11 @@ or reordering always invalidate compilation. In-place ordinary comment text edit
 without source edits leave the revision unchanged.
 
 The plugin subscribes to the revision, debounces changes, and serializes the latest root code-block tree, including nested
-projects. The default delay is 500ms; projects can set `; @config recompileDebounceDelay 120`. The plugin contributes an integer schema with a minimum of zero through
-`editorConfigSchemaContributions.compilerDebounce`, and removes that contribution on disposal. Compilation always requests stack analysis and enables assertions when the
-root project declares a `test` entry or an enabled function exported as `test`. Group entries named `test` remain
-local; groups placed inside the root test entry run their own `main` as part of that test.
+projects. The default delay is 500ms; projects can set `; @config recompileDebounceDelay 120`. The plugin registers
+its optimization and debounce schemas together through `store.registerConfigSchemas` and releases them on disposal.
+The debounce setting accepts integers greater than or equal to zero. Compilation always requests stack analysis and
+enables assertions when the root project declares a `test` entry or an enabled function exported as `test`.
+Group entries named `test` remain local; groups placed inside the root test entry run their own `main` as part of that test.
 
 Each active compilation contributes `{ id: 'compiler', message: 'Compiling...' }` through `loading.add` after
 debounce. Success and failure report their respective terminal status; superseded attempts and disposal cancel

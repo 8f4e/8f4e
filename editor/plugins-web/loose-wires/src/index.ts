@@ -23,7 +23,8 @@ export function createLooseWiresPlugin({ defaultSlack = DEFAULT_SLACK }: LooseWi
 	return {
 		id: 'loose-wires',
 		setup: ({ store, events, renderRegistry }) => {
-			const connections = createWireConnections(store, events);
+			const unregisterSchema = store.registerConfigSchemas({ looseWires: configContribution });
+			let disposeConnections: (() => void) | undefined;
 			let slack: number;
 			const syncSlack = () => {
 				const config = store.getState().editorConfig.looseWires as { slack?: number } | undefined;
@@ -31,12 +32,11 @@ export function createLooseWiresPlugin({ defaultSlack = DEFAULT_SLACK }: LooseWi
 			};
 			const removeConfig = () => {
 				store.unsubscribe('editorConfig.looseWires', syncSlack);
-				const schemas = { ...store.getState().editorConfigSchemaContributions };
-				delete schemas.looseWires;
-				store.set('editorConfigSchemaContributions', schemas);
+				unregisterSchema();
 			};
 			try {
-				store.set('editorConfigSchemaContributions.looseWires', configContribution);
+				const connections = createWireConnections(store, events);
+				disposeConnections = connections.dispose;
 				syncSlack();
 				store.subscribe('editorConfig.looseWires', syncSlack);
 				const unregisterLayer = renderRegistry.registerRenderLayer('afterSprites', ({ gl, palette }) => {
@@ -71,7 +71,7 @@ export function createLooseWiresPlugin({ defaultSlack = DEFAULT_SLACK }: LooseWi
 					removeConfig();
 				};
 			} catch (error) {
-				connections.dispose();
+				disposeConnections?.();
 				removeConfig();
 				throw error;
 			}

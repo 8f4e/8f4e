@@ -94,10 +94,12 @@ export function createTestRuntimePlugin({
 				}
 			}
 
-			store.set('editorConfigSchemaContributions.testRuntime', {
-				root: 'testRuntime',
-				defaults: { enabled: false },
-				schema: { type: 'object', properties: { enabled: { type: 'boolean' } }, additionalProperties: false },
+			const unregisterSchema = store.registerConfigSchemas({
+				testRuntime: {
+					root: 'testRuntime',
+					defaults: { enabled: false },
+					schema: { type: 'object', properties: { enabled: { type: 'boolean' } }, additionalProperties: false },
+				},
 			});
 			store.subscribe('compiler.isCompiling', syncCompilation);
 			store.subscribe('editorConfig.testRuntime', syncCompilation);
@@ -114,9 +116,7 @@ export function createTestRuntimePlugin({
 				const errors = { ...state.codeErrors };
 				delete errors['test-runtime'];
 				store.set('codeErrors', errors);
-				const schemas = { ...state.editorConfigSchemaContributions };
-				delete schemas.testRuntime;
-				store.set('editorConfigSchemaContributions', schemas);
+				unregisterSchema();
 			};
 		},
 	};

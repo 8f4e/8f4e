@@ -75,7 +75,7 @@ describe('editor state lifecycle', () => {
 		expect(state.codeErrors['editor-directives'][0]?.message).toContain("unknown config path 'testSetting'");
 		const projectRevision = state.projectChange.revision;
 		const compilerRevision = state.compilerInputRevision;
-		store.set('editorConfigSchemaContributions.test', { root: 'testSetting', schema: { type: 'string' } });
+		store.registerConfigSchemas({ test: { root: 'testSetting', schema: { type: 'string' } } });
 		expect(store.getState().editorConfig.testSetting).toBe('sample');
 		expect(state.codeErrors['editor-directives']).toEqual([]);
 		expect(state.projectChange.revision).toBe(projectRevision);

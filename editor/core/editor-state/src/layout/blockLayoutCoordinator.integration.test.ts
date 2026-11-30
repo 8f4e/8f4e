@@ -157,13 +157,15 @@ it('registers pasted nested blocks and drops ownership when their group is delet
 it('resolves source configuration for actual edits and membership changes, not group navigation', () => {
 	const test = setup();
 	const validate = vi.fn(() => undefined);
-	test.store.set('editorConfigSchemaContributions.test', {
-		root: 'test',
-		schema: {
-			type: 'object',
-			properties: { root: { type: 'string' }, child: { type: 'string' } },
+	test.store.registerConfigSchemas({
+		test: {
+			root: 'test',
+			schema: {
+				type: 'object',
+				properties: { root: { type: 'string' }, child: { type: 'string' } },
+			},
+			validateValue: validate,
 		},
-		validateValue: validate,
 	});
 	test.load(`8f4e/v1
 note configuration

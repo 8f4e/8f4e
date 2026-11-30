@@ -328,6 +328,31 @@ entryEnd`
 		expect(editor.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
 	});
 
+	it('reports a rejected schema registration and retries after its owner releases it', async () => {
+		const { registration, plugin } = entry();
+		plugin.setup = vi.fn(({ store }: EditorPluginContext) =>
+			store.registerConfigSchemas({ custom: { root: 'settings.amount', schema: { type: 'string' } } })
+		);
+		const editor = setup([registration]);
+		const release = editor.store.registerConfigSchemas({
+			owner: { root: 'settings', schema: { type: 'object', properties: { amount: { type: 'integer' } } } },
+		});
+		const source = matchingSource.replace('moduleEnd', '; @config settings.amount 12\nmoduleEnd');
+		editor.load(source);
+		await vi.waitFor(() =>
+			expect(editor.state.loadingIndicators).toMatchObject([{ id: 'plugin:custom', status: 'failed' }])
+		);
+		expect(editor.state.console.logs.map(log => log.message).join('\n')).toContain("already owned by 'owner'");
+		expect(editor.state.editorConfig).toEqual({ settings: { amount: 12 } });
+
+		release();
+		editor.load(source);
+		await vi.waitFor(() =>
+			expect(editor.state.loadingIndicators).toMatchObject([{ id: 'plugin:custom', status: 'done' }])
+		);
+		expect(editor.state.editorConfig).toEqual({ settings: { amount: '12' } });
+	});
+
 	it('disposes every installed plugin in reverse installation order even if one cleanup fails', async () => {
 		const calls: string[] = [];
 		const plugins: LazyEditorPlugin[] = ['first', 'second'].map(id => ({

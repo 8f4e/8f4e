@@ -4,11 +4,13 @@ import type {
 	EditorMenuRegistry,
 	EventDispatcher,
 	Options,
+	RegisterEditorConfigSchemas,
 	State,
 } from '@8f4e/editor-state-types';
 import createStateManager, { type StateManager } from '@8f4e/state-manager';
 import createDefaultEditorState from './defaultEditorState';
 import { exportFileNameSchemaContribution } from './editor-config/exportFileName';
+import { createConfigSchemaRegistrar } from './editor-config/registerConfigSchemas';
 import registerBlockDragging from './input/blockDragging';
 import registerBlockNavigation from './input/blockNavigation';
 import registerEditorModeHandlers from './input/editorMode';
@@ -33,6 +35,7 @@ export type EditorStateStore = StateManager<State> & {
 	layout: EditorLayoutRegistry;
 	loading: EditorLoadingRegistry;
 	projectTransactions: ProjectTransactionService;
+	registerConfigSchemas: RegisterEditorConfigSchemas;
 };
 
 export default function initializeEditorState(events: EventDispatcher, options: Options): EditorStateStore {
@@ -46,14 +49,13 @@ export default function initializeEditorState(events: EventDispatcher, options: 
 	const baseState = {
 		...createDefaultEditorState(options.featureFlags),
 		callbacks: options.callbacks,
-		editorConfigSchemaContributions: {
-			...options.editorConfigSchemaContributions,
-			'builtin:export': exportFileNameSchemaContribution,
-		},
 	};
 
 	const store = createStateManager<State>(baseState);
 	cleanups.push(store.dispose);
+	const registerConfigSchemas = createConfigSchemaRegistrar(store);
+	registerConfigSchemas({ export: exportFileNameSchemaContribution });
+	if (options.editorConfigSchemaContributions) registerConfigSchemas(options.editorConfigSchemaContributions);
 
 	cleanups.push(registerDialogHandlers(store, events));
 	// Menus must consume pointer events before code blocks and viewport interactions.
@@ -85,6 +87,7 @@ export default function initializeEditorState(events: EventDispatcher, options: 
 		menus,
 		layout,
 		loading: createLoadingRegistry(store),
+		registerConfigSchemas,
 		dispose,
 	};
 }

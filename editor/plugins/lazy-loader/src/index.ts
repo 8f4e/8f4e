@@ -33,20 +33,13 @@ export function createLazyPluginLoaderPlugin(plugins: readonly LazyEditorPlugin[
 				const indicator = loading.add({ id: `plugin:${entry.id}`, message: `Loading ${entry.id}...` });
 				pending.set(entry.id, indicator);
 				try {
-					let plugin: EditorPlugin;
-					try {
-						plugin = await entry.load();
-					} catch (error) {
-						indicator.fail();
-						if (!disposed) logError(store.getState(), `Failed to load plugin ${entry.id}: ${String(error)}`);
-						return;
-					}
+					const plugin = await entry.load();
 					if (disposed) return;
 					installed.set(entry.id, plugin.setup(context));
 					indicator.done();
 				} catch (error) {
 					indicator.fail();
-					throw error;
+					if (!disposed) logError(store.getState(), `Failed to load plugin ${entry.id}: ${String(error)}`);
 				} finally {
 					pending.delete(entry.id);
 					indicator.cancel();

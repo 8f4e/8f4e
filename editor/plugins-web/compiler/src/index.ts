@@ -20,8 +20,8 @@ export function createCompilerPlugin({
 		id: 'compiler',
 		setup: context => {
 			if (installed) throw new Error('Create a compiler plugin for each editor instance');
-			installed = true;
 			const compilation = installCompilation(context, service.compileCode);
+			installed = true;
 			getDiagnostics = compilation.getDiagnostics;
 			return () => {
 				try {

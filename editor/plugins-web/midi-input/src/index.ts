@@ -16,6 +16,7 @@ export function createMidiInputPlugin({
 	return {
 		id: 'midi-input',
 		setup: ({ store }) => {
+			const unregisterSchema = store.registerConfigSchemas({ midi: midiEditorConfigSchemaContribution });
 			const getWasmExports = createWasmExports({ getMemory, getCodeBuffer });
 			let disposeInput: (() => void) | undefined;
 
@@ -42,14 +43,11 @@ export function createMidiInputPlugin({
 			}
 
 			store.subscribe('editorConfig.midi', syncConfig);
-			store.set('editorConfigSchemaContributions.midi', midiEditorConfigSchemaContribution);
 			syncConfig();
 			return () => {
 				store.unsubscribe('editorConfig.midi', syncConfig);
 				disposeInput?.();
-				const schemas = { ...store.getState().editorConfigSchemaContributions };
-				delete schemas.midi;
-				store.set('editorConfigSchemaContributions', schemas);
+				unregisterSchema();
 			};
 		},
 	};

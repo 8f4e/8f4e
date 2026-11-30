@@ -182,7 +182,7 @@ export interface State {
 	editorConfig: EditorConfig;
 	/** Transient renderer settings, separate from the project's resolved configuration. */
 	appearance: { fontOverride?: string };
-	editorConfigSchemaContributions: EditorConfigSchemaContributionRegistry;
+	readonly editorConfigSchemaContributions: EditorConfigSchemaContributionRegistry;
 	/** Source lines contributed to the generated environment constants block, keyed by contributor. */
 	envConstantContributions: Record<string, string[]>;
 	/** Console state for internal logging */

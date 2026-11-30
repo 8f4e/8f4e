@@ -5,7 +5,7 @@ import { resolveEditorConfigEntries } from './resolveConfigEntries';
 
 const resolve = (value: string) =>
 	resolveEditorConfigEntries([{ path: EXPORT_FILE_NAME_CONFIG_PATH, value, sourceLineIndex: 1, codeBlockId: 0 }], {
-		'builtin:export': exportFileNameSchemaContribution,
+		export: exportFileNameSchemaContribution,
 	});
 
 describe('export file name editor config', () => {
