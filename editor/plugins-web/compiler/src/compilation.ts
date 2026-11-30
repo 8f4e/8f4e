@@ -34,17 +34,6 @@ export default function installCompilation(
 	compileCode: CompilerService['compileCode']
 ) {
 	const state = store.getState();
-	store.set('info.compiler', {
-		compilationTimeMs: 0,
-		wasmByteCodeBytes: 0,
-		requiredMemoryBytes: 0,
-		allocatedMemoryBytes: 0,
-		allocatedPages: 0,
-		memoryUsagePercent: 0,
-		astCacheHits: 0,
-		astCacheMisses: 0,
-		memoryReinitialized: false,
-	});
 	store.set('codeErrors.compiler', []);
 	store.set('editorConfigSchemaContributions', {
 		...state.editorConfigSchemaContributions,

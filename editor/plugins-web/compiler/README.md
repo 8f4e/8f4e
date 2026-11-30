@@ -54,8 +54,8 @@ complete result without notifying compilation-progress subscribers. Once those s
 then publishes statistics and diagnostics. The binary-assets plugin observes the new memory plan and copies retained
 bytes into current memory before runtimes run, regardless of subscription order.
 
-The plugin initializes `state.info.compiler` with zero-valued statistics at installation and replaces them after a
-successful compilation. Compilation progress is published through `state.compiler.isCompiling`.
+The plugin publishes `state.info.compiler` when it first accepts a successful compilation. The record remains undefined
+until then, including when the first compilation fails. Compilation progress is published through `state.compiler.isCompiling`.
 
 Each input change invalidates outstanding results immediately, including during the next debounce interval. The plugin
 runs one worker compilation at a time because the worker shares memory and caches across requests; edits arriving

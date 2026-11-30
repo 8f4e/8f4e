@@ -304,13 +304,17 @@ describe('compilation scheduling and publication', () => {
 
 	it('cancels scheduled compilation and clears its statistics when disposed', async () => {
 		mockState.info.audioRuntime = { sampleRate: 48000 };
-		const dispose = compilerEffect({ store, events, loading }, mockCompileCode).dispose;
+		mockCompileCode.mockResolvedValue(
+			createSuccessMessage(new Uint8Array([1]), new WebAssembly.Memory({ initial: 1 })).payload
+		);
+		await triggerCompile();
+		expect(mockState.info.compiler).toMatchObject({ wasmByteCodeBytes: 1 });
 		store.set('compilerInputRevision', mockState.compilerInputRevision + 1);
-		dispose();
+		cleanup();
 		store.set('compilerInputRevision', mockState.compilerInputRevision + 1);
 		await vi.advanceTimersByTimeAsync(500);
 
-		expect(mockCompileCode).not.toHaveBeenCalled();
+		expect(mockCompileCode).toHaveBeenCalledOnce();
 		expect(mockState.info.compiler).toBeUndefined();
 		expect(mockState.info.audioRuntime).toEqual({ sampleRate: 48000 });
 	});

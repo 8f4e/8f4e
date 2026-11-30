@@ -55,19 +55,10 @@ describe('compiler plugin', () => {
 		expect(test.compiler.getMemory()).toBeNull();
 		expect(test.compiler.getCodeBuffer()).toHaveLength(0);
 		expect(test.compiler.getAssertionSites()).toBeUndefined();
-		expect(test.store.getState().info.compiler).toEqual({
-			compilationTimeMs: 0,
-			wasmByteCodeBytes: 0,
-			requiredMemoryBytes: 0,
-			allocatedMemoryBytes: 0,
-			allocatedPages: 0,
-			memoryUsagePercent: 0,
-			astCacheHits: 0,
-			astCacheMisses: 0,
-			memoryReinitialized: false,
-		});
+		expect(test.store.getState().info.compiler).toBeUndefined();
 		test.compiler.writeMemory(0, 42, true);
 		await startCompilation(test);
+		expect(test.store.getState().info.compiler).toBeUndefined();
 		expect(test.store.getState().loadingIndicators.filter(indicator => indicator.status === 'loading')).toMatchObject([
 			{ id: 'compiler', message: 'Compiling...', status: 'loading' },
 		]);
@@ -82,6 +73,9 @@ describe('compiler plugin', () => {
 				}),
 			})
 		);
+		test.worker.emitMessage(createSuccessMessage(new Uint8Array([1, 2]), new WebAssembly.Memory({ initial: 1 })));
+		await vi.advanceTimersByTimeAsync(0);
+		expect(test.store.getState().info.compiler).toMatchObject({ wasmByteCodeBytes: 2, allocatedMemoryBytes: 65536 });
 	});
 
 	it('publishes current handles and rendering artifacts before memory consumers and runtimes react', async () => {
@@ -133,6 +127,7 @@ describe('compiler plugin', () => {
 		await vi.advanceTimersByTimeAsync(0);
 		expect(test.store.getState().loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
 		expect(test.store.getState().loadingIndicators).toMatchObject([{ id: 'compiler', status: 'failed' }]);
+		expect(test.store.getState().info.compiler).toBeUndefined();
 		const current = test.compiler.getDiagnostics()!;
 		expect(current.status).toBe('ready');
 		expect(current.completedRevision).toBe(current.inputRevision);
@@ -155,6 +150,7 @@ describe('compiler plugin', () => {
 		expect(test.compiler.getCodeBuffer()).toHaveLength(0);
 		expect(test.compiler.getAssertionSites()).toBeUndefined();
 		expect(test.accepted).not.toHaveBeenCalled();
+		expect(test.store.getState().info.compiler).toBeUndefined();
 		expect(test.store.getState().compiler.isCompiling).toBe(true);
 		expect(test.store.getState().loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
 		await vi.advanceTimersByTimeAsync(500);
