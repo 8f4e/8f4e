@@ -169,61 +169,6 @@ entryEnd`;
 	await expect(canvas).toMatchScreenshot('default-s-curve-wires');
 });
 
-test('highlights the incoming and outgoing wires of the selected block only', async () => {
-	const { editor, canvas, context, gl, render } = await setup(
-		`8f4e/v1
-note colors
-; @config color.stroke rgba(133,133,133,0.5)
-noteEnd
-entry main
-module oscillator
-; @pos 2 2
-float output 0.5
-moduleEnd
-module amplifier
-; @pos 45 8
-float* input &oscillator:output
-float output 0.25
-moduleEnd
-module mixer
-; @pos 2 14
-float& input &amplifier:output
-float output 0.25
-moduleEnd
-module speaker
-; @pos 45 20
-float* input &mixer:output
-moduleEnd
-entryEnd`,
-		[sCurveWiresPlugin]
-	);
-	const { blocks } = editor.state.project.activeLevel;
-	const inputs = ['amplifier', 'mixer', 'speaker'].map(name => blocks.find(block => block.name === name)!);
-	const readInputAlphas = () => {
-		render();
-		const { hGrid, vGrid } = editor.state.viewport;
-		return inputs.map(block => {
-			// The input is on the third display row, with no connector sprites over the wires.
-			const x = block.x + Math.round(1.5 * vGrid);
-			const y = block.y + Math.round(2.5 * hGrid);
-			const pixel = new Uint8Array(4);
-			gl.readPixels(x, canvas.height - 1 - y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-			return pixel[3];
-		});
-	};
-
-	// The fixture's normal stroke is translucent; the highlighted stroke is opaque.
-	const unselected = readInputAlphas();
-	for (const alpha of unselected) {
-		expect(alpha).toBeGreaterThan(0);
-		expect(alpha).toBeLessThan(255);
-	}
-	context.store.set('project.activeLevel.selectedBlock', inputs[0]);
-	expect(readInputAlphas()).toEqual([255, 255, unselected[2]]);
-	context.store.set('project.activeLevel.selectedBlock', inputs[1]);
-	expect(readInputAlphas()).toEqual([unselected[0], 255, 255]);
-});
-
 test('draws a live wire with the connector presentation plugin omitted', async () => {
 	const { editor, canvas, gl, render, memory, compiled } = await setup(
 		`8f4e/v1

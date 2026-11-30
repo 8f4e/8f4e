@@ -66,6 +66,7 @@ export function visitConnections(
 			continue;
 		}
 
+		const isInputSelected = codeBlock === selectedBlock;
 		for (const input of endpointsByBlock.get(codeBlock)?.inputs ?? []) {
 			const outputAddress =
 				input.source.kind === 'reference' ? input.source.byteAddress : memory[input.source.allocationUnitAddress];
@@ -77,7 +78,7 @@ export function visitConnections(
 			const renderedOutput = blockPositions.byCodeBlock.get(output.codeBlock);
 			if (!renderedOutput) continue;
 
-			const highlighted = codeBlock === selectedBlock || output.codeBlock === selectedBlock;
+			const highlighted = isInputSelected || output.codeBlock === selectedBlock;
 			visit(x + input.x, y + input.y, renderedOutput.x + output.x, renderedOutput.y + output.y, highlighted);
 		}
 	}
