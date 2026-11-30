@@ -1,5 +1,5 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
-import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing';
+import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
 
 export function setup(
 	plugin: EditorPlugin,

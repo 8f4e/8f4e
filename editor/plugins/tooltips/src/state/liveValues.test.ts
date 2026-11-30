@@ -1,6 +1,7 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
-import { compileTestProject, createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { createDrawContextMock } from '@8f4e/editor-plugin-testing/drawing';
+import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import drawTooltip from '../drawer/draw';
 import createTooltip from './effect';
@@ -11,13 +12,13 @@ afterEach(() => {
 });
 
 async function setup(source: string) {
-	const { project, compiled, memoryViews: memory } = await compileTestProject(source);
+	const { project, compiled, memoryViews: memory } = await compileTestProgram(source);
 	const { store, events, state, publishCompileResult, dispose } = createPluginTestHarness();
 	const tooltip = createTooltip(store, events);
 	cleanups.push(dispose, tooltip.dispose);
 	events.dispatch('loadProject', { project });
 	store.set('editorMode', 'edit');
-	publishCompileResult(compiled);
+	publishCompileResult(compiled, state.compilerInputRevision);
 	const block = state.project.activeLevel.blocks.find(block => block.name === 'sink')!;
 	store.set('project.activeLevel.selectedBlock', block);
 	store.set(
@@ -154,10 +155,11 @@ entryEnd`);
 	])(
 		'refreshes $declaration after a cached recompilation changes the layout',
 		async ({ declaration, moduleId, memoryId }) => {
-			const { compiled, publishCompileResult, memory, renderValues } = await setup(namedSource(declaration));
+			const { compiled, store, publishCompileResult, memory, renderValues } = await setup(namedSource(declaration));
 			const originalAddress = compiled.memoryPlan.modules[moduleId].memory[memoryId].byteAddress;
 			memory.float32[originalAddress / 4] = 1.5;
 			expect(renderValues()).toEqual([String(originalAddress), '1.5000']);
+			const inputRevision = store.getState().compilerInputRevision;
 			const next = await compileProject(parseProjectSource(namedSource(declaration)), {
 				cache: compiled.cache,
 				startingMemoryAllocationUnitAddress: 16,
@@ -165,7 +167,7 @@ entryEnd`);
 			const nextAddress = next.memoryPlan.modules[moduleId].memory[memoryId].byteAddress;
 			expect(nextAddress).not.toBe(originalAddress);
 			memory.float32[nextAddress / 4] = 2.75;
-			publishCompileResult(next);
+			publishCompileResult(next, inputRevision);
 			expect(renderValues()).toEqual([String(nextAddress), '2.7500']);
 		}
 	);

@@ -1,5 +1,5 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing';
+import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
 import type { MemoryWriter } from '@8f4e/editor-state-types';
 import { textToGlyphIds } from '@8f4e/web-ui';
 import { describe, expect, it, vi } from 'vitest';

@@ -1,8 +1,10 @@
+import { compileProject } from '@8f4e/compiler';
 import { createMemoryViewManager } from '@8f4e/editor-core';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import { compileTestProject, createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { createDrawContextMock } from '@8f4e/editor-plugin-testing/drawing';
-import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
+import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
+import { applyCodeBlockSourceEdits, serializeProjectLevel } from '@8f4e/editor-state';
 import { onTestFinished, vi } from 'vitest';
 import { createScopePlugin } from '../index';
 
@@ -10,7 +12,7 @@ export async function setup(
 	source: readonly string[],
 	{ installed = true, publish = true }: { installed?: boolean; publish?: boolean } = {}
 ) {
-	const { project, compiled, memory } = await compileTestProject(source);
+	const { project, compiled, memory } = await compileTestProgram(source);
 	const { memoryViews, updateMemoryViews } = createMemoryViewManager(memory);
 	let currentMemory: WebAssembly.Memory | null = memory;
 	const getMemory = vi.fn(() => currentMemory);
@@ -19,12 +21,19 @@ export async function setup(
 	const { events, store, state, renderRegistry } = harness;
 	const uninstall = installed ? harness.install(createScopePlugin({ getMemory })) : () => {};
 	events.dispatch('loadProject', { project });
+	const initialCompilation = { compiled, inputRevision: state.compilerInputRevision };
 	events.dispatch('enterEditMode');
-	const acceptCompilation = () => {
-		harness.publishCompileResult(compiled);
+	const compileCurrent = async (options?: { startingMemoryAllocationUnitAddress?: number }) => {
+		const inputRevision = state.compilerInputRevision;
+		const project = serializeProjectLevel(state.project.rootLevel);
+		const compiled = await compileProject(project, options);
+		return { compiled, inputRevision };
+	};
+	const acceptCompilation = ({ compiled, inputRevision }: typeof initialCompilation) => {
+		harness.publishCompileResult(compiled, inputRevision);
 		store.set('compiler.isCompiling', false);
 	};
-	if (publish) acceptCompilation();
+	if (publish) acceptCompilation(initialCompilation);
 	const block = state.project.activeLevel.blocks.find(block => block.name === 'audio')!;
 	const draw = createDrawContextMock();
 	const render = (codeBlock = block) => {
@@ -44,6 +53,8 @@ export async function setup(
 		update,
 		memoryViews,
 		compiled,
+		initialCompilation,
+		compileCurrent,
 		getMemory,
 		uninstall,
 		acceptCompilation,

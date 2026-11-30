@@ -1,7 +1,8 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import { compileTestProject, createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { createDrawContextMock } from '@8f4e/editor-plugin-testing/drawing';
+import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
 import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
 import type { EditorCodeBlock } from '@8f4e/editor-state-types';
 import initWebUi from '@8f4e/web-ui';
@@ -29,14 +30,14 @@ afterEach(() => {
 });
 
 async function setup(text = source) {
-	const { project, compiled, memoryViews } = await compileTestProject(text);
+	const { project, compiled, memoryViews } = await compileTestProgram(text);
 	const fixture = createPluginTestHarness({ getWordFromMemory: address => memoryViews.int32[address] });
 	const { state, events, renderRegistry } = fixture;
 	cleanups.push(fixture.dispose);
 	const registerRenderLayer = vi.spyOn(renderRegistry, 'registerRenderLayer');
 	fixture.install(connectorsPlugin);
 	events.dispatch('loadProject', { project });
-	fixture.publishCompileResult(compiled);
+	fixture.publishCompileResult(compiled, state.compilerInputRevision);
 
 	const connectorPositions = (codeBlock: EditorCodeBlock) => {
 		const draw = createDrawContextMock();
@@ -76,6 +77,7 @@ describe('connectors plugin', () => {
 		const { state, renderRegistry, memoryViews, publishCompileResult } = await setup();
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'source')!;
 		const original = state.compiler.result.memoryPlan.modules.source.memory.output;
+		const inputRevision = state.compilerInputRevision;
 		const compiled = await compileProject(parseProjectSource(source), { startingMemoryAllocationUnitAddress: 16 });
 		const relocated = compiled.memoryPlan.modules.source.memory.output;
 		expect(relocated.allocationUnitAddress).not.toBe(original.allocationUnitAddress);
@@ -89,7 +91,7 @@ describe('connectors plugin', () => {
 		};
 
 		expect(markerColor()).toBe(PALETTE_INDICES.primaryDark3);
-		publishCompileResult(compiled);
+		publishCompileResult(compiled, inputRevision);
 		expect(markerColor()).toBe(PALETTE_INDICES.negativeBase);
 	});
 

@@ -1,5 +1,6 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import { compileTestProject, createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
 import initView, { type GlyphIds, type SpriteEngine, textToGlyphIds } from '@8f4e/web-ui';
 import { vi } from 'vitest';
 import { tooltipsPlugin } from '../index';
@@ -11,7 +12,7 @@ export async function withReferenceTooltipFrame(
 	createRenderer: () => SpriteEngine,
 	assertFrame: () => Promise<void>
 ): Promise<void> {
-	const { project, compiled, memoryViews } = await compileTestProject(`8f4e/v1
+	const { project, compiled, memoryViews } = await compileTestProgram(`8f4e/v1
 entry main
 module source
 ; @pos 50 15
@@ -57,7 +58,7 @@ entryEnd`);
 	state.viewport.height = referenceTooltipViewport.height;
 	events.dispatch('loadProject', { project });
 	store.set('editorMode', 'edit');
-	publishCompileResult(compiled);
+	publishCompileResult(compiled, state.compilerInputRevision);
 	const block = state.project.activeLevel.blocks.find(block => block.name === 'inspect')!;
 	store.set('project.activeLevel.selectedBlock', block);
 	store.set(

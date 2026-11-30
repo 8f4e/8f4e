@@ -1,6 +1,6 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing';
+import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
 import { displayRowToGridRow, getCodeBlockGridWidth } from '@8f4e/editor-state';
 import type { MemoryWriter } from '@8f4e/editor-state-types';
 import { textToGlyphIds } from '@8f4e/web-ui';
@@ -96,6 +96,7 @@ describe('piano plugin', () => {
 	});
 	it('rebinds drawing and interaction after compilation relocates memory without changing layout', async () => {
 		const test = await setup();
+		const inputRevision = test.state.compilerInputRevision;
 		const replacement = await compileProject(
 			parseProjectSource(['8f4e/v1', 'entry main', ...source, 'entryEnd'].join('\n')),
 			{
@@ -110,7 +111,7 @@ describe('piano plugin', () => {
 		expect(memory.notes.allocationUnitAddress).not.toBe(previous.notes.allocationUnitAddress);
 		expect(memory.count.allocationUnitAddress).not.toBe(previous.count.allocationUnitAddress);
 
-		test.publishCompileResult(replacement);
+		test.publishCompileResult(replacement, inputRevision);
 		expect(layoutsChanged).not.toHaveBeenCalled();
 		test.press(2);
 		expect(test.memoryViews.int32[memory.notes.allocationUnitAddress]).toBe(50);

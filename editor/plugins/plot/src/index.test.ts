@@ -1,6 +1,6 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing';
+import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
 import { describe, expect, it, vi } from 'vitest';
 import { exposedSource } from './__tests__/exposed-source';
 import { plotPlugin } from './index';
@@ -70,6 +70,7 @@ describe('plot plugin', () => {
 		const test = await setup(source);
 		const layoutChanged = vi.fn();
 		test.events.on('codeBlockLayoutsChanged', layoutChanged);
+		const inputRevision = test.state.compilerInputRevision;
 		const replacement = await compileProject(
 			parseProjectSource(['8f4e/v1', 'entry main', ...source, 'entryEnd'].join('\n')),
 			{
@@ -80,7 +81,7 @@ describe('plot plugin', () => {
 		const samples = replacement.memoryPlan.modules.audio.memory.samples;
 		expect(samples.byteAddress).not.toBe(test.compiled.memoryPlan.modules.audio.memory.samples.byteAddress);
 		test.memoryViews.int8.fill(3, samples.byteAddress, samples.byteAddress + 4);
-		test.publishCompileResult(replacement);
+		test.publishCompileResult(replacement, inputRevision);
 		test.render();
 		const points = vi.mocked(test.draw.drawFill).mock.calls.filter(call => call[2] === PALETTE_INDICES.onDarkAccent);
 		expect(points.map(call => call[1])).toEqual([0, 0, 0, 0]);

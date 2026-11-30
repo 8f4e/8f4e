@@ -58,7 +58,7 @@ describe.each(['module', 'function'] as const)('inline operand tooltips in a %s'
 		const { events, store, tooltip, publishCompileResult } = setupTooltip();
 		events.dispatch('loadProject', { project });
 		events.dispatch('enterEditMode');
-		publishCompileResult(compiled);
+		publishCompileResult(compiled, store.getState().compilerInputRevision);
 		const block = store.getState().project.activeLevel.blocks.find(block => block.name === 'sample')!;
 		store.set('project.activeLevel.selectedBlock', block);
 		store.set(
@@ -108,7 +108,7 @@ functionEnd float`);
 		events.dispatch('loadProject', { project });
 		events.dispatch('enterEditMode');
 		const state = store.getState();
-		publishCompileResult(compiled);
+		publishCompileResult(compiled, state.compilerInputRevision);
 		const blocks = state.project.activeLevel.blocks;
 		const caller = blocks.find(block => block.name === 'caller')!;
 		const floatFunction = blocks.find(block => block.name === 'transform' && block.code.includes('param float'))!;
@@ -139,11 +139,12 @@ functionEnd float`);
 		]);
 		expect(tooltip.getState().text).not.toContain('Float transformation.');
 		expect(tooltip.getState().text[0]).toBe('call (args... -- returns...)');
+		const inputRevision = state.compilerInputRevision;
 		const recompiled = await compileProject(serializeProjectLevel(state.project.rootLevel), {
 			cache: compiled.cache,
 			includeStackAnalysis: true,
 		});
-		publishCompileResult(recompiled);
+		publishCompileResult(recompiled, inputRevision);
 		expect(tooltip.getState().text).toContain('Updated float docs.');
 	});
 
@@ -160,7 +161,7 @@ entryEnd`);
 		const { events, store, tooltip, publishCompileResult } = setupTooltip();
 		events.dispatch('loadProject', { project });
 		events.dispatch('enterEditMode');
-		publishCompileResult(compiled);
+		publishCompileResult(compiled, store.getState().compilerInputRevision);
 		const block = store.getState().project.activeLevel.blocks.find(block => block.name === 'sample')!;
 		store.set('project.activeLevel.selectedBlock', block);
 		store.set('project.activeLevel.selectedBlock.cursor.row', 2);
@@ -725,15 +726,20 @@ functionEnd int`;
 		events.dispatch('enterEditMode');
 		const state = store.getState();
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'caller')!;
-		publishCompileResult(first);
+		publishCompileResult(first, state.compilerInputRevision);
 		store.set('project.activeLevel.selectedBlock', block);
 		store.set('project.activeLevel.selectedBlock.cursor.row', 1);
 
 		expect(tooltip.getState().text.slice(0, 2).join(' ')).toBe('call identity (value: int -- int)');
-		const updated = await compileProject(parseProjectSource(source.replaceAll('value', 'input')), {
+		const identity = state.project.activeLevel.blocks.find(block => block.name === 'identity')!;
+		applyCodeBlockSourceEdits(store, [
+			{ codeBlock: identity, code: identity.code.map(line => line.replace('value', 'input')) },
+		]);
+		const inputRevision = state.compilerInputRevision;
+		const updated = await compileProject(serializeProjectLevel(state.project.rootLevel), {
 			includeStackAnalysis: true,
 		});
-		publishCompileResult(updated);
+		publishCompileResult(updated, inputRevision);
 		expect(tooltip.getState().text.slice(0, 2).join(' ')).toBe('call identity (input: int -- int)');
 		store.set('project.activeLevel.selectedBlock.cursor.row', 2);
 		expect(tooltip.getState().text[0]).toBe('drop (T -- )');
@@ -756,15 +762,16 @@ module voice
 int value 5
 push 1
 drop
+; @pos 12 0
 moduleEnd
 module voice
 int value 9
 push 2
 drop
+; @pos 30 0
 moduleEnd
 entryEnd`);
-		const compile = () => compileProject(project, { includeStackAnalysis: true });
-		const compiled = await compile();
+		const compiled = await compileProject(project, { includeStackAnalysis: true });
 		const { events, store, tooltip, publishCompileResult } = setupTooltip();
 		events.dispatch('loadProject', { project });
 		events.dispatch('enterEditMode');
@@ -774,7 +781,7 @@ entryEnd`);
 		const activeStackRow = active!.code.indexOf('push 2');
 		expect(inactiveStackRow).toBeGreaterThanOrEqual(0);
 		expect(activeStackRow).toBeGreaterThanOrEqual(0);
-		publishCompileResult(compiled);
+		publishCompileResult(compiled, state.compilerInputRevision);
 		store.set('project.activeLevel.selectedBlock', inactive!);
 		store.set('project.activeLevel.selectedBlock.cursor.row', inactiveStackRow);
 
@@ -794,8 +801,14 @@ entryEnd`);
 
 		store.set('project.activeLevel.selectedBlock', inactive!);
 		store.set('project.activeLevel.selectedBlock.cursor.row', inactiveStackRow);
-		project.execution.reverse();
-		publishCompileResult(await compile());
+		applyCodeBlockSourceEdits(store, [
+			{ codeBlock: inactive!, code: inactive!.code.map(line => (line === '; @pos 12 0' ? '; @pos 50 0' : line)) },
+		]);
+		const inputRevision = state.compilerInputRevision;
+		const updated = await compileProject(serializeProjectLevel(state.project.rootLevel), {
+			includeStackAnalysis: true,
+		});
+		publishCompileResult(updated, inputRevision);
 		expect(tooltip.getState().text).toContain('after: [+int=1]');
 	});
 });

@@ -1,8 +1,9 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
+import { compileProject } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import { compileTestProject, createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { compileTestProject } from '@8f4e/editor-plugin-testing/compile';
 import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
-import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
+import { applyCodeBlockSourceEdits, serializeProjectLevel } from '@8f4e/editor-state';
 import { expect, it, onTestFinished } from 'vitest';
 import { stackProducersPlugin } from './index';
 
@@ -17,7 +18,7 @@ async function setup(blockType = 'module', code = ['push 2', 'push 3', 'add', 'p
 	const { events, store, state, renderRegistry } = harness;
 	events.dispatch('loadProject', { project });
 	const block = state.project.activeLevel.blocks.find(block => block.name === 'test')!;
-	harness.publishCompileResult(compiled);
+	harness.publishCompileResult(compiled, state.compilerInputRevision);
 	let disposeProducers = harness.install(stackProducersPlugin);
 	const draw = createDrawContextMock();
 	const memoryViews = createTestMemoryViews();
@@ -92,11 +93,11 @@ it('clears outdated producer rows after edits, including when installed after an
 	test.reinstall();
 	test.select(6);
 	expect(test.drawBackground()).toEqual([]);
-	const updated = await compileProject(
-		parseProjectSource(`8f4e/v1\nentry main\n${test.block.code.join('\n')}\nentryEnd`),
-		{ includeStackAnalysis: true }
-	);
-	test.publishCompileResult(updated);
+	const inputRevision = test.state.compilerInputRevision;
+	const updated = await compileProject(serializeProjectLevel(test.state.project.rootLevel), {
+		includeStackAnalysis: true,
+	});
+	test.publishCompileResult(updated, inputRevision);
 	expect(test.drawBackground().map(([, y]) => y)).toEqual([64, 80]);
 });
 

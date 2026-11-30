@@ -9,6 +9,7 @@ const source = ['module audio', 'float dry 0.25', 'float wet 0.75', '; @crossfad
 describe('crossfade plugin', () => {
 	it('rebinds controls after compilation relocates memory without changing layout', async () => {
 		const test = await setup(createCrossfadePlugin, source);
+		const inputRevision = test.state.compilerInputRevision;
 		const replacement = await compileProject(
 			parseProjectSource(['8f4e/v1', 'entry main', ...source, 'entryEnd'].join('\n')),
 			{
@@ -23,7 +24,7 @@ describe('crossfade plugin', () => {
 		expect(memory.dry.allocationUnitAddress).not.toBe(previous.dry.allocationUnitAddress);
 		expect(memory.wet.allocationUnitAddress).not.toBe(previous.wet.allocationUnitAddress);
 
-		test.publishCompileResult(replacement);
+		test.publishCompileResult(replacement, inputRevision);
 		expect(layoutsChanged).not.toHaveBeenCalled();
 		test.render();
 		const [x, y] = vi.mocked(test.draw.startGroup).mock.calls[0];

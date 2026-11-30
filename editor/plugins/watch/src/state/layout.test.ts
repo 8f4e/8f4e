@@ -79,6 +79,7 @@ describe('prepared watch rendering', () => {
 		};
 		expect(values()).toEqual(['4', '4']);
 		const project = parseProjectSource(['8f4e/v1', 'entry main', ...source, 'entryEnd'].join('\n'));
+		const inputRevision = test.state.compilerInputRevision;
 		const replacement = await compileProject(project, {
 			cache: test.compiled.cache,
 			startingMemoryAllocationUnitAddress: 16,
@@ -89,7 +90,7 @@ describe('prepared watch rendering', () => {
 		const layoutChanged = vi.fn();
 		test.events.on('codeBlockLayoutsChanged', layoutChanged);
 		test.store.set('compiler.isCompiling', true);
-		test.publishCompileResult(replacement);
+		test.publishCompileResult(replacement, inputRevision);
 		test.store.set('compiler.isCompiling', false);
 		test.memoryViews.int32[replacement.memoryPlan.modules.source.memory.samples.allocationUnitAddress + 1] = 9;
 		expect(values()).toEqual(['9', '9']);

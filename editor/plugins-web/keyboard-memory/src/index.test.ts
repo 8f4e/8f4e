@@ -1,11 +1,12 @@
 import { parseProjectSource } from '@8f4e/compiler';
-import { compileTestProject, createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
 import type { MemoryWriter } from '@8f4e/editor-state-types';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createKeyboardMemoryPlugin } from './index';
 
 async function setup(exposed = false) {
-	const { compiled, memoryViews } = await compileTestProject(
+	const { project, compiled, memoryViews } = await compileTestProgram(
 		exposed
 			? `8f4e/v1
 entry main
@@ -28,12 +29,13 @@ int pressed
 moduleEnd
 entryEnd`
 	);
-	const { store, install, publishCompileResult, dispose } = createPluginTestHarness({}, { gridSize: null });
+	const { store, state, install, publishCompileResult, dispose } = createPluginTestHarness({}, { gridSize: null });
 	onTestFinished(dispose);
 	const writeMemory = vi.fn<MemoryWriter>(({ byteAddress }, value) => {
 		memoryViews.int32[byteAddress / 4] = value;
 	});
-	publishCompileResult(compiled);
+	store.projectTransactions.load(project);
+	publishCompileResult(compiled, state.compilerInputRevision);
 	const inputTarget = new EventTarget();
 	install(createKeyboardMemoryPlugin({ inputTarget: inputTarget as HTMLElement, writeMemory }));
 	const prefix = exposed ? 'keyboard' : 'keys';

@@ -1,5 +1,5 @@
 import type { PaletteConfig } from '@8f4e/editor-palette';
-import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing';
+import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
 import initView, { type MemoryViews } from '@8f4e/web-ui';
 import { Engine } from 'glugglugglug';
 import { expect, onTestFinished, test } from 'vitest';

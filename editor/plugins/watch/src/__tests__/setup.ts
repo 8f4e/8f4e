@@ -1,5 +1,5 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
-import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing';
+import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
 
 export async function setup(
 	plugin: EditorPlugin,
@@ -15,5 +15,5 @@ export async function setup(
 		plugin: installed ? plugin : undefined,
 		mode,
 	});
-	return { ...fixture, run: () => (fixture.instance.exports.main as CallableFunction)() };
+	return { ...fixture, run: fixture.runCycle };
 }

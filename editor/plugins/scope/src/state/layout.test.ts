@@ -16,7 +16,7 @@ it('retains no scope layout data for blocks without scopes, including after remo
 		expect(test.block.gaps.size).toBe(0);
 
 		test.update(['module audio', 'float level 0', '; @scope level 30', 'moduleEnd']);
-		test.acceptCompilation();
+		test.acceptCompilation(await test.compileCurrent());
 		preparation.refresh(test.state);
 		expect(scopesByBlock.get(test.block)).toHaveLength(1);
 		expect(test.block.gaps.get(2)?.size).toBe(8);

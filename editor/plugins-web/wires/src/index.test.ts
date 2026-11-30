@@ -1,5 +1,6 @@
 import { resolvePalette } from '@8f4e/editor-palette';
-import { compileTestProject, createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFrameBlockPositionsFixture } from './__tests__/blockPositionsFixture';
 import { createFakeWebGl } from './__tests__/fake-webgl';
@@ -25,13 +26,13 @@ afterEach(() => {
 });
 
 async function setup(text = source, installed = true) {
-	const { project, compiled, memoryViews } = await compileTestProject(text);
+	const { project, compiled, memoryViews } = await compileTestProgram(text);
 	const harness = createPluginTestHarness({ getWordFromMemory: address => memoryViews.int32[address] });
 	const { events, state, renderRegistry, install, publishCompileResult } = harness;
 	cleanups.push(harness.dispose);
 	const uninstall = installed ? install(wiresPlugin) : undefined;
 	events.dispatch('loadProject', { project });
-	publishCompileResult(compiled);
+	publishCompileResult(compiled, state.compilerInputRevision);
 	const gl = createFakeWebGl();
 	const layers = renderRegistry.attachRenderLayers({ gl, palette: resolvePalette({}) });
 	const render = () => {

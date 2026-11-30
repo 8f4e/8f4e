@@ -1,6 +1,6 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
-import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
+import { applyCodeBlockSourceEdits, serializeProjectLevel } from '@8f4e/editor-state';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBinaryAssetsPlugin } from './index';
 
@@ -31,7 +31,11 @@ async function setup({ source = SOURCE, installed = true, withMemory = true, com
 	const project = parseProjectSource(source);
 	events.dispatch('loadProject', { project });
 	events.dispatch('enterEditMode');
-	if (compile) publishCompileResult(await compileProject(project));
+	if (compile) {
+		const inputRevision = state.compilerInputRevision;
+		const compiled = await compileProject(serializeProjectLevel(state.project.rootLevel));
+		publishCompileResult(compiled, inputRevision);
+	}
 	const env = () => state.project.rootLevel.blocks.find(block => block.name === 'env')!;
 	const editConfig = (update: (code: string[]) => string[]) => {
 		const codeBlock = state.project.rootLevel.blocks.find(block => block.name === 'config')!;
@@ -435,14 +439,25 @@ describe('binary assets plugin', () => {
 		const test = await setup({ compile: false });
 		await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6'));
 		expect(test.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
-		const compiled = await compileProject(parseProjectSource(SOURCE));
-		test.publishCompileResult(compiled);
+		const inputRevision = test.state.compilerInputRevision;
+		const compiled = await compileProject(serializeProjectLevel(test.state.project.rootLevel));
+		test.publishCompileResult(compiled, inputRevision);
 		expect(test.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
+		const target = compiled.memoryPlan.modules.player.memory.buffer;
+		expect([...test.memory.slice(target.byteAddress, target.byteAddress + 6)]).toEqual([1, 2, 3, 4, 5, 6]);
+
+		const player = test.state.project.rootLevel.blocks.find(block => block.name === 'player')!;
+		applyCodeBlockSourceEdits(test.store, [
+			{ codeBlock: player, code: [player.code[0], 'int padding 0', ...player.code.slice(1)] },
+		]);
+		const nextInputRevision = test.state.compilerInputRevision;
+		const recompiled = await compileProject(serializeProjectLevel(test.state.project.rootLevel));
+		const nextTarget = recompiled.memoryPlan.modules.player.memory.buffer;
+		expect(nextTarget.byteAddress).not.toBe(target.byteAddress);
 		const nextMemory = new Uint8Array(65536);
 		test.getMemoryBytes.mockReturnValue(nextMemory);
-		test.publishCompileResult(compiled);
-		const target = compiled.memoryPlan.modules.player.memory.buffer;
-		expect([...nextMemory.slice(target.byteAddress, target.byteAddress + 6)]).toEqual([1, 2, 3, 4, 5, 6]);
+		test.publishCompileResult(recompiled, nextInputRevision);
+		expect([...nextMemory.slice(nextTarget.byteAddress, nextTarget.byteAddress + 6)]).toEqual([1, 2, 3, 4, 5, 6]);
 		expect(fetchMock).toHaveBeenCalledOnce();
 	});
 

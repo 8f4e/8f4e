@@ -1,5 +1,5 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing';
+import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
 import { describe, expect, it, vi } from 'vitest';
 import { MAX_WAVEFORM_SAMPLE_READS } from './helpers/peaks';
 import { wavePlugin } from './index';

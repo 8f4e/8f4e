@@ -1,6 +1,6 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing';
+import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
 import { describe, expect, it, vi } from 'vitest';
 import { exposedSource } from './__tests__/exposed-source';
 import { meterPlugin } from './index';
@@ -125,6 +125,7 @@ describe('meter plugin', () => {
 
 		const layoutChanged = vi.fn();
 		test.events.on('codeBlockLayoutsChanged', layoutChanged);
+		const inputRevision = test.state.compilerInputRevision;
 		const replacement = await compileProject(
 			parseProjectSource(['8f4e/v1', 'entry main', ...renamed, 'entryEnd'].join('\n')),
 			{
@@ -132,7 +133,7 @@ describe('meter plugin', () => {
 			}
 		);
 		test.memoryViews.float32[replacement.memoryPlan.modules.audio.memory.renamed.allocationUnitAddress] = 0.5;
-		test.publishCompileResult(replacement);
+		test.publishCompileResult(replacement, inputRevision);
 		test.render();
 		const width = test.block.width - (test.block.lineNumberColumnWidth + 2) * test.state.viewport.vGrid;
 		expect(test.draw.drawFill).toHaveBeenCalledWith(

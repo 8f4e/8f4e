@@ -1,6 +1,6 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing';
+import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
 import { displayRowToGridRow, setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { MemoryWriter } from '@8f4e/editor-state-types';
@@ -82,13 +82,14 @@ describe('slider plugin', () => {
 		});
 		update.mockClear();
 
+		const inputRevision = test.state.compilerInputRevision;
 		const replacement = await compileProject(
 			parseProjectSource(['8f4e/v1', 'entry main', ...source, 'entryEnd'].join('\n')),
 			{ cache: test.compiled.cache, startingMemoryAllocationUnitAddress: 32 }
 		);
 		const address = replacement.memoryPlan.modules.controls.memory.gain.allocationUnitAddress;
 		expect(address).not.toBe(test.compiled.memoryPlan.modules.controls.memory.gain.allocationUnitAddress);
-		test.publishCompileResult(replacement);
+		test.publishCompileResult(replacement, inputRevision);
 		expect(update).not.toHaveBeenCalled();
 		test.press(0.75);
 		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'float32' }, 0.75);

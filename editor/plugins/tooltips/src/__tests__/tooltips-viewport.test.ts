@@ -1,4 +1,5 @@
-import { compileTestProject, createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
 import initView from '@8f4e/web-ui';
 import { AsciiRenderer } from '@8f4e/web-ui-testing';
 import { expect, onTestFinished, test, vi } from 'vitest';
@@ -17,7 +18,7 @@ test.each([
 	const width = 768;
 	const height = 320;
 	const ascii = new AsciiRenderer(width, height);
-	const { project, compiled, memoryViews } = await compileTestProject(
+	const { project, compiled, memoryViews } = await compileTestProgram(
 		call
 			? `8f4e/v1
 entry main
@@ -51,7 +52,7 @@ entryEnd`
 	state.viewport.height = height;
 	events.dispatch('loadProject', { project });
 	store.set('editorMode', 'edit');
-	publishCompileResult(compiled);
+	publishCompileResult(compiled, state.compilerInputRevision);
 	const codeBlock = state.project.activeLevel.blocks.find(block => block.name === 'controls')!;
 	codeBlock.gridX = 55;
 	codeBlock.gridY = 4;
