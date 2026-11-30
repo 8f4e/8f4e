@@ -2,7 +2,7 @@ import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import initState, { setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import type { EventDispatcher } from '@8f4e/editor-state-types';
+import type { EventDispatcher, MemoryWriter } from '@8f4e/editor-state-types';
 import { createEditorRenderRegistry, type DrawContext, type MemoryViews, textToGlyphIds } from '@8f4e/web-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSwitchPlugin } from './index';
@@ -40,9 +40,9 @@ async function setup(code = source, installed = true) {
 		float64: new Float64Array(buffer),
 	};
 	const events = createEvents();
-	const write = vi.fn((address: number, value: number, isInteger: boolean) => {
-		if (isInteger) memoryViews.int32[address] = value;
-		else memoryViews.float32[address] = value;
+	const write = vi.fn<MemoryWriter>(({ byteAddress, valueType }, value) => {
+		const view = memoryViews[valueType];
+		view[byteAddress / view.BYTES_PER_ELEMENT] = value;
 	});
 	const store = initState(events, {
 		callbacks: {
@@ -110,9 +110,9 @@ describe('switch plugin', () => {
 	it('toggles the target of a fixed reference', async () => {
 		const test = await setup(['module controls', 'int gate 0', 'int& output &gate ; @switch output', 'moduleEnd']);
 		test.press();
-		expect(test.write).toHaveBeenLastCalledWith(test.address, 1, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: test.address * 4, valueType: 'int32' }, 1);
 		test.press();
-		expect(test.write).toHaveBeenLastCalledWith(test.address, 0, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: test.address * 4, valueType: 'int32' }, 0);
 	});
 	afterEach(() => {
 		while (cleanups.length) cleanups.pop()!();
@@ -135,18 +135,18 @@ describe('switch plugin', () => {
 		const test = await setup();
 		test.store.set('editorMode', 'view');
 		test.press();
-		expect(test.write).toHaveBeenLastCalledWith(test.address, 1, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: test.address * 4, valueType: 'int32' }, 1);
 		test.press();
-		expect(test.write).toHaveBeenLastCalledWith(test.address, 0, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: test.address * 4, valueType: 'int32' }, 0);
 	});
 
 	it('uses configured values and resets an unmatched value to off', async () => {
 		const test = await setup(['module controls', 'int gate 0', '; @switch &gate -5 100', 'moduleEnd']);
 		test.memoryViews.int32[test.address] = -5;
 		test.press();
-		expect(test.write).toHaveBeenLastCalledWith(test.address, 100, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: test.address * 4, valueType: 'int32' }, 100);
 		test.press();
-		expect(test.write).toHaveBeenLastCalledWith(test.address, -5, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: test.address * 4, valueType: 'int32' }, -5);
 		test.memoryViews.int32[test.address] = 42;
 		test.render();
 		expect(test.draw.drawFill).not.toHaveBeenCalled();
@@ -157,7 +157,7 @@ describe('switch plugin', () => {
 			PALETTE_INDICES.secondaryBase
 		);
 		test.press();
-		expect(test.write).toHaveBeenLastCalledWith(test.address, -5, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: test.address * 4, valueType: 'int32' }, -5);
 	});
 
 	it('hit-tests using the current block position and viewport offset', async () => {
@@ -183,7 +183,7 @@ describe('switch plugin', () => {
 			],
 		});
 		test.press();
-		expect(test.write).toHaveBeenLastCalledWith(test.address, 7, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: test.address * 4, valueType: 'int32' }, 7);
 		test.store.projectTransactions.apply({
 			updates: [
 				{ codeBlock: test.codeBlock, code: test.codeBlock.code.map((line, i) => (i === 2 ? '; no widget' : line)) },
@@ -224,7 +224,7 @@ describe('switch plugin', () => {
 		]);
 		const address = test.state.compiler.result.memoryPlan.modules.other.memory.gate.allocationUnitAddress;
 		test.press();
-		expect(test.write).toHaveBeenLastCalledWith(address, 1, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'int32' }, 1);
 		expect(test.memoryViews.int32[test.address]).toBe(0);
 	});
 
@@ -237,7 +237,7 @@ describe('switch plugin', () => {
 		test.store.set('compiler.result.memoryPlan.modules.controls.memory', { ...memory });
 		expect(layoutsChanged).not.toHaveBeenCalled();
 		test.press();
-		expect(test.write).toHaveBeenLastCalledWith(test.address + 4, 1, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: (test.address + 4) * 4, valueType: 'int32' }, 1);
 		delete memory.gate;
 		test.store.set('compiler.result.memoryPlan.modules.controls.memory', memory);
 		test.render();
@@ -254,7 +254,7 @@ describe('switch plugin', () => {
 			PALETTE_INDICES.darkBase
 		);
 		test.press();
-		expect(test.write).toHaveBeenLastCalledWith(test.address, 1, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: test.address * 4, valueType: 'int32' }, 1);
 	});
 
 	it.each(['; @switch &missing', '; @switch &gate bad'])(

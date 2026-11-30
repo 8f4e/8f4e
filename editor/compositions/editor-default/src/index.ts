@@ -10,6 +10,7 @@ import { createProjectUrlLoaderPlugin } from '@8f4e/editor-plugin-project-url-lo
 import { createSessionPersistencePlugin } from '@8f4e/editor-plugin-session-persistence';
 import type { TouchInputOptions } from '@8f4e/editor-plugin-touch-input';
 import { undoRedoPlugin } from '@8f4e/editor-plugin-undo-redo';
+import type { MemoryWriter } from '@8f4e/editor-state-types';
 import { Engine } from 'glugglugglug';
 import { resolveStdlibInclude } from './stdlib-resolver';
 
@@ -29,7 +30,7 @@ export function createDefaultEditorPlugins(options: {
 	pwaUpdates?: Pick<ServiceWorkerContainer, 'ready'>;
 	includeKeyboardModeSwitching?: boolean;
 	getMemory: () => WebAssembly.Memory | null;
-	writeMemory: (address: number, value: number, isInteger: boolean) => void;
+	writeMemory: MemoryWriter;
 	getCodeBuffer: () => Uint8Array;
 	getAssertionSites: ReturnType<typeof createCompilerPlugin>['getAssertionSites'];
 	sharedAudioContext?: AudioContext;

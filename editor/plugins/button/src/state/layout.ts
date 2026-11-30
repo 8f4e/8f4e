@@ -31,6 +31,10 @@ export function registerButtonPreparation(
 					y: displayRowToGridRow(row, graphicData.gaps) * state.viewport.hGrid,
 					allocationUnitAddress: memory.allocationUnitAddress,
 					isInteger: memory.isInteger,
+					target: {
+						byteAddress: memory.allocationUnitAddress * Int32Array.BYTES_PER_ELEMENT,
+						valueType: memory.isInteger ? 'int32' : 'float32',
+					},
 					offValue: data.offValue,
 					onValue: data.onValue,
 				});

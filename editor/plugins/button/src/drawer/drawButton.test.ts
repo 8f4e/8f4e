@@ -13,6 +13,7 @@ const control: ButtonWidget = {
 	height: 16,
 	allocationUnitAddress: 0,
 	isInteger: true,
+	target: { byteAddress: 0, valueType: 'int32' },
 	offValue: 0,
 	onValue: 1,
 };

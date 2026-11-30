@@ -1,15 +1,11 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
-import type { EditorCodeBlock } from '@8f4e/editor-state-types';
+import type { EditorCodeBlock, MemoryWriter } from '@8f4e/editor-state-types';
 import { drawButtons } from './drawer/draw';
 import { registerButtonInteraction } from './state/interaction';
 import { registerButtonPreparation } from './state/layout';
 import type { ButtonWidget } from './types';
 
-export function createButtonPlugin({
-	writeMemory,
-}: {
-	writeMemory: (address: number, value: number, isInteger: boolean) => void;
-}): EditorPlugin {
+export function createButtonPlugin({ writeMemory }: { writeMemory: MemoryWriter }): EditorPlugin {
 	return {
 		id: 'button',
 		setup: ({ store, events, layout, renderRegistry }) => {

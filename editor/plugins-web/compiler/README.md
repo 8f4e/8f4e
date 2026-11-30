@@ -13,8 +13,8 @@ import { Engine } from 'glugglugglug';
 
 const compiler = createCompilerPlugin({ resolveInclude });
 const editor = await initEditor(canvas, {
-    renderer: new Engine(canvas),
-    plugins: [compiler.plugin, createButtonPlugin({ writeMemory: compiler.writeMemory })],
+	renderer: new Engine(canvas),
+	plugins: [compiler.plugin, createButtonPlugin({ writeMemory: compiler.writeMemory })],
 });
 ```
 
@@ -22,6 +22,10 @@ The factory returns stable `getMemory`, `getCodeBuffer`, `getAssertionSites`, an
 `plugin`. Pass individual handles to feature factories or runtime definitions. Before the first successful compilation,
 memory is `null`, bytecode is empty, assertion sites are undefined, and memory writes do nothing. The worker is created
 only when compilation begins. A factory instance installs once; create a new instance for each editor.
+
+Call `writeMemory({ byteAddress, valueType }, value)` with the target's `TypedValueKind`.
+The writer follows the current WebAssembly memory through replacement and growth.
+Concurrent direct access still requires coordinated atomic operations at the shared-memory boundary.
 
 The default worker uses Vite's `?worker` import. Hosts can inject `createWorker: () => Worker`; `resolveInclude` is
 also injected at construction. The public editor options contain no callback bag. Editor state receives internal browser callbacks from core; the compiler

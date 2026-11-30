@@ -1,7 +1,7 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
 import { displayRowToGridRow, matchEditorDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
 import { getCodeBlockMemoryScope, resolveMemoryAddress } from '@8f4e/editor-state/memory';
-import type { EditorCodeBlock, EditorLayoutRegistry } from '@8f4e/editor-state-types';
+import type { EditorCodeBlock, EditorLayoutRegistry, MemoryWriteTarget } from '@8f4e/editor-state-types';
 import { createSwitchDirectiveData } from './data';
 
 export interface SwitchWidget {
@@ -10,7 +10,7 @@ export interface SwitchWidget {
 	width: number;
 	height: number;
 	allocationUnitAddress: number;
-	isInteger: boolean;
+	target: MemoryWriteTarget;
 	offValue: number;
 	onValue: number;
 }
@@ -40,7 +40,10 @@ export function registerSwitchPreparation(
 					x: graphicData.width - 4 * state.viewport.vGrid,
 					y: displayRowToGridRow(row, graphicData.gaps) * state.viewport.hGrid,
 					allocationUnitAddress: memory.allocationUnitAddress,
-					isInteger: memory.isInteger ?? true,
+					target: {
+						byteAddress: memory.allocationUnitAddress * Int32Array.BYTES_PER_ELEMENT,
+						valueType: (memory.isInteger ?? true) ? 'int32' : 'float32',
+					},
 					offValue: data.offValue,
 					onValue: data.onValue,
 				});

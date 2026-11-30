@@ -1,6 +1,6 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
 import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
-import type { EditorCodeBlock } from '@8f4e/editor-state-types';
+import type { EditorCodeBlock, MemoryWriter } from '@8f4e/editor-state-types';
 import { drawSliders } from './drawer/draw';
 import { getSliderDefaultEdits } from './helpers/saveDefaults';
 import { registerSliderInteraction } from './state/interaction';
@@ -9,11 +9,7 @@ import type { Slider } from './types';
 
 const saveAction = 'saveSliderValuesToCode';
 
-export function createSliderPlugin({
-	writeMemory,
-}: {
-	writeMemory: (address: number, value: number, isInteger: boolean) => void;
-}): EditorPlugin {
+export function createSliderPlugin({ writeMemory }: { writeMemory: MemoryWriter }): EditorPlugin {
 	return {
 		id: 'slider',
 		setup: ({ store, events, menus, layout, renderRegistry }) => {

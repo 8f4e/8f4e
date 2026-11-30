@@ -192,7 +192,7 @@ entryEnd`);
 		});
 		await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point(left + width * 0.75, y)] });
 		await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-		expect(writeMemory).toHaveBeenLastCalledWith(expect.any(Number), 0.75, false);
+		expect(writeMemory).toHaveBeenLastCalledWith({ byteAddress: expect.any(Number), valueType: 'float32' }, 0.75);
 		expect(state.viewport).toMatchObject(viewport);
 		const mousePoint = point(left + width * 0.5, y);
 		await input.send('Input.dispatchMouseEvent', {
@@ -211,7 +211,7 @@ entryEnd`);
 			buttons: 0,
 			clickCount: 1,
 		});
-		expect(writeMemory).toHaveBeenLastCalledWith(expect.any(Number), 0.5, false);
+		expect(writeMemory).toHaveBeenLastCalledWith({ byteAddress: expect.any(Number), valueType: 'float32' }, 0.5);
 		const writes = writeMemory.mock.calls.length;
 		const points = (x: number, y: number) => [point(x, y)];
 		await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(200, 400) });

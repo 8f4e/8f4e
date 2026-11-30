@@ -4,6 +4,39 @@ import { createSuccessMessage, FakeWorker } from './__tests__/helpers';
 import { createCompilerService } from './compiler-service';
 
 describe('compiler service', () => {
+	it.each([false, true])('writes exactly the declared bytes at a byte address (shared=%s)', async shared => {
+		const worker = new FakeWorker();
+		const service = createCompilerService({ createWorker: () => worker as unknown as Worker });
+		try {
+			const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared });
+			const compile = service.compileCode(EMPTY_DEFAULT_PROJECT, {}, () => true);
+			worker.emitMessage(createSuccessMessage(new Uint8Array(), memory));
+			await compile;
+			const bytes = new Uint8Array(memory.buffer, 0, 32);
+			bytes.fill(0x5a);
+			const expected = new Uint8Array(32).fill(0x5a);
+			const view = new DataView(expected.buffer);
+
+			service.writeMemory({ byteAddress: 1, valueType: 'int8' }, -34);
+			view.setInt8(1, -34);
+			service.writeMemory({ byteAddress: 2, valueType: 'uint8' }, 220);
+			view.setUint8(2, 220);
+			service.writeMemory({ byteAddress: 4, valueType: 'int16' }, -10000);
+			view.setInt16(4, -10000, true);
+			service.writeMemory({ byteAddress: 6, valueType: 'uint16' }, 60000);
+			view.setUint16(6, 60000, true);
+			service.writeMemory({ byteAddress: 8, valueType: 'int32' }, -500000);
+			view.setInt32(8, -500000, true);
+			service.writeMemory({ byteAddress: 12, valueType: 'float32' }, 0.125);
+			view.setFloat32(12, 0.125, true);
+			service.writeMemory({ byteAddress: 16, valueType: 'float64' }, 0.33);
+			view.setFloat64(16, 0.33, true);
+			expect(bytes).toEqual(expected);
+		} finally {
+			service.dispose();
+		}
+	});
+
 	afterEach(() => vi.unstubAllGlobals());
 
 	it.each([false, true])(
@@ -33,7 +66,7 @@ describe('compiler service', () => {
 					},
 				})
 			);
-			service.writeMemory(1, 7, true);
+			service.writeMemory({ byteAddress: 4, valueType: 'int32' }, 7);
 			expect(int32Allocations).not.toHaveBeenCalled();
 			expect(float32Allocations).not.toHaveBeenCalled();
 			const first = new WebAssembly.Memory({ initial: 1, maximum: 2, shared });
@@ -41,8 +74,8 @@ describe('compiler service', () => {
 			worker.emitMessage(createSuccessMessage(new Uint8Array(), first));
 			await compile;
 			for (let i = 0; i < 100; i++) {
-				service.writeMemory(1, 7, true);
-				service.writeMemory(2, 0.5, false);
+				service.writeMemory({ byteAddress: 4, valueType: 'int32' }, 7);
+				service.writeMemory({ byteAddress: 8, valueType: 'float32' }, 0.5);
 			}
 			expect(int32Allocations).toHaveBeenCalledTimes(1);
 			expect(float32Allocations).toHaveBeenCalledTimes(1);
@@ -50,8 +83,8 @@ describe('compiler service', () => {
 			expect(new NativeFloat32Array(first.buffer)[2]).toBe(0.5);
 			first.grow(1);
 			for (let i = 0; i < 100; i++) {
-				service.writeMemory(16384, 42, true);
-				service.writeMemory(16385, 0.25, false);
+				service.writeMemory({ byteAddress: 65536, valueType: 'int32' }, 42);
+				service.writeMemory({ byteAddress: 65540, valueType: 'float32' }, 0.25);
 			}
 			expect(int32Allocations).toHaveBeenCalledTimes(2);
 			expect(float32Allocations).toHaveBeenCalledTimes(2);
@@ -62,8 +95,8 @@ describe('compiler service', () => {
 			worker.emitMessage(createSuccessMessage(new Uint8Array(), second, 1));
 			await recompile;
 			for (let i = 0; i < 100; i++) {
-				service.writeMemory(1, 9, true);
-				service.writeMemory(2, 0.75, false);
+				service.writeMemory({ byteAddress: 4, valueType: 'int32' }, 9);
+				service.writeMemory({ byteAddress: 8, valueType: 'float32' }, 0.75);
 			}
 			expect(int32Allocations).toHaveBeenCalledTimes(3);
 			expect(float32Allocations).toHaveBeenCalledTimes(3);
@@ -173,9 +206,9 @@ describe('compiler service', () => {
 		expect(secondService.getMemory()).toBe(secondMemory);
 		expect(firstService.getCodeBuffer()).toBe(firstCodeBuffer);
 		expect(secondService.getCodeBuffer()).toBe(secondCodeBuffer);
-		firstService.writeMemory(1, 11, true);
-		secondService.writeMemory(1, 22, true);
-		firstService.writeMemory(2, 33, true);
+		firstService.writeMemory({ byteAddress: 4, valueType: 'int32' }, 11);
+		secondService.writeMemory({ byteAddress: 4, valueType: 'int32' }, 22);
+		firstService.writeMemory({ byteAddress: 8, valueType: 'int32' }, 33);
 		expect(Array.from(new Int32Array(firstMemory.buffer).subarray(1, 3))).toEqual([11, 33]);
 		expect(Array.from(new Int32Array(secondMemory.buffer).subarray(1, 3))).toEqual([22, 0]);
 

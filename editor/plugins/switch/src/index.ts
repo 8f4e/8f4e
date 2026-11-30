@@ -1,6 +1,6 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import type { CodeBlockPointerDownEvent, EditorCodeBlock } from '@8f4e/editor-state-types';
+import type { CodeBlockPointerDownEvent, EditorCodeBlock, MemoryWriter } from '@8f4e/editor-state-types';
 import { INPUT_LAYERS } from '@8f4e/editor-state-types';
 import { textToGlyphIds } from '@8f4e/web-ui';
 import { registerSwitchPreparation, type SwitchWidget } from './layout';
@@ -9,11 +9,7 @@ const ON_LABEL = textToGlyphIds('[ |]');
 const OFF_LABEL = textToGlyphIds('[| ]');
 const INVALID_LABEL = textToGlyphIds('[__]');
 
-export function createSwitchPlugin({
-	writeMemory,
-}: {
-	writeMemory: (address: number, value: number, isInteger: boolean) => void;
-}): EditorPlugin {
+export function createSwitchPlugin({ writeMemory }: { writeMemory: MemoryWriter }): EditorPlugin {
 	return {
 		id: 'switch',
 		setup: ({ store, events, layout, renderRegistry }) => {
@@ -49,11 +45,7 @@ export function createSwitchPlugin({
 				event.stopPropagation = true;
 				const readWord = state.callbacks.getWordFromMemory;
 				const value = readWord && (readWord(control.allocationUnitAddress) ?? 0);
-				writeMemory(
-					control.allocationUnitAddress,
-					value === control.offValue ? control.onValue : control.offValue,
-					control.isInteger
-				);
+				writeMemory(control.target, value === control.offValue ? control.onValue : control.offValue);
 			};
 			events.on('codeBlockPointerDown', onPointerDown, { capture: true, layer: INPUT_LAYERS.codeBlock });
 			return () => {

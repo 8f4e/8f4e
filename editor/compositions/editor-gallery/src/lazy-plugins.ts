@@ -1,4 +1,5 @@
 import { hasConfig, hasDirective, type LazyEditorPlugin } from '@8f4e/editor-plugin-lazy-loader';
+import type { MemoryWriter } from '@8f4e/editor-state-types';
 
 export function createLazyPluginRegistry({
 	inputTarget,
@@ -13,7 +14,7 @@ export function createLazyPluginRegistry({
 	inputTarget: HTMLElement;
 	prefersReducedMotion: () => boolean;
 	navigator: Navigator;
-	writeMemory: (address: number, value: number, isInteger: boolean) => void;
+	writeMemory: MemoryWriter;
 	getMemory: () => WebAssembly.Memory | null;
 	getCodeBuffer: () => Uint8Array;
 	getAssertionSites: () => import('@8f4e/language-spec').AssertionSite[] | undefined;

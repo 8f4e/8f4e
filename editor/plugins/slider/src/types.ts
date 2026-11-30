@@ -1,3 +1,4 @@
+import type { MemoryWriteTarget } from '@8f4e/editor-state-types';
 export interface Slider {
 	/** Canonical owner of the backing declaration, including for exposed aliases. */
 	moduleId: string;
@@ -6,10 +7,9 @@ export interface Slider {
 	x: number;
 	y: number;
 	memoryName: string;
-	allocationUnitAddress: number;
-	byteAddress: number;
+	target: MemoryWriteTarget;
+	elementByteSize: number;
 	isInteger: boolean;
-	isFloat64?: boolean;
 	min: number;
 	max: number;
 	step?: number;

@@ -1,6 +1,6 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
 import { displayRowToGridRow, matchEditorDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
-import { getCodeBlockMemoryScope, resolveMemoryAddress } from '@8f4e/editor-state/memory';
+import { getCodeBlockMemoryScope, getMemoryValueSpec, resolveMemoryAddress } from '@8f4e/editor-state/memory';
 import type { EditorCodeBlock, EditorLayoutRegistry, State } from '@8f4e/editor-state-types';
 import type { SliderDirectiveData } from '../helpers/data';
 import { createSliderDirectiveData } from '../helpers/data';
@@ -27,8 +27,9 @@ function resolveSliderLayout(
 		return;
 	}
 
+	const { valueType, elementByteSize, isInteger } = getMemoryValueSpec(memory.memory);
 	const min = slider.min ?? 0;
-	const max = slider.max ?? (memory.memory.isInteger ? 127 : 1);
+	const max = slider.max ?? (isInteger ? 127 : 1);
 
 	sliders.push({
 		moduleId: memory.target.moduleId,
@@ -37,10 +38,9 @@ function resolveSliderLayout(
 		x: (graphicData.lineNumberColumnWidth + 2) * state.viewport.vGrid,
 		y: (displayRowToGridRow(displayRow, graphicData.gaps) + 1) * state.viewport.hGrid,
 		memoryName: memory.memory.name!,
-		allocationUnitAddress: memory.memory.allocationUnitAddress,
-		byteAddress: memory.memory.byteAddress,
-		isInteger: memory.memory.isInteger,
-		isFloat64: memory.memory.isFloat64,
+		target: { byteAddress: memory.memory.byteAddress, valueType },
+		elementByteSize,
+		isInteger,
 		min,
 		max,
 		step: slider.step,

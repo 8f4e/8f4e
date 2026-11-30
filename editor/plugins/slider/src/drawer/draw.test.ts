@@ -14,10 +14,9 @@ const slider: Slider = {
 	width: 32,
 	height: 32,
 	memoryName: 'gain',
-	allocationUnitAddress: 0,
-	byteAddress: 0,
+	target: { byteAddress: 0, valueType: 'float32' },
+	elementByteSize: 4,
 	isInteger: false,
-	isFloat64: false,
 	min: 0,
 	max: 1,
 };

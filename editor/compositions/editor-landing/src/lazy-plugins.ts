@@ -1,3 +1,4 @@
+import type { createCompilerPlugin } from '@8f4e/editor-plugin-compiler';
 import { hasConfig, hasDirective, type LazyEditorPlugin } from '@8f4e/editor-plugin-lazy-loader';
 
 export function createLazyPluginRegistry({
@@ -7,7 +8,7 @@ export function createLazyPluginRegistry({
 	getCodeBuffer,
 }: {
 	prefersReducedMotion: () => boolean;
-	writeMemory: (address: number, value: number, isInteger: boolean) => void;
+	writeMemory: ReturnType<typeof createCompilerPlugin>['writeMemory'];
 	getMemory: () => WebAssembly.Memory | null;
 	getCodeBuffer: () => Uint8Array;
 }): readonly LazyEditorPlugin[] {

@@ -24,4 +24,4 @@ Held-key tracking is private to each installation. The plugin owns its configura
 
 Verify with `npx nx run @8f4e/editor-plugin-keyboard-memory:build|test|typecheck`.
 
-The host injects `writeMemory(address, value, isInteger)` directly. The writer must follow current compiler memory after replacement or growth.
+The host injects `writeMemory(target, value)` directly. The writer must follow current compiler memory after replacement or growth.

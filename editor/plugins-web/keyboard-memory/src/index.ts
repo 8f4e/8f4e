@@ -1,5 +1,6 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
 import { resolveMemoryTarget } from '@8f4e/editor-state/memory';
+import type { MemoryWriter } from '@8f4e/editor-state-types';
 import { getKeyboardMemoryConfig, keyboardEditorConfigSchemaContribution } from './config';
 import eventCodeToUsbHidUsageId from './eventCodeToUsbHidUsageId';
 
@@ -8,7 +9,7 @@ export function createKeyboardMemoryPlugin({
 	writeMemory,
 }: {
 	inputTarget: HTMLElement;
-	writeMemory: (address: number, value: number, isInteger: boolean) => void;
+	writeMemory: MemoryWriter;
 }): EditorPlugin {
 	return {
 		id: 'keyboard-memory',
@@ -19,7 +20,12 @@ export function createKeyboardMemoryPlugin({
 			function write(memoryId: string | undefined, value: number): void {
 				const state = store.getState();
 				const memory = resolveMemoryTarget(state, { kind: 'project', groupPath: '' }, memoryId)?.memory;
-				if (memory) writeMemory(memory.allocationUnitAddress, value, true);
+				if (memory) {
+					writeMemory(
+						{ byteAddress: memory.allocationUnitAddress * Int32Array.BYTES_PER_ELEMENT, valueType: 'int32' },
+						value
+					);
+				}
 			}
 
 			function publish(): void {

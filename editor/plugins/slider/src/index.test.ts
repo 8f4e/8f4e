@@ -2,6 +2,7 @@ import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import initState, { displayRowToGridRow, setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
+import type { MemoryWriter } from '@8f4e/editor-state-types';
 import { createEditorRenderRegistry, type MemoryViews } from '@8f4e/web-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createEvents } from './__tests__/events';
@@ -26,9 +27,9 @@ async function setup(code = source, installed = true, name = 'controls') {
 		float64: new Float64Array(buffer),
 	};
 	const events = createEvents();
-	const write = vi.fn((address: number, value: number, isInteger: boolean) => {
-		if (isInteger) memoryViews.int32[address] = value;
-		else memoryViews.float32[address] = value;
+	const write = vi.fn<MemoryWriter>(({ byteAddress, valueType }, value) => {
+		const view = memoryViews[valueType];
+		view[byteAddress / view.BYTES_PER_ELEMENT] = value;
 	});
 	const store = initState(events, {
 		callbacks: {
@@ -151,7 +152,7 @@ describe('slider plugin', () => {
 		test.store.set('compiler.result', { ...replacement, inputRevision: test.state.compilerInputRevision });
 		expect(update).not.toHaveBeenCalled();
 		test.press(0.75);
-		expect(test.write).toHaveBeenLastCalledWith(address, 0.75, false);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'float32' }, 0.75);
 	});
 	it('writes fixed references to the backing module and saves its defaults', async () => {
 		const test = await setup([
@@ -166,7 +167,10 @@ describe('slider plugin', () => {
 		test.press(0.75);
 		test.release();
 		const target = test.compiled.memoryPlan.modules.source.memory.gain;
-		expect(test.write).toHaveBeenLastCalledWith(target.allocationUnitAddress, 0.75, false);
+		expect(test.write).toHaveBeenLastCalledWith(
+			{ byteAddress: target.allocationUnitAddress * 4, valueType: 'float32' },
+			0.75
+		);
 		await test.menuItems();
 		test.events.dispatch('saveSliderValuesToCode', { codeBlock: test.block });
 		const sourceBlock = test.state.project.activeLevel.blocks.find(block => block.name === 'source')!;
@@ -217,9 +221,11 @@ describe('slider plugin', () => {
 		expect(test.draw.drawFill).toHaveBeenCalled();
 		test.press(0.75, sliderLine);
 		expect(test.write).toHaveBeenLastCalledWith(
-			test.compiled.memoryPlan.modules.controls.memory.gain.allocationUnitAddress,
-			0.75,
-			false
+			{
+				byteAddress: test.compiled.memoryPlan.modules.controls.memory.gain.allocationUnitAddress * 4,
+				valueType: 'float32',
+			},
+			0.75
 		);
 	});
 	it.each([true, false])(
@@ -234,9 +240,11 @@ describe('slider plugin', () => {
 			expect(test.state.project.draggedCodeBlock).toBeUndefined();
 			expect(test.move(0.75).stopPropagation).toBe(true);
 			expect(test.write).toHaveBeenLastCalledWith(
-				test.compiled.memoryPlan.modules.controls.memory.gain.allocationUnitAddress,
-				0.75,
-				false
+				{
+					byteAddress: test.compiled.memoryPlan.modules.controls.memory.gain.allocationUnitAddress * 4,
+					valueType: 'float32',
+				},
+				0.75
 			);
 			expect({ x: test.state.viewport.x, y: test.state.viewport.y }).toEqual(viewport);
 			expect({ x: test.block.x, y: test.block.y }).toEqual(blockPosition);
@@ -274,7 +282,10 @@ describe('slider plugin', () => {
 			expect(values[address]).toBe(left);
 			test.move(2);
 			expect(values[address]).toBe(right);
-			expect(test.write).toHaveBeenLastCalledWith(address, right, integer);
+			expect(test.write).toHaveBeenLastCalledWith(
+				{ byteAddress: address * 4, valueType: integer ? 'int32' : 'float32' },
+				right
+			);
 		}
 	);
 	it('clamps dragging outside the control and snaps to the declared step', async () => {
@@ -282,11 +293,11 @@ describe('slider plugin', () => {
 			source.map(line => line.replace('float gain 0.25', 'int gain 0').replace('0 1 0.01', '-100 100 5'))
 		);
 		test.press(0.47);
-		expect(test.write).toHaveBeenLastCalledWith(expect.any(Number), -5, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: expect.any(Number), valueType: 'int32' }, -5);
 		test.move(-1);
-		expect(test.write).toHaveBeenLastCalledWith(expect.any(Number), -100, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: expect.any(Number), valueType: 'int32' }, -100);
 		test.move(2);
-		expect(test.write).toHaveBeenLastCalledWith(expect.any(Number), 100, true);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: expect.any(Number), valueType: 'int32' }, 100);
 	});
 	it('gives an open context menu pointer movement before an active slider drag', async () => {
 		const test = await setup();
@@ -315,21 +326,24 @@ describe('slider plugin', () => {
 	])('uses the default range for $type storage', async ({ type, max, integer }) => {
 		const test = await setup(['module controls', `${type} gain 0`, '; @slider &gain', '; @pos 40 20', 'moduleEnd']);
 		test.press(1);
-		expect(test.write).toHaveBeenLastCalledWith(expect.any(Number), max, integer);
+		expect(test.write).toHaveBeenLastCalledWith(
+			{ byteAddress: expect.any(Number), valueType: integer ? 'int32' : 'float32' },
+			max
+		);
 	});
 	it('preserves supplied range bounds when only the upper bound is omitted', async () => {
 		const test = await setup(['module controls', 'float gain 0', '; @slider &gain -1', '; @pos 40 20', 'moduleEnd']);
 		test.press(0);
-		expect(test.write).toHaveBeenLastCalledWith(expect.any(Number), -1, false);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: expect.any(Number), valueType: 'float32' }, -1);
 		test.press(1);
-		expect(test.write).toHaveBeenLastCalledWith(expect.any(Number), 1, false);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: expect.any(Number), valueType: 'float32' }, 1);
 	});
 	it('places multiple sliders after preceding spacing and reacts to source edits', async () => {
 		const test = await setup([...source.slice(0, -1), '; @slider &gain 0 2', 'moduleEnd']);
 		test.render();
 		expect(vi.mocked(test.draw.startGroup).mock.calls.map(call => call[1])).toEqual([48, 112]);
 		test.press(1, 4);
-		expect(test.write).toHaveBeenLastCalledWith(expect.any(Number), 2, false);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: expect.any(Number), valueType: 'float32' }, 2);
 		test.store.projectTransactions.apply({
 			updates: [{ codeBlock: test.block, code: test.block.code.filter(line => !line.includes('@slider')) }],
 		});
@@ -353,7 +367,7 @@ describe('slider plugin', () => {
 		test.state.viewport.x = 27;
 		test.state.viewport.y = 39;
 		test.press(0.75);
-		expect(test.write).toHaveBeenLastCalledWith(expect.any(Number), 0.75, false);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: expect.any(Number), valueType: 'float32' }, 0.75);
 	});
 	it('saves through its menu target, publishes source edits, and advances compilation only for changes', async () => {
 		const test = await setup();
@@ -459,7 +473,10 @@ describe('slider plugin', () => {
 		});
 		expect(layoutsChanged).not.toHaveBeenCalled();
 		test.press(1);
-		expect(test.write).toHaveBeenLastCalledWith(target.allocationUnitAddress, 127, true);
+		expect(test.write).toHaveBeenLastCalledWith(
+			{ byteAddress: target.allocationUnitAddress * 4, valueType: 'int32' },
+			127
+		);
 		test.store.set('compiler.result.projectMemoryExposuresByGroupPath', {});
 		test.write.mockClear();
 		test.render();
@@ -485,9 +502,12 @@ describe('slider plugin', () => {
 		expect(test.memoryViews.float64[index]).toBe(0.25);
 
 		test.press(0.75, 3);
+		expect(test.write).toHaveBeenCalledExactlyOnceWith({ byteAddress: gain.byteAddress, valueType: 'float64' }, 0.75);
 		expect(test.memoryViews.float64[index]).toBe(0.75);
 		test.move(0.33);
 		test.release();
+		expect(test.write).toHaveBeenCalledTimes(2);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: gain.byteAddress, valueType: 'float64' }, 0.33);
 		expect(test.memoryViews.float64[index]).toBe(0.33);
 		expect(test.memoryViews.int32[before.allocationUnitAddress]).toBe(37);
 		expect(test.memoryViews.int32[after.allocationUnitAddress]).toBe(91);
@@ -504,6 +524,13 @@ describe('slider plugin', () => {
 		);
 		test.events.dispatch('saveSliderValuesToCode', { codeBlock: test.block });
 		expect(test.block.code).toContain('float64 gain 0.33');
+	});
+	it('uses integer storage even when a slider has fractional range bounds', async () => {
+		const test = await setup(['module controls', 'int gain 1', '; @slider &gain 0 5.5', 'moduleEnd']);
+		const gain = test.compiled.memoryPlan.modules.controls.memory.gain;
+		test.press(0.5);
+		expect(test.write).toHaveBeenCalledExactlyOnceWith({ byteAddress: gain.byteAddress, valueType: 'int32' }, 2.75);
+		expect(test.memoryViews.int32[gain.allocationUnitAddress]).toBe(2);
 	});
 	it('reads and saves float64 values from live memory', async () => {
 		const test = await setup(source.map(line => line.replace('float gain 0.25', 'float64 gain 0.0')));

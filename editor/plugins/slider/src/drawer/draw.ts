@@ -7,12 +7,8 @@ import type { Slider } from '../types';
 const HANDLE_LABEL = textToGlyphIds('░');
 
 export function drawSliders(engine: DrawContext, state: State, sliders: Slider[], memoryViews: MemoryViews): void {
-	for (const { x, y, width, height, allocationUnitAddress, byteAddress, isInteger, isFloat64, min, max } of sliders) {
-		const value = isInteger
-			? memoryViews.int32[allocationUnitAddress]
-			: isFloat64
-				? memoryViews.float64[byteAddress / 8]
-				: memoryViews.float32[allocationUnitAddress];
+	for (const { x, y, width, height, target, elementByteSize, min, max } of sliders) {
+		const value = memoryViews[target.valueType][target.byteAddress / elementByteSize];
 
 		// Handle edge case where min equals max
 		if (min === max) {
