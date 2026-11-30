@@ -7,8 +7,6 @@ import type { Position } from '../../shared/types';
 
 export interface ContextMenuItem {
 	action?: string;
-	selector?: string;
-	value?: unknown;
 	close?: boolean;
 	payload?: Record<string, unknown>;
 	disabled?: boolean;

@@ -2,7 +2,7 @@
 
 `contextMenuPlugin` owns menu label decoration, submenu indicators, grid snapping, viewport clamping, row geometry,
 hover state, hit testing, and drawing. Raw menu items and requested world anchors remain in core, together with
-contributions, menu navigation, input blocking, and action/selector dispatch.
+contributions, menu navigation, input blocking, and action dispatch.
 
 The plugin uses core-forwarded `contextMenuPointerMove` and `contextMenuPointerDown` events. It requests raw item
 activation through `activateContextMenuItem { index, x, y }`, or closure through `closeContextMenu`. A press is

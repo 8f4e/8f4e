@@ -112,7 +112,7 @@ Menu items stay raw in `state.contextMenu`: `open`, requested world anchor `x`/`
 `@8f4e/editor-plugin-context-menu` owns decorated labels, geometry, and hovered rows privately. Core forwards
 `contextMenuPointerMove` and completed `contextMenuPointerDown` events while blocking input below an open menu.
 Presentations request `activateContextMenuItem { index, x, y }` with viewport coordinates; core applies the item's
-close behavior and dispatches its action or selector. `closeContextMenu` closes without activation.
+close behavior and dispatches its action. `closeContextMenu` closes without activation.
 
 Use `menus.registerItem('mainMenu', provider)` for the background menu. Its providers receive `{ state }`, and
 contributions appear in registration order after the built-in items. Main-menu contributions are rebuilt when the

@@ -39,8 +39,7 @@ export default function registerContextMenuHandlers(
 		const item = state.contextMenu.items[index];
 		if (item.disabled || item.divider) return;
 		if (item.close) close();
-		if (item.selector) store.set(item.selector, item.value);
-		else if (item.action) events.dispatch(item.action, { ...item.payload, x, y });
+		if (item.action) events.dispatch(item.action, { ...item.payload, x, y });
 	};
 	const onPointerMove = (event: InternalPointerEvent) => {
 		if (!state.contextMenu.open) return;
