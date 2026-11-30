@@ -12,7 +12,6 @@ exports[`createMockCodeBlock > cursor calculation > should calculate cursor posi
   },
   "disabled": false,
   "displayModel": {
-    "displayRowToSourceLineIndex": [],
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
   },
@@ -20,7 +19,6 @@ exports[`createMockCodeBlock > cursor calculation > should calculate cursor posi
   "gridX": 13,
   "gridY": 13,
   "height": 150,
-  "lastUpdated": 0,
   "lineNumberColumnWidth": 1,
   "name": "test-block",
   "parsedDirectives": [],
@@ -44,7 +42,6 @@ exports[`createMockCodeBlock > cursor calculation > should prefer explicit curso
   },
   "disabled": false,
   "displayModel": {
-    "displayRowToSourceLineIndex": [],
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
   },
@@ -52,7 +49,6 @@ exports[`createMockCodeBlock > cursor calculation > should prefer explicit curso
   "gridX": 13,
   "gridY": 13,
   "height": 100,
-  "lastUpdated": 0,
   "lineNumberColumnWidth": 1,
   "name": "test-block",
   "parsedDirectives": [],
@@ -76,7 +72,6 @@ exports[`createMockCodeBlock > cursor calculation > should use cursorY convenien
   },
   "disabled": false,
   "displayModel": {
-    "displayRowToSourceLineIndex": [],
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
   },
@@ -84,7 +79,6 @@ exports[`createMockCodeBlock > cursor calculation > should use cursorY convenien
   "gridX": 13,
   "gridY": 13,
   "height": 150,
-  "lastUpdated": 0,
   "lineNumberColumnWidth": 1,
   "name": "test-block",
   "parsedDirectives": [],
@@ -108,7 +102,6 @@ exports[`createMockCodeBlock > default values > should create a block with defau
   },
   "disabled": false,
   "displayModel": {
-    "displayRowToSourceLineIndex": [],
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
   },
@@ -116,7 +109,6 @@ exports[`createMockCodeBlock > default values > should create a block with defau
   "gridX": 0,
   "gridY": 0,
   "height": 100,
-  "lastUpdated": 0,
   "lineNumberColumnWidth": 1,
   "name": "test-block",
   "parsedDirectives": [],
@@ -140,7 +132,6 @@ exports[`createMockCodeBlock > edge cases > should handle negative coordinates 1
   },
   "disabled": false,
   "displayModel": {
-    "displayRowToSourceLineIndex": [],
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
   },
@@ -148,7 +139,6 @@ exports[`createMockCodeBlock > edge cases > should handle negative coordinates 1
   "gridX": -12,
   "gridY": -12,
   "height": 100,
-  "lastUpdated": 0,
   "lineNumberColumnWidth": 1,
   "name": "test-block",
   "parsedDirectives": [],
@@ -172,7 +162,6 @@ exports[`createMockCodeBlock > edge cases > should handle zero dimensions 1`] = 
   },
   "disabled": false,
   "displayModel": {
-    "displayRowToSourceLineIndex": [],
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
   },
@@ -180,7 +169,6 @@ exports[`createMockCodeBlock > edge cases > should handle zero dimensions 1`] = 
   "gridX": 0,
   "gridY": 0,
   "height": 0,
-  "lastUpdated": 0,
   "lineNumberColumnWidth": 1,
   "name": "test-block",
   "parsedDirectives": [],
@@ -189,39 +177,6 @@ exports[`createMockCodeBlock > edge cases > should handle zero dimensions 1`] = 
   "width": 0,
   "x": 0,
   "y": 0,
-}
-`;
-
-exports[`createMockCodeBlock > override behavior > should allow independent override of minGridWidth 1`] = `
-{
-  "blockType": "unknown",
-  "code": [],
-  "creationIndex": 0,
-  "cursor": {
-    "col": 0,
-    "row": 0,
-    "y": 50,
-  },
-  "disabled": false,
-  "displayModel": {
-    "displayRowToSourceLineIndex": [],
-    "lines": [],
-    "sourceLineIndexToDisplayRow": [],
-  },
-  "gaps": [],
-  "gridX": 13,
-  "gridY": 13,
-  "height": 100,
-  "lastUpdated": 0,
-  "lineNumberColumnWidth": 1,
-  "minGridWidth": 64,
-  "name": "test-block",
-  "parsedDirectives": [],
-  "projectPath": "",
-  "tabStopsByLine": [],
-  "width": 100,
-  "x": 100,
-  "y": 200,
 }
 `;
 
@@ -240,10 +195,6 @@ exports[`createMockCodeBlock > override behavior > should allow override of code
   },
   "disabled": false,
   "displayModel": {
-    "displayRowToSourceLineIndex": [
-      0,
-      1,
-    ],
     "lines": [
       {
         "sourceLineIndex": 0,
@@ -263,7 +214,6 @@ exports[`createMockCodeBlock > override behavior > should allow override of code
   "gridX": 0,
   "gridY": 0,
   "height": 100,
-  "lastUpdated": 0,
   "lineNumberColumnWidth": 3,
   "name": "test-block",
   "parsedDirectives": [],
@@ -290,7 +240,6 @@ exports[`createMockCodeBlock > override behavior > should override position and 
   },
   "disabled": false,
   "displayModel": {
-    "displayRowToSourceLineIndex": [],
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
   },
@@ -298,7 +247,6 @@ exports[`createMockCodeBlock > override behavior > should override position and 
   "gridX": 25,
   "gridY": 19,
   "height": 150,
-  "lastUpdated": 0,
   "lineNumberColumnWidth": 1,
   "name": "test-block",
   "parsedDirectives": [],
@@ -322,7 +270,6 @@ exports[`createMockCodeBlock > override behavior > should override the block nam
   },
   "disabled": false,
   "displayModel": {
-    "displayRowToSourceLineIndex": [],
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
   },
@@ -330,7 +277,6 @@ exports[`createMockCodeBlock > override behavior > should override the block nam
   "gridX": 0,
   "gridY": 0,
   "height": 100,
-  "lastUpdated": 0,
   "lineNumberColumnWidth": 1,
   "name": "custom-block",
   "parsedDirectives": [],

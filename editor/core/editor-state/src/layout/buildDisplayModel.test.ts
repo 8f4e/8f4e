@@ -12,7 +12,6 @@ describe('buildDisplayModel', () => {
 			{ sourceLineIndex: 1, text: 'push 1' },
 			{ sourceLineIndex: 2, text: 'moduleEnd' },
 		]);
-		expect(result.displayRowToSourceLineIndex).toEqual([0, 1, 2]);
 		expect(result.sourceLineIndexToDisplayRow).toEqual([0, 1, 2]);
 	});
 
@@ -20,7 +19,6 @@ describe('buildDisplayModel', () => {
 		const result = buildDisplayModel([]);
 
 		expect(result.lines).toEqual([]);
-		expect(result.displayRowToSourceLineIndex).toEqual([]);
 		expect(result.sourceLineIndexToDisplayRow).toEqual([]);
 	});
 
@@ -34,7 +32,6 @@ describe('buildDisplayModel', () => {
 			{ sourceLineIndex: 1, text: '; @hide' },
 			{ sourceLineIndex: 1, text: '...', isPlaceholder: true },
 		]);
-		expect(result.displayRowToSourceLineIndex).toEqual([0, 1, 1]);
 		expect(result.sourceLineIndexToDisplayRow).toEqual([0, 2, undefined, undefined, undefined]);
 	});
 
@@ -47,7 +44,6 @@ describe('buildDisplayModel', () => {
 			{ sourceLineIndex: 0, text: 'module foo' },
 			{ sourceLineIndex: 1, text: '; @hide' },
 		]);
-		expect(result.displayRowToSourceLineIndex).toEqual([0, 1]);
 	});
 
 	it('shows the full block while expanded for editing', () => {
@@ -59,7 +55,7 @@ describe('buildDisplayModel', () => {
 		});
 
 		expect(result.lines.map(line => line.text)).toEqual(code);
-		expect(result.displayRowToSourceLineIndex).toEqual([0, 1, 2, 3]);
+		expect(result.lines.map(line => line.sourceLineIndex)).toEqual([0, 1, 2, 3]);
 		expect(result.sourceLineIndexToDisplayRow).toEqual([0, 1, 2, 3]);
 	});
 });

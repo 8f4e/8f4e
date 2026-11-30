@@ -24,7 +24,6 @@ import type {
 	EditorConfigValidatorRegistry,
 	JSONSchemaLike,
 } from './features/editor-config/types';
-import type { ResolvedGlobalEditorDirectives } from './features/global-editor-directives/types';
 import type { ConsoleState, LogMessage } from './features/logger/types';
 import type {
 	ActivateContextMenuItemEvent,
@@ -54,7 +53,6 @@ import type {
 // Re-export menu types
 // Re-export program-language spec
 // Re-export dialog types
-// Re-export global-editor-directives types
 // Re-export logger types
 // Re-export navigation types
 // Re-export project types
@@ -90,7 +88,6 @@ export type {
 	Position,
 	ProjectLevel,
 	ProjectViewport,
-	ResolvedGlobalEditorDirectives,
 	Size,
 	TypedValueKind,
 	ViewportScrollEvent,
@@ -194,8 +191,6 @@ export interface State {
 	console: ConsoleState;
 	/** Executed assertion outcomes published by plugins for editor rendering. */
 	assertionResults: AssertionResult[];
-	/** Resolved global editor directives from `; @<name>` comments */
-	globalEditorDirectives: ResolvedGlobalEditorDirectives;
 	/** Raw source errors keyed by contributor. Each contributor replaces its own list. */
 	codeErrors: Record<string, CodeError[]>;
 	/** Contributed operations and their retained results, in insertion order. */
@@ -220,7 +215,6 @@ export type {
 	EditorConfigValidator,
 	EditorConfigValidatorRegistry,
 } from './features/editor-config/types';
-export type * from './features/global-editor-directives/types';
 export type * from './features/logger/types';
 export type * from './features/menu/types';
 export type * from './features/program-compiler/types';

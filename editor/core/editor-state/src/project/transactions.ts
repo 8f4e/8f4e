@@ -1,5 +1,6 @@
 import type {
 	EditorCodeBlock,
+	EditorMode,
 	EditorProjectSnapshot,
 	EventDispatcher,
 	ProjectChangeDetails,
@@ -57,7 +58,6 @@ export interface ProjectTransactionService extends ProjectTransactions {
 interface SourceBefore {
 	code: string[];
 	entry: string | undefined;
-	lastUpdated: number;
 }
 
 interface Mutation {
@@ -82,7 +82,7 @@ function sourceAffectsCompilation(before: readonly string[], after: readonly str
 
 function rememberSource(mutation: Mutation, block: EditorCodeBlock): void {
 	if (!mutation.before.has(block)) {
-		mutation.before.set(block, { code: block.code, entry: block.entry, lastUpdated: block.lastUpdated });
+		mutation.before.set(block, { code: block.code, entry: block.entry });
 	}
 }
 
@@ -127,7 +127,6 @@ export function createProjectTransactionService(
 				compilation ||= sourceAffectsCompilation(before.code, block.code);
 			} else {
 				block.code = before.code;
-				block.lastUpdated = before.lastUpdated;
 			}
 			if (before.entry !== block.entry) {
 				changed = true;
@@ -141,7 +140,6 @@ export function createProjectTransactionService(
 		if (sameSource(code, block.code)) return false;
 		rememberSource(mutation, block);
 		block.code = code;
-		block.lastUpdated = Date.now();
 		return true;
 	};
 
@@ -154,16 +152,18 @@ export function createProjectTransactionService(
 	};
 
 	const settlePending = (mutation: Mutation) => {
+		let initialMode: EditorMode | undefined;
 		// A schema may be registered synchronously while resolving configuration. Only
 		// schema changes repeat that phase; generated source cannot feed it back.
 		while (configPending) {
 			configPending = false;
-			resolveProjectDirectives(store, environment);
+			initialMode = resolveProjectDirectives(store, environment);
 		}
 		if (environmentPending) {
 			environmentPending = false;
 			materializeEnvironment(mutation);
 		}
+		return initialMode;
 	};
 
 	const publish = (mutation: Mutation, change: ProjectChangeDetails): boolean => {
@@ -398,8 +398,8 @@ export function createProjectTransactionService(
 				store.set('project.selectedCodeBlock', activeLevel.selectedBlock);
 				configPending = true;
 				environmentPending = environment !== undefined;
-				settlePending(mutation);
-				if (kind === 'replace') store.set('editorMode', state.globalEditorDirectives.mode ?? 'view');
+				const initialMode = settlePending(mutation);
+				if (kind === 'replace') store.set('editorMode', initialMode ?? 'view');
 				coordinator.refreshProject(activeLevel);
 				mutation.placeProject = activeLevel;
 			},

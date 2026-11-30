@@ -95,7 +95,6 @@ createMockCodeBlock({
 			name: 'config',
 			args: ['webUI.overlay.target', 'frame:buffer'],
 			sourceLineIndex: 1,
-			sourceLine: '; @config webUI.overlay.target frame:buffer',
 			isTrailing: false,
 		},
 	],

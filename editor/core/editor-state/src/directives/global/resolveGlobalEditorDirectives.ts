@@ -1,48 +1,55 @@
-import type {
-	CodeError,
-	EditorCodeBlock,
-	GlobalEditorDirectiveContext,
-	GlobalEditorDirectiveDefinition,
-	GlobalEditorDirectiveResolutionResult,
-	ParsedGlobalEditorDirective,
-	ResolvedGlobalEditorDirectives,
-} from '@8f4e/editor-state-types';
+import type { CodeError, EditorCodeBlock, EditorConfigEntry, EditorMode } from '@8f4e/editor-state-types';
 import { createProjectModuleId } from '@8f4e/language-spec';
-import configDirective from './configDirective';
-import { parseGlobalEditorDirectives } from './globalDirectiveRecords';
-import modeDirective from './modeDirective';
 
-export const globalEditorDirectiveDefinitions: GlobalEditorDirectiveDefinition[] = [configDirective, modeDirective];
-
+/** Collect core-owned project directives in the caller's source and spatial order. */
 export function resolveGlobalEditorDirectives(
-	codeBlocks: Pick<EditorCodeBlock, 'parsedDirectives' | 'projectPath' | 'creationIndex' | 'name' | 'blockType'>[],
-	definitions: GlobalEditorDirectiveDefinition[] = globalEditorDirectiveDefinitions
-): GlobalEditorDirectiveResolutionResult {
-	const definitionMap = new Map(definitions.map(definition => [definition.name, definition]));
-	const draft: {
-		resolved: ResolvedGlobalEditorDirectives;
-		errors: CodeError[];
-	} = {
-		resolved: {},
-		errors: [],
-	};
+	codeBlocks: Pick<EditorCodeBlock, 'parsedDirectives' | 'projectPath' | 'creationIndex' | 'name' | 'blockType'>[]
+) {
+	const configEntries: EditorConfigEntry[] = [];
+	const errors: CodeError[] = [];
+	let initialMode: EditorMode | undefined;
+	let seenMode = false;
 
 	for (const block of codeBlocks) {
-		const directives: ParsedGlobalEditorDirective[] = parseGlobalEditorDirectives(block.parsedDirectives, definitions);
-		const context: GlobalEditorDirectiveContext = {
-			codeBlockId: block.creationIndex,
-			moduleId:
-				block.blockType === 'module' && block.name ? createProjectModuleId(block.projectPath, block.name) : undefined,
-			blockType: block.blockType,
-		};
-
-		for (const directive of directives) {
-			definitionMap.get(directive.name)?.apply?.(directive, draft, context);
+		for (const { name, args, sourceLineIndex } of block.parsedDirectives) {
+			const codeBlockId = block.creationIndex;
+			if (name === 'config') {
+				if (args.length !== 2) {
+					errors.push({
+						lineNumber: sourceLineIndex,
+						message: '@config requires exactly 2 arguments: <path> <value>',
+						codeBlockId,
+					});
+					continue;
+				}
+				const [path, value] = args;
+				const moduleId =
+					block.blockType === 'module' && block.name ? createProjectModuleId(block.projectPath, block.name) : undefined;
+				configEntries.push({ path, value, sourceLineIndex, codeBlockId, ...(moduleId ? { moduleId } : {}) });
+			} else if (name === 'mode') {
+				if (seenMode) {
+					initialMode = undefined;
+					errors.push({
+						lineNumber: sourceLineIndex,
+						message: '@mode may be declared only once per project',
+						codeBlockId,
+					});
+					continue;
+				}
+				seenMode = true;
+				const [mode] = args;
+				if (args.length !== 1 || (mode !== 'edit' && mode !== 'view')) {
+					errors.push({
+						lineNumber: sourceLineIndex,
+						message: '@mode requires exactly 1 argument: edit or view',
+						codeBlockId,
+					});
+					continue;
+				}
+				initialMode = mode;
+			}
 		}
 	}
 
-	return {
-		resolved: draft.resolved,
-		errors: draft.errors,
-	};
+	return { initialMode, configEntries, errors };
 }

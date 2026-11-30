@@ -44,7 +44,6 @@ export default function buildDisplayModel(
 		});
 	}
 
-	const displayRowToSourceLineIndex = lines.map(line => line.sourceLineIndex);
 	const sourceLineIndexToDisplayRow = code.map(() => undefined as number | undefined);
 	lines.forEach((line, displayRow) => {
 		sourceLineIndexToDisplayRow[line.sourceLineIndex] = displayRow;
@@ -52,7 +51,6 @@ export default function buildDisplayModel(
 
 	return {
 		lines,
-		displayRowToSourceLineIndex,
 		sourceLineIndexToDisplayRow,
 	};
 }

@@ -29,7 +29,6 @@ it('ignores deletion, source edits and position changes to the read-only environ
 	const root = state.project.rootLevel;
 	const environment = root.blocks[0];
 	const source = environment.code;
-	const timestamp = environment.lastUpdated;
 	const projectRevision = state.projectChange.revision;
 	const compilerRevision = state.compilerInputRevision;
 	const beforeCheckpoint = vi.fn();
@@ -50,7 +49,6 @@ it('ignores deletion, source edits and position changes to the read-only environ
 	expect(environment).toMatchObject({ readOnly: true, name: 'env', gridX: 0, gridY: 0, x: 0, y: 0 });
 	expect(environment.code).toContain('; @pos 0 0');
 	expect(environment.code).toBe(source);
-	expect(environment.lastUpdated).toBe(timestamp);
 	expect(state.projectChange.revision).toBe(projectRevision);
 	expect(state.compilerInputRevision).toBe(compilerRevision);
 	expect(beforeCheckpoint).not.toHaveBeenCalled();

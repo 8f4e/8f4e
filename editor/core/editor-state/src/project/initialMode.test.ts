@@ -66,15 +66,30 @@ describe('project initial mode', () => {
 		const original = store.projectTransactions.capture();
 		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: ['note mode', '; @mode view', 'noteEnd'] }]);
 		store.set('editorConfigSchemaContributions', {});
-		expect(state.globalEditorDirectives.mode).toBe('view');
+		expect(block.code).toContain('; @mode view');
 		expect(state.editorMode).toBe('view');
 		const edited = store.projectTransactions.capture();
 		store.projectTransactions.restore(original);
-		expect(state.globalEditorDirectives.mode).toBe('edit');
+		expect(state.project.rootLevel.blocks.find(block => block.blockType === 'note')?.code).toContain('; @mode edit');
 		expect(state.editorMode).toBe('view');
 		events.dispatch('enterEditMode');
 		store.projectTransactions.restore(edited);
-		expect(state.globalEditorDirectives.mode).toBe('view');
+		expect(state.project.rootLevel.blocks.find(block => block.blockType === 'note')?.code).toContain('; @mode view');
+		expect(state.editorMode).toBe('edit');
+	});
+
+	it('updates mode diagnostics on edits and restoration without changing the current mode', () => {
+		const { state, store, load } = setup();
+		load('8f4e/v1\nnote mode\n; @mode edit\nnoteEnd');
+		const block = state.project.rootLevel.blocks.find(block => block.blockType === 'note')!;
+		const original = store.projectTransactions.capture();
+		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: ['note mode', '; @mode invalid', 'noteEnd'] }]);
+		expect(state.codeErrors['editor-directives']).toEqual([
+			{ codeBlockId: block.creationIndex, lineNumber: 1, message: '@mode requires exactly 1 argument: edit or view' },
+		]);
+		expect(state.editorMode).toBe('edit');
+		store.projectTransactions.restore(original);
+		expect(state.codeErrors['editor-directives']).toEqual([]);
 		expect(state.editorMode).toBe('edit');
 	});
 });

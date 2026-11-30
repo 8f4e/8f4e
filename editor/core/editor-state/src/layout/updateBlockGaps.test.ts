@@ -12,7 +12,6 @@ describe('updateBlockGaps', () => {
 					{ sourceLineIndex: 1, text: '; layout space' },
 					{ sourceLineIndex: 3, text: 'moduleEnd' },
 				],
-				displayRowToSourceLineIndex: [0, 1, 3],
 				sourceLineIndexToDisplayRow: [0, 1, undefined, 2],
 			},
 		});
@@ -41,7 +40,6 @@ describe('updateBlockGaps', () => {
 					{ sourceLineIndex: 0, text: 'module foo' },
 					{ sourceLineIndex: 3, text: 'moduleEnd' },
 				],
-				displayRowToSourceLineIndex: [0, 3],
 				sourceLineIndexToDisplayRow: [0, undefined, undefined, 1],
 			},
 		});

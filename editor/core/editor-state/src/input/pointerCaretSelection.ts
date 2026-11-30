@@ -10,10 +10,7 @@ export default function registerPointerCaretSelection(store: StateManager<State>
 	const onCodeBlockPointerDown = ({ relativeX = 0, relativeY = 0, codeBlock }: CodeBlockPointerDownEvent) => {
 		const displayModel = codeBlock.displayModel;
 		const displayRow = gridRowToDisplayRow(Math.floor(relativeY / state.viewport.hGrid), codeBlock.gaps);
-		const row =
-			displayModel.displayRowToSourceLineIndex[
-				Math.min(displayRow, displayModel.displayRowToSourceLineIndex.length - 1)
-			] ?? 0;
+		const row = displayModel.lines[Math.min(displayRow, displayModel.lines.length - 1)]?.sourceLineIndex ?? 0;
 		const visualCol = Math.max(Math.floor(relativeX / state.viewport.vGrid) - (codeBlock.lineNumberColumnWidth + 2), 0);
 		const tabStopsByLine = codeBlock.tabStopsByLine;
 		const col = getRawIndexForVisualColumn(

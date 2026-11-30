@@ -1,7 +1,7 @@
 import { serializeDiagnostic } from '@8f4e/compiler-diagnostics';
 import type { EditorPluginContext, LoadingIndicatorHandle } from '@8f4e/editor-core';
 import { logMessage, serializeProjectLevel } from '@8f4e/editor-state';
-import type { CodeError, InfoRecord } from '@8f4e/editor-state-types';
+import type { CodeError } from '@8f4e/editor-state-types';
 import type { CompilerDiagnostic } from '@8f4e/language-spec';
 import { WASM_MEMORY_PAGE_SIZE } from '@8f4e/language-spec';
 import { hasTestEntry } from '@8f4e/test-runner';
@@ -49,13 +49,6 @@ export default function installCompilation(
 
 	const scheduleRecompile = debounceTrailing(compileProject, () => getRecompileDebounceDelay(state.editorConfig));
 
-	function setCompilerInfo(partial: InfoRecord): void {
-		store.set('info.compiler', {
-			...(state.info.compiler ?? {}),
-			...partial,
-		});
-	}
-
 	async function compileProject(): Promise<void> {
 		if (disposed) {
 			return;
@@ -77,7 +70,6 @@ export default function installCompilation(
 		const compilationStart = performance.now();
 
 		store.set('compiler.isCompiling', true);
-		setCompilerInfo({ isCompiling: true });
 
 		try {
 			const project = serializeProjectLevel(state.project.rootLevel);
@@ -110,8 +102,7 @@ export default function installCompilation(
 			});
 			// Let metadata subscribers load memory before runtimes resume.
 			store.set('compiler.isCompiling', false);
-			setCompilerInfo({
-				isCompiling: false,
+			store.set('info.compiler', {
 				compilationTimeMs,
 				wasmByteCodeBytes: result.codeBuffer.byteLength,
 				requiredMemoryBytes: result.requiredMemoryBytes,
@@ -142,7 +133,6 @@ export default function installCompilation(
 			indicator.fail();
 
 			store.set('compiler.isCompiling', false);
-			setCompilerInfo({ isCompiling: false });
 			const diagnostic = serializeDiagnostic(error, 'compilation');
 			compilationErrors = [diagnostic];
 			store.set('codeErrors.compiler', [diagnosticToCodeError(diagnostic)]);
@@ -174,6 +164,7 @@ export default function installCompilation(
 		compilationLoading = undefined;
 		scheduleRecompile.cancel();
 		store.unsubscribe('compilerInputRevision', onInputChanged);
+		store.set('info.compiler', undefined);
 		const schemas = { ...state.editorConfigSchemaContributions };
 		delete schemas.compiler;
 		delete schemas.compilerDebounce;

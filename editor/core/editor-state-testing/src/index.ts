@@ -61,7 +61,6 @@ export function createMockCodeBlock(options: Partial<EditorCodeBlock> & { cursor
 	};
 	const displayModel = {
 		lines: code.map((text, sourceLineIndex) => ({ text, sourceLineIndex })),
-		displayRowToSourceLineIndex: code.map((_, sourceLineIndex) => sourceLineIndex),
 		sourceLineIndexToDisplayRow: code.map((_, sourceLineIndex) => sourceLineIndex),
 	};
 
@@ -84,7 +83,6 @@ export function createMockCodeBlock(options: Partial<EditorCodeBlock> & { cursor
 		displayModel,
 		gaps: new Map(),
 		lineNumberColumnWidth: 1,
-		lastUpdated: Date.now(),
 		creationIndex: 0,
 		blockType: overrides.childLevel ? 'group' : 'unknown',
 		projectPath,
@@ -189,20 +187,7 @@ export function createMockState(overrides: StateOverrides = {}): State {
 			y: 0,
 			menuStack: [],
 		},
-		info: {
-			compiler: {
-				isCompiling: false,
-				compilationTimeMs: 0,
-				wasmByteCodeBytes: 0,
-				requiredMemoryBytes: 0,
-				allocatedMemoryBytes: 0,
-				allocatedPages: 0,
-				memoryUsagePercent: 0,
-				astCacheHits: 0,
-				astCacheMisses: 0,
-				memoryReinitialized: false,
-			},
-		},
+		info: {},
 		featureFlags: {
 			contextMenu: true,
 			canvasOverlays: true,
@@ -220,7 +205,6 @@ export function createMockState(overrides: StateOverrides = {}): State {
 			maxLogs: 100,
 		},
 		assertionResults: [],
-		globalEditorDirectives: {},
 		dialogStack: [],
 		gridSizeReady: true,
 		viewport: {

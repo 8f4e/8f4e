@@ -39,7 +39,6 @@ function setup(nested = false) {
 	const [first, second, untouched] = ['first', 'second', 'untouched'].map(
 		name => blocks.find(block => block.name === name)!
 	);
-	for (const block of [first, second, untouched]) block.lastUpdated = 1;
 	const press = (block: EditorCodeBlock) =>
 		events.dispatch('pointerdown', {
 			x: block.x - state.viewport.x + 1,
@@ -92,9 +91,6 @@ describe('block source edits', () => {
 				{ codeBlock: second, code: secondCode },
 			])
 		).toBe(true);
-		expect(first.lastUpdated).toBeGreaterThan(1);
-		expect(second.lastUpdated).toBeGreaterThan(1);
-		expect(untouched.lastUpdated).toBe(1);
 		expect(untouched.code).toBe(untouchedCode);
 		expect(onLayoutsChanged).toHaveBeenCalledExactlyOnceWith({
 			level: state.project.activeLevel,
@@ -110,11 +106,12 @@ describe('block source edits', () => {
 		const { store, events, state, first } = setup();
 		const revision = state.projectChange.revision;
 		const compilerRevision = state.compilerInputRevision;
+		const code = first.code;
 		const onRefresh = vi.fn();
 		events.on('codeBlockLayoutsChanged', onRefresh);
 		expect(applyCodeBlockSourceEdits(store, [])).toBe(false);
 		expect(applyCodeBlockSourceEdits(store, [{ codeBlock: first, code: [...first.code] }])).toBe(false);
-		expect(first.lastUpdated).toBe(1);
+		expect(first.code).toBe(code);
 		expect(onRefresh).not.toHaveBeenCalled();
 		expect(state.projectChange.revision).toBe(revision);
 		expect(state.compilerInputRevision).toBe(compilerRevision);
