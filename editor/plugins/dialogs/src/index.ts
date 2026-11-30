@@ -4,8 +4,8 @@ import drawDialog from './drawDialog';
 import layoutDialog from './layoutDialog';
 import type { DialogLayout } from './types';
 
-/** Resolve a visible button's current viewport-relative click target without activating it. */
-export type DialogButtonTargetResolver = (dialogId: string, buttonTitle: string) => Position | undefined;
+/** Resolve a visible button's current viewport-relative click target by action ID without activating it. */
+export type DialogButtonTargetResolver = (dialogId: string, buttonAction: string) => Position | undefined;
 
 export function createDialogsPlugin({
 	registerButtonTargetResolver,
@@ -46,10 +46,9 @@ export function createDialogsPlugin({
 			events.on('gridSizeChanged', updateLayout);
 			events.on('dialogPointerDown', onPointerDown);
 			updateLayout();
-			const unregisterButtonTargetResolver = registerButtonTargetResolver?.((dialogId, title) => {
-				const dialog = state.dialogStack.at(-1);
-				if (dialog?.id !== dialogId || layout?.id !== dialogId) return;
-				const button = layout.buttons[dialog.buttons.findIndex(button => button.title === title)];
+			const unregisterButtonTargetResolver = registerButtonTargetResolver?.((dialogId, buttonAction) => {
+				if (layout?.id !== dialogId) return;
+				const button = layout.buttons.find(button => button.action === buttonAction);
 				if (!button) return;
 				return { x: layout.x + button.x + button.width / 2, y: layout.y + button.y + button.height / 2 };
 			});
@@ -65,5 +64,3 @@ export function createDialogsPlugin({
 		},
 	};
 }
-
-export const dialogsPlugin = createDialogsPlugin();

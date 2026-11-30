@@ -36,8 +36,8 @@ async function startEditor(canvas: HTMLCanvasElement) {
 	Object.assign(window, { state: editor.state });
 	if (previewDialogTargets) {
 		Object.assign(window, {
-			getPreviewDialogButtonTarget: (dialogId: string, buttonTitle: string) =>
-				resolveDialogButtonTarget?.(dialogId, buttonTitle),
+			getPreviewDialogButtonTarget: (dialogId: string, buttonAction: string) =>
+				resolveDialogButtonTarget?.(dialogId, buttonAction),
 		});
 	}
 	if (import.meta.env.PROD) {

@@ -1,8 +1,8 @@
 # Dialogs plugin
 
 `@8f4e/editor-plugin-dialogs` presents the editor's dialog stack. It owns sizing, positioning, text wrapping,
-button layout and hit testing, and canvas drawing. Install the exported `dialogsPlugin` through the ordinary `plugins` array
-or a deferred registry after the first render.
+button layout and hit testing, and canvas drawing. Call `createDialogsPlugin()` to install it through the ordinary
+`plugins` array or a deferred registry after the first render.
 
 ## Opening and closing dialogs
 
@@ -40,7 +40,7 @@ runs after ordinary canvas overlays even when `featureFlags.canvasOverlays` is f
 are removed on plugin disposal; dialog content remains editor-owned.
 
 For host previews that need a real click, `createDialogsPlugin` accepts an optional `registerButtonTargetResolver`
-callback. It provides a resolver for a visible dialog ID and button title, returning only the current viewport-relative
+callback. It provides a resolver for a visible dialog ID and button action ID, returning only the current viewport-relative
 click target. The resolver does not activate a button and its registration is removed on disposal.
 
 ## Validation

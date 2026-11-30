@@ -21,7 +21,7 @@ export const DEFAULT_PREVIEW_FRAMES_PER_SECOND = 1;
 export const DEFAULT_PREVIEW_RUN_FOR_MS = DEFAULT_PREVIEW_START_AT_MS;
 
 const AUDIO_PERMISSION_DIALOG_ID = 'audio-worklet-permission';
-const AUDIO_PERMISSION_BUTTON_TITLE = 'Allow';
+const AUDIO_PERMISSION_BUTTON_ACTION = 'grantAudioPermission';
 
 export interface ProjectPreviewPosition {
 	/** Horizontal distance between the image's left edge and the code block's left edge. */
@@ -84,7 +84,7 @@ interface PreviewState {
 interface PreviewWindow {
 	requestAnimationFrame: (callback: () => void) => number;
 	state?: PreviewState;
-	getPreviewDialogButtonTarget?: (dialogId: string, buttonTitle: string) => { x: number; y: number } | undefined;
+	getPreviewDialogButtonTarget?: (dialogId: string, buttonAction: string) => { x: number; y: number } | undefined;
 }
 
 function resolveEditorAssetsPath(): string {
@@ -260,7 +260,7 @@ export async function generateProjectPreview({
 			let target: { x: number; y: number };
 			try {
 				const position = await page.waitForFunction(
-					({ dialogId, buttonTitle }) => {
+					({ dialogId, buttonAction }) => {
 						const preview = globalThis as unknown as PreviewWindow;
 						if (
 							!preview.state?.loadingIndicators.some(
@@ -268,11 +268,11 @@ export async function generateProjectPreview({
 							)
 						)
 							return;
-						return preview.getPreviewDialogButtonTarget?.(dialogId, buttonTitle);
+						return preview.getPreviewDialogButtonTarget?.(dialogId, buttonAction);
 					},
 					{
 						dialogId: AUDIO_PERMISSION_DIALOG_ID,
-						buttonTitle: AUDIO_PERMISSION_BUTTON_TITLE,
+						buttonAction: AUDIO_PERMISSION_BUTTON_ACTION,
 					},
 					{ timeout: timeoutMs }
 				);

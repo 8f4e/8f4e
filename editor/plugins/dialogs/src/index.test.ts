@@ -5,7 +5,7 @@ import type { DialogContent } from '@8f4e/editor-state-types';
 import { createEditorRenderRegistry, type DrawContext, type MemoryViews, textToGlyphIds } from '@8f4e/web-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createEvents } from './__tests__/events';
-import { createDialogsPlugin, type DialogButtonTargetResolver, dialogsPlugin } from './index';
+import { createDialogsPlugin, type DialogButtonTargetResolver } from './index';
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
@@ -18,7 +18,7 @@ const content: DialogContent = {
 	buttons: [{ title: 'Allow', action: 'allowAudio', payload: 42 }],
 };
 
-function setup(initialDialog?: DialogContent, plugin = dialogsPlugin) {
+function setup(initialDialog?: DialogContent, plugin = createDialogsPlugin()) {
 	const events = createEvents();
 	const store = initState(events, { callbacks: {} });
 	setGridSize(store.getState(), events, TEST_GRID_SIZE);
@@ -53,7 +53,7 @@ function setup(initialDialog?: DialogContent, plugin = dialogsPlugin) {
 }
 
 describe('dialogs plugin', () => {
-	it('resolves the visible button from live layout after reflow so the host can send a real press', () => {
+	it('resolves the visible button by action from live layout after reflow so the host can send a real press', () => {
 		let resolveTarget: DialogButtonTargetResolver | undefined;
 		const unregister = vi.fn(() => {
 			resolveTarget = undefined;
@@ -69,15 +69,22 @@ describe('dialogs plugin', () => {
 		);
 		const allow = vi.fn();
 		test.events.on('allowAudio', allow);
-		const initial = resolveTarget!('permission', 'Allow');
+		const initial = resolveTarget!('permission', 'allowAudio');
 		test.events.dispatch('resize', { canvasWidth: 320, canvasHeight: 768 });
-		test.events.dispatch('addDialog', { ...content, text: 'A longer permission prompt. '.repeat(12) });
-		const target = resolveTarget!('permission', 'Allow')!;
+		test.events.dispatch('addDialog', {
+			...content,
+			text: 'A longer permission prompt. '.repeat(12),
+			buttons: [
+				{ title: 'Enable', action: 'enableOtherFeature' },
+				{ title: 'Enable', action: 'allowAudio', payload: 42 },
+			],
+		});
+		const target = resolveTarget!('permission', 'allowAudio')!;
 		expect(target).not.toEqual(initial);
 		test.events.dispatch('addDialog', { ...content, id: 'other' });
-		expect(resolveTarget!('permission', 'Allow')).toBeUndefined();
+		expect(resolveTarget!('permission', 'allowAudio')).toBeUndefined();
 		test.events.dispatch('removeDialog', 'other');
-		expect(resolveTarget!('permission', 'Allow')).toEqual(target);
+		expect(resolveTarget!('permission', 'allowAudio')).toEqual(target);
 		test.events.dispatch('pointerdown', { ...target, stopPropagation: false });
 		expect(allow).toHaveBeenCalledWith(42);
 		expect(test.state.dialogStack).toEqual([]);

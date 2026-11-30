@@ -1,7 +1,7 @@
 import initEditor from '@8f4e/editor-core';
 import { createAsciiCanvasRenderer, readAsciiViewport } from '@8f4e/web-ui-testing';
 import { expect, test } from 'vitest';
-import { dialogsPlugin } from '../src/index';
+import { createDialogsPlugin } from '../src/index';
 
 test.each([
 	{ width: 640, height: 384, name: 'desktop' },
@@ -27,7 +27,7 @@ test.each([
 					return () => {};
 				},
 			},
-			dialogsPlugin,
+			createDialogsPlugin(),
 		],
 	});
 	try {

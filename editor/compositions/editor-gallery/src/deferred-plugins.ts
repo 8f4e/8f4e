@@ -87,7 +87,7 @@ export function createDeferredEditorPlugin({
 			id: 'dialogs',
 			scope: 'view',
 			matches: () => true,
-			load: () => import('@8f4e/editor-plugin-dialogs').then(module => module.dialogsPlugin),
+			load: () => import('@8f4e/editor-plugin-dialogs').then(module => module.createDialogsPlugin()),
 		},
 		// {
 		// 	id: 'selection-animation',

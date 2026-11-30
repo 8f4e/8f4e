@@ -2,7 +2,7 @@ import { parseProjectSource } from '@8f4e/compiler';
 import initEditor, { type Editor, type EditorPluginContext, getEditorBlockId } from '@8f4e/editor-core';
 import { resolvePalette } from '@8f4e/editor-palette';
 import { createCompilerPlugin } from '@8f4e/editor-plugin-compiler';
-import { dialogsPlugin } from '@8f4e/editor-plugin-dialogs';
+import { createDialogsPlugin } from '@8f4e/editor-plugin-dialogs';
 import { createLazyPluginLoaderPlugin, hasConfig, hasDirective } from '@8f4e/editor-plugin-lazy-loader';
 import { displayRowToGridRow } from '@8f4e/editor-state';
 import { Engine } from 'glugglugglug';
@@ -217,7 +217,7 @@ async function setupModalTextureTest(enabled: boolean) {
 		initialProject: parseProjectSource(projectSource),
 		plugins: [
 			compiler.plugin,
-			dialogsPlugin,
+			createDialogsPlugin(),
 			createTextureRuntimePlugin(compiler),
 			{
 				id: 'test-events',
