@@ -111,8 +111,8 @@ Enable/Disable and Log block info are contributed by the `toggle-disabled` and `
 Menu items stay raw in `state.contextMenu`: `open`, requested world anchor `x`/`y`, `items`, and `menuStack`.
 `@8f4e/editor-plugin-context-menu` owns decorated labels, geometry, and hovered rows privately. Core forwards
 `contextMenuPointerMove` and completed `contextMenuPointerDown` events while blocking input below an open menu.
-Presentations request `activateContextMenuItem { index, x, y }` with viewport coordinates; core applies the item's
-close behavior and dispatches its action. `closeContextMenu` closes without activation.
+Presentations request `activateContextMenuItem { index, x, y }` with viewport coordinates; core opens a submenu
+or applies the command's close behavior and dispatches its action. `closeContextMenu` closes without activation.
 
 Use `menus.registerItem('mainMenu', provider)` for the background menu. Its providers receive `{ state }`, and
 contributions appear in registration order after the built-in items. Main-menu contributions are rebuilt when the
@@ -120,10 +120,11 @@ menu opens or is revisited, just like block-menu contributions. A divider separa
 when both are present.
 
 Register a complete submenu with `menus.registerMenu(id, (state, payload) => items)`. Generators may return an
-array or a promise and receive current state whenever the menu opens or is revisited. Open it through
-`{ action: 'openSubMenu', payload: { menu: id, payload: yourData }, close: false }`. Core stores the request, supplies
-Back navigation, and handles decoration, sizing, positioning, and clicks. Menu IDs identify one generator per editor;
-use a distinct ID for your plugin's menu and call the returned unregister function during disposal.
+array or a promise and receive current state whenever the menu opens or is revisited. A row opens it with
+`{ title: 'More', submenu: { menu: id, payload: yourData } }`. Only rows with a submenu destination display an arrow;
+a command can stay open without one. Core stores the request and supplies Back navigation. Menu IDs identify one
+generator per editor; use a distinct ID and call the returned unregister function during disposal.
+To open a submenu programmatically, dispatch `openSubMenu` with the same destination.
 The built-in block submenu also uses this request shape: `{ menu: 'codeBlockMenu', payload: { codeBlock } }`.
 
 `@8f4e/editor-plugin-block-authoring` supplies New/Delete menu commands and source templates. Generic insertion

@@ -17,6 +17,7 @@ test.each([
 	canvas.height = height;
 	document.body.append(canvas);
 	let events!: EventDispatcher;
+	const choose = vi.fn();
 	const editor = await initEditor(canvas, {
 		renderer: createAsciiCanvasRenderer(canvas),
 		plugins: [
@@ -31,12 +32,22 @@ test.each([
 					});
 					const removeMenu = context.menus.registerMenu('mainMenu', () => [
 						{ title: 'Actions', isSectionTitle: true },
-						{ title: 'Choose', action: 'choose', close: true },
-						{ title: 'More actions', action: 'moreActions', close: false },
+						{ title: 'Choose', action: 'choose', close: false },
+						{
+							title: 'More actions',
+							submenu: { menu: 'fixture-more-actions', payload: { title: 'Nested action' } },
+						},
 						{ divider: true },
 						{ title: 'Unavailable', disabled: true },
 					]);
+					const removeSubmenu = context.menus.registerMenu(
+						'fixture-more-actions',
+						(_state, { title }: { title: string }) => [{ title, action: 'choose', close: true }]
+					);
+					events.on('choose', choose);
 					return () => {
+						events.off('choose', choose);
+						removeSubmenu();
 						removeOverlay();
 						removeMenu();
 					};
@@ -58,6 +69,36 @@ test.each([
 				'./__snapshots__/context-menu-above-overlay.viewport.snap'
 			);
 		}
+
+		const pressRow = (index: number) => {
+			const { viewport, contextMenu } = editor.state;
+			const x = viewport.width - 1;
+			const y = viewport.height - (contextMenu.items.length - index - 0.5) * viewport.hGrid;
+			events.dispatch('pointerdown', {
+				x,
+				y,
+				movementX: 0,
+				movementY: 0,
+				buttons: 1,
+				altKey: false,
+				canvasWidth: width,
+				canvasHeight: height,
+				stopPropagation: false,
+			});
+			return { x, y };
+		};
+		const choosePosition = pressRow(1);
+		expect(choose).toHaveBeenCalledExactlyOnceWith(choosePosition);
+		expect(editor.state.contextMenu.open).toBe(true);
+		expect(editor.state.contextMenu.items[2].title).toBe('More actions');
+
+		pressRow(2);
+		await vi.waitFor(() =>
+			expect(editor.state.contextMenu.items.map(item => item.title)).toEqual(['Back', 'Nested action'])
+		);
+		expect(editor.state.contextMenu.open).toBe(true);
+		pressRow(0);
+		await vi.waitFor(() => expect(editor.state.contextMenu.items[2]?.title).toBe('More actions'));
 	} finally {
 		editor.dispose();
 		canvas.remove();

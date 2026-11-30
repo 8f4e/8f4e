@@ -15,7 +15,7 @@ afterEach(() => {
 const items: ContextMenuItem[] = [
 	{ title: 'Actions', isSectionTitle: true },
 	{ title: 'Pick', action: 'pick', payload: { value: 42 }, close: true },
-	{ title: 'More', action: 'more', close: false },
+	{ title: 'More', submenu: { menu: 'more' } },
 ];
 function setup({
 	content = items,

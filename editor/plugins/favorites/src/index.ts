@@ -37,9 +37,7 @@ export const favoritesPlugin: EditorPlugin = {
 		});
 		const unregisterJumpMenu = menus.registerItem('mainMenu', () => ({
 			title: 'Jump to...',
-			action: 'openSubMenu',
-			payload: { menu: 'favoritesMenu' },
-			close: false,
+			submenu: { menu: 'favoritesMenu' },
 		}));
 		const unregisterFavoritesMenu = menus.registerMenu('favoritesMenu', state => {
 			const favorites = state.project.activeLevel.blocks
