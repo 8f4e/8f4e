@@ -19,8 +19,9 @@ in its owning core feature or optional plugin package. Layout requests and geome
 The shared syntax parser stays generic. Core prepares source-owned facts such as disabling, folding, position, and
 tab stops. Optional features interpret their own directives and keep their derived data and layout requests private.
 
-This document is specifically about code-block directives. Global editor directives under `directives/global/`
-are resolved separately.
+This document is specifically about code-block directives. Core resolves `@config` and `@mode` separately over
+the complete project tree using the cached records; configuration schemas still belong to their owning features.
+The initial mode is applied only when replacing the project.
 
 ## Architecture Overview
 

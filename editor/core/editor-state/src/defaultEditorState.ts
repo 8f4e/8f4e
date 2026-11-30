@@ -63,7 +63,6 @@ export default function createDefaultEditorState(featureFlags: FeatureFlagsConfi
 			logs: [],
 			maxLogs: 100,
 		},
-		globalEditorDirectives: {},
 		assertionResults: [],
 		dialog: { id: '', text: '', title: '', buttons: [] },
 		dialogStack: [],
