@@ -7,8 +7,8 @@ metadata changes separately from settled block layouts.
 
 The drawer batches one instance per wire. Its vertex shader calculates a downward sag from the horizontal span (capped
 at 96 canvas pixels) and generates short segments. Its fragment shader draws them on the pixel grid and skips shared
-starts so translucent joins do not darken. Nearly vertical connections stay straight. The plugin retains the selected
-input highlight and hides wires while dialogs are open.
+starts so translucent joins do not darken. Nearly vertical connections stay straight. Selecting a block highlights its
+directly connected incoming and outgoing wires. Dialogs hide all wires.
 
 Set `; @config looseWires.slack 0.5` in the project to tune the sag as a fraction of each wire's horizontal span.
 The built-in default is `0.25`; `0` draws straight wires, and values above `1` are treated as `1`.

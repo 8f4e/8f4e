@@ -177,14 +177,15 @@ moduleEnd`;
 			const sources = state.project.activeLevel.blocks.filter(block => block.name === 'source');
 			const [inactive, active] = sources;
 			const sink = state.project.activeLevel.blocks.find(block => block.name === 'sink')!;
-			const expectActiveWire = () => {
+			const expectActiveWire = (highlighted: boolean) => {
 				const endpoints = readConnections();
 				expect(endpoints).toHaveLength(1);
 				expect(endpoints[0][2]).toBe(
 					active.x + Math.round(active.width - state.viewport.vGrid * 1.5) - state.viewport.x
 				);
+				expect(endpoints[0][4]).toBe(highlighted);
 			};
-			expectActiveWire();
+			expectActiveWire(false);
 			for (const block of [inactive, active, sink, inactive, active]) {
 				events.dispatch('pointerdown', {
 					x: block.x - state.viewport.x + 1,
@@ -198,7 +199,7 @@ moduleEnd`;
 					altKey: false,
 				});
 				events.dispatch('pointerup');
-				expectActiveWire();
+				expectActiveWire(block !== inactive);
 			}
 		}
 	);
