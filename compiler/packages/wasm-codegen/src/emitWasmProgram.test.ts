@@ -1,5 +1,5 @@
-import { WASM_TYPE_I32 } from '@8f4e/compiler-wasm-utils';
-import type { FunctionTypeSignature, WasmIR, WasmIRFunction } from '@8f4e/language-spec';
+import { WASM_BLOCK, WASM_END, WASM_I32_ADD, WASM_TYPE_I32 } from '@8f4e/compiler-wasm-utils';
+import type { FunctionTypeSignature, WasmIR, WasmIRFunction, WasmIRInstruction } from '@8f4e/language-spec';
 import { expect, it } from 'vitest';
 import { emitWasmProgram } from './emitWasmProgram';
 
@@ -39,4 +39,34 @@ it('resolves function and data references in a complete module', async () => {
 		host: { memory, read: () => bytes[4] + bytes[5] },
 	});
 	expect((instance.exports.run as () => number)()).toBe(18);
+});
+
+it('emits function types before multi-result block types and reuses the block type', async () => {
+	const sumBlock: WasmIRInstruction[] = [
+		{ kind: 'block', opcode: WASM_BLOCK, results: [WASM_TYPE_I32, WASM_TYPE_I32] },
+		{ kind: 'i32.const', value: 7 },
+		{ kind: 'i32.const', value: 11 },
+		WASM_END,
+		WASM_I32_ADD,
+	];
+	const ir: WasmIR = {
+		functions: new Map([
+			[
+				'run',
+				{
+					signature: { params: [], results: [WASM_TYPE_I32] },
+					body: { locals: [], instructions: [...sumBlock, ...sumBlock, WASM_I32_ADD] },
+				},
+			],
+		]),
+		exports: new Map([['run', 'run']]),
+		memory: { moduleName: 'host', fieldName: 'memory', minPages: 1, maxPages: 1 },
+		dataSegments: new Map(),
+	};
+	const codeBuffer = emitWasmProgram(ir);
+	// Section ID, payload length, type count, then the two signatures in registration order.
+	expect([...codeBuffer.subarray(8, 20)]).toEqual([1, 10, 2, 0x60, 0, 1, 0x7f, 0x60, 0, 2, 0x7f, 0x7f]);
+	const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+	const { instance } = await WebAssembly.instantiate(new Uint8Array(codeBuffer), { host: { memory } });
+	expect((instance.exports.run as () => number)()).toBe(36);
 });
