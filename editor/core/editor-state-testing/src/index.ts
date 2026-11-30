@@ -187,20 +187,7 @@ export function createMockState(overrides: StateOverrides = {}): State {
 			y: 0,
 			menuStack: [],
 		},
-		info: {
-			compiler: {
-				isCompiling: false,
-				compilationTimeMs: 0,
-				wasmByteCodeBytes: 0,
-				requiredMemoryBytes: 0,
-				allocatedMemoryBytes: 0,
-				allocatedPages: 0,
-				memoryUsagePercent: 0,
-				astCacheHits: 0,
-				astCacheMisses: 0,
-				memoryReinitialized: false,
-			},
-		},
+		info: {},
 		featureFlags: {
 			contextMenu: true,
 			canvasOverlays: true,
