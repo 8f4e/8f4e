@@ -1,7 +1,7 @@
 import type { State } from '@8f4e/editor-state-types';
 import type { FrameBlockPositions } from '@8f4e/web-ui';
 
-/** Supply unanimated viewport-relative positions to wire tests without a renderer. */
+/** Supply unanimated viewport-relative positions without a renderer. */
 export function createFrameBlockPositionsFixture(state: State): FrameBlockPositions {
 	const { x, y } = state.viewport;
 	const ordered = state.project.activeLevel.blocks.map(codeBlock => ({

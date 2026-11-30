@@ -1,9 +1,8 @@
 # Loose wires plugin
 
-Install `createLooseWiresPlugin()` from `@8f4e/editor-plugin-loose-wires` to render sagging connections. It resolves
-its own connections from compiler metadata and live memory, independently of connector presentation. Endpoints follow
-the blocks' rendered positions, including when blocks are offscreen. The connection tracker observes accepted compiler
-metadata changes separately from settled block layouts.
+Install `createLooseWiresPlugin()` from `@8f4e/editor-plugin-loose-wires` to render sagging connections. It uses the
+[shared wire geometry tracker](../../core/editor-wire-geometry/README.md), independently of connector presentation.
+Endpoints follow the blocks' rendered positions, including when blocks are offscreen.
 
 The drawer batches one instance per wire. Its vertex shader calculates a downward sag from the horizontal span (capped
 at 96 canvas pixels) and generates short segments. Its fragment shader draws them on the pixel grid and skips shared

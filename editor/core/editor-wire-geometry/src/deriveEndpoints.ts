@@ -21,7 +21,7 @@ export interface WireEndpoints {
 	outputs: WireOutput[];
 }
 
-/** Prepare block-local endpoints from the compiler's memory metadata and settled layout. */
+/** Prepare block-local wire endpoints from compiler memory metadata and settled layout. */
 export function deriveEndpoints(codeBlock: EditorCodeBlock, state: State): WireEndpoints {
 	const endpoints: WireEndpoints = { inputs: [], outputs: [] };
 	if (!codeBlock.name) return endpoints;
