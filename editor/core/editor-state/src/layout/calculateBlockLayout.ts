@@ -16,10 +16,9 @@ export function calculateBlockLayout(
 	});
 	block.displayModel = displayModel;
 	block.lineNumberColumnWidth = block.code.length.toString().length;
-	block.minGridWidth = contribution.minGridWidth;
 	updateBlockGaps(block, contribution.verticalSpaceAfterSourceLine);
 	const { vGrid, hGrid } = state.viewport;
-	block.width = getCodeBlockGridWidth(block.code, block.tabStopsByLine, block.minGridWidth) * vGrid;
+	block.width = getCodeBlockGridWidth(block.code, block.tabStopsByLine, contribution.minGridWidth) * vGrid;
 	const gapRows = [...block.gaps.values()].reduce((total, gap) => total + gap.size, 0);
 	block.height = (displayModel.lines.length + gapRows) * hGrid;
 	block.x = block.gridX * vGrid;

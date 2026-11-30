@@ -12,24 +12,18 @@ completed: null
 
 ## Problem Description
 
-The global editor directives effect currently rescans every code block whenever:
-- `graphicHelper.codeBlocks` changes
-- `graphicHelper.selectedCodeBlock.code` changes
-- `graphicHelper.selectedCodeBlockForProgrammaticEdit.code` changes
-
-Current behavior:
-- [editor/core/editor-state/src/features/global-editor-directives/effect.ts](editor/core/editor-state/src/features/global-editor-directives/effect.ts) always calls the global resolver over the full project
-- [editor/core/editor-state/src/directives/global/resolveGlobalEditorDirectives.ts](../../editor/core/editor-state/src/directives/global/resolveGlobalEditorDirectives.ts) loops through every code block to rebuild the resolved state and error list
+Project transactions resolve project-wide directives after source changes or configuration schema changes.
+[resolveProjectDirectives.ts](../../editor/core/editor-state/src/directives/global/resolveProjectDirectives.ts) walks the authored project tree in spatial order, and [resolveGlobalEditorDirectives.ts](../../editor/core/editor-state/src/directives/global/resolveGlobalEditorDirectives.ts) scans cached directive records to collect configuration entries, an initial mode, and errors.
 
 Why this is a problem:
-- the selected-block subscriptions are frequent while editing
+- source transactions are frequent while editing
 - most edits only affect one block
 - full-project recomputation is unnecessary work if we can maintain per-block directive contributions incrementally
 
 Important constraint:
 - this is not as simple as "only inspect the changed block"
-- global directives allow duplicate identical declarations and must still detect conflicts across the whole project
-- editing or deleting one block can change which remaining declaration is authoritative
+- `@config` uses spatial precedence across the whole project, while `@mode` must appear at most once
+- editing, moving, or deleting one block can change which remaining declaration is authoritative
 
 ## Proposed Solution
 
@@ -37,18 +31,18 @@ Introduce incremental recomputation for global editor directives.
 
 High-level approach:
 - cache each block's global editor directive contributions separately
-- on selected-block edits, recompute only the changed block's contribution
+- on source edits, recompute only the changed blocks' contributions
 - merge cached per-block contributions into the project-global result without reparsing unrelated blocks
 
 Possible implementation shape:
 - store a lightweight per-block global-directive summary keyed by block id or creation index
-- let each global directive plugin produce per-block contribution data
-- derive the final resolved state and error list from cached block summaries
+- collect per-block `@config` entries and `@mode` declarations
+- derive configuration, the initial mode, and error list from cached block summaries
 
 ## Anti-Patterns
 
 - Do not assume a selected-block edit can be resolved from that block alone.
-- Do not special-case any one global directive in the effect; keep the optimization generic for future global editor directives.
+- Preserve both directives' ordering and validation rules.
 - Do not duplicate parsing logic outside the global editor directive feature area.
 
 ## Implementation Plan
@@ -58,11 +52,11 @@ Possible implementation shape:
 - Ensure it can represent declarations, duplicate-compatible values, and conflict candidates
 
 ### Step 2: Cache block-level contributions
-- Recompute only the edited block when `selectedCodeBlock.code` or `selectedCodeBlockForProgrammaticEdit.code` changes
-- Rebuild the full cache only when the code block collection itself changes structurally
+- Recompute summaries for source-edited or inserted blocks through the project transaction service
+- Remove summaries when blocks are deleted and rebuild ordering when positions or collections change
 
-### Step 3: Merge cached contributions into global state
-- Resolve the final `globalEditorDirectives` object from cached block summaries
+### Step 3: Merge cached contributions into project configuration
+- Resolve configuration entries and the initial mode from cached block summaries
 - Replace `state.codeErrors['editor-directives']` with errors from the merged result
 
 ### Step 4: Add focused tests
@@ -72,30 +66,29 @@ Possible implementation shape:
 
 ## Validation Checkpoints
 
-- `sed -n '1,200p' editor/core/editor-state/src/features/global-editor-directives/effect.ts`
+- `sed -n '1,200p' editor/core/editor-state/src/directives/global/resolveProjectDirectives.ts`
 - `sed -n '1,240p' editor/core/editor-state/src/directives/global/resolveGlobalEditorDirectives.ts`
 - `npx nx run @8f4e/editor-state:test`
 
 ## Success Criteria
 
-- [ ] Selected-block code edits no longer require reparsing every code block for global editor directives.
+- [ ] Source edits no longer require scanning every block's cached directive records.
 - [ ] Structural project changes still produce correct global editor directive results.
 - [ ] Conflict detection remains correct when declarations are added, changed, or removed.
-- [ ] The optimization remains generic for future global editor directives.
+- [ ] Configuration schema changes and initial mode still resolve correctly.
 
 ## Affected Components
 
-- `editor/core/editor-state/src/features/global-editor-directives/effect.ts` - currently triggers full recomputation on every relevant edit
+- `editor/core/editor-state/src/project/transactions.ts` - coordinates source and configuration settlement
 - `editor/core/editor-state/src/directives/global/resolveGlobalEditorDirectives.ts` - currently resolves from a full code block scan
 - `editor/core/editor-state/src/directives/global/` - likely home for block-level contribution caching helpers
 
 ## Risks & Considerations
 
 - **Incorrect incremental merge**: conflict handling can become wrong if block-level contributions are underspecified.
-- **Feature lock-in**: the optimization should not assume a fixed set of global editor directives.
 - **Cache invalidation**: block identity and deletion/reordering behavior must be handled carefully.
 
 ## Notes
 
 - The current implementation is correct but not incremental.
-- This optimization should preserve the directive-owned plugin architecture introduced for global editor directives.
+- Keep configuration schema contributions owned by their features; the core owns project directive resolution.

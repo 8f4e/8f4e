@@ -41,7 +41,6 @@ export function createEditorCodeBlock(overrides: Partial<EditorCodeBlock> = {}):
 		displayModel: buildDisplayModel(code),
 		gaps: new Map(),
 		lineNumberColumnWidth: 1,
-		lastUpdated: Date.now(),
 		creationIndex: 0,
 		blockType: overrides.childLevel ? 'group' : 'unknown',
 		projectPath,

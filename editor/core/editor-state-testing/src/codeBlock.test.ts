@@ -4,13 +4,11 @@ import { createMockCodeBlock } from './index';
 
 /**
  * Normalize a block for snapshot testing by converting Maps to arrays
- * and setting lastUpdated to a fixed value
  */
 function normalizeBlock(block: EditorCodeBlock) {
 	const { sourcePreparation: _sourcePreparation, ...snapshotBlock } = block;
 	return {
 		...snapshotBlock,
-		lastUpdated: 0,
 		gaps: Array.from(block.gaps.entries()),
 	};
 }
@@ -31,11 +29,6 @@ describe('createMockCodeBlock', () => {
 
 		it('should override the block name', () => {
 			const block = createMockCodeBlock({ name: 'custom-block' });
-			expect(normalizeBlock(block)).toMatchSnapshot();
-		});
-
-		it('should allow independent override of minGridWidth', () => {
-			const block = createMockCodeBlock({ x: 100, y: 200, minGridWidth: 64 });
 			expect(normalizeBlock(block)).toMatchSnapshot();
 		});
 

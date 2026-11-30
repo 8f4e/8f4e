@@ -244,7 +244,7 @@ describe('compilation scheduling and publication', () => {
 		expect(progress).toEqual([true, false]);
 	});
 
-	it('stores compilation stats in state.info.compiler from successful compilation results', async () => {
+	it('publishes successful compilation stats and retains them after a failure', async () => {
 		mockCompileCode.mockResolvedValue({
 			memoryRef: new WebAssembly.Memory({ initial: 1 }),
 			memoryPlan: { modules: {}, moduleList: [] },
@@ -276,8 +276,7 @@ describe('compilation scheduling and publication', () => {
 			},
 			expect.any(Function)
 		);
-		expect(mockState.info.compiler).toMatchObject({
-			isCompiling: false,
+		expect(mockState.info.compiler).toEqual({
 			compilationTimeMs: expect.any(Number),
 			wasmByteCodeBytes: 1,
 			requiredMemoryBytes: 0,
@@ -288,6 +287,13 @@ describe('compilation scheduling and publication', () => {
 			astCacheMisses: 2,
 			memoryReinitialized: false,
 		});
+
+		const acceptedStats = { ...mockState.info.compiler };
+		mockCompileCode.mockRejectedValue(new Error('Worker unavailable'));
+		store.set('compilerInputRevision', mockState.compilerInputRevision + 1);
+		await vi.advanceTimersByTimeAsync(500);
+		expect(mockState.compiler.isCompiling).toBe(false);
+		expect(mockState.info.compiler).toEqual(acceptedStats);
 	});
 
 	it('contributes the compiler config schema', () => {
@@ -296,14 +302,21 @@ describe('compilation scheduling and publication', () => {
 		expect(mockState.editorConfigSchemaContributions.compiler).toBe(compilerEditorConfigSchemaContribution);
 	});
 
-	it('cancels a scheduled compilation when disposed', async () => {
-		const dispose = compilerEffect({ store, events, loading }, mockCompileCode).dispose;
+	it('cancels scheduled compilation and clears its statistics when disposed', async () => {
+		mockState.info.audioRuntime = { sampleRate: 48000 };
+		mockCompileCode.mockResolvedValue(
+			createSuccessMessage(new Uint8Array([1]), new WebAssembly.Memory({ initial: 1 })).payload
+		);
+		await triggerCompile();
+		expect(mockState.info.compiler).toMatchObject({ wasmByteCodeBytes: 1 });
 		store.set('compilerInputRevision', mockState.compilerInputRevision + 1);
-		dispose();
+		cleanup();
 		store.set('compilerInputRevision', mockState.compilerInputRevision + 1);
 		await vi.advanceTimersByTimeAsync(500);
 
-		expect(mockCompileCode).not.toHaveBeenCalled();
+		expect(mockCompileCode).toHaveBeenCalledOnce();
+		expect(mockState.info.compiler).toBeUndefined();
+		expect(mockState.info.audioRuntime).toEqual({ sampleRate: 48000 });
 	});
 
 	it('reports worker startup failures without requiring a structured compiler diagnostic', async () => {

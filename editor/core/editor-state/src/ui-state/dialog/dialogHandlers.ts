@@ -13,11 +13,6 @@ type RemoveDialogEvent = string | { id: string };
 export default function registerDialogHandlers(store: StateManager<State>, events: EventDispatcher): () => void {
 	const state = store.getState();
 
-	function syncVisibleDialog() {
-		const visibleDialog = state.dialogStack.at(-1);
-		store.set('dialog', visibleDialog ?? { id: '', title: '', text: '', buttons: [] });
-	}
-
 	function addDialog(dialogContent: DialogContent) {
 		store.set('dialogStack', [...state.dialogStack.filter(dialog => dialog.id !== dialogContent.id), dialogContent]);
 	}
@@ -53,7 +48,6 @@ export default function registerDialogHandlers(store: StateManager<State>, event
 		store.set('dialogStack', []);
 	}
 
-	store.subscribe('dialogStack', syncVisibleDialog);
 	events.on('addDialog', addDialog);
 	events.on('removeDialog', removeDialog);
 	events.on('clearDialogs', clearDialogs);
@@ -63,10 +57,8 @@ export default function registerDialogHandlers(store: StateManager<State>, event
 	events.on('pointerdown', onPointerDown, { layer: INPUT_LAYERS.modalOverlay });
 	events.on('pointerup', blockInputEvent, { layer: INPUT_LAYERS.modalOverlay });
 	events.on('contextmenu', blockInputEvent, { layer: INPUT_LAYERS.modalOverlay });
-	syncVisibleDialog();
 
 	return () => {
-		store.unsubscribe('dialogStack', syncVisibleDialog);
 		events.off('addDialog', addDialog);
 		events.off('removeDialog', removeDialog);
 		events.off('clearDialogs', clearDialogs);

@@ -61,10 +61,8 @@ describe('remove memory connections plugin', () => {
 		const projectRevision = test.state.projectChange.revision;
 		const sources: string[][] = [];
 		test.store.subscribe('compilerInputRevision', () => sources.push([...test.block.code]));
-		test.block.lastUpdated = 0;
 		test.events.dispatch('removeConnections', { codeBlock: test.block });
 		expect(test.block.code).toEqual(['module target', 'float value', 'moduleEnd']);
-		expect(test.block.lastUpdated).toBeGreaterThan(0);
 		expect(test.state.compilerInputRevision).toBe(revision + 1);
 		expect(test.state.projectChange.revision).toBe(projectRevision + 1);
 		expect(sources).toEqual([test.block.code]);

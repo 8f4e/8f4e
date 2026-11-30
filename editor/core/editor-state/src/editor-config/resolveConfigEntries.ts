@@ -8,69 +8,35 @@ import type {
 import { setEditorConfigPath } from './setConfigPath';
 import { formatDidYouMeanSuffix } from './suggestions';
 
-export function getEditorConfigValidators(registry: EditorConfigValidatorRegistry): EditorConfigValidator[] {
-	return Object.values(registry).filter((validator): validator is EditorConfigValidator => Boolean(validator));
-}
-
-export function getEditorConfigKnownPaths(registry: EditorConfigValidatorRegistry): string[] {
-	return getEditorConfigValidators(registry).flatMap(validator => validator.knownPaths);
-}
-
-function getValidator(path: string, registry: EditorConfigValidatorRegistry): EditorConfigValidator | undefined {
-	return getEditorConfigValidators(registry).find(validator => validator.matches(path));
-}
-
-function getEditorConfigEntryValidationMessage(
-	entry: EditorConfigEntry,
-	registry: EditorConfigValidatorRegistry
-): string | undefined {
-	const validator = getValidator(entry.path, registry);
-	return (
-		validator?.validate(entry) ??
-		(validator
-			? undefined
-			: `@config: unknown config path '${entry.path}'${formatDidYouMeanSuffix(entry.path, getEditorConfigKnownPaths(registry))}`)
-	);
-}
-
-export function validateEditorConfigEntries(
-	entries: EditorConfigEntry[],
-	registry: EditorConfigValidatorRegistry
-): CodeError[] {
-	const errors: CodeError[] = [];
-
-	for (const entry of entries) {
-		const message = getEditorConfigEntryValidationMessage(entry, registry);
-
-		if (!message) {
-			continue;
-		}
-
-		errors.push({
-			lineNumber: entry.sourceLineIndex,
-			message,
-			codeBlockId: entry.codeBlockId,
-		});
-	}
-
-	return errors;
-}
-
+/** Resolve valid entries in source order and report invalid entries from the same pass. */
 export function resolveEditorConfigEntries(
 	entries: EditorConfigEntry[],
 	registry: EditorConfigValidatorRegistry
-): EditorConfig {
+): { config: EditorConfig; errors: CodeError[] } {
 	const config: EditorConfig = {};
+	const errors: CodeError[] = [];
+	const validators = Object.values(registry).filter((validator): validator is EditorConfigValidator =>
+		Boolean(validator)
+	);
+	let knownPaths: string[] | undefined;
 
 	for (const entry of entries) {
-		if (getEditorConfigEntryValidationMessage(entry, registry)) {
-			continue;
+		const validator = validators.find(validator => validator.matches(entry.path));
+		let message: string | undefined;
+		if (validator) {
+			message = validator.validate(entry);
+		} else {
+			knownPaths ??= validators.flatMap(validator => validator.knownPaths);
+			message = `@config: unknown config path '${entry.path}'${formatDidYouMeanSuffix(entry.path, knownPaths)}`;
 		}
 
-		const validator = getValidator(entry.path, registry);
+		if (message) {
+			errors.push({ lineNumber: entry.sourceLineIndex, message, codeBlockId: entry.codeBlockId });
+			continue;
+		}
 
 		setEditorConfigPath(config, entry.path, validator?.parse?.(entry) ?? entry.value);
 	}
 
-	return config;
+	return { config, errors };
 }

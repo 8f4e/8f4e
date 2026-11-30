@@ -34,7 +34,8 @@ plugin is installed.
   Source-line consumers compare it with `state.compilerInputRevision` to suppress outdated positions while edits compile.
 - `state.compiler.result.compiledModules` and `compiledFunctions` provide compiler lookups.
 - `state.compiler.result.memoryPlan`, `memoryDefaultsByModuleId`, and `projectMemoryExposuresByGroupPath` support memory consumers.
-- `state.info.compiler` contains compilation duration, bytecode size, memory usage, and cache statistics.
+- `state.info.compiler` is undefined until the compiler plugin accepts a successful result. It contains compilation
+  duration, bytecode size, memory usage, and cache statistics from the last accepted result and is cleared on disposal.
 - `state.codeErrors.compiler` contains diagnostics mapped to project blocks and source lines.
 
 Source-specific views use `getCompiledModuleForCodeBlock` to match the selected definition's `projectBlockId` to the

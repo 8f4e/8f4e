@@ -19,8 +19,9 @@ in its owning core feature or optional plugin package. Layout requests and geome
 The shared syntax parser stays generic. Core prepares source-owned facts such as disabling, folding, position, and
 tab stops. Optional features interpret their own directives and keep their derived data and layout requests private.
 
-This document is specifically about code-block directives. Global editor directives under `directives/global/`
-are resolved separately.
+This document is specifically about code-block directives. Core resolves `@config` and `@mode` separately over
+the complete project tree using the cached records; configuration schemas still belong to their owning features.
+The initial mode is applied only when replacing the project.
 
 ## Architecture Overview
 
@@ -75,7 +76,7 @@ Optional directive interpretation belongs in editor plugin packages. Generic par
 use `matchEditorDirectives(codeBlock.parsedDirectives, [{ name, aliases }])` to select their directives.
 Core keeps these records current when source changes, including directives whose plugins are not installed.
 The matcher selects names, normalizes aliases, and preserves source order, duplicates, and source context
-(`sourceLineIndex`, `sourceLine`, and `isTrailing`). It does not scan source or interpret feature arguments.
+(`sourceLineIndex` and `isTrailing`). It does not scan source or interpret feature arguments.
 
 Use `parseBlockDirectives(code)` for source that has not entered the editor, such as incoming modules, clipboard
 batches, or the lazy loader's whole-project snapshot. Live-block consumers must reuse `parsedDirectives`.
