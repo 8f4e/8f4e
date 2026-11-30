@@ -175,7 +175,7 @@ describe('favorites plugin', () => {
 		expect(test.block.code).toEqual(code);
 		test.events.dispatch('contextmenu', { x: 600, y: 400 });
 		await Promise.resolve();
-		expect(test.state.contextMenu.items.some(item => item.payload?.menu === 'favoritesMenu')).toBe(false);
+		expect(test.state.contextMenu.items.some(item => item.submenu?.menu === 'favoritesMenu')).toBe(false);
 		expect(test.state.envConstantContributions.favorites).toBeUndefined();
 		expect(test.state.project.activeLevel.blocks.find(block => block.name === 'env')!.code).not.toContain(
 			'; @favorite'
@@ -218,8 +218,9 @@ describe('favorites plugin', () => {
 		const test = setup(['module target', '; @favorite @pos 40 20', 'moduleEnd'], true, 'view');
 		test.events.dispatch('contextmenu', { x: 600, y: 400 });
 		await Promise.resolve();
-		expect(test.state.contextMenu.items.some(item => item.payload?.menu === 'favoritesMenu')).toBe(true);
-		test.events.dispatch('openSubMenu', { menu: 'favoritesMenu' });
+		const index = test.state.contextMenu.items.findIndex(item => item.submenu?.menu === 'favoritesMenu');
+		expect(index).toBeGreaterThanOrEqual(0);
+		test.events.dispatch('activateContextMenuItem', { index, x: 600, y: 400 });
 		await Promise.resolve();
 		const revision = test.state.projectChange.revision;
 		const compilerRevision = test.state.compilerInputRevision;

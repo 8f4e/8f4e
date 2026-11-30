@@ -29,9 +29,7 @@ export function getCategoryMenuItems(root: CategoryNode, path: string[]): Contex
 			.sort((a, b) => a.localeCompare(b))
 			.map(name => ({
 				title: name,
-				action: 'openSubMenu',
-				payload: { menu: EXAMPLE_MODULES_MENU, payload: { path: [...path, name] } },
-				close: false,
+				submenu: { menu: EXAMPLE_MODULES_MENU, payload: { path: [...path, name] } },
 			})),
 		...[...node.items]
 			.sort((a, b) => a.title.localeCompare(b.title))

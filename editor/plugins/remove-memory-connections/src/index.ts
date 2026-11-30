@@ -17,12 +17,13 @@ export const removeMemoryConnectionsPlugin: EditorPlugin = {
 		events.on('removeConnections', onRemove);
 		const unregisterMenu = menus.registerItem('codeBlockMenu', ({ state, codeBlock }) => {
 			if (state.editorMode !== 'edit' || codeBlock.readOnly) return;
+			const title = 'Remove connections';
+			if (!hasIntermodularMemoryConnections(codeBlock.code)) return { title, disabled: true };
 			return {
-				title: 'Remove connections',
+				title,
 				action: 'removeConnections',
 				payload: { codeBlock },
 				close: true,
-				disabled: !hasIntermodularMemoryConnections(codeBlock.code),
 			};
 		});
 		return () => {

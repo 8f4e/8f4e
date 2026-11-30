@@ -29,8 +29,9 @@ export const contextMenuPlugin: EditorPlugin = {
 		};
 		const onPointerDown = (event: InternalPointerEvent) => {
 			const index = findItem(event);
+			const item = state.contextMenu.items[index];
 			if (index === -1) events.dispatch('closeContextMenu');
-			else
+			else if (item?.action || item?.submenu)
 				events.dispatch('activateContextMenuItem', {
 					index,
 					x: event.x,

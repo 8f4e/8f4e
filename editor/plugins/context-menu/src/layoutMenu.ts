@@ -16,7 +16,7 @@ export function projectMenuAnchor(menu: ContextMenu, viewport: Readonly<Viewport
 }
 
 export default function layoutMenu(menu: ContextMenu, viewport: Readonly<Viewport>) {
-	const labels = menu.items.map(item => (item.divider ? '' : (item.title ?? '') + (item.close === false ? ' >' : '')));
+	const labels = menu.items.map(item => (item.divider ? '' : item.title + (item.submenu ? ' >' : '')));
 	const longest = Math.max(16, ...labels.map(label => label.length));
 	const width = (longest + 3) * viewport.vGrid;
 	const height = menu.items.length * viewport.hGrid;

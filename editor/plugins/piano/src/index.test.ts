@@ -88,7 +88,7 @@ async function setup(code = source, installed = true, name = 'controls') {
 		events.dispatch('openSubMenu', { menu: 'codeBlockMenu', payload: { codeBlock } });
 		await Promise.resolve();
 		await Promise.resolve();
-		return state.contextMenu.items.filter(item => item.action === 'savePianoValuesToCode');
+		return state.contextMenu.items.filter(item => item.title === 'Save piano values to code');
 	};
 	return {
 		initialRevision,
@@ -325,7 +325,6 @@ describe('piano plugin', () => {
 			title: expect.stringContaining('Save piano values to code'),
 			action: 'savePianoValuesToCode',
 			payload: { codeBlock: test.codeBlock },
-			disabled: false,
 		});
 		test.events.dispatch(item.action!, item.payload);
 		expect(test.codeBlock.code).toContain('int[] notes 4 50 52');
@@ -401,7 +400,7 @@ describe('piano plugin', () => {
 		expect(test.state.compilerInputRevision).toBe(test.initialRevision);
 		test.state.editorMode = 'edit';
 		test.state.callbacks.getWordFromMemory = undefined;
-		expect((await test.menuItems())[0].disabled).toBe(true);
+		expect(await test.menuItems()).toContainEqual({ title: 'Save piano values to code', disabled: true });
 	});
 	it('resolves group exposures, interacts, and saves notes and count into different owners', async () => {
 		const test = await setup(

@@ -26,12 +26,13 @@ export function createSliderPlugin({
 			const unregisterInteraction = registerSliderInteraction(state, events, slidersByBlock, writeMemory);
 			const unregisterMenuItem = menus.registerItem('codeBlockMenu', ({ state, codeBlock }) => {
 				if (state.editorMode !== 'edit' || codeBlock.readOnly || !slidersByBlock.get(codeBlock)?.length) return;
+				const title = 'Save slider values to code';
+				if (!state.callbacks.getWordFromMemory) return { title, disabled: true };
 				return {
-					title: 'Save slider values to code',
+					title,
 					action: saveAction,
 					payload: { codeBlock },
 					close: true,
-					disabled: !state.callbacks.getWordFromMemory,
 				};
 			});
 			const onSave = ({

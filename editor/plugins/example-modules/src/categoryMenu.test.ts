@@ -13,9 +13,7 @@ describe('example module categories', () => {
 		expect(getCategoryMenuItems(tree, ['Audio'])).toEqual([
 			{
 				title: 'Effects',
-				action: 'openSubMenu',
-				payload: { menu: EXAMPLE_MODULES_MENU, payload: { path: ['Audio', 'Effects'] } },
-				close: false,
+				submenu: { menu: EXAMPLE_MODULES_MENU, payload: { path: ['Audio', 'Effects'] } },
 			},
 			{ title: 'Gain', action: ADD_EXAMPLE_MODULE, payload: { slug: 'gain' }, close: true },
 		]);

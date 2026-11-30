@@ -91,7 +91,7 @@ async function setup(code = source, installed = true, name = 'controls') {
 		events.dispatch('openSubMenu', { menu: 'codeBlockMenu', payload: { codeBlock: block } });
 		await Promise.resolve();
 		await Promise.resolve();
-		return state.contextMenu.items.filter(item => item.action === 'saveSliderValuesToCode');
+		return state.contextMenu.items.filter(item => item.title === 'Save slider values to code');
 	};
 	return {
 		state,
@@ -360,8 +360,8 @@ describe('slider plugin', () => {
 		const item = (await test.menuItems())[0];
 		expect(item).toMatchObject({
 			title: expect.stringContaining('Save slider values to code'),
+			action: 'saveSliderValuesToCode',
 			payload: { codeBlock: test.block },
-			disabled: false,
 		});
 		const observed: string[][] = [];
 		test.store.subscribe('compilerInputRevision', () => observed.push([...test.block.code]));
@@ -391,7 +391,7 @@ describe('slider plugin', () => {
 		expect(test.state.compilerInputRevision).toBe(test.initialRevision);
 		test.state.editorMode = 'edit';
 		test.state.callbacks.getWordFromMemory = undefined;
-		expect((await test.menuItems())[0].disabled).toBe(true);
+		expect(await test.menuItems()).toContainEqual({ title: 'Save slider values to code', disabled: true });
 	});
 	it('resolves group aliases to their backing storage and saves into the original module', async () => {
 		const test = await setup(
