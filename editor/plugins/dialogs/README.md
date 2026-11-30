@@ -39,6 +39,10 @@ The plugin draws its backdrop and content through the renderer's `registerModalO
 runs after ordinary canvas overlays even when `featureFlags.canvasOverlays` is false. Layout and input listeners
 are removed on plugin disposal; dialog content remains editor-owned.
 
+For host previews that need a real click, `createDialogsPlugin` accepts an optional `registerButtonTargetResolver`
+callback. It provides a resolver for a visible dialog ID and button title, returning only the current viewport-relative
+click target. The resolver does not activate a button and its registration is removed on disposal.
+
 ## Validation
 
 - `npx nx run @8f4e/editor-plugin-dialogs:build`

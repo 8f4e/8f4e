@@ -67,7 +67,7 @@ interface PreviewState {
 		rootLevel: { blocks: PreviewCodeBlock[] };
 		selectedCodeBlock?: PreviewCodeBlock;
 	};
-	dialogStack: Array<{ id: string; buttons: Array<{ title: string }> }>;
+	dialogStack: Array<{ id: string }>;
 	loadingIndicators: Array<{ id: string; status: string }>;
 	featureFlags: {
 		canvasOverlays: boolean;
@@ -76,8 +76,6 @@ interface PreviewState {
 	viewport: {
 		height: number;
 		width: number;
-		vGrid: number;
-		hGrid: number;
 		x: number;
 		y: number;
 	};
@@ -86,6 +84,7 @@ interface PreviewState {
 interface PreviewWindow {
 	requestAnimationFrame: (callback: () => void) => number;
 	state?: PreviewState;
+	getPreviewDialogButtonTarget?: (dialogId: string, buttonTitle: string) => { x: number; y: number } | undefined;
 }
 
 function resolveEditorAssetsPath(): string {
@@ -230,7 +229,10 @@ export async function generateProjectPreview({
 			response => new URL(response.url()).pathname === '/project.8f4e',
 			{ timeout: timeoutMs }
 		);
-		await page.goto(`${previewServer.url}/?projectUrl=${encodeURIComponent('/project.8f4e')}`, {
+		const editorUrl = new URL(previewServer.url);
+		editorUrl.searchParams.set('projectUrl', '/project.8f4e');
+		if (shouldStartAudio) editorUrl.searchParams.set('previewDialogTargets', '1');
+		await page.goto(editorUrl.href, {
 			waitUntil: 'domcontentloaded',
 			timeout: timeoutMs,
 		});
@@ -255,40 +257,35 @@ export async function generateProjectPreview({
 
 		const canvas = page.locator('#glcanvas');
 		if (shouldStartAudio) {
-			// Use a fixed grid-sized desktop viewport for the audio permission's single Allow button.
-			// This keeps its canvas hit location stable across project fonts without exposing private dialog geometry.
-			const { vGrid, hGrid } = await page.evaluate(() => (globalThis as unknown as PreviewWindow).state!.viewport);
-			const permissionViewport = { width: 128 * vGrid, height: 48 * hGrid };
-			await page.setViewportSize(permissionViewport);
+			let target: { x: number; y: number };
 			try {
-				await page.waitForFunction(
-					({ dialogId, buttonTitle, viewport }) => {
-						const state = (globalThis as unknown as PreviewWindow).state;
-						if (!state || state.viewport.width !== viewport.width || state.viewport.height !== viewport.height)
-							return false;
-						const dialog = state.dialogStack.at(-1);
-						return (
-							dialog?.id === dialogId &&
-							dialog.buttons.length === 1 &&
-							dialog.buttons[0].title === buttonTitle &&
-							['plugin:dialogs', 'plugin:mouse-input'].every(id =>
-								state.loadingIndicators.some(indicator => indicator.id === id && indicator.status === 'done')
+				const position = await page.waitForFunction(
+					({ dialogId, buttonTitle }) => {
+						const preview = globalThis as unknown as PreviewWindow;
+						if (
+							!preview.state?.loadingIndicators.some(
+								indicator => indicator.id === 'plugin:mouse-input' && indicator.status === 'done'
 							)
-						);
+						)
+							return;
+						return preview.getPreviewDialogButtonTarget?.(dialogId, buttonTitle);
 					},
 					{
 						dialogId: AUDIO_PERMISSION_DIALOG_ID,
 						buttonTitle: AUDIO_PERMISSION_BUTTON_TITLE,
-						viewport: permissionViewport,
 					},
 					{ timeout: timeoutMs }
 				);
+				const resolved = await position.jsonValue();
+				await position.dispose();
+				if (!resolved) throw new Error('Audio permission target disappeared');
+				target = resolved;
 			} catch {
 				const suffix = pageErrors.length > 0 ? ` Browser error: ${pageErrors.at(-1)}` : '';
 				throw new Error(`Project did not request audio runtime permission before the timeout.${suffix}`);
 			}
 
-			await canvas.click({ position: { x: 88.5 * vGrid, y: 27.5 * hGrid } });
+			await canvas.click({ position: target });
 			if (firstCaptureTimeMs > 0) {
 				await page.waitForTimeout(firstCaptureTimeMs);
 			}

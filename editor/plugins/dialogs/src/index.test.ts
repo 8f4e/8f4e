@@ -5,7 +5,7 @@ import type { DialogContent } from '@8f4e/editor-state-types';
 import { createEditorRenderRegistry, type DrawContext, type MemoryViews, textToGlyphIds } from '@8f4e/web-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createEvents } from './__tests__/events';
-import { dialogsPlugin } from './index';
+import { createDialogsPlugin, type DialogButtonTargetResolver, dialogsPlugin } from './index';
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
@@ -18,7 +18,7 @@ const content: DialogContent = {
 	buttons: [{ title: 'Allow', action: 'allowAudio', payload: 42 }],
 };
 
-function setup(initialDialog?: DialogContent) {
+function setup(initialDialog?: DialogContent, plugin = dialogsPlugin) {
 	const events = createEvents();
 	const store = initState(events, { callbacks: {} });
 	setGridSize(store.getState(), events, TEST_GRID_SIZE);
@@ -26,7 +26,7 @@ function setup(initialDialog?: DialogContent) {
 	if (initialDialog) events.dispatch('addDialog', initialDialog);
 	const state = store.getState();
 	const renderRegistry = createEditorRenderRegistry();
-	const dispose = dialogsPlugin.setup({
+	const dispose = plugin.setup({
 		store,
 		events,
 		renderRegistry,
@@ -53,6 +53,38 @@ function setup(initialDialog?: DialogContent) {
 }
 
 describe('dialogs plugin', () => {
+	it('resolves the visible button from live layout after reflow so the host can send a real press', () => {
+		let resolveTarget: DialogButtonTargetResolver | undefined;
+		const unregister = vi.fn(() => {
+			resolveTarget = undefined;
+		});
+		const test = setup(
+			content,
+			createDialogsPlugin({
+				registerButtonTargetResolver: resolve => {
+					resolveTarget = resolve;
+					return unregister;
+				},
+			})
+		);
+		const allow = vi.fn();
+		test.events.on('allowAudio', allow);
+		const initial = resolveTarget!('permission', 'Allow');
+		test.events.dispatch('resize', { canvasWidth: 320, canvasHeight: 768 });
+		test.events.dispatch('addDialog', { ...content, text: 'A longer permission prompt. '.repeat(12) });
+		const target = resolveTarget!('permission', 'Allow')!;
+		expect(target).not.toEqual(initial);
+		test.events.dispatch('addDialog', { ...content, id: 'other' });
+		expect(resolveTarget!('permission', 'Allow')).toBeUndefined();
+		test.events.dispatch('removeDialog', 'other');
+		expect(resolveTarget!('permission', 'Allow')).toEqual(target);
+		test.events.dispatch('pointerdown', { ...target, stopPropagation: false });
+		expect(allow).toHaveBeenCalledWith(42);
+		expect(test.state.dialogStack).toEqual([]);
+		test.dispose();
+		expect(unregister).toHaveBeenCalledOnce();
+	});
+
 	it('renders a dialog opened before installation with the existing colors and button padding', () => {
 		const test = setup(content);
 		test.state.featureFlags.canvasOverlays = false;

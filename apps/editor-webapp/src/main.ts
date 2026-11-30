@@ -1,4 +1,4 @@
-import { mountDefaultEditor } from '@8f4e/editor-default';
+import { type DialogButtonTargetResolver, mountDefaultEditor } from '@8f4e/editor-default';
 import type { EditorWebMcpBridge } from '@8f4e/editor-webmcp';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#glcanvas');
@@ -9,20 +9,37 @@ if (!canvas) {
 
 const url = new URL(window.location.href);
 const initialProjectUrl = url.searchParams.get('projectUrl') || undefined;
-if (initialProjectUrl) {
+const previewDialogTargets = url.searchParams.get('previewDialogTargets') === '1';
+if (initialProjectUrl || previewDialogTargets) {
 	url.searchParams.delete('projectUrl');
+	url.searchParams.delete('previewDialogTargets');
 	window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
 }
 
 async function startEditor(canvas: HTMLCanvasElement) {
 	canvas.focus({ preventScroll: true });
+	let resolveDialogButtonTarget: DialogButtonTargetResolver | undefined;
 	const editor = await mountDefaultEditor(canvas, {
 		initialProjectUrl,
 		storage: window.localStorage,
 		storageNamespace: 'editor',
 		pwaUpdates: import.meta.env.PROD ? navigator.serviceWorker : undefined,
+		registerDialogButtonTargetResolver: previewDialogTargets
+			? resolve => {
+					resolveDialogButtonTarget = resolve;
+					return () => {
+						resolveDialogButtonTarget = undefined;
+					};
+				}
+			: undefined,
 	});
 	Object.assign(window, { state: editor.state });
+	if (previewDialogTargets) {
+		Object.assign(window, {
+			getPreviewDialogButtonTarget: (dialogId: string, buttonTitle: string) =>
+				resolveDialogButtonTarget?.(dialogId, buttonTitle),
+		});
+	}
 	if (import.meta.env.PROD) {
 		void import('./pwa')
 			.then(({ registerEditorPwa }) => registerEditorPwa())
