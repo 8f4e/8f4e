@@ -90,6 +90,21 @@ describe('getCodeBlockGridWidth', () => {
 		).toBe(72); // "0 this is a very long line that exceeds the minimum grid width value" = 68 + 4 = 72
 	});
 
+	it('handles very tall blocks without hitting the Math.max argument limit', () => {
+		// 200,000 rows => lineNumberColumnWidth = 6 ("199999".length).
+		// Prefix width = 6 + 1 = 7; each row is "x" (visual width 1) => 7 + 1 = 8.
+		// Width = max(1, 8 + 4) = 12. The previous Math.max(...array) spread
+		// threw a RangeError for a block this tall.
+		const code = Array(200_000).fill('x');
+		expect(
+			getCodeBlockGridWidth(
+				code,
+				code.map(() => []),
+				1
+			)
+		).toBe(12);
+	});
+
 	it('uses tab-expanded visual width instead of raw string length', () => {
 		const code = ['; @tab 20 24', '\tb'];
 		expect(
