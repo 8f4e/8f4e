@@ -3,13 +3,13 @@ import type { CodeBlockLayoutsChangedEvent, EditorCodeBlock, EventDispatcher, St
 import type { FrameBlockPositions } from '@8f4e/web-ui';
 import { deriveEndpoints, type WireEndpoints, type WireOutput } from './deriveEndpoints';
 
-/** Receives the viewport-relative pixel endpoints for an input and its matching output. */
+/** Receives the viewport-relative endpoints and whether either endpoint is on the selected block. */
 export type WireConnectionVisitor = (
 	inputX: number,
 	inputY: number,
 	outputX: number,
 	outputY: number,
-	selectedInput: boolean
+	highlighted: boolean
 ) => void;
 
 interface WireGeometry {
@@ -60,13 +60,13 @@ export function visitConnections(
 	{ endpointsByBlock, outputsByByteAddress }: WireGeometry,
 	visit: WireConnectionVisitor
 ): void {
+	const selectedBlock = state.project.activeLevel.selectedBlock;
 	for (const { codeBlock, x, y } of blockPositions.ordered) {
-		const isSelected = codeBlock === state.project.activeLevel.selectedBlock;
-
 		if (!codeBlock.name) {
 			continue;
 		}
 
+		const isInputSelected = codeBlock === selectedBlock;
 		for (const input of endpointsByBlock.get(codeBlock)?.inputs ?? []) {
 			const outputAddress =
 				input.source.kind === 'reference' ? input.source.byteAddress : memory[input.source.allocationUnitAddress];
@@ -78,7 +78,8 @@ export function visitConnections(
 			const renderedOutput = blockPositions.byCodeBlock.get(output.codeBlock);
 			if (!renderedOutput) continue;
 
-			visit(x + input.x, y + input.y, renderedOutput.x + output.x, renderedOutput.y + output.y, isSelected);
+			const highlighted = isInputSelected || output.codeBlock === selectedBlock;
+			visit(x + input.x, y + input.y, renderedOutput.x + output.x, renderedOutput.y + output.y, highlighted);
 		}
 	}
 }

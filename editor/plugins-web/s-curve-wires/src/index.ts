@@ -11,14 +11,14 @@ export const sCurveWiresPlugin: EditorPlugin = {
 			const unregisterLayer = renderRegistry.registerRenderLayer('afterSprites', ({ gl, palette }) => {
 				const drawer = createSCurveWireDrawer(gl);
 				let colors = palette.rgba;
-				const drawConnection: WireConnectionVisitor = (inputX, inputY, outputX, outputY, selected) => {
+				const drawConnection: WireConnectionVisitor = (inputX, inputY, outputX, outputY, highlighted) => {
 					drawer.drawWire(
 						inputX,
 						inputY,
 						outputX,
 						outputY,
-						selected ? 2 : 1,
-						selected ? colors.strokeStrong : colors.strokeBase
+						highlighted ? 2 : 1,
+						highlighted ? colors.strokeStrong : colors.strokeBase
 					);
 				};
 				return {

@@ -129,15 +129,19 @@ module oscillator
 float output 0.5
 moduleEnd
 module amplifier
-; @pos 52 15
-float* input &oscillator:output
-float output 0.25
+; @pos 43 14
+float* in &oscillator:output
+float out 0.25
+moduleEnd
+module speaker
+; @pos 83 19
+float* in &amplifier:out
 moduleEnd
 entryEnd`;
 	const canvas = document.createElement('canvas');
-	canvas.width = 800;
+	canvas.width = 1000;
 	canvas.height = 400;
-	canvas.style.width = '800px';
+	canvas.style.width = '1000px';
 	canvas.style.height = '400px';
 	document.body.append(canvas);
 	cleanups.push(() => canvas.remove());
@@ -160,7 +164,7 @@ entryEnd`;
 	);
 	editor.state.viewport.x = 0;
 	editor.state.viewport.y = 0;
-	editor.resize(800, 400);
+	editor.resize(1000, 400);
 	editor.renderFrame();
 	await expect(canvas).toMatchScreenshot('default-s-curve-wires');
 });

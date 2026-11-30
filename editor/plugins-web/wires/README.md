@@ -11,13 +11,13 @@ references. Endpoint offsets stay relative to their blocks; the frame's web-ui r
 block's viewport-relative origin, including offscreen endpoints.
 
 The pass runs above sprites, forwards palette changes and GPU memory release to the drawer, and releases its resources on disposal.
-Each frame resets and fills one retained CPU buffer, then uploads the used range once. Dialogs suppress wires; the
-selected input block highlights its connections.
+Each frame resets and fills one retained CPU buffer, then uploads the used range once. Dialogs suppress wires.
+Selecting a block highlights its directly connected incoming and outgoing wires.
 
 ## Wire rasterization
 
 Wires follow a Bresenham staircase with one pixel per column for shallow angles or per row for steep angles.
-Normal connections use a one-pixel thickness; selected input blocks use two pixels. Selected wires expand the
+Normal wires are one pixel thick; highlighted wires are two pixels thick. Highlighted wires expand the
 staircase along its minor axis. Both endpoints snap to the nearest pixel and are included; reversing the endpoints
 preserves the same pixels. The comparison below enlarges pixels 3×, with the previous rectangle coverage on the
 left and Bresenham rendering on the right.
