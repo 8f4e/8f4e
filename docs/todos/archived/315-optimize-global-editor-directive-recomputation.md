@@ -4,16 +4,22 @@ priority: Medium
 effort: 3-6h
 created: 2026-03-16
 issue: https://github.com/8f4e/8f4e/issues/556
-status: Open
-completed: null
+status: Superseded
+completed: 2026-11-29
 ---
 
 # TODO: Optimize global editor directive recomputation
 
+## Resolution
+
+Per-block directive parsing is cached and project transactions settle directives before publishing changes. The
+remaining work is incremental global resolution, tracked in [issue #1569](https://github.com/8f4e/8f4e/issues/1569)
+.
+
 ## Problem Description
 
 Project transactions resolve project-wide directives after source changes or configuration schema changes.
-[resolveProjectDirectives.ts](../../editor/core/editor-state/src/directives/global/resolveProjectDirectives.ts) walks the authored project tree in spatial order, and [resolveGlobalEditorDirectives.ts](../../editor/core/editor-state/src/directives/global/resolveGlobalEditorDirectives.ts) scans cached directive records to collect configuration entries, an initial mode, and errors.
+[resolveProjectDirectives.ts](../../../editor/core/editor-state/src/directives/global/resolveProjectDirectives.ts) walks the authored project tree in spatial order, and [resolveGlobalEditorDirectives.ts](../../../editor/core/editor-state/src/directives/global/resolveGlobalEditorDirectives.ts) scans cached directive records to collect configuration entries, an initial mode, and errors.
 
 Why this is a problem:
 - source transactions are frequent while editing

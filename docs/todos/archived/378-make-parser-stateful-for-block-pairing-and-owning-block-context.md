@@ -4,11 +4,17 @@ priority: Medium
 effort: 4-8h
 created: 2026-04-08
 issue: https://github.com/8f4e/8f4e/issues/560
-status: Open
-completed: null
+status: Completed
+completed: 2026-11-11
 ---
 
 # TODO: Make parser stateful for block pairing and owning block context
+
+## Resolution
+
+The tokenizer maintains explicit block state and pairs structural instructions ([PR
+#759](https://github.com/8f4e/8f4e/pull/759)). [PR #1455](https://github.com/8f4e/8f4e/pull/1455) completed the
+located diagnostic contract so syntax errors carry their source ownership.
 
 ## Problem Description
 

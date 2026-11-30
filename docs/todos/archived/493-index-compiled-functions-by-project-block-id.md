@@ -4,11 +4,16 @@ priority: Medium
 effort: 2-4h
 created: 2026-10-14
 issue: https://github.com/8f4e/8f4e/issues/1010
-status: Open
-completed: null
+status: Completed
+completed: 2026-11-01
 ---
 
 # TODO: Index compiled functions by project block ID
+
+## Resolution
+
+[PR #1107](https://github.com/8f4e/8f4e/pull/1107) added a per-compilation function index keyed by block ID,
+invalidation and lookup-regression tests, and cold and warm before/after benchmarks.
 
 ## Problem Description
 

@@ -4,11 +4,17 @@ priority: Medium
 effort: 2-4h
 created: 2026-04-30
 issue: https://github.com/8f4e/8f4e/issues/649
-status: Open
-completed: null
+status: Completed
+completed: 2026-10-25
 ---
 
 # TODO: Guard i32.rem_s divisor zero
+
+## Resolution
+
+Stack analysis rejects integer `remainder` when the divisor is not known to be nonzero.
+[PR #1217](https://github.com/8f4e/8f4e/pull/1217) documented the contract and added fixtures covering rejection and
+the `ensureNonZero` path.
 
 ## Problem Description
 

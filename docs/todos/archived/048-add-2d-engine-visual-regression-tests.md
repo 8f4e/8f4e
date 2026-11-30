@@ -4,11 +4,17 @@ priority: Medium
 effort: 6-8 hours
 created: 2025-08-28
 issue: https://github.com/8f4e/8f4e/issues/539
-status: Open
-completed: null
+status: Superseded
+completed: 2026-11-27
 ---
 
 # TODO: Add 2D Engine Visual Regression Tests
+
+## Resolution
+
+The original renderer was replaced. The current Glugglugglug renderer has Playwright screenshot comparisons, tracked
+baselines, and a sprite-submission benchmark. [Issue #539](https://github.com/8f4e/8f4e/issues/539) closed the old
+test plan as obsolete.
 
 **Priority**: ��
 

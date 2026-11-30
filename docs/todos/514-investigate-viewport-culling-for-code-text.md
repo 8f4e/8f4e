@@ -93,8 +93,8 @@ verify rendering equivalence, and measure its benefit and overhead.
   rendering design and recorded measurements.
 - [TODO 512: Investigate integer sprite instance packing](512-investigate-integer-sprite-instance-packing.md) - Separate
   optimization of bytes per submitted sprite.
-- [TODO 513: Benchmark fixed-grid glyph addressing](513-benchmark-fixed-grid-glyph-addressing.md) - Separate shader
-  addressing experiment; hold that behavior constant when measuring culling.
+- [Archived TODO 513: Benchmark fixed-grid glyph addressing](archived/513-benchmark-fixed-grid-glyph-addressing.md) -
+  Keep the adopted grid addressing unchanged when measuring culling.
 
 ## Archive Instructions
 

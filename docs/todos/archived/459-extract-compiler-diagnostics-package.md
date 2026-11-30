@@ -4,11 +4,16 @@ priority: Medium
 effort: 2-4h
 created: 2026-06-15
 issue: https://github.com/8f4e/8f4e/issues/950
-status: Open
-completed: null
+status: Completed
+completed: 2026-11-11
 ---
 
 # TODO: Extract Compiler Diagnostics Package
+
+## Resolution
+
+[PR #1455](https://github.com/8f4e/8f4e/pull/1455) introduced `@8f4e/compiler-diagnostics` , a standalone package
+for compiler-stage diagnostics and their source locations.
 
 ## Problem Description
 

@@ -4,11 +4,16 @@ priority: Medium
 effort: 1-2h
 created: 2026-10-16
 issue: https://github.com/8f4e/8f4e/issues/1042
-status: Open
-completed: null
+status: Completed
+completed: 2026-10-22
 ---
 
 # TODO: Preserve known pointee counts of one
+
+## Resolution
+
+[PR #1204](https://github.com/8f4e/8f4e/pull/1204) preserved known single-element pointee counts and added coverage
+for known zero and one counts. An unknown count remains a compile-time error.
 
 ## Problem Description
 
@@ -80,5 +85,5 @@ Preserve unknown-count diagnostics rather than guessing a count from pointer typ
 ## Related Items
 
 - [Separate pointer type and provenance facts](431-separate-pointer-type-and-provenance-facts.md)
-- [Nest pointer metadata shape](430-nest-pointer-metadata-shape.md)
+- [Nest pointer metadata shape](../430-nest-pointer-metadata-shape.md)
 - [PR #1041: Remove multiple Wasm memory support](https://github.com/8f4e/8f4e/pull/1041)

@@ -140,7 +140,7 @@ Compiler diagnostics remain owned by the compiler plugin. Supply a separate read
 
 ## Related Items
 
-- [TODO 492: Trigger autosave and history only on project changes](../492-trigger-autosave-and-history-only-on-project-changes.md) - Coordinate project-change and revision semantics.
+- [TODO 492: Trigger autosave and history only on project changes](492-trigger-autosave-and-history-only-on-project-changes.md) - Coordinate project-change and revision semantics.
 - [TODO 503: Explore WebMCP tools for inspecting and editing projects](503-explore-webmcp-editor-tools.md) - Superseded by this implementation plan.
 
 ## References

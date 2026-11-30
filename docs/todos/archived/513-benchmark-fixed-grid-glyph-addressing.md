@@ -4,11 +4,17 @@ priority: Medium
 effort: TBD
 created: 2026-10-26
 issue: null
-status: Open
-completed: null
+status: Completed
+completed: 2026-10-27
 ---
 
 # TODO: Benchmark fixed-grid glyph addressing
+
+## Resolution
+
+[PR #1264](https://github.com/8f4e/8f4e/pull/1264) adopted uniform-grid addressing after visual equivalence checks
+and CPU/GPU measurements. It found no reliable GPU speedup; the change eliminated the rectangle lookup texture and
+simplified atlas setup.
 
 ## Problem Description
 
@@ -83,9 +89,9 @@ The mask texture sampling, palette lookup, and blending work remain part of both
 
 ## Related Items
 
-- [TODO 510: Use glyph masks and a GPU color palette](archived/510-use-glyph-masks-and-gpu-color-palette.md) - Current
+- [TODO 510: Use glyph masks and a GPU color palette](510-use-glyph-masks-and-gpu-color-palette.md) - Current
   renderer design and baseline measurements.
-- [TODO 512: Investigate integer sprite instance packing](512-investigate-integer-sprite-instance-packing.md) - Separate
+- [TODO 512: Investigate integer sprite instance packing](../512-investigate-integer-sprite-instance-packing.md) - Separate
   instance-bandwidth investigation; keep its changes out of this comparison.
 
 ## Archive Instructions

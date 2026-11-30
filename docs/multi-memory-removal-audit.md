@@ -31,7 +31,7 @@ the cleanup; the outcome and validation are recorded here.
   consumes only declaration-reference facts and returns the defaults record directly, with no pointer metadata
   forwarding or compatibility wrapper. Compiler orchestration reads counts from the memory-reference report.
 - The pre-existing count-one bug is documented separately in
-  [TODO 501](todos/501-preserve-known-pointee-counts-of-one.md) and
+  [TODO 501](todos/archived/501-preserve-known-pointee-counts-of-one.md) and
   [issue #1042](https://github.com/8f4e/8f4e/issues/1042). Its behavior is deliberately unchanged in this cleanup.
 
 ## Implementation validation
@@ -531,11 +531,11 @@ Update current guidance and examples in:
 - Resolver/analyzer READMEs whose input/output contracts change
 - `packages/test-runner/README.md` and `packages/test-runner/AGENTS.md`
 
-Related active work to reconcile:
+Work identified for reconciliation during the migration:
 
 - [TODO 430 Nest pointer metadata shape](todos/430-nest-pointer-metadata-shape.md): remove region assumptions; narrowing
   the existing adapters does not require completing the whole redesign.
-- [TODO 431 Separate pointer type and provenance facts](todos/431-separate-pointer-type-and-provenance-facts.md): retain
+- [TODO 431 Separate pointer type and provenance facts](todos/archived/431-separate-pointer-type-and-provenance-facts.md): retain
   the type/provenance distinction while removing memory identity.
 - [TODO 461 Decouple language spec from Wasm output contracts](todos/461-decouple-language-spec-from-wasm-output-contracts.md):
   logical memory indexes and regions no longer belong in its proposed contracts.

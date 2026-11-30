@@ -4,11 +4,16 @@ priority: High
 effort: 3-6h
 created: 2026-10-10
 issue: https://github.com/8f4e/8f4e/issues/1024
-status: Open
-completed: null
+status: Completed
+completed: 2026-10-29
 ---
 
 # TODO: Trigger Autosave and History Only on Project Changes
+
+## Resolution
+
+[PR #1212](https://github.com/8f4e/8f4e/pull/1212) made autosave and undo/redo history respond to persisted project
+changes rather than selection and other transient interactions.
 
 ## Problem Description
 

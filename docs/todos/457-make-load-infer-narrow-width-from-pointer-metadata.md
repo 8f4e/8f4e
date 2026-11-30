@@ -90,5 +90,5 @@ compiler cannot know the address type.
 ## Related Items
 
 - **Related**: `docs/todos/425-split-stack-item-value-and-address.md`
-- **Related**: `docs/todos/431-separate-pointer-type-and-provenance-facts.md`
+- [Issue #1571](https://github.com/8f4e/8f4e/issues/1571) tracks pointer provenance across assignments and control flow.
 - **Related**: `docs/todos/456-improve-function-overload-mismatch-diagnostics.md`

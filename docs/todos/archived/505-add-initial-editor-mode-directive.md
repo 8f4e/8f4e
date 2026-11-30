@@ -120,7 +120,7 @@ of mode changes.
 
 ## Related Items
 
-- [TODO 486: Lazy-load editing features on entering edit mode](../486-lazy-load-editing-features-on-edit-mode.md)
+- [TODO 486: Lazy-load editing features on entering edit mode](486-lazy-load-editing-features-on-edit-mode.md)
 - [Editor directives](../../../packages/editor/packages/editor-core/docs/editor-directives.md)
 - [Default editor mounting options](../../../packages/editor/packages/editor-default/README.md)
 

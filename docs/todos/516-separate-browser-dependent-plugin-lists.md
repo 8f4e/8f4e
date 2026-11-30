@@ -1,5 +1,5 @@
 ---
-title: 'TODO: Separate browser-dependent plugin lists'
+title: 'TODO: Decide whether to separate host plugin lists'
 priority: Low
 effort: TBD
 created: 2026-10-27
@@ -8,18 +8,24 @@ status: Open
 completed: null
 ---
 
-# TODO: Separate browser-dependent plugin lists
+# TODO: Decide whether to separate host plugin lists
 
-## Problem Description
+## Current Behavior
 
-Browser-independent plugins and plugins that require browser APIs currently share one composition list. Hosts
-cannot see that distinction where they choose the editor's features. A browser-dependent plugin may use browser
-globals directly or receive browser objects through factory arguments; dependency injection alone does not make
-it browser-independent.
+[PR #1572](https://github.com/8f4e/8f4e/pull/1572) already separated plugins into [`editor/plugins/` and
+`editor/plugins-web/`](../../editor/AGENTS.md#ownership). The classification includes injected browser objects and
+browser API types. This TODO does not ask to repeat that package split.
 
-## Proposed Solution
+The default composition still exposes one `plugins` override. Omission installs the default feature plugins; an
+explicit list replaces them, and an empty list omits them. The compiler plugin is installed first in every case.
 
-Expose separate `plugins` and `browserPlugins` lists at the browser editor's composition boundary:
+## Decision
+
+Identify a concrete host that needs to override browser-dependent and browser-independent features separately.
+Decide whether two options improve that use case enough to justify new override and ordering rules, or whether the
+package distinction and existing caller-owned list are sufficient.
+
+If adopted, the two options would look like this at the browser composition boundary:
 
 ```ts
 mountDefaultEditor(canvas, {
@@ -28,24 +34,21 @@ mountDefaultEditor(canvas, {
 });
 ```
 
-The example browser plugins are instances constructed with any resources needed for that editor. Keep the shared
-`EditorPlugin` setup/disposal contract and browser-independent setup context. The browser composition combines the
-two lists for the existing installer. The distinction should be visible at the call site without requiring plugin
-name suffixes or a `requiresBrowser` flag.
+The browser plugins are instances constructed with the resources needed for that editor. The composition would
+combine both lists for the existing installer, with no second plugin contract or lifecycle.
 
-## Implementation Plan
+## Implementation Scope If Adopted
 
-1. Classify the standard plugins by their actual API dependencies and split the default composition accordingly.
-2. Add the two host-facing lists and decide how overriding or omitting each default list works.
-3. Define installation order across the lists, update host examples, and cover composition and disposal behavior.
+- Define how defaults, omitted lists, explicit overrides, and empty lists interact. Document what changes for existing
+  callers using the single `plugins` override.
+- Preserve compiler-first and other order-sensitive registrations, including menu, directive, and drawing behavior.
+- Keep independent plugin instances, plugin-owned cleanup, and the shared setup context. Update host examples and
+  test the documented composition and disposal behavior.
 
 ## Success Criteria
 
-- [ ] Host configuration visibly separates browser-independent and browser-dependent plugins.
-- [ ] The shared plugin contract and context remain browser-independent.
-- [ ] Default composition, explicit overrides, and empty lists have documented behavior.
-- [ ] Installation order preserves required menu, directive, and drawing relationships.
-- [ ] Each editor retains independent plugin instances and plugin-owned cleanup.
+- [ ] A decision records a host use case for separate lists or why the current single list is sufficient.
+- [ ] If adopted, tests cover defaults and overrides, installation order, and each editor's independent cleanup.
 
 ## Affected Components
 
@@ -67,10 +70,6 @@ can be considered separately from the initial composition change.
 
 - [Editor plugin contract](../../editor/core/editor-core/README.md#plugins)
 - [Default editor composition](../../editor/compositions/editor-default/README.md)
-
-## Notes
-
-The separate-list approach was preferred during plugin extraction discussions. Implementation is deferred.
 
 ## Archive Instructions
 

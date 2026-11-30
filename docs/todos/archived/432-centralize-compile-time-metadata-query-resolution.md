@@ -4,11 +4,17 @@ priority: Medium
 effort: 2-4h
 created: 2026-05-27
 issue: https://github.com/8f4e/8f4e/issues/719
-status: Open
-completed: null
+status: Completed
+completed: 2026-10-25
 ---
 
 # TODO: Centralize compile-time metadata query resolution
+
+## Resolution
+
+[PR #1216](https://github.com/8f4e/8f4e/pull/1216) centralized target lookup and evaluation for the existing
+metadata queries. [Issue #1574](https://github.com/8f4e/8f4e/issues/1574) separately tracks the shared syntax-tree
+representation.
 
 ## Problem Description
 

@@ -110,8 +110,8 @@ loading outside the transformation loop and preserve compilation scheduling when
 
 - [TODO 521: Benchmark Wasm IR simplifications](521-benchmark-wasm-ir-simplifications.md) - Consumers should be able
   to select benchmark passes independently.
-- [TODO 452: Add reachability-based function pruning](452-add-reachability-based-function-pruning.md) - Related
-  reachability and pruning behavior; reconcile with the current symbolic IR implementation during implementation.
+- [Archived TODO 452: Add reachability-based function pruning](archived/452-add-reachability-based-function-pruning.md)
+  records the pruning behavior this proposal should preserve when separating analysis from transformation.
 
 ## References
 

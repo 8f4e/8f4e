@@ -4,11 +4,17 @@ priority: Medium
 effort: 2-4d
 created: 2026-10-09
 issue: https://github.com/8f4e/8f4e/issues/1023
-status: Open
-completed: null
+status: Completed
+completed: 2026-10-09
 ---
 
 # TODO: Migrate Project Testing to Native Assertions
+
+## Resolution
+
+The CLI and project fixtures use native assertions through the shared test runner.
+[PR #1005](https://github.com/8f4e/8f4e/pull/1005) added the editor test runtime, with project-configured execution,
+source-site results, and rejection of stale worker results.
 
 ## Problem Description
 
@@ -20,7 +26,7 @@ The editor also needs a test runtime that can enable assertion compilation befor
 runtime registry currently cannot contribute compiler options, and the compiler worker instantiates programs with
 only memory imports.
 
-After [TODO 490: Add native compiler assertions](archived/490-add-native-compiler-assertions.md) is complete, migrate project
+After [TODO 490: Add native compiler assertions](490-add-native-compiler-assertions.md) is complete, migrate project
 testing to that compiler API and integrate shared execution into the editor. This concerns assertions in 8f4e programs;
 package unit tests continue using Vitest.
 
@@ -139,15 +145,15 @@ remaining work.
 
 ## Related Items
 
-- **Depends on:** [TODO 490: Add native compiler assertions](archived/490-add-native-compiler-assertions.md).
-- [TODO 455: Unify assert and assertf with polymorphic overloads](archived/455-unify-assert-and-assertf-with-polymorphic-overloads.md).
-- [TODO 438: Add generic function imports](archived/438-add-generic-function-imports.md).
-- [TODO 437: Add execution entries](archived/437-add-execution-groups.md).
+- **Depends on:** [TODO 490: Add native compiler assertions](490-add-native-compiler-assertions.md).
+- [TODO 455: Unify assert and assertf with polymorphic overloads](455-unify-assert-and-assertf-with-polymorphic-overloads.md).
+- [TODO 438: Add generic function imports](438-add-generic-function-imports.md).
+- [TODO 437: Add execution entries](437-add-execution-groups.md).
 
 ## References
 
-- [Shared runner and current contract](../../tools/test-runner/README.md).
-- [Runtime registry types](../../editor/core/editor-state-types/src/features/runtime/types.ts).
+- [Shared runner and current contract](../../../tools/test-runner/README.md).
+- [Editor test runtime](../../../editor/plugins-web/test-runtime/README.md) documents the shipped activation contract.
 - [Current shared-runner PR](https://github.com/8f4e/8f4e/pull/1002).
 
 ## Notes

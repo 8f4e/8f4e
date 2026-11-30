@@ -18,7 +18,7 @@ the compiler already has and excludes assertion sites introduced by include reso
 
 Add native assertion instructions and compiler-owned source tracking as an additive compiler capability. Existing
 project tests continue through their current runner/precompiler. Migration and editor integration are tracked in
-[TODO 491](../491-migrate-project-testing-to-native-assertions.md). This concerns assertions in 8f4e programs;
+[TODO 491](491-migrate-project-testing-to-native-assertions.md). This concerns assertions in 8f4e programs;
 package unit tests continue using Vitest.
 
 ## Proposed Solution
@@ -138,7 +138,7 @@ precompiler. This TODO does not migrate project sources, change runner/CLI/edito
 
 ## Related Items
 
-- **Blocks:** [TODO 491: Migrate project testing to native assertions](../491-migrate-project-testing-to-native-assertions.md).
+- **Blocks:** [TODO 491: Migrate project testing to native assertions](491-migrate-project-testing-to-native-assertions.md).
 - [TODO 455: Unify assert and assertf with polymorphic overloads](455-unify-assert-and-assertf-with-polymorphic-overloads.md).
 - [TODO 438: Add generic function imports](438-add-generic-function-imports.md).
 - [TODO 437: Add execution entries](437-add-execution-groups.md).

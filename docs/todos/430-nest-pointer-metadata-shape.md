@@ -103,9 +103,9 @@ The precise names should follow language-spec style, but pointer facts should li
 
 ## Related Items
 
-- **Related**: `docs/todos/425-split-stack-item-value-and-address.md`
-- **Related**: `docs/todos/426-decide-compiler-broad-type-splitting-strategy.md`
-- **Related**: `docs/todos/429-unify-metadata-query-argument-shape.md`
+- [Archived TODO 425: Split StackItem into value and address variants](archived/425-split-stack-item-value-and-address.md).
+- [Issue #1570](https://github.com/8f4e/8f4e/issues/1570) tracks the remaining related compiler type decisions.
+- [Issue #1574](https://github.com/8f4e/8f4e/issues/1574) tracks the metadata-query tokenizer and syntax-tree migration.
 
 ## Notes
 

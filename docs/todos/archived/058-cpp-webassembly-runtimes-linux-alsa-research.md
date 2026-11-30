@@ -4,11 +4,17 @@ priority: Medium
 effort: 4-6 days
 created: 2025-09-11
 issue: https://github.com/8f4e/8f4e/issues/642
-status: Open
-completed: null
+status: Superseded
+completed: 2026-11-27
 ---
 
 # TODO: Research C/C++ WebAssembly Runtimes on Linux with ALSA Audio Support
+
+## Resolution
+
+[PR #1423](https://github.com/8f4e/8f4e/pull/1423) shipped a Linux host using Wasmtime and JACK for audio and MIDI.
+[Issue #642](https://github.com/8f4e/8f4e/issues/642) closed the original survey as no longer needed. This does not
+imply that direct ALSA support shipped.
 
 The 8f4e project requires a native C/C++ runtime for Linux systems with ALSA audio integration to complement the existing browser-based WebAssembly runtimes. Currently, the project only supports browser environments (WebWorker and AudioWorklet runtimes), limiting deployment to web applications.
 

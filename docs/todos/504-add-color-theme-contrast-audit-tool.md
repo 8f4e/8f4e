@@ -12,22 +12,19 @@ completed: null
 
 ## Problem Description
 
-Editor themes generate many foreground and background shades from a small base palette, but there is no automated way to verify
-that critical elements remain distinguishable after those colors are combined. Visual regression tests detect pixel
-changes, but they do not measure legibility. A theme can therefore render a control marker, text label, connector, or
-status indicator with nearly the same color as its immediate background without failing a test.
+The editor-palette package already provides source-over compositing and contrast calculations. Its tests check a few
+specific palette roles, including `inkOn` over `inkBase` and text over a translucent surface. Screenshots can show pixel
+changes, but neither individual palette assertions nor screenshots audit the color pairs that drawers use across a
+complete theme.
 
-Controls share generated palette shades, so a low-contrast drawer choice can make buttons, switches, and sliders
-difficult to read. The palette resolver provides readable aliases for specific backgrounds, but arbitrary shade pairs
-and composited overlays still need auditing. Similar risks exist
-for module text, dialogs, tooltips, errors, highlighted menu items, connectors, and meaningful non-text graphics.
+The missing pieces are a maintained inventory of important rendered pairs, a reusable audit against that inventory,
+and a command that reports failures across the default and bundled example themes.
 
 ## Proposed Solution
 
-Add a reusable contrast-audit tool close to the sprite-generator color model. It should accept a resolved palette
-or base overrides resolved through the same code as the editor, evaluate a maintained registry of critical semantic
-foreground/background relationships chosen by drawers, and report the measured ratio, required target, and pass/fail result for each
-relationship.
+Add a reusable contrast audit alongside the editor's palette model. Accept a resolved palette or base overrides
+resolved through the same code as the editor. Evaluate a registry of critical semantic foreground/background pairs
+chosen by drawers, and report the measured ratio, required target, and pass/fail result for each relationship.
 
 Each registry entry should identify:
 
@@ -36,9 +33,9 @@ Each registry entry should identify:
 - whether the element is text or meaningful non-text UI;
 - the target contrast ratio and a short explanation of the relationship.
 
-The calculator must handle alpha compositing before measuring contrast. Provide both human-readable output for theme
-authors and structured output for automated tests or CI. Start with the default scheme and bundled example themes, then
-make it easy for other consumers to audit a `ResolvedPalette` without depending on the editor UI.
+Reuse the existing contrast and compositing helpers, applying them to the actual background layers in order.
+Provide both human-readable output for theme authors and structured results for tests and CI without depending
+on a running editor or browser.
 
 ## Anti-Patterns
 
@@ -57,11 +54,13 @@ make it easy for other consumers to audit a `ResolvedPalette` without depending 
 - Represent each relationship as typed data using palette tokens rather than duplicated literal colors.
 - Include `inkOn` over `inkBase` as the first control-specific case.
 
-### Step 2: Implement contrast measurement
+### Step 2: Audit the resolved relationships
 
-- Add pure color parsing, alpha compositing, relative-luminance, and contrast-ratio helpers, reusing an existing color
-  utility if the repository already has one suitable for the task.
-- Cover opaque, translucent, equivalent, high-contrast, and multi-layer compositing cases with focused tests.
+- Reuse the existing pure contrast and source-over helpers in [editor-palette](../../editor/core/editor-palette/src/color.ts);
+  do not duplicate the contrast formula or color parsing.
+- Compose registered background layers from back to front, then compare the composited foreground against the
+  visible background.
+- Cover opaque, translucent, same-color, high-contrast, and multi-layer audit cases with focused tests.
 - Return actionable diagnostics containing the paths, resolved colors, measured ratio, and required target.
 
 ### Step 3: Add a theme-audit entry point
@@ -78,26 +77,26 @@ make it easy for other consumers to audit a `ResolvedPalette` without depending 
 
 ## Validation Checkpoints
 
-- Run sprite-generator unit tests and typecheck through Nx.
+- Run editor-palette unit tests and typecheck through Nx, plus sprite-generator checks if drawer relationships change.
 - Verify known black/white, same-color, translucent, and layered examples against independently calculated ratios.
 - Confirm a theme with a low-contrast drawer shade pair fails with a diagnostic naming both tokens.
 - Confirm the default theme and every bundled theme are enumerated by the repository audit command.
 
 ## Success Criteria
 
-- [ ] A pure API measures contrast for a resolved editor color scheme.
+- [x] The palette package provides pure contrast and compositing helpers.
+- [ ] A pure audit API measures registered relationships for a resolved editor scheme.
 - [ ] Critical foreground/background relationships chosen by drawers are defined in one typed registry.
 - [ ] Alpha colors are composited against their actual background stack before measurement.
 - [ ] Reports identify the semantic paths, resolved colors, measured ratio, and required target.
 - [ ] The tool supports both human-readable and structured output.
 - [ ] Default and bundled example themes can be audited through an Nx target.
-- [ ] Automated coverage includes the shared control-knob foreground/background pair.
+- [ ] Registry-driven coverage includes the shared control-knob foreground/background pair.
 
 ## Affected Components
 
-- `editor/core/editor-palette/` - Color resolution and contrast helpers.
-- `editor/core/sprite-generator/` - Atlas integration,
-  relationship registry, and unit tests.
+- `editor/core/editor-palette/` - Audit evaluation built on existing color resolution and contrast helpers.
+- `editor/core/sprite-generator/` and editor drawers - Source of the actual rendered relationships.
 - `examples/src/projects/` - Bundled theme inputs and any narrowly documented fixes or exceptions.
 - `editor/core/editor-core/docs/color-paths.md` - Documentation of audited semantic relationships.
 - Nx project configuration - A reusable contrast-audit target for local checks and CI.

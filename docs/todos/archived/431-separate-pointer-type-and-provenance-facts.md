@@ -4,11 +4,17 @@ priority: Medium
 effort: 2-4h
 created: 2026-05-27
 issue: https://github.com/8f4e/8f4e/issues/718
-status: Open
-completed: null
+status: Superseded
+completed: 2026-11-29
 ---
 
 # TODO: Separate pointer type and provenance facts
+
+## Resolution
+
+Pointer type facts and resolved allocation metadata are already separate in the compiler.
+[Issue #1571](https://github.com/8f4e/8f4e/issues/1571) tracks the remaining provenance guarantees across
+assignments, calls, and control flow.
 
 ## Problem Description
 

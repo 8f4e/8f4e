@@ -4,20 +4,25 @@ priority: Medium
 effort: 3-6h
 created: 2026-03-14
 issue: https://github.com/8f4e/8f4e/issues/555
-status: Open
-completed: null
+status: Completed
+completed: 2026-10-26
 ---
 
 # TODO: Optimize state-manager selector tokenization and subscription lookup
+
+## Resolution
+
+[PR #1213](https://github.com/8f4e/8f4e/pull/1213) added cached selector tokens, shared subscription lookup,
+compatibility tests, and a before/after benchmark.
 
 ## Problem Description
 
 The state manager currently does repeated string splitting and repeated path traversal during every `set(...)` call.
 
 Current behavior:
-- [editor/core/state-manager/src/subscribe.ts](editor/core/state-manager/src/subscribe.ts) tokenizes selectors when subscriptions are created
-- [editor/core/state-manager/src/subscribeToValue.ts](editor/core/state-manager/src/subscribeToValue.ts) duplicates the same tokenization flow
-- [editor/core/state-manager/src/set.ts](editor/core/state-manager/src/set.ts) splits the selector again on every update
+- [editor/core/state-manager/src/subscribe.ts](../../../editor/core/state-manager/src/subscribe.ts) tokenizes selectors when subscriptions are created
+- [editor/core/state-manager/src/subscribeToValue.ts](../../../editor/core/state-manager/src/subscribeToValue.ts) duplicates the same tokenization flow
+- [editor/core/state-manager/src/set.ts](../../../editor/core/state-manager/src/set.ts) splits the selector again on every update
 - `set(...)` then calls `getValueByPath(...)`, which splits the selector yet again for every matching subscription
 
 Why this is a problem:

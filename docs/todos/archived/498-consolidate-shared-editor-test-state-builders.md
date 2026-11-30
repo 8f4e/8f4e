@@ -4,11 +4,17 @@ priority: Medium
 effort: 4-8h
 created: 2026-10-14
 issue: https://github.com/8f4e/8f4e/issues/1025
-status: Open
-completed: null
+status: Completed
+completed: 2026-10-22
 ---
 
 # TODO: Consolidate shared editor test-state builders
+
+## Resolution
+
+[PR #1210](https://github.com/8f4e/8f4e/pull/1210) consolidated typed editor test-state defaults and migrated
+fixtures. The broader plugin setup harness remains separate work in
+[TODO 515](../515-share-editor-plugin-test-setup.md) .
 
 ## Problem Description
 
@@ -71,4 +77,4 @@ test setup rather than adding production fallbacks for fields guaranteed by the 
 ## Related Items
 
 - [PR #1018](https://github.com/8f4e/8f4e/pull/1018) revealed the incomplete AudioWorklet state fixture.
-- [TODO 497](archived/497-unify-editor-memory-resolution-for-exposed-aliases.md) introduced shared memory resolution.
+- [TODO 497](497-unify-editor-memory-resolution-for-exposed-aliases.md) introduced shared memory resolution.

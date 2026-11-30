@@ -12,66 +12,52 @@ completed: null
 
 ## Problem Description
 
-The compiler now has compile-time folding and stack-level integer metadata, but runtime arithmetic codegen still emits direct WebAssembly arithmetic operations even when the top stack operands prove a cheaper equivalent.
+Source expressions such as `16*2` are already folded during semantic normalization. Runtime arithmetic still
+lowers to the corresponding WebAssembly operations, even for stack sequences such as `push x; push 2; mul`.
 
-- Compile-time expressions such as `16*2`, `SIZE/2`, and `sizeof(samples)*4` are already folded during semantic normalization.
-- `StackItem.knownValue` already tracks exact scalar values when the compiler can prove them.
-- Integer arithmetic compilers preserve known values in stack metadata.
-- The generated runtime bytecode is not reduced: `mul.ts` still emits `I32_MUL`, and `div.ts` still emits `I32_DIV_S`.
-
-The remaining optimization work is to use existing metadata to rewrite emitted bytecode safely.
+The compiler now lowers to symbolic Wasm IR before encoding bytes. Its existing simplifier can fuse adjacent
+writes and reads of the same local, but it does not yet rewrite arithmetic. Evaluate conservative arithmetic
+rewrites in that IR rather than tracking where encoded instruction bytes came from.
 
 ## Proposed Solution
 
-Add a small codegen-level peephole optimization path for integer arithmetic.
-
-- Track enough bytecode provenance on stack items to know whether a known constant came from compiler-emitted trailing `i32.const` bytecode.
-- Add helper utilities that can remove or replace only proven-safe bytecode tails.
-- Use those helpers in arithmetic instruction compilers for conservative integer-only rewrites.
-- Leave `f32` and `f64` arithmetic unchanged unless a future benchmark and semantics review justify it.
+Prototype a straight-line integer rewrite pass that matches explicit literal instructions and adjacent arithmetic in
+symbolic Wasm IR. Leave `f32` and `f64` unchanged. Coordinate literal propagation and integer folding with the
+[Wasm IR benchmark in TODO 521](521-benchmark-wasm-ir-simplifications.md); do not build a second folding engine here.
 
 ## Anti-Patterns
 
-- Do not add broad AST optimization for this first pass. By arithmetic codegen time, prior `push` instructions have already emitted bytecode.
-- Do not treat `graphOptimizer.ts` as arithmetic optimization infrastructure; it sorts modules and constants by dependency.
+- Do not add byte offsets or removable-instruction provenance to semantic stack types, or mutate emitted bytecode tails.
 - Do not optimize signed `x / 2^n` to `x >> n` without non-negative or unsigned proof metadata. `i32.div_s` truncates toward zero, while `i32.shr_s` rounds negative values differently.
-- Do not remove bytecode for a runtime operand that may evaluate memory, locals, calls, or trapping behavior. Only remove compiler-emitted constants that are proven removable.
+- Do not remove the computation of `x`: memory reads, calls, and traps must still happen in the original order.
 
 ## Implementation Plan
 
-### Step 1: Add bytecode provenance for stack constants
-- Extend `StackItem` in `compiler/packages/language-spec/src/semantic.ts` with narrow provenance metadata for compiler-emitted constants, such as `constantByteCodeLength` or a bytecode span.
-- Set that metadata in `compiler/src/instructionCompilers/push/handlers/pushLiteral.ts` for integer literals.
-- Ensure locals, memory loads, calls, and non-folded arithmetic do not inherit removable-constant provenance accidentally.
+### Step 1: Prototype low-risk integer rewrites
 
-### Step 2: Add peephole bytecode helpers
-- Add a utility under `compiler/src/utils/`, such as `peepholeByteCode.ts` or `arithmeticOptimization.ts`.
-- Support removing the trailing bytecode for a proven top-stack constant.
-- Support replacing that trailing bytecode with another `i32.const`.
-- Support replacing two removable constant operands with one folded `i32.const`.
+Match an explicit trailing `i32.const` followed by its consumer within one straight-line IR sequence:
 
-### Step 3: Implement low-risk integer rewrites
 - `x * 1` -> `x`
-- `x * 2^n` -> `x << n` for positive powers of two with `n` in `1..31`
+- `x * 2^n` -> `x << n` for positive representable i32 constants
 - `x + 0` -> `x`
 - `x - 0` -> `x`
 - `x / 1` -> `x`
-- Keep fallback bytecode unchanged when a pattern is not fully proven safe.
+- Leave the IR unchanged when a pattern is not proven or a rewrite would remove guards or change stack typing.
 
-### Step 4: Add constant-result folding
-- Fold removable literal-only runtime sequences to one `i32.const`.
-- Cover `mul`, `add`, `sub`, `div`, and optionally `remainder`.
-- Reuse existing overflow and division guard rules from known-value derivation.
+### Step 2: Check behavior and cost
 
-### Step 5: Benchmark before broader rewrites
-- Consider `drop; i32.const 0` rewrites for `x * 0` and `x & 0` only if measured runtime wins justify neutral or larger bytecode.
-- Consider signed division by powers of two only after adding proof metadata for non-negative values or unsigned operands.
+- Test transformed IR and emitted Wasm, including equivalence for negative and overflow-prone inputs.
+- Check that effectful or potentially trapping producers still execute, and that unrelated functions and instructions
+  remain unchanged.
+- Compare bytecode size and measured runtime against an unchanged baseline using the methodology in TODO 521.
+  Record which candidates are worth enabling; fewer instructions alone do not demonstrate a speedup.
 
 ## Validation Checkpoints
 
-- Run `npx nx run compiler:test -- mul.test.ts div.test.ts add.test.ts sub.test.ts remainder.test.ts`.
-- Run `npx nx run compiler:typecheck`.
-- Add bytecode-level tests that assert opcodes, not only runtime output.
+- Run the focused simplifier tests through Nx, adding a package test target if needed, and run
+  `npx nx run @8f4e/compiler:test`.
+- Run `npx nx run @8f4e/wasm-ir-simplifier:typecheck` and `npx nx run @8f4e/compiler:typecheck`.
+- Verify emitted opcodes as well as observable behavior.
 
 ## Success Criteria
 
@@ -81,50 +67,37 @@ Add a small codegen-level peephole optimization path for integer arithmetic.
 - [ ] `push x; push 0; add` removes both the trailing constant and addition.
 - [ ] `push x; push 0; sub` removes both the trailing constant and subtraction.
 - [ ] `push x; push 1; div` removes both the trailing constant and division.
-- [ ] `push 2; push 4; mul` emits one `i32.const 8`.
-- [ ] Signed division by powers of two remains unoptimized unless correctness proof metadata is added.
-- [ ] Existing compiler tests continue to pass.
+- [ ] Signed division by powers of two, floating-point arithmetic, and uncertain patterns remain unchanged.
+- [ ] Tests preserve operand effects, traps, and i32 wraparound behavior.
+- [ ] Benchmark results justify the chosen rewrites and document their effect separately from literal folding.
 
 ## Affected Components
 
-- `compiler/packages/language-spec/src/semantic.ts` - Stack item bytecode provenance metadata.
-- `compiler/src/instructionCompilers/push/handlers/pushLiteral.ts` - Mark removable integer constants.
-- `compiler/src/utils/knownIntegerValue.ts` - Reuse existing known-value helpers and guards.
-- `compiler/src/utils/compilation.ts` or a new utility file - Safe bytecode-tail rewrite helpers.
-- `compiler/src/instructionCompilers/mul.ts` - Identity, constant folding, and power-of-two shift replacement.
-- `compiler/src/instructionCompilers/div.ts` - Identity and safe constant folding only.
-- `compiler/src/instructionCompilers/add.ts` - Identity optimization and constant folding.
-- `compiler/src/instructionCompilers/sub.ts` - Identity optimization and constant folding.
-- `compiler/src/instructionCompilers/remainder.ts` - Optional constant folding.
-- `compiler/src/instructionCompilers/*.test.ts` and `compiler/tests/instructions/` - Bytecode and behavior coverage.
+- [Wasm IR simplifier](../../compiler/packages/sub-program/packages/wasm-ir-simplifier/src/index.ts) - symbolic rewrite pass.
+- `compiler/packages/sub-program/src/compileSubProgram.ts` - ordering relative to other passes.
+- `compiler/tests/instructions/` - emitted Wasm and runtime coverage.
 
 ## Risks & Considerations
 
 - **Signed division correctness**: `i32.div_s` and arithmetic shifts differ for negative dividends. Keep division-by-power-of-two unoptimized until proof metadata exists.
-- **Evaluation preservation**: Removing runtime operand bytecode can remove memory-load or call behavior. Only rewrite compiler-emitted constants that are proven safe to remove.
+- **Evaluation preservation**: Only remove the matched literal and arithmetic suffix, not the code evaluating the other operand.
 - **Bytecode-size tradeoffs**: Some rewrites, especially `drop; i32.const 0`, may reduce runtime cost but not bytecode size. Benchmark before adding them.
 - **Breaking Changes**: None expected. Optimizations should be transparent except for smaller or different generated bytecode.
 
 ## Related Items
 
-- **Supersedes remaining work from**: `docs/todos/archived/055-strength-reduction-compiler-optimization.md`
-- **Related**: `compiler/docs/compiler-design.md` documents semantic normalization as the owner of compile-time folding.
-- **Related**: `compiler/src/graphOptimizer.ts` sorts module dependencies, not arithmetic bytecode.
-- **Related**: `docs/todos/384-add-compiler-algorithmic-regression-metrics.md`
+- [Original strength reduction investigation](archived/055-strength-reduction-compiler-optimization.md)
+- [Compiler design](../../compiler/docs/compiler-design.md) explains semantic folding and Wasm IR optimization.
+- [TODO 521: Benchmark Wasm IR simplifications](521-benchmark-wasm-ir-simplifications.md) covers literal folding and measurement.
 
 ## References
 
 - [WASM instruction reference](https://webassembly.github.io/spec/core/appendix/index-instructions.html)
 - [Compiler optimization techniques](https://en.wikipedia.org/wiki/Strength_reduction)
 
-## Notes
-
-- Start with multiplication by a top-of-stack positive power of two.
-- Compiler flags are probably unnecessary for the initial conservative pass if tests assert stable bytecode.
-
 ## Archive Instructions
 
 When this TODO is completed:
 1. Update the front matter to set `status: Completed` and provide the `completed` date
-2. Move it to the `todo/archived/` folder to keep the main todo directory clean and organized
-3. Update the `todo/_index.md` file to move the TODO from active to completed
+2. Move it to `docs/todos/archived/`
+3. Update `docs/todos/_index.md`
