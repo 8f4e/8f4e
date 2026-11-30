@@ -5,7 +5,6 @@ import initState, { setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import { createEditorRenderRegistry, type MemoryViews } from '@8f4e/web-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createFrameBlockPositionsFixture } from './__tests__/blockPositionsFixture';
 import { createFakeWebGl } from './__tests__/fake-webgl';
 import { wiresPlugin } from './index';
 
@@ -69,11 +68,17 @@ async function setup(text = source, installed = true) {
 	const layers = renderRegistry.attachRenderLayers({ gl, palette: resolvePalette({}) });
 	const render = () => {
 		gl.drawArraysInstanced.mockClear();
+		const { x, y } = state.viewport;
+		const ordered = state.project.activeLevel.blocks.map(codeBlock => ({
+			codeBlock,
+			x: codeBlock.x - x,
+			y: codeBlock.y - y,
+		}));
 		layers.draw('afterSprites', {
 			state,
 			viewport: state.viewport,
 			memoryViews,
-			blockPositions: createFrameBlockPositionsFixture(state),
+			blockPositions: { ordered, byCodeBlock: new Map(ordered.map(position => [position.codeBlock, position])) },
 		});
 	};
 	cleanups.push(store.dispose);

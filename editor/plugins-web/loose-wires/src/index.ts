@@ -1,6 +1,6 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
 import type { EditorConfigSchemaContribution } from '@8f4e/editor-state-types';
-import { createWireConnections, type WireConnectionVisitor } from './connections';
+import { createWireConnections, type WireConnectionVisitor } from '@8f4e/editor-wire-geometry';
 import { createSlackWireDrawer } from './slack-wire-drawer';
 
 const DEFAULT_SLACK = 0.25;

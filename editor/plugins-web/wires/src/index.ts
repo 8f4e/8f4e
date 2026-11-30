@@ -1,5 +1,5 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
-import { createWireConnections, type WireConnectionVisitor } from './connections';
+import { createWireConnections, type WireConnectionVisitor } from '@8f4e/editor-wire-geometry';
 import { LineDrawer } from './line-drawer';
 import { resolveWireColors } from './wire-colors';
 

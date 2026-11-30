@@ -1,14 +1,10 @@
 # Wires plugin
 
-`@8f4e/editor-plugin-wires` owns wire endpoint layout and the straight WebGL wire pass. Install `wiresPlugin` to draw
+`@8f4e/editor-plugin-wires` owns the straight WebGL wire pass. Install `wiresPlugin` to draw
 connections independently of connector sprite presentation.
 
-The wire tracker uses compiler metadata and settled editor layout to find declaration, fixed reference, and group
-`expose` endpoints, including endpoints outside the viewport. It indexes outputs by byte address for the current
-project level. It refreshes the index on accepted compiler metadata changes and settled layout notifications
-independently. Each frame reads live pointer slots from memory and uses the compiler-resolved address for fixed
-references. Endpoint offsets stay relative to their blocks; the frame's web-ui rendering geometry supplies each
-block's viewport-relative origin, including offscreen endpoints.
+The [shared wire geometry tracker](../../core/editor-wire-geometry/README.md) resolves connections from compiler
+metadata, live memory, and the frame's rendered block origins, including offscreen endpoints.
 
 The pass runs above sprites, forwards palette changes and GPU memory release to the drawer, and releases its resources on disposal.
 Each frame resets and fills one retained CPU buffer, then uploads the used range once. Dialogs suppress wires; the

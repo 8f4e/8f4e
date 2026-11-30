@@ -57,7 +57,7 @@ async function setup(text = source, gridReady = true) {
 	return { store, state, events, memoryViews, readConnections };
 }
 
-describe('wire connections', () => {
+describe('shared wire connections', () => {
 	it('positions wire endpoints after another plugin adds rows', async () => {
 		const { state, store, readConnections } = await setup();
 		const sink = state.project.activeLevel.blocks.find(block => block.name === 'sink')!;

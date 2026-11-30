@@ -1,5 +1,5 @@
-import type { EditorPluginContext } from '@8f4e/editor-core';
 import type { CodeBlockLayoutsChangedEvent, EditorCodeBlock, EventDispatcher, State } from '@8f4e/editor-state-types';
+import type { StateManager } from '@8f4e/state-manager';
 import type { FrameBlockPositions } from '@8f4e/web-ui';
 import { deriveEndpoints, type WireEndpoints, type WireOutput } from './deriveEndpoints';
 
@@ -18,7 +18,10 @@ interface WireGeometry {
 }
 
 /** Track settled connection geometry for one renderer, independently of connector presentation. */
-export function createWireConnections(store: EditorPluginContext['store'], events: EventDispatcher) {
+export function createWireConnections(
+	store: Pick<StateManager<State>, 'getState' | 'subscribe' | 'unsubscribe'>,
+	events: EventDispatcher
+) {
 	const state = store.getState();
 	const endpointsByBlock = new WeakMap<EditorCodeBlock, WireEndpoints>();
 	const outputsByByteAddress = new Map<number, WireOutput>();

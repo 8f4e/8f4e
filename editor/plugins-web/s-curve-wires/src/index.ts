@@ -1,5 +1,5 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
-import { createWireConnections, type WireConnectionVisitor } from './connections';
+import { createWireConnections, type WireConnectionVisitor } from '@8f4e/editor-wire-geometry';
 import { createSCurveWireDrawer } from './s-curve-wire-drawer';
 
 /** Draws pixelated S-curve connections without installing another wire renderer. */

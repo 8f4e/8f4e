@@ -4,7 +4,7 @@ import { createFrameBlockPositionsFixture } from './__tests__/blockPositionsFixt
 import { visitConnections } from './connections';
 import type { WireEndpoints, WireInput, WireOutput } from './deriveEndpoints';
 
-describe('visitConnections', () => {
+describe('visiting wire connections', () => {
 	it.each([
 		{ kind: 'pointer', address: 0 },
 		{ kind: 'pointer', address: 80 },
