@@ -1,14 +1,16 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
+import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing';
 import { describe, expect, it, vi } from 'vitest';
 import { exposedSource } from './__tests__/exposed-source';
-import { setup } from './__tests__/setup';
 import { plotPlugin } from './index';
 
 const source = ['module audio', 'int8[] samples 4 0 1 2 3', '; @plot &samples count(samples) 0 3', 'moduleEnd'];
+const setup = (code: readonly string[]) => setupCompiledBlockTest(code, { blockName: 'audio', plugin: plotPlugin });
+
 describe('plot plugin', () => {
 	it('draws a fixed-reference buffer using its backing element count', async () => {
-		const test = await setup(plotPlugin, [
+		const test = await setup([
 			'module audio',
 			'float[] samples 3 -1 0 1',
 			'float& buffer &samples',
@@ -23,7 +25,7 @@ describe('plot plugin', () => {
 	it.each(['int8', 'int8u', 'int16', 'int16u', 'int', 'float', 'float64'])(
 		'lays out and draws %s arrays',
 		async type => {
-			const test = await setup(plotPlugin, [
+			const test = await setup([
 				'module audio',
 				`${type}[] samples 4 0 1 2 3`,
 				'; @plot &samples count(samples) 0 3',
@@ -42,7 +44,7 @@ describe('plot plugin', () => {
 		}
 	);
 	it.each(['pointer', '*address'])('reads %s and a runtime length on each frame', async source => {
-		const test = await setup(plotPlugin, [
+		const test = await setup([
 			'module audio',
 			'int8[] samples 4 0 1 2 3',
 			'int8* pointer &samples',
@@ -60,12 +62,12 @@ describe('plot plugin', () => {
 		}
 	});
 	it('resolves arrays exposed by a project group', async () => {
-		const test = await setup(plotPlugin, exposedSource);
+		const test = await setup(exposedSource);
 		test.render();
 		expect(vi.mocked(test.draw.drawFill).mock.calls.length).toBeGreaterThan(1);
 	});
 	it('rebinds relocated samples without recalculating block layout', async () => {
-		const test = await setup(plotPlugin, source);
+		const test = await setup(source);
 		const layoutChanged = vi.fn();
 		test.events.on('codeBlockLayoutsChanged', layoutChanged);
 		const replacement = await compileProject(
@@ -78,14 +80,14 @@ describe('plot plugin', () => {
 		const samples = replacement.memoryPlan.modules.audio.memory.samples;
 		expect(samples.byteAddress).not.toBe(test.compiled.memoryPlan.modules.audio.memory.samples.byteAddress);
 		test.memoryViews.int8.fill(3, samples.byteAddress, samples.byteAddress + 4);
-		test.store.set('compiler.result', { ...replacement, inputRevision: test.state.compilerInputRevision });
+		test.publishCompileResult(replacement);
 		test.render();
 		const points = vi.mocked(test.draw.drawFill).mock.calls.filter(call => call[2] === PALETTE_INDICES.onDarkAccent);
 		expect(points.map(call => call[1])).toEqual([0, 0, 0, 0]);
 		expect(layoutChanged).not.toHaveBeenCalled();
 	});
 	it('removes stale data after source changes and restores it when memory becomes available', async () => {
-		const test = await setup(plotPlugin, source);
+		const test = await setup(source);
 		test.render();
 		expect(test.draw.drawFill).toHaveBeenCalled();
 		test.update(['module audio', '; @plot &missing 4', 'moduleEnd']);
@@ -96,13 +98,13 @@ describe('plot plugin', () => {
 		expect(test.draw.drawFill).toHaveBeenCalled();
 	});
 	it('is optional, releases layout and drawing, and keeps editors independent', async () => {
-		const omitted = await setup(plotPlugin, source, { installed: false });
+		const omitted = await setupCompiledBlockTest(source, { blockName: 'audio' });
 		omitted.render();
 		expect(omitted.block.gaps.size).toBe(0);
 		expect(omitted.draw.drawFill).not.toHaveBeenCalled();
-		const first = await setup(plotPlugin, source);
-		const second = await setup(plotPlugin, source);
-		first.dispose();
+		const first = await setup(source);
+		const second = await setup(source);
+		first.uninstall();
 		first.update(source);
 		first.render();
 		second.render();

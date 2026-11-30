@@ -1,6 +1,6 @@
 import { serializeDiagnostic } from '@8f4e/compiler-diagnostics';
 import type { EditorPluginContext, LoadingIndicatorHandle } from '@8f4e/editor-core';
-import { logMessage, serializeProjectLevel } from '@8f4e/editor-state';
+import { logMessage, projectCompilerResult, serializeProjectLevel } from '@8f4e/editor-state';
 import type { CodeError } from '@8f4e/editor-state-types';
 import type { CompilerDiagnostic } from '@8f4e/language-spec';
 import { WASM_MEMORY_PAGE_SIZE } from '@8f4e/language-spec';
@@ -94,14 +94,7 @@ export default function installCompilation(
 
 			// Publish rendering artifacts before metadata subscriptions or runtimes can react.
 			events.dispatch('compilationSucceeded', { memoryRef: result.memoryRef });
-			store.set('compiler.result', {
-				inputRevision: revision,
-				compiledFunctions: result.compiledFunctions,
-				compiledModules: result.compiledModules,
-				projectMemoryExposuresByGroupPath: result.projectMemoryExposuresByGroupPath,
-				memoryPlan: result.memoryPlan,
-				memoryDefaultsByModuleId: result.memoryDefaultsByModuleId,
-			});
+			store.set('compiler.result', projectCompilerResult(result, revision));
 			// Let metadata subscribers load memory before runtimes resume.
 			store.set('compiler.isCompiling', false);
 			store.set('info.compiler', {

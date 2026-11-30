@@ -1,14 +1,16 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
+import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing';
 import { describe, expect, it, vi } from 'vitest';
 import { exposedSource } from './__tests__/exposed-source';
-import { setup } from './__tests__/setup';
 import { meterPlugin } from './index';
 
 const source = ['module audio', 'float level 0.5 ; @meter', 'moduleEnd'];
+const setup = (code: readonly string[]) => setupCompiledBlockTest(code, { blockName: 'audio', plugin: meterPlugin });
+
 describe('meter plugin', () => {
 	it.each(['', 'level'])('reads an inline fixed reference with @meter %s', async expression => {
-		const test = await setup(meterPlugin, [
+		const test = await setup([
 			'module audio',
 			'float sample 0.5',
 			`float& level &sample ; @meter ${expression}`,
@@ -19,7 +21,7 @@ describe('meter plugin', () => {
 		expect(test.draw.drawFill).toHaveBeenCalledWith(0, 0, PALETTE_INDICES.positiveBase, Math.round(width / 2), 16);
 	});
 	it('uses the compiled declaration for an anonymous inline meter', async () => {
-		const test = await setup(meterPlugin, ['module audio', 'float 0.5 ; @meter', 'moduleEnd']);
+		const test = await setup(['module audio', 'float 0.5 ; @meter', 'moduleEnd']);
 		test.render();
 		const width = test.block.width - (test.block.lineNumberColumnWidth + 2) * test.state.viewport.vGrid;
 		expect(test.draw.drawFill).toHaveBeenCalledWith(
@@ -39,7 +41,7 @@ describe('meter plugin', () => {
 		{ type: 'float', declaration: 'float level 0.5', range: '0 1' },
 		{ type: 'float64', declaration: 'float64 level 0.125', range: '0 0.25' },
 	])('draws the live $type value at half amplitude', async ({ declaration, range }) => {
-		const test = await setup(meterPlugin, ['module audio', `${declaration} ; @meter level ${range}`, 'moduleEnd']);
+		const test = await setup(['module audio', `${declaration} ; @meter level ${range}`, 'moduleEnd']);
 		test.render();
 		expect(test.block.gaps.get(1)?.size).toBe(1);
 		expect(test.draw.drawFill).toHaveBeenCalledWith(
@@ -59,7 +61,7 @@ describe('meter plugin', () => {
 		);
 	});
 	it.each(['pointer', '*address'])('reads %s and honors explicit ranges', async source => {
-		const test = await setup(meterPlugin, [
+		const test = await setup([
 			'module audio',
 			'float level 0.5',
 			'float* pointer &level',
@@ -78,7 +80,7 @@ describe('meter plugin', () => {
 		);
 	});
 	it('resolves exposed scalar memory', async () => {
-		const test = await setup(meterPlugin, exposedSource);
+		const test = await setup(exposedSource);
 		test.render();
 		const width = test.block.width - (test.block.lineNumberColumnWidth + 2) * test.state.viewport.vGrid;
 		expect(test.draw.drawFill).toHaveBeenCalledWith(
@@ -100,7 +102,7 @@ describe('meter plugin', () => {
 		);
 	});
 	it('drops unresolved references and rebuilds after edits', async () => {
-		const test = await setup(meterPlugin, source);
+		const test = await setup(source);
 		test.update(['module audio', '; @meter missing', 'moduleEnd']);
 		test.render();
 		expect(test.draw.drawFill).not.toHaveBeenCalled();
@@ -109,7 +111,7 @@ describe('meter plugin', () => {
 		expect(test.draw.drawFill).toHaveBeenCalled();
 	});
 	it('reserves space for an inline declaration and binds its memory when compilation succeeds without changing layout', async () => {
-		const test = await setup(meterPlugin, source);
+		const test = await setup(source);
 		test.update(['module audio', '; @meter', 'moduleEnd']);
 		test.render();
 		expect(test.block.gaps.size).toBe(0);
@@ -130,7 +132,7 @@ describe('meter plugin', () => {
 			}
 		);
 		test.memoryViews.float32[replacement.memoryPlan.modules.audio.memory.renamed.allocationUnitAddress] = 0.5;
-		test.store.set('compiler.result', { ...replacement, inputRevision: test.state.compilerInputRevision });
+		test.publishCompileResult(replacement);
 		test.render();
 		const width = test.block.width - (test.block.lineNumberColumnWidth + 2) * test.state.viewport.vGrid;
 		expect(test.draw.drawFill).toHaveBeenCalledWith(
@@ -143,13 +145,13 @@ describe('meter plugin', () => {
 		expect(layoutChanged).not.toHaveBeenCalled();
 	});
 	it('is optional, disposes its contributions, and isolates editors', async () => {
-		const omitted = await setup(meterPlugin, source, { installed: false });
+		const omitted = await setupCompiledBlockTest(source, { blockName: 'audio' });
 		omitted.render();
 		expect(omitted.block.gaps.size).toBe(0);
 		expect(omitted.draw.drawFill).not.toHaveBeenCalled();
-		const first = await setup(meterPlugin, source);
-		const second = await setup(meterPlugin, source);
-		first.dispose();
+		const first = await setup(source);
+		const second = await setup(source);
+		first.uninstall();
 		first.update(source);
 		first.render();
 		second.render();

@@ -23,7 +23,7 @@ describe('crossfade plugin', () => {
 		expect(memory.dry.allocationUnitAddress).not.toBe(previous.dry.allocationUnitAddress);
 		expect(memory.wet.allocationUnitAddress).not.toBe(previous.wet.allocationUnitAddress);
 
-		test.store.set('compiler.result', { ...replacement, inputRevision: test.state.compilerInputRevision });
+		test.publishCompileResult(replacement);
 		expect(layoutsChanged).not.toHaveBeenCalled();
 		test.render();
 		const [x, y] = vi.mocked(test.draw.startGroup).mock.calls[0];
@@ -153,7 +153,7 @@ describe('crossfade plugin', () => {
 			x: x - first.state.viewport.x,
 			y: y + 1 - first.state.viewport.y,
 		});
-		first.dispose();
+		first.uninstall();
 		first.writeMemory.mockClear();
 		first.events.dispatch('codeBlockPointerMove', { x: 500, y: 50, stopPropagation: false });
 		first.update(source);

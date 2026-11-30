@@ -7,6 +7,7 @@ export {
 	getCurrentCompiledLineForCodeBlock,
 } from './compiler-metadata/getCurrentCompiledLineForCodeBlock';
 export { getStackOperandProducerRows } from './compiler-metadata/getStackOperandProducerRows';
+export { projectCompilerResult } from './compiler-metadata/projectCompilerResult';
 export { createCodeErrorBlockLookup, default as getCodeBlockErrors } from './diagnostics/getCodeBlockErrors';
 export { error as logError, log as logMessage } from './diagnostics/logging';
 export { matchEditorDirectives } from './directives/directiveRecords';

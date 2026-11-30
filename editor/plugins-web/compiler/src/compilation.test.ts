@@ -246,6 +246,7 @@ describe('compilation scheduling and publication', () => {
 		}
 		expect(mockState.compiler.isCompiling).toBe(false);
 		expect(mockState.compiler.result.inputRevision).toBe(mockState.compilerInputRevision);
+		expect(Object.keys(mockState.compiler.result)).toHaveLength(allFields.length);
 		expect(progress).toEqual([true, false]);
 	});
 

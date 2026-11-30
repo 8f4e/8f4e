@@ -1,0 +1,127 @@
+import type { EditorPlugin } from '@8f4e/editor-core';
+import { PALETTE_INDICES } from '@8f4e/editor-palette';
+import { expect, it, onTestFinished, vi } from 'vitest';
+import { compileTestProject, createPluginTestHarness, setupCompiledBlockTest } from './index';
+
+const source = ['module voice', 'int sample 7', 'moduleEnd', 'module other', 'moduleEnd'];
+
+it('loads all blocks and initializes isolated memory for each compiled fixture', async () => {
+	const first = await setupCompiledBlockTest(source, { blockName: 'voice' });
+	const second = await setupCompiledBlockTest(source, { blockName: 'voice', mode: 'view' });
+	const address = first.compiled.memoryPlan.modules.voice.memory.sample.allocationUnitAddress;
+
+	const blocks = first.state.project.activeLevel.blocks;
+	expect(blocks.map(block => block.name)).toEqual(expect.arrayContaining(['voice', 'other']));
+	expect(blocks.find(block => block.name === 'voice')).toBe(first.block);
+	expect(first.state.compiler.result.inputRevision).toBe(first.state.compilerInputRevision);
+	expect(first.state.editorMode).toBe('edit');
+	expect(second.state.editorMode).toBe('view');
+	expect(first.memoryViews.int32[address]).toBe(7);
+	first.memoryViews.int32[address] = 42;
+	expect(second.memoryViews.int32[address]).toBe(7);
+});
+
+it('resolves project font and palette settings when loading a compiled fixture', async () => {
+	const fixture = await setupCompiledBlockTest(
+		[
+			'8f4e/v1',
+			'note settings',
+			'; @config font spleen5x8',
+			'; @config color.ink #361845',
+			'noteEnd',
+			'entry main',
+			...source,
+			'entryEnd',
+		],
+		{ blockName: 'voice' }
+	);
+
+	expect(fixture.state.editorConfig).toEqual({ font: 'spleen5x8', color: { ink: '#361845' } });
+	expect(fixture.state.codeErrors['editor-directives']).toEqual([]);
+});
+
+it('draws only the selected block, clears earlier draw calls, and keeps services during plugin uninstall', async () => {
+	const setup = vi.fn();
+	const fixture = await setupCompiledBlockTest(source, {
+		blockName: 'voice',
+		plugin: {
+			id: 'drawing-probe',
+			setup({ renderRegistry, store }) {
+				setup(store.getState().project.activeLevel.blocks.length);
+				return renderRegistry.registerCodeBlockDrawer(({ draw, codeBlock }) => {
+					draw.drawFill(0, 0, PALETTE_INDICES.lightBase, codeBlock.width, 1);
+				});
+			},
+		},
+	});
+	expect(setup).toHaveBeenCalledExactlyOnceWith(0);
+	fixture.render();
+	fixture.render();
+	expect(fixture.draw.drawFill).toHaveBeenCalledExactlyOnceWith(
+		0,
+		0,
+		PALETTE_INDICES.lightBase,
+		fixture.block.width,
+		1
+	);
+
+	fixture.uninstall();
+	fixture.uninstall();
+	fixture.update(['module voice', 'int sample 8', 'moduleEnd']);
+	fixture.render();
+	expect(fixture.block.code[1]).toBe('int sample 8');
+	expect(fixture.draw.drawFill).not.toHaveBeenCalled();
+});
+
+it('supports installing a plugin explicitly after source and compiler metadata are ready', async () => {
+	const { project, compiled } = await compileTestProject(source);
+	const harness = createPluginTestHarness();
+	onTestFinished(harness.dispose);
+	harness.events.dispatch('loadProject', { project });
+	harness.publishCompileResult(compiled);
+	const setup = vi.fn<EditorPlugin['setup']>(() => () => {});
+
+	harness.install({ id: 'late-plugin', setup });
+	const { store } = setup.mock.calls[0][0];
+	expect(store.getState().project.activeLevel.blocks.map(block => block.name)).toContain('voice');
+	expect(store.getState().compiler.result.memoryPlan).toBe(compiled.memoryPlan);
+});
+
+it('uses the supplied cleanup hook to dispose the fixture', async () => {
+	const register = vi.fn<(cleanup: () => void) => void>();
+	const uninstall = vi.fn();
+	const fixture = await setupCompiledBlockTest(source, {
+		blockName: 'voice',
+		plugin: { id: 'cleanup-probe', setup: () => uninstall },
+		onTestFinished: register,
+	});
+	try {
+		expect(uninstall).not.toHaveBeenCalled();
+		expect(register).toHaveBeenCalledOnce();
+		register.mock.calls[0][0]();
+		expect(uninstall).toHaveBeenCalledOnce();
+	} finally {
+		fixture.dispose();
+	}
+});
+
+it('continues teardown in reverse order when a plugin disposer throws', () => {
+	const harness = createPluginTestHarness();
+	const calls: string[] = [];
+	const listener = vi.fn();
+	harness.events.on('testEvent', listener);
+	harness.install({ id: 'first', setup: () => () => calls.push('first') });
+	harness.install({
+		id: 'second',
+		setup: () => () => {
+			calls.push('second');
+			throw new Error('disposal failed');
+		},
+	});
+
+	expect(harness.dispose).toThrow('disposal failed');
+	expect(calls).toEqual(['second', 'first']);
+	harness.events.dispatch('testEvent');
+	expect(listener).not.toHaveBeenCalled();
+	expect(harness.dispose).not.toThrow();
+});
