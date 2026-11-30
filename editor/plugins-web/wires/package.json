@@ -1,6 +1,6 @@
 {
   "name": "@8f4e/editor-plugin-wires",
-  "version": "0.3.12",
+  "version": "0.3.13",
   "private": true,
   "description": "WebGL connector wires for the 8f4e editor",
   "type": "module",
