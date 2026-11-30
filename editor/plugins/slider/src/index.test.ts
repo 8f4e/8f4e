@@ -14,7 +14,8 @@ const source = ['module controls', 'float gain 0.25', '; @slider &gain 0 1 0.01'
 async function setup(code = source, installed = true, name = 'controls') {
 	const project = parseProjectSource(['8f4e/v1', 'entry main', ...code, 'entryEnd'].join('\n'));
 	const compiled = await compileProject(project);
-	const buffer = new ArrayBuffer(65536);
+	const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+	const { buffer } = memory;
 	const memoryViews: MemoryViews = {
 		int8: new Int8Array(buffer),
 		uint8: new Uint8Array(buffer),
@@ -100,6 +101,7 @@ async function setup(code = source, installed = true, name = 'controls') {
 		block,
 		compiled,
 		initialRevision,
+		memory,
 		memoryViews,
 		events,
 		renderRegistry,
@@ -466,6 +468,44 @@ describe('slider plugin', () => {
 		test.press();
 		expect(test.write).not.toHaveBeenCalled();
 		expect(test.draw.drawFill).not.toHaveBeenCalled();
+	});
+	it('writes float64 slider clicks and drags to runtime memory', async () => {
+		const test = await setup([
+			'module controls',
+			'int before 37',
+			'float64 gain 0.25',
+			'; @slider &gain 0 1 0.01',
+			'int after 91',
+			'moduleEnd',
+		]);
+		const { instance } = await WebAssembly.instantiate(new Uint8Array(test.compiled.codeBuffer), {
+			host: { memory: test.memory },
+		});
+		(instance.exports.initDefaults as () => void)();
+		const { before, gain, after } = test.compiled.memoryPlan.modules.controls.memory;
+		const index = gain.byteAddress / 8;
+		expect(test.memoryViews.float64[index]).toBe(0.25);
+
+		test.press(0.75, 3);
+		expect(test.memoryViews.float64[index]).toBe(0.75);
+		test.move(0.33);
+		test.release();
+		expect(test.memoryViews.float64[index]).toBe(0.33);
+		expect(test.memoryViews.int32[before.allocationUnitAddress]).toBe(37);
+		expect(test.memoryViews.int32[after.allocationUnitAddress]).toBe(91);
+
+		test.render();
+		const { vGrid, hGrid } = test.state.viewport;
+		const width = test.point(1).x - test.point(0).x;
+		expect(test.draw.drawFill).toHaveBeenCalledWith(
+			Math.floor(0.33 * (width - vGrid)),
+			0,
+			PALETTE_INDICES.lightBase,
+			vGrid,
+			2 * hGrid
+		);
+		test.events.dispatch('saveSliderValuesToCode', { codeBlock: test.block });
+		expect(test.block.code).toContain('float64 gain 0.33');
 	});
 	it('reads and saves float64 values from live memory', async () => {
 		const test = await setup(source.map(line => line.replace('float gain 0.25', 'float64 gain 0.0')));

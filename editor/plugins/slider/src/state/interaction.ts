@@ -20,6 +20,7 @@ export function registerSliderInteraction(
 	writeMemory: (address: number, value: number, isInteger: boolean) => void
 ): () => void {
 	let activeSlider: ActiveSlider | null = null;
+	const float64 = new DataView(new ArrayBuffer(8));
 
 	const updateSliderValue = ({ slider, codeBlock }: ActiveSlider, x: number) => {
 		const relativeX = x - (codeBlock.x + slider.x - state.viewport.x);
@@ -34,6 +35,15 @@ export function registerSliderInteraction(
 		const lowerBound = Math.min(slider.min, slider.max);
 		const upperBound = Math.max(slider.min, slider.max);
 		value = Math.max(lowerBound, Math.min(upperBound, value));
+
+		if (slider.isFloat64) {
+			float64.setFloat64(0, value, true);
+			const lowWord = float64.getInt32(0, true);
+			const highWord = float64.getInt32(4, true);
+			writeMemory(slider.allocationUnitAddress, lowWord, true);
+			writeMemory(slider.allocationUnitAddress + 1, highWord, true);
+			return;
+		}
 
 		const hasFloatRange =
 			!Number.isInteger(slider.min) ||
