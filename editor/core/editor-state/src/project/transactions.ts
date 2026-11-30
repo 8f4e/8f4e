@@ -354,14 +354,16 @@ export function createProjectTransactionService(
 				}
 				if (viewChanged) {
 					store.set('project.activeLevel', nextProject);
-					coordinator.refreshProject(nextProject);
 					mutation.placeProject = nextProject;
 				} else if (currentProject.selectedBlock && deletes.has(currentProject.selectedBlock)) {
 					store.set('project.activeLevel.selectedBlock', undefined);
 				}
 				configPending = true;
 				coordinator.refreshBlocks(editedBlocks);
-				for (const project of mutation.collections) coordinator.refreshProject(project);
+				for (const project of mutation.collections) {
+					// The layout tracker already queued the destination when the active level changed.
+					if (!viewChanged || project !== nextProject) coordinator.refreshProject(project);
+				}
 			},
 			{ kind: 'edit', history }
 		);
@@ -399,7 +401,6 @@ export function createProjectTransactionService(
 				environmentPending = environment !== undefined;
 				const initialMode = settlePending(mutation);
 				if (kind === 'replace') store.set('editorMode', initialMode ?? 'view');
-				coordinator.refreshProject(activeLevel);
 				mutation.placeProject = activeLevel;
 			},
 			{ kind }

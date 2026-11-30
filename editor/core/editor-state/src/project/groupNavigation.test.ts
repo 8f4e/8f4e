@@ -53,17 +53,36 @@ describe('projectGroupNavigation', () => {
 	});
 
 	it('does not restore a remembered block that was deleted while viewing another level', () => {
-		const group = createMockCodeBlock({ name: 'Audio', childLevel: { entries: [], path: 'Audio', blocks: [] } });
-		const removed = createMockCodeBlock({ name: 'removed' });
-		const { state, dispatch } = setupNavigation([group, removed]);
-		state.project.activeLevel.selectedBlock = removed;
-		dispatch('openProjectGroup', { codeBlock: group });
-		state.project.rootLevel.blocks.pop();
+		const emitter = new EventEmitter();
+		const events = {
+			on: emitter.on.bind(emitter),
+			off: emitter.off.bind(emitter),
+			dispatch: emitter.emit.bind(emitter),
+		};
+		const store = initState(events, { callbacks: {} });
+		try {
+			events.dispatch('loadProject', {
+				project: parseProjectSource('8f4e/v1\nnote removed\nnoteEnd\nentry main\ngroup Audio\ngroupEnd\nentryEnd'),
+			});
+			events.dispatch('enterEditMode');
+			const state = store.getState();
+			const { rootLevel } = state.project;
+			const group = rootLevel.blocks.find(block => block.name === 'Audio')!;
+			const removed = rootLevel.blocks.find(block => block.name === 'removed')!;
+			store.set('project.activeLevel.selectedBlock', removed);
+			events.dispatch('openProjectGroup', { codeBlock: group });
+			expect(rootLevel.selectedBlock).toBe(removed);
 
-		dispatch('goToParentProjectGroup');
+			expect(store.projectTransactions.apply({ deletes: [removed] }).changed).toBe(true);
+			expect(state.project.activeLevel).toBe(group.childLevel);
+			expect(rootLevel.selectedBlock).toBeUndefined();
 
-		expect(state.project.activeLevel.selectedBlock).toBeUndefined();
-		expect(state.project.rootLevel.selectedBlock).toBeUndefined();
+			events.dispatch('goToParentProjectGroup');
+			expect(state.project.activeLevel).toBe(rootLevel);
+			expect(state.project.activeLevel.selectedBlock).toBeUndefined();
+		} finally {
+			store.dispose();
+		}
 	});
 
 	it('restores the latest viewport of the parent and revisited group instead of resolving initial placement', () => {

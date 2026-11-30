@@ -212,6 +212,37 @@ it('keeps a group button press active during a caret move in another block', () 
 	expect(test.openGroup).toHaveBeenCalledExactlyOnceWith({ codeBlock: test.block });
 });
 
+it('keeps a group button press active when other blocks are inserted or deleted', () => {
+	const test = setup();
+	expect(test.press().stopPropagation).toBe(true);
+	expect(
+		test.store.projectTransactions.apply({
+			inserts: [{ targetLevel: test.state.project.activeLevel, source: { code: ['note added', 'noteEnd'] } }],
+			deletes: [test.ordinary],
+		}).changed
+	).toBe(true);
+	expect(test.release().stopPropagation).toBe(true);
+	expect(test.openGroup).toHaveBeenCalledExactlyOnceWith({ codeBlock: test.block });
+});
+
+it('cancels the press when its group is deleted', () => {
+	const test = setup();
+	expect(test.press().stopPropagation).toBe(true);
+	expect(test.store.projectTransactions.apply({ deletes: [test.block] }).changed).toBe(true);
+	expect(test.release().stopPropagation).toBe(false);
+	expect(test.openGroup).not.toHaveBeenCalled();
+});
+
+it('cancels the press when switching levels even if the original group becomes visible again', () => {
+	const test = setup();
+	expect(test.press().stopPropagation).toBe(true);
+	test.events.dispatch('openProjectGroup', { codeBlock: test.block });
+	test.events.dispatch('goToParentProjectGroup');
+	test.openGroup.mockClear();
+	expect(test.release().stopPropagation).toBe(false);
+	expect(test.openGroup).not.toHaveBeenCalled();
+});
+
 it('ignores non-primary and outside presses, and cancels when released outside or cancelled', () => {
 	const test = setup();
 	expect(test.press(test.block, { buttons: 2 }).stopPropagation).toBe(false);
