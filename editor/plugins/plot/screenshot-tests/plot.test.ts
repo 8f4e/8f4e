@@ -1,7 +1,7 @@
-import initView, { createEditorRenderRegistry } from '@8f4e/web-ui';
+import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing';
+import initView from '@8f4e/web-ui';
 import { Engine } from 'glugglugglug';
 import { expect, test } from 'vitest';
-import { setup } from '../src/__tests__/setup';
 import { plotPlugin } from '../src/index';
 
 test('plot plugin renders its directive', async () => {
@@ -10,9 +10,7 @@ test('plot plugin renders its directive', async () => {
 	canvas.height = 512;
 	canvas.style.background = '#000';
 	document.body.append(canvas);
-	const renderRegistry = createEditorRenderRegistry();
-	const test = await setup(
-		plotPlugin,
+	const test = await setupCompiledBlockTest(
 		[
 			'module audio',
 			'; @pos 4 3',
@@ -22,7 +20,7 @@ test('plot plugin renders its directive', async () => {
 			'; @plot &points count(points) -1 1',
 			'moduleEnd',
 		],
-		{ renderRegistry }
+		{ blockName: 'audio', plugin: plotPlugin }
 	);
 	test.state.viewport.width = canvas.width;
 	test.state.viewport.height = canvas.height;
@@ -32,7 +30,7 @@ test('plot plugin renders its directive', async () => {
 
 	const renderer = await initView(test.store, test.events, new Engine(canvas), test.memoryViews, {
 		loading: test.store.loading,
-		renderRegistry,
+		renderRegistry: test.renderRegistry,
 	});
 
 	try {

@@ -1,26 +1,9 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
+import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing';
 import { getMemoryValueSpec } from '@8f4e/editor-state/memory';
-import type { DrawContext as Engine, MemoryViews } from '@8f4e/web-ui';
 import { describe, expect, it, vi } from 'vitest';
-import { createDrawContextMock } from '../__tests__/rendering';
 import type { Bars } from '../types';
 import drawBars from './draw';
-
-function createMemoryViews({ float32 = [] }: { float32?: number[] } = {}): MemoryViews {
-	return {
-		int8: new Int8Array(0),
-		int16: new Int16Array(0),
-		int32: new Int32Array(0),
-		uint8: new Uint8Array(0),
-		uint16: new Uint16Array(0),
-		float32: new Float32Array(float32),
-		float64: new Float64Array(0),
-	};
-}
-
-function createMockEngine(): Engine {
-	return createDrawContextMock();
-}
 
 function createBarsWidget(overrides: Partial<Bars> = {}): Bars {
 	return {
@@ -45,10 +28,10 @@ function createBarsWidget(overrides: Partial<Bars> = {}): Bars {
 
 describe('drawBars', () => {
 	it('renders buffer values as vertical bars', () => {
-		const engine = createMockEngine();
+		const engine = createDrawContextMock();
 		const values: Bars[] = [createBarsWidget()];
 
-		drawBars(engine, values, createMemoryViews({ float32: [0.25, 0.5, 0.75, 1] }));
+		drawBars(engine, values, createTestMemoryViews({ float32: new Float32Array([0.25, 0.5, 0.75, 1]) }));
 
 		const drawSprite = vi.mocked(engine.drawFill);
 		expect(drawSprite).toHaveBeenCalledWith(0, 0, PALETTE_INDICES.darkSurface, 8, 8);
@@ -59,7 +42,7 @@ describe('drawBars', () => {
 	});
 
 	it('compresses dense arrays by the maximum value in each column', () => {
-		const engine = createMockEngine();
+		const engine = createDrawContextMock();
 		const values: Bars[] = [
 			createBarsWidget({
 				width: 4,
@@ -67,7 +50,11 @@ describe('drawBars', () => {
 		];
 		values[0].buffer.elementCount = 8;
 
-		drawBars(engine, values, createMemoryViews({ float32: [0, 0.25, 0.1, 0.5, 0.2, 0.75, 0.3, 1] }));
+		drawBars(
+			engine,
+			values,
+			createTestMemoryViews({ float32: new Float32Array([0, 0.25, 0.1, 0.5, 0.2, 0.75, 0.3, 1]) })
+		);
 
 		const drawSprite = vi.mocked(engine.drawFill);
 		expect(drawSprite).toHaveBeenCalledWith(0, 6, PALETTE_INDICES.detailBase, 1, 2);

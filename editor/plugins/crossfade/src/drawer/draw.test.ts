@@ -1,25 +1,8 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import type { DrawContext as Engine, MemoryViews } from '@8f4e/web-ui';
+import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing';
 import { describe, expect, it, vi } from 'vitest';
-import { createDrawContextMock } from '../__tests__/rendering';
 import type { Crossfade } from '../types';
 import drawCrossfades from './draw';
-
-function createMemoryViews({ float32 = [] }: { float32?: number[] } = {}): MemoryViews {
-	return {
-		int8: new Int8Array(0),
-		int16: new Int16Array(0),
-		int32: new Int32Array(0),
-		uint8: new Uint8Array(0),
-		uint16: new Uint16Array(0),
-		float32: new Float32Array(float32),
-		float64: new Float64Array(0),
-	};
-}
-
-function createMockEngine(): Engine {
-	return createDrawContextMock();
-}
 
 function createCrossfadeWidget(overrides: Partial<Crossfade> = {}): Crossfade {
 	return {
@@ -38,10 +21,10 @@ function createCrossfadeWidget(overrides: Partial<Crossfade> = {}): Crossfade {
 
 describe('drawCrossfades', () => {
 	it('draws only the knob when the crossfade is centered', () => {
-		const engine = createMockEngine();
+		const engine = createDrawContextMock();
 		const values: Crossfade[] = [createCrossfadeWidget()];
 
-		drawCrossfades(engine, values, createMemoryViews({ float32: [0, 0] }));
+		drawCrossfades(engine, values, createTestMemoryViews({ float32: new Float32Array([0, 0]) }));
 
 		const drawSprite = vi.mocked(engine.drawFill);
 		expect(drawSprite).toHaveBeenCalledWith(0, 0, PALETTE_INDICES.surfaceRaised2, 10, 8);
@@ -49,10 +32,10 @@ describe('drawCrossfades', () => {
 	});
 
 	it('draws a fill rectangle from the center to the left knob position', () => {
-		const engine = createMockEngine();
+		const engine = createDrawContextMock();
 		const values: Crossfade[] = [createCrossfadeWidget()];
 
-		drawCrossfades(engine, values, createMemoryViews({ float32: [1, 0] }));
+		drawCrossfades(engine, values, createTestMemoryViews({ float32: new Float32Array([1, 0]) }));
 
 		const drawSprite = vi.mocked(engine.drawFill);
 		expect(drawSprite).toHaveBeenCalledWith(0, 0, PALETTE_INDICES.surfaceRaised2, 10, 8);

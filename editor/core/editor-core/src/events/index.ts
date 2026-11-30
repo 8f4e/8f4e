@@ -54,6 +54,7 @@ function prepareHandlers(subscriptions: Subscriptions): void {
 	subscriptions.ordinary = ordinary;
 }
 
+/** Creates a standalone dispatcher with the same event ordering as a running editor. */
 export default function events(): DisposableEventDispatcher {
 	const subscriptions: Record<string, Subscriptions> = {};
 

@@ -1,26 +1,9 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
+import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing';
 import { getMemoryValueSpec } from '@8f4e/editor-state/memory';
-import type { DrawContext as Engine, MemoryViews } from '@8f4e/web-ui';
 import { describe, expect, it, vi } from 'vitest';
-import { createDrawContextMock } from '../__tests__/rendering';
 import type { Meter } from '../types';
 import drawMeters from './draw';
-
-function createMemoryViews({ float32 = [] }: { float32?: number[] } = {}): MemoryViews {
-	return {
-		int8: new Int8Array(0),
-		int16: new Int16Array(0),
-		int32: new Int32Array(0),
-		uint8: new Uint8Array(0),
-		uint16: new Uint16Array(0),
-		float32: new Float32Array(float32),
-		float64: new Float64Array(0),
-	};
-}
-
-function createMockEngine(): Engine {
-	return createDrawContextMock();
-}
 
 function createMeterWidget(overrides: Partial<Meter> = {}): Meter {
 	return {
@@ -48,10 +31,10 @@ function createMeterWidget(overrides: Partial<Meter> = {}): Meter {
 
 describe('drawMeters', () => {
 	it('renders a segmented horizontal meter based on the current value', () => {
-		const engine = createMockEngine();
+		const engine = createDrawContextMock();
 		const values: Meter[] = [createMeterWidget({ x: 2, y: 3 })];
 
-		drawMeters(engine, values, createMemoryViews({ float32: [0.95] }));
+		drawMeters(engine, values, createTestMemoryViews({ float32: new Float32Array([0.95]) }));
 
 		const drawSprite = vi.mocked(engine.drawFill);
 		expect(drawSprite).toHaveBeenCalledWith(0, 0, PALETTE_INDICES.darkSurface, 20, 6);
@@ -61,7 +44,7 @@ describe('drawMeters', () => {
 	});
 
 	it('clamps out-of-range values to a full meter', () => {
-		const engine = createMockEngine();
+		const engine = createDrawContextMock();
 		const values: Meter[] = [
 			createMeterWidget({
 				width: 10,
@@ -72,7 +55,7 @@ describe('drawMeters', () => {
 			}),
 		];
 
-		drawMeters(engine, values, createMemoryViews({ float32: [2] }));
+		drawMeters(engine, values, createTestMemoryViews({ float32: new Float32Array([2]) }));
 
 		const drawSprite = vi.mocked(engine.drawFill);
 		expect(drawSprite).toHaveBeenCalledWith(0, 0, PALETTE_INDICES.positiveBase, 6, 4);
@@ -81,7 +64,7 @@ describe('drawMeters', () => {
 	});
 
 	it('returns fully to zero when the bound scalar value is zero', () => {
-		const engine = createMockEngine();
+		const engine = createDrawContextMock();
 		const values: Meter[] = [
 			createMeterWidget({
 				width: 12,
@@ -92,7 +75,7 @@ describe('drawMeters', () => {
 			}),
 		];
 
-		drawMeters(engine, values, createMemoryViews({ float32: [0] }));
+		drawMeters(engine, values, createTestMemoryViews({ float32: new Float32Array([0]) }));
 
 		const drawSprite = vi.mocked(engine.drawFill);
 		expect(drawSprite).toHaveBeenCalledTimes(1);
@@ -100,7 +83,7 @@ describe('drawMeters', () => {
 	});
 
 	it('treats bipolar ranges as amplitude meters so silence renders empty', () => {
-		const engine = createMockEngine();
+		const engine = createDrawContextMock();
 		const values: Meter[] = [
 			createMeterWidget({
 				width: 12,
@@ -116,7 +99,7 @@ describe('drawMeters', () => {
 			}),
 		];
 
-		drawMeters(engine, values, createMemoryViews({ float32: [0] }));
+		drawMeters(engine, values, createTestMemoryViews({ float32: new Float32Array([0]) }));
 
 		const drawSprite = vi.mocked(engine.drawFill);
 		expect(drawSprite).toHaveBeenCalledTimes(1);
@@ -124,7 +107,7 @@ describe('drawMeters', () => {
 	});
 
 	it('fills negative bipolar values by magnitude', () => {
-		const engine = createMockEngine();
+		const engine = createDrawContextMock();
 		const values: Meter[] = [
 			createMeterWidget({
 				minValue: -1,
@@ -135,7 +118,7 @@ describe('drawMeters', () => {
 			}),
 		];
 
-		drawMeters(engine, values, createMemoryViews({ float32: [-0.5] }));
+		drawMeters(engine, values, createTestMemoryViews({ float32: new Float32Array([-0.5]) }));
 
 		const drawSprite = vi.mocked(engine.drawFill);
 		expect(drawSprite).toHaveBeenCalledWith(0, 0, PALETTE_INDICES.darkSurface, 20, 6);
@@ -143,7 +126,7 @@ describe('drawMeters', () => {
 	});
 
 	it('latches a red overload marker at the end of the meter after clipping', () => {
-		const engine = createMockEngine();
+		const engine = createDrawContextMock();
 		const values: Meter[] = [
 			createMeterWidget({
 				width: 12,
@@ -155,11 +138,11 @@ describe('drawMeters', () => {
 		];
 		const drawSprite = vi.mocked(engine.drawFill);
 
-		drawMeters(engine, values, createMemoryViews({ float32: [1.2] }));
+		drawMeters(engine, values, createTestMemoryViews({ float32: new Float32Array([1.2]) }));
 		expect(drawSprite).toHaveBeenCalledWith(4, 0, PALETTE_INDICES.negativeBase, 8, 4);
 
 		drawSprite.mockClear();
-		drawMeters(engine, values, createMemoryViews({ float32: [0.4] }));
+		drawMeters(engine, values, createTestMemoryViews({ float32: new Float32Array([0.4]) }));
 		expect(drawSprite).toHaveBeenCalledWith(4, 0, PALETTE_INDICES.negativeBase, 8, 4);
 	});
 });

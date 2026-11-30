@@ -79,7 +79,7 @@ export type {
 	OffscreenCodeBlockDrawer,
 	SpriteEngine,
 } from '@8f4e/web-ui';
-export type { EventDispatcher } from './events';
+export { default as createEditorEventDispatcher, type EventDispatcher } from './events';
 export { createMemoryViewManager, type MemoryRef } from './memoryViewManager';
 export type { EditorPlugin, EditorPluginContext } from './plugins';
 // Re-export helper functions

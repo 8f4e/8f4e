@@ -1,26 +1,9 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
+import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing';
 import { getMemoryValueSpec, type PreparedBuffer } from '@8f4e/editor-state/memory';
-import type { DrawContext as Engine, MemoryViews } from '@8f4e/web-ui';
 import { describe, expect, it, vi } from 'vitest';
-import { createDrawContextMock } from '../__tests__/rendering';
 import type { Plot } from '../types';
 import drawPlotters from './draw';
-
-function createMemoryViews({ int8 = [], int32 = [] }: { int8?: number[]; int32?: number[] } = {}): MemoryViews {
-	return {
-		int8: new Int8Array(int8),
-		int16: new Int16Array(0),
-		int32: new Int32Array(int32),
-		uint8: new Uint8Array(0),
-		uint16: new Uint16Array(0),
-		float32: new Float32Array(0),
-		float64: new Float64Array(0),
-	};
-}
-
-function createMockEngine(): Engine {
-	return createDrawContextMock();
-}
 
 function createBuffer(elementCount: number): PreparedBuffer {
 	return {
@@ -36,7 +19,7 @@ function createBuffer(elementCount: number): PreparedBuffer {
 
 describe('drawPlotters', () => {
 	it('renders one sample per point for short arrays', () => {
-		const engine = createMockEngine();
+		const engine = createDrawContextMock();
 		const values: Plot[] = [
 			{
 				x: 0,
@@ -49,7 +32,7 @@ describe('drawPlotters', () => {
 			},
 		];
 
-		drawPlotters(engine, values, createMemoryViews({ int8: [0, 1, 2, 3] }));
+		drawPlotters(engine, values, createTestMemoryViews({ int8: new Int8Array([0, 1, 2, 3]) }));
 
 		const drawSprite = vi.mocked(engine.drawFill);
 		expect(drawSprite).toHaveBeenCalledWith(0, 0, PALETTE_INDICES.darkSurface, 12, 32);
@@ -60,7 +43,7 @@ describe('drawPlotters', () => {
 	});
 
 	it('matches sparse background width to the rendered trace width', () => {
-		const engine = createMockEngine();
+		const engine = createDrawContextMock();
 		const values: Plot[] = [
 			{
 				x: 0,
@@ -73,7 +56,7 @@ describe('drawPlotters', () => {
 			},
 		];
 
-		drawPlotters(engine, values, createMemoryViews({ int8: [0, 1, 2, 3] }));
+		drawPlotters(engine, values, createTestMemoryViews({ int8: new Int8Array([0, 1, 2, 3]) }));
 
 		const drawSprite = vi.mocked(engine.drawFill);
 		expect(drawSprite).toHaveBeenCalledWith(0, 0, PALETTE_INDICES.darkSurface, 12, 32);
@@ -81,7 +64,7 @@ describe('drawPlotters', () => {
 	});
 
 	it('renders dense arrays as per-column min/max envelopes instead of truncating', () => {
-		const engine = createMockEngine();
+		const engine = createDrawContextMock();
 		const values: Plot[] = [
 			{
 				x: 0,
@@ -95,7 +78,7 @@ describe('drawPlotters', () => {
 		];
 
 		const samples = Array.from({ length: 24 }, (_, index) => (index % 2 === 0 ? 0 : 10));
-		drawPlotters(engine, values, createMemoryViews({ int8: samples }));
+		drawPlotters(engine, values, createTestMemoryViews({ int8: new Int8Array(samples) }));
 
 		const drawSprite = vi.mocked(engine.drawFill);
 		const traceCalls = drawSprite.mock.calls.filter((call: unknown[]) => call[2] === PALETTE_INDICES.onDarkAccent);
