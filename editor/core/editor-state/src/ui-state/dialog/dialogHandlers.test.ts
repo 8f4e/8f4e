@@ -36,26 +36,25 @@ describe('dialog lifecycle', () => {
 	it('keeps content available without a presentation plugin and restores the previous dialog', () => {
 		const { state, emit } = setup();
 		emit('addDialog', content);
-		expect(state.dialog).toEqual(content);
-		emit('addDialog', { ...content, id: 'second', title: 'Second' });
-		expect(state.dialog.id).toBe('second');
+		expect(state.dialogStack).toEqual([content]);
+		const second = { ...content, id: 'second', title: 'Second' };
+		emit('addDialog', second);
+		expect(state.dialogStack).toEqual([content, second]);
 		emit('removeDialog', { id: 'second' });
-		expect(state.dialog).toEqual(content);
+		expect(state.dialogStack).toEqual([content]);
 		emit('removeDialog', content.id);
 		expect(state.dialogStack).toEqual([]);
-		expect(state.dialog).toEqual({ id: '', title: '', text: '', buttons: [] });
 	});
 
 	it('replaces an existing ID at the top of the stack and clears all dialogs', () => {
 		const { state, emit } = setup(createMockState({ dialogStack: [content] }));
-		expect(state.dialog).toEqual(content);
-		emit('addDialog', { ...content, id: 'other' });
-		emit('addDialog', { ...content, title: 'Updated' });
-		expect(state.dialogStack.map(dialog => dialog.id)).toEqual(['other', content.id]);
-		expect(state.dialog.title).toBe('Updated');
+		const other = { ...content, id: 'other' };
+		const updated = { ...content, title: 'Updated' };
+		emit('addDialog', other);
+		emit('addDialog', updated);
+		expect(state.dialogStack).toEqual([other, updated]);
 		emit('clearDialogs');
 		expect(state.dialogStack).toEqual([]);
-		expect(state.dialog.id).toBe('');
 	});
 
 	it('closes the top dialog before dispatching its button action and payload', () => {

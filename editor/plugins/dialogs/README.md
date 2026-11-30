@@ -25,8 +25,8 @@ while a dialog is open. A dialog opened before plugin installation is presented 
 
 ## Presentation boundary
 
-`state.dialogStack` contains original `DialogContent` values; `state.dialog` contains the original top dialog's
-content, or empty content when the stack is empty. Neither contains calculated geometry or clipped labels.
+`state.dialogStack` contains original `DialogContent` values; its last item is the visible dialog, or there is no
+visible dialog when the stack is empty. The stack contains no calculated geometry or clipped labels.
 The plugin caches presentation data per editor and refreshes it when the stack, viewport size, or font grid changes.
 Wrapped button rows have a one-cell vertical gap, which contributes to the dialog height.
 

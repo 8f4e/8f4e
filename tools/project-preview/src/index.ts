@@ -61,27 +61,14 @@ interface PreviewCodeBlock {
 	y: number;
 }
 
-interface PreviewDialogButton {
-	height: number;
-	title: string;
-	width: number;
-	x: number;
-	y: number;
-}
-
 interface PreviewState {
 	project: {
 		activeLevel: { blocks: PreviewCodeBlock[] };
 		rootLevel: { blocks: PreviewCodeBlock[] };
 		selectedCodeBlock?: PreviewCodeBlock;
 	};
-	dialog: {
-		buttons: PreviewDialogButton[];
-		id: string;
-		x: number;
-		y: number;
-	};
-	dialogStack: Array<{ id: string }>;
+	dialogStack: Array<{ id: string; buttons: Array<{ title: string }> }>;
+	loadingIndicators: Array<{ id: string; status: string }>;
 	featureFlags: {
 		canvasOverlays: boolean;
 	};
@@ -89,6 +76,8 @@ interface PreviewState {
 	viewport: {
 		height: number;
 		width: number;
+		vGrid: number;
+		hGrid: number;
 		x: number;
 		y: number;
 	};
@@ -266,13 +255,32 @@ export async function generateProjectPreview({
 
 		const canvas = page.locator('#glcanvas');
 		if (shouldStartAudio) {
+			// Use a fixed grid-sized desktop viewport for the audio permission's single Allow button.
+			// This keeps its canvas hit location stable across project fonts without exposing private dialog geometry.
+			const { vGrid, hGrid } = await page.evaluate(() => (globalThis as unknown as PreviewWindow).state!.viewport);
+			const permissionViewport = { width: 128 * vGrid, height: 48 * hGrid };
+			await page.setViewportSize(permissionViewport);
 			try {
 				await page.waitForFunction(
-					([dialogId, buttonTitle]) => {
+					({ dialogId, buttonTitle, viewport }) => {
 						const state = (globalThis as unknown as PreviewWindow).state;
-						return state?.dialog.id === dialogId && state.dialog.buttons.some(button => button.title === buttonTitle);
+						if (!state || state.viewport.width !== viewport.width || state.viewport.height !== viewport.height)
+							return false;
+						const dialog = state.dialogStack.at(-1);
+						return (
+							dialog?.id === dialogId &&
+							dialog.buttons.length === 1 &&
+							dialog.buttons[0].title === buttonTitle &&
+							['plugin:dialogs', 'plugin:mouse-input'].every(id =>
+								state.loadingIndicators.some(indicator => indicator.id === id && indicator.status === 'done')
+							)
+						);
 					},
-					[AUDIO_PERMISSION_DIALOG_ID, AUDIO_PERMISSION_BUTTON_TITLE],
+					{
+						dialogId: AUDIO_PERMISSION_DIALOG_ID,
+						buttonTitle: AUDIO_PERMISSION_BUTTON_TITLE,
+						viewport: permissionViewport,
+					},
 					{ timeout: timeoutMs }
 				);
 			} catch {
@@ -280,22 +288,7 @@ export async function generateProjectPreview({
 				throw new Error(`Project did not request audio runtime permission before the timeout.${suffix}`);
 			}
 
-			const allowButtonPosition = await page.evaluate(
-				([dialogId, buttonTitle]) => {
-					const state = (globalThis as unknown as PreviewWindow).state;
-					const button = state?.dialog.buttons.find(candidate => candidate.title === buttonTitle);
-					if (!state || state.dialog.id !== dialogId || !button) {
-						throw new Error('Audio permission dialog disappeared before it could be accepted');
-					}
-					return {
-						x: state.dialog.x + button.x + button.width / 2,
-						y: state.dialog.y + button.y + button.height / 2,
-					};
-				},
-				[AUDIO_PERMISSION_DIALOG_ID, AUDIO_PERMISSION_BUTTON_TITLE]
-			);
-
-			await canvas.click({ position: allowButtonPosition });
+			await canvas.click({ position: { x: 88.5 * vGrid, y: 27.5 * hGrid } });
 			if (firstCaptureTimeMs > 0) {
 				await page.waitForTimeout(firstCaptureTimeMs);
 			}

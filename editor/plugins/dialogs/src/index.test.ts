@@ -61,7 +61,7 @@ describe('dialogs plugin', () => {
 		expect(test.draw.drawFill).toHaveBeenCalledWith(0, 0, PALETTE_INDICES.scrim, 640, 768);
 		expect(test.draw.drawFill).toHaveBeenCalledWith(400, 80, PALETTE_INDICES.selectionSurface, 104, 48);
 		expect(test.draw.drawGlyphs).toHaveBeenCalledWith(432, 96, textToGlyphIds('Allow'), PALETTE_INDICES.selectionInk);
-		expect(test.state.dialog).toEqual(content);
+		expect(test.state.dialogStack).toEqual([content]);
 	});
 
 	it('reflows on resize and font grid changes, keeping hit testing in sync', () => {

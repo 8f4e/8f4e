@@ -221,7 +221,6 @@ export function createMockState(overrides: StateOverrides = {}): State {
 		},
 		assertionResults: [],
 		globalEditorDirectives: {},
-		dialog: { id: '', text: '', title: '', buttons: [] },
 		dialogStack: [],
 		gridSizeReady: true,
 		viewport: {
