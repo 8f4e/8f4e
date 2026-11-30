@@ -28,7 +28,6 @@ function setup(code = ['module audio', 'int value 0', 'moduleEnd']) {
 		events,
 		renderRegistry,
 		menus: store.menus,
-		directives: store.directives,
 		layout: store.layout,
 		loading: store.loading,
 	});
@@ -101,11 +100,11 @@ it('draws line selection after nested highlights and before source text', () => 
 it('clips folded block highlights and restores them when selected for editing', () => {
 	const test = setup(['module audio', 'if', 'push 1', '; @hide', 'push 2', 'ifEnd', 'moduleEnd']);
 	test.render();
-	expect(test.block.displayModel.isCollapsed).toBe(true);
+	expect(test.block.displayModel.lines.map(line => line.text)).toEqual([...test.block.code.slice(0, 4), '...']);
 	expect(test.drawFills.mock.calls[0]).toEqual([24, 32, PALETTE_INDICES.surfaceRaised1, test.block.width - 24, 32]);
 	test.store.set('project.selectedCodeBlock', test.block);
 	test.render();
-	expect(test.block.displayModel.isCollapsed).toBe(false);
+	expect(test.block.displayModel.lines.map(line => line.text)).toEqual(test.block.code);
 	expect(test.drawFills.mock.calls[0]?.[4]).toBe(48);
 	test.store.set('project.selectedCodeBlock', undefined);
 	test.render();
@@ -232,7 +231,7 @@ it('refreshes disabled colors and folded placeholder rows from completed layouts
 		{ codeBlock: test.block, code: ['module audio', '; @disabled', '; @hide', 'int value 1', 'moduleEnd'] },
 	]);
 	const rows = test.render();
-	expect(test.block.displayModel.isCollapsed).toBe(true);
+	expect(test.block.displayModel.lines.at(-1)).toEqual({ sourceLineIndex: 2, text: '...', isPlaceholder: true });
 	expect(rows).toHaveLength(test.block.displayModel.lines.length);
 	for (const cell of rows.flat()) if (cell !== null) expect(cell >>> 16).toBe(PALETTE_INDICES.inkFaint);
 });

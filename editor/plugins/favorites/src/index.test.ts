@@ -19,7 +19,6 @@ function setup(code = ['module target', 'moduleEnd'], installed = true, mode: 'e
 		store,
 		events,
 		menus: store.menus,
-		directives: store.directives,
 		layout: store.layout,
 		loading: store.loading,
 		renderRegistry: createEditorRenderRegistry(),

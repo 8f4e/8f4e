@@ -63,7 +63,6 @@ export function createMockCodeBlock(options: Partial<EditorCodeBlock> & { cursor
 		lines: code.map((text, sourceLineIndex) => ({ text, sourceLineIndex })),
 		displayRowToSourceLineIndex: code.map((_, sourceLineIndex) => sourceLineIndex),
 		sourceLineIndexToDisplayRow: code.map((_, sourceLineIndex) => sourceLineIndex),
-		isCollapsed: false,
 	};
 
 	const defaults: EditorCodeBlock = {
@@ -82,12 +81,10 @@ export function createMockCodeBlock(options: Partial<EditorCodeBlock> & { cursor
 			parsedMemoryLineBySourceLine: [],
 		},
 		tabStopsByLine: code.map(() => []),
-		directiveDisplayState: {},
 		displayModel,
 		gaps: new Map(),
 		lineNumberColumnWidth: 1,
 		lastUpdated: Date.now(),
-		isCollapsed: false,
 		creationIndex: 0,
 		blockType: overrides.childLevel ? 'group' : 'unknown',
 		projectPath,

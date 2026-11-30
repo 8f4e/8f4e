@@ -33,7 +33,6 @@ describe('editor-state testing utilities', () => {
 			code: ['module synth', '; @home', 'moduleEnd'],
 			parsedDirectives: [
 				{
-					prefix: '@',
 					name: 'home',
 					args: [],
 					sourceLineIndex: 1,
@@ -45,7 +44,6 @@ describe('editor-state testing utilities', () => {
 
 		expect(block.parsedDirectives).toEqual([
 			{
-				prefix: '@',
 				name: 'home',
 				args: [],
 				sourceLineIndex: 1,

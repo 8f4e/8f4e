@@ -8,7 +8,6 @@ export interface CodeBlockDisplayModel {
 	lines: DisplayLine[];
 	displayRowToSourceLineIndex: number[];
 	sourceLineIndexToDisplayRow: Array<number | undefined>;
-	isCollapsed: boolean;
 }
 
 export interface BuildDisplayModelOptions {

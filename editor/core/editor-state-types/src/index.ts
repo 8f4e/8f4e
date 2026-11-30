@@ -208,7 +208,6 @@ export interface State {
 }
 
 export type * from './features/code-blocks/buildDisplayModel';
-export type * from './features/code-blocks/features/directives/types';
 export type * from './features/code-blocks/layout';
 export type * from './features/code-blocks/navigation';
 export type * from './features/code-blocks/projectSnapshot';

@@ -28,7 +28,6 @@ const storeState: {
 
 const store = {
 	menus: { registerItem: vi.fn(() => () => {}), registerMenu: vi.fn(() => () => {}) },
-	directives: { register: vi.fn(() => () => {}) },
 	layout: { createContribution: vi.fn(), subscribe: vi.fn(() => () => {}) },
 	loading: { add: vi.fn(() => ({ done: vi.fn(), fail: vi.fn(), cancel: vi.fn() })) },
 	getState: vi.fn(() => storeState),
@@ -229,7 +228,6 @@ describe('editor init', () => {
 			store,
 			events,
 			menus: store.menus,
-			directives: store.directives,
 			layout: store.layout,
 			loading: store.loading,
 			renderRegistry: expect.objectContaining({ registerCodeBlockDrawer: expect.any(Function) }),

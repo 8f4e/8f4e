@@ -8,7 +8,6 @@ import type {
 } from '@8f4e/editor-state-types';
 import createStateManager, { type StateManager } from '@8f4e/state-manager';
 import createDefaultEditorState from './defaultEditorState';
-import { createBlockDirectiveRegistry } from './directives/blockDirectiveRegistry';
 import { registerExportFileNameEditorConfigValidator } from './editor-config/exportFileName';
 import { registerEditorConfigSchemaContributionsValidator } from './editor-config/schemaContributionValidator';
 import registerBlockDragging from './input/blockDragging';
@@ -32,7 +31,6 @@ import registerViewportHandlers from './viewport/panAndResize';
 
 export type EditorStateStore = StateManager<State> & {
 	menus: EditorMenuRegistry;
-	directives: ReturnType<typeof createBlockDirectiveRegistry>;
 	layout: EditorLayoutRegistry;
 	loading: EditorLoadingRegistry;
 	projectTransactions: ProjectTransactionService;
@@ -40,7 +38,6 @@ export type EditorStateStore = StateManager<State> & {
 
 export default function initializeEditorState(events: EventDispatcher, options: Options): EditorStateStore {
 	const menus = createMenuRegistry();
-	const directives = createBlockDirectiveRegistry();
 	const layout = createLayoutRegistry(codeBlock =>
 		events.dispatch('codeBlockLayoutContributionsChanged', { codeBlock })
 	);
@@ -66,13 +63,7 @@ export default function initializeEditorState(events: EventDispatcher, options: 
 	const state = store.getState();
 	const membership = createProjectMembership(state.project.rootLevel);
 	const coordinator = createLayoutCoordinator(state, events, layout, membership);
-	const projectTransactions = createProjectTransactionService(
-		store,
-		events,
-		directives.definitions,
-		membership,
-		coordinator
-	);
+	const projectTransactions = createProjectTransactionService(store, events, membership, coordinator);
 	cleanups.push(registerPointerCaretSelection(store, events));
 	cleanups.push(trackBlockLayout(store, events, coordinator));
 	const editingStore = { ...store, projectTransactions };
@@ -92,7 +83,6 @@ export default function initializeEditorState(events: EventDispatcher, options: 
 	return {
 		...editingStore,
 		menus,
-		directives,
 		layout,
 		loading: createLoadingRegistry(store),
 		dispose,

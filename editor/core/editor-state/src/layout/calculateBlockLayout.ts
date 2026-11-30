@@ -11,12 +11,11 @@ export function calculateBlockLayout(
 	contribution: CodeBlockLayoutContribution
 ): void {
 	const displayModel = buildDisplayModel(block.code, {
-		...block.directiveDisplayState,
+		hideAfterSourceLineIndex: block.hideAfterSourceLineIndex,
 		isExpandedForEditing: block === state.project.selectedCodeBlock,
 	});
 	block.displayModel = displayModel;
 	block.lineNumberColumnWidth = block.code.length.toString().length;
-	block.isCollapsed = displayModel.isCollapsed;
 	block.minGridWidth = contribution.minGridWidth;
 	updateBlockGaps(block, contribution.verticalSpaceAfterSourceLine);
 	const { vGrid, hGrid } = state.viewport;

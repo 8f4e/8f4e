@@ -34,7 +34,6 @@ function setup(
 		store,
 		events,
 		menus: store.menus,
-		directives: store.directives,
 		layout: store.layout,
 		loading: store.loading,
 		renderRegistry: createEditorRenderRegistry(),
@@ -341,76 +340,64 @@ describe('undo and redo of public source edits through plugin events', () => {
 		expect(serializeToProject(state)).toEqual(changedProject);
 	});
 
-	it.each(['disabled', 'customDisabled'])(
-		'keeps @%s flags consistent through public edits and skips unchanged batches',
-		directive => {
-			const { editing, state, store, events, compilationChanged } = setup();
-			const onCustomDirective = vi.fn();
-			cleanups.push(
-				store.directives.register({
-					name: 'customDisabled',
-					apply: (_, draft) => {
-						onCustomDirective();
-						draft.blockState.disabled = true;
-					},
-				})
-			);
-			compilationChanged.mockImplementation(() => serializeToProject(state));
-			const disabledCode = ['module flag', `; @${directive}`, 'moduleEnd'];
-			const enabledCode = ['module flag', 'moduleEnd'];
-			const inserted = editing.applyEdits({
+	it('keeps @disabled flags consistent through public edits and skips unchanged batches', () => {
+		const { editing, state, events, compilationChanged } = setup();
+		compilationChanged.mockImplementation(() => serializeToProject(state));
+		const disabledCode = ['module flag', '; @disabled', 'moduleEnd'];
+		const enabledCode = ['module flag', 'moduleEnd'];
+		const inserted = editing.applyEdits({
+			expectedRevision: editing.getRevision(),
+			edits: [{ type: 'insert', code: disabledCode }],
+		});
+		const blockId = inserted.createdBlockIds[0];
+		const expectCompilerInput = (code: string[], disabled: boolean) => {
+			const block = state.project.activeLevel.blocks.find(block => getEditorBlockId(block) === blockId)!;
+			expect(block).toMatchObject({ code, disabled });
+			const project = serializeToProject(state);
+			const module = project.execution.find(entry => entry.id === block.creationIndex);
+			expect(module).toMatchObject({ code });
+			if (disabled) expect(module).toHaveProperty('disabled', true);
+			else expect(module).not.toHaveProperty('disabled');
+			expect(compilationChanged).toHaveBeenCalledOnce();
+			expect(compilationChanged.mock.results[0].value).toEqual(project);
+			compilationChanged.mockClear();
+		};
+		expectCompilerInput(disabledCode, true);
+
+		const before = serializeToProject(state);
+		const beforeEdit = vi.fn();
+		events.on('beforeProjectEdit', beforeEdit);
+		const projectRevision = state.projectChange.revision;
+		const compilerRevision = state.compilerInputRevision;
+		const block = state.project.activeLevel.blocks.find(block => getEditorBlockId(block) === blockId)!;
+		const directives = block.parsedDirectives;
+		const unchanged = editing.applyEdits({
+			expectedRevision: inserted.revision,
+			edits: [{ type: 'update', blockId, code: [...disabledCode] }],
+		});
+		expect(unchanged.revision).toBe(inserted.revision);
+		expect(state.projectChange.revision).toBe(projectRevision);
+		expect(state.compilerInputRevision).toBe(compilerRevision);
+		expect(serializeToProject(state)).toEqual(before);
+		expect(beforeEdit).not.toHaveBeenCalled();
+		expect(compilationChanged).not.toHaveBeenCalled();
+		expect(block.parsedDirectives).toBe(directives);
+
+		for (const [code, disabled] of [
+			[enabledCode, false],
+			[disabledCode, true],
+		] as const) {
+			editing.applyEdits({
 				expectedRevision: editing.getRevision(),
-				edits: [{ type: 'insert', code: disabledCode }],
+				edits: [{ type: 'update', blockId, code }],
 			});
-			const blockId = inserted.createdBlockIds[0];
-			const expectCompilerInput = (code: string[], disabled: boolean) => {
-				const block = state.project.activeLevel.blocks.find(block => getEditorBlockId(block) === blockId)!;
-				expect(block).toMatchObject({ code, disabled });
-				const project = serializeToProject(state);
-				const module = project.execution.find(entry => entry.id === block.creationIndex);
-				expect(module).toMatchObject({ code });
-				if (disabled) expect(module).toHaveProperty('disabled', true);
-				else expect(module).not.toHaveProperty('disabled');
-				expect(compilationChanged).toHaveBeenCalledOnce();
-				expect(compilationChanged.mock.results[0].value).toEqual(project);
-				compilationChanged.mockClear();
-			};
-			expectCompilerInput(disabledCode, true);
-
-			const before = serializeToProject(state);
-			const beforeEdit = vi.fn();
-			events.on('beforeProjectEdit', beforeEdit);
-			const projectRevision = state.projectChange.revision;
-			const compilerRevision = state.compilerInputRevision;
-			onCustomDirective.mockClear();
-			const unchanged = editing.applyEdits({
-				expectedRevision: inserted.revision,
-				edits: [{ type: 'update', blockId, code: [...disabledCode] }],
-			});
-			expect(unchanged.revision).toBe(inserted.revision);
-			expect(state.projectChange.revision).toBe(projectRevision);
-			expect(state.compilerInputRevision).toBe(compilerRevision);
-			expect(serializeToProject(state)).toEqual(before);
-			expect(beforeEdit).not.toHaveBeenCalled();
-			expect(compilationChanged).not.toHaveBeenCalled();
-			expect(onCustomDirective).not.toHaveBeenCalled();
-
-			for (const [code, disabled] of [
-				[enabledCode, false],
-				[disabledCode, true],
-			] as const) {
-				editing.applyEdits({
-					expectedRevision: editing.getRevision(),
-					edits: [{ type: 'update', blockId, code }],
-				});
-				expectCompilerInput(code, disabled);
-			}
-			events.dispatch('undo');
-			expectCompilerInput(enabledCode, false);
-			events.dispatch('redo');
-			expectCompilerInput(disabledCode, true);
+			expectCompilerInput(code, disabled);
 		}
-	);
+		events.dispatch('undo');
+		expectCompilerInput(enabledCode, false);
+		events.dispatch('redo');
+		expectCompilerInput(disabledCode, true);
+	});
 
 	it('updates valid positions and retains the last position when @pos is removed, including undo and redo', () => {
 		const { editing, events, state } = setup();

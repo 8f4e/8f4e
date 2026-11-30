@@ -30,7 +30,6 @@ function setup(withGrid = true) {
 		store,
 		events,
 		menus: store.menus,
-		directives: store.directives,
 		layout: store.layout,
 		loading: store.loading,
 		renderRegistry: {} as EditorPluginContext['renderRegistry'],
@@ -136,9 +135,10 @@ Second line
 Third line
 noteEnd`);
 		const before = test.position();
-		expect(test.block('target').isCollapsed).toBe(true);
+		const target = test.block('target');
+		expect(target.displayModel.lines.at(-1)?.isPlaceholder).toBe(true);
 		test.events.dispatch('goHome');
-		expect(test.block('target').isCollapsed).toBe(false);
+		expect(target.displayModel.lines.map(line => line.text)).toEqual(target.code);
 		expect(test.position()).toEqual(test.expectedPosition('target', 'bottom'));
 		expect(test.position()).not.toEqual(before);
 	});
@@ -285,8 +285,9 @@ noteEnd`);
 		updateViewport(test.state, 32, 48, test.events, 'pan');
 		test.gridPending();
 		test.events.dispatch('goHome');
-		expect(test.state.project.selectedCodeBlock).toBe(test.block('target'));
-		expect(test.block('target').isCollapsed).toBe(false);
+		const target = test.block('target');
+		expect(test.state.project.selectedCodeBlock).toBe(target);
+		expect(target.displayModel.lines.map(line => line.text)).toEqual(target.code);
 		expect(test.position()).toEqual(test.expectedPosition('target', 'bottom'));
 		const homePosition = test.position();
 

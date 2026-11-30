@@ -1,6 +1,5 @@
 import type {
 	EditorCodeBlock,
-	EditorDirectiveDefinition,
 	EditorLevelSnapshot,
 	EditorProjectSnapshot,
 	EditorProjectState,
@@ -15,7 +14,6 @@ import { walkProjectLevels } from './tree';
 /** Rebuild editor source and reconcile remembered views without taking source facts from the outgoing view. */
 export function reconstructProject(
 	snapshot: EditorProjectSnapshot,
-	directives: EditorDirectiveDefinition[],
 	viewport: Pick<Viewport, 'vGrid' | 'hGrid'>,
 	previous?: EditorProjectState
 ) {
@@ -52,7 +50,7 @@ export function reconstructProject(
 		return project;
 	};
 	const rootLevel = createProjectLevel(snapshot.rootLevel, previous?.rootLevel);
-	prepareProjectSourceMetadata(rootLevel, rootLevel.blocks, directives);
+	prepareProjectSourceMetadata(rootLevel, rootLevel.blocks);
 	for (const level of walkProjectLevels(rootLevel)) {
 		for (const block of level.blocks) {
 			block.x = block.gridX * viewport.vGrid;

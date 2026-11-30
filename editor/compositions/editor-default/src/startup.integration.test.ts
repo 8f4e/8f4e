@@ -55,7 +55,6 @@ it('prioritizes the initial URL over the saved session and keeps autosaving whil
 					store,
 					events,
 					menus: store.menus,
-					directives: store.directives,
 					layout: store.layout,
 					loading: store.loading,
 					renderRegistry,

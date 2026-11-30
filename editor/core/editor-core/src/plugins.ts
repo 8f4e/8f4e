@@ -1,5 +1,4 @@
 import type {
-	EditorDirectiveRegistry,
 	EditorLayoutRegistry,
 	EditorLoadingRegistry,
 	EditorMenuRegistry,
@@ -15,7 +14,6 @@ export interface EditorPluginContext {
 	store: Omit<StateManager<State>, 'dispose'> & { projectTransactions: ProjectTransactions };
 	events: EventDispatcher;
 	menus: EditorMenuRegistry;
-	directives: EditorDirectiveRegistry;
 	layout: EditorLayoutRegistry;
 	loading: EditorLoadingRegistry;
 	renderRegistry: EditorRenderRegistry;

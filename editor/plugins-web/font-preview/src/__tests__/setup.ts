@@ -38,7 +38,6 @@ export function setup(defaultFont?: Font) {
 		events,
 		renderRegistry,
 		menus: store.menus,
-		directives: store.directives,
 		layout: store.layout,
 		loading: store.loading,
 	});

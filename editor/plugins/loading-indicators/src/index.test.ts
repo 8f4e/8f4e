@@ -27,7 +27,6 @@ function setup(width = 320, height = 160, plugin = pluginWithMotion, initializeG
 		events,
 		renderRegistry,
 		menus: store.menus,
-		directives: store.directives,
 		layout: store.layout,
 		loading: store.loading,
 	});

@@ -17,7 +17,7 @@ describe('parseDirectiveRecords', () => {
 
 	it('does not attach documentation continuations to preceding editor directives', () => {
 		expect(parseDirectiveRecords(['; @pos 1 2', '; @doc Description.', '; - Additional text.'])).toEqual([
-			{ prefix: '@', name: 'pos', args: ['1', '2'], isTrailing: false, sourceLineIndex: 0, sourceLine: '; @pos 1 2' },
+			{ name: 'pos', args: ['1', '2'], isTrailing: false, sourceLineIndex: 0, sourceLine: '; @pos 1 2' },
 		]);
 	});
 
@@ -29,7 +29,6 @@ describe('parseDirectiveRecords', () => {
 	])('retains source context for disabled directives: $line', ({ line, isTrailing }) => {
 		expect(parseDirectiveRecords(['module sample', line]).filter(record => record.name === 'disabled')).toEqual([
 			{
-				prefix: '@',
 				name: 'disabled',
 				args: [],
 				isTrailing,

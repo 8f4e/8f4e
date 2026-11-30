@@ -6,19 +6,21 @@ For user-facing editor directive syntax and semantics, see [editor-directives.md
 
 ## Goal
 
-Editor directives should be owned by the directive itself.
+Editor directives should be interpreted by the feature they affect.
 
 That means each directive should keep its:
 
 - argument interpretation
-- derived code-block contributions
+- derived feature data
 - directive-specific tests
 
 in its owning core feature or optional plugin package. Layout requests and geometry subscriptions use the separate layout service.
 
-The shared directive engine should stay generic. It should coordinate directive parsing and application, but it should not hardcode directive-specific behavior such as plotter buckets, wave rules, or layout switches.
+The shared syntax parser stays generic. Core prepares source-owned facts such as disabling, folding, position, and
+tab stops. Optional features interpret their own directives and keep their derived data and layout requests private.
 
-This document is specifically about the code-block directive system under `directives/block/`. Global editor directives under `directives/global/` should follow the same ownership principle, but they do not live in this pipeline.
+This document is specifically about code-block directives. Global editor directives under `directives/global/`
+are resolved separately.
 
 ## Architecture Overview
 
@@ -26,8 +28,8 @@ There are three distinct concerns that must stay separate:
 
 **Directive semantics** — what a directive means:
 - parsing directive arguments
-- deriving block state and source display semantics
-- owned by each directive's semantic files under `directives/block/`
+- deriving core source metadata or plugin-owned feature state
+- owned by the core feature or optional plugin that consumes the directive
 
 **Layout** — space, dimensions, and widget geometry:
 - independent contribution values and layout subscriptions
@@ -40,7 +42,7 @@ There are three distinct concerns that must stay separate:
 
 ## Directory Layout
 
-Directive semantic code lives under:
+Core directive helpers live under:
 
 `editor/core/editor-state/src/directives/block/`
 
@@ -52,10 +54,9 @@ Typical structure:
 
 ```txt
 directives/
-  blockDirectiveRegistry.ts
   directiveRecords.ts
+  parseBlockDirectives.ts
   block/
-    hideDirective.ts
     positionDirective.ts
     positionDirective.test.ts
     upsertPositionDirective.ts
@@ -67,31 +68,32 @@ directives/
     updateDirectiveArgs.ts
 ```
 
-Each directive should keep its own semantic logic in clearly named files. Avoid putting directive-specific logic back into `blockDirectiveRegistry.ts`. Shared source rewriting primitives belong in `directives/editing/`.
+Core prepares block metadata in `editor/core/editor-state/src/project/blocks/refreshSourceMetadata.ts`.
+Keep directive interpretation with the owning feature. Shared source rewriting primitives belong in `directives/editing/`.
 
 Optional directive interpretation belongs in editor plugin packages. Generic parsing remains in core. Plugins can
-use `matchEditorDirectives(codeBlock.parsedDirectives, [{ name, aliases }])` without registering a directive handler.
+use `matchEditorDirectives(codeBlock.parsedDirectives, [{ name, aliases }])` to select their directives.
 Core keeps these records current when source changes, including directives whose plugins are not installed.
 The matcher selects names, normalizes aliases, and preserves source order, duplicates, and source context
 (`sourceLineIndex`, `sourceLine`, and `isTrailing`). It does not scan source or interpret feature arguments.
 
 Use `parseBlockDirectives(code)` for source that has not entered the editor, such as incoming modules, clipboard
 batches, or the lazy loader's whole-project snapshot. Live-block consumers must reuse `parsedDirectives`.
-Directive subscriptions are deferred; plugins can consume cached records from their existing subscriptions.
+Plugins can consume cached records from their project-change or layout subscriptions.
 
 ## Directive and Layout Flow
 
-1. Core parses source into cached records when preparing or changing source and retains block flags and display
-   transforms derived from its directive definitions.
+1. Core parses source into cached records when preparing or changing source and derives core-owned block flags,
+   folding, position, and tab stops from those records.
 2. Core calculates dimensions, display rows, source-line gaps, and cursor coordinates using the retained facts,
-   current selection, and independent layout requests. It does not evaluate directive handlers again.
+   current selection, and independent layout requests. It does not reparse source.
 3. Layout subscribers receive the calculated block and current state. A plugin can read directives or other inputs,
    update its requests, and derive private widget geometry.
 4. Changed requests trigger recalculation; unchanged requests do nothing. Core completes these calculations
    synchronously before emitting `codeBlockLayoutsChanged`, which the code-rendering plugin uses to refresh prepared text.
 
-No directive definition owns layout callbacks or space requests. A plugin without any directive can use the same
-layout service, for example to reserve space after asynchronously loaded data arrives.
+The layout service works independently of directives. A plugin without any directive can use it, for example to
+reserve space after asynchronously loaded data arrives.
 
 ## Shared Directive Editing Primitives
 
@@ -146,34 +148,25 @@ text are exempt. Empty and unchanged batches are no-ops.
 
 ## Shared Types
 
-The main shared types are in:
+`ParsedDirectiveRecord` and `EditorCodeBlock` are defined in `editor/core/editor-state-types/src/features/code-blocks/types.ts`.
 
-- `editor/core/editor-state-types/src/features/code-blocks/features/directives/types.ts`
-- `editor/core/editor-state/src/directives/blockDirectiveRegistry.ts`
-
-Derived directive facts contain `blockState` and `displayState`; the display model is built separately during layout.
+Core stores source-owned facts on `EditorCodeBlock`, including `disabled` and `hideAfterSourceLineIndex`.
+The display model, containing visible rows and their mappings to source lines, is built separately during layout.
 Layout types live separately in
 `editor-state-types/src/features/code-blocks/layout.ts`: `CodeBlockLayoutContribution`, `EditorLayoutContribution`,
 `CodeBlockLayoutContext`, and `EditorLayoutRegistry`. Keep feature-specific widget models private to their plugins.
 
 ## Adding a New Directive
 
-Create a descriptively named file under `directives/block/`, with its tests alongside it. For example:
+Add interpretation in the package that owns the feature:
 
-```txt
-directives/
-  block/
-    exampleDirective.ts
-    exampleDirective.test.ts
-```
+1. Select cached records with `matchEditorDirectives` and interpret their arguments.
+2. Keep the derived feature data private and use the layout service if the feature needs space or geometry.
+3. Add tests alongside the feature.
+4. Update the user-facing docs in [editor-directives.md](./editor-directives.md).
 
-Then:
-
-1. Add a directive definition in its own semantic file
-2. If needed, add descriptively named argument-to-data helpers alongside it
-3. Register the definition in `editor/core/editor-state/src/directives/blockDirectiveRegistry.ts`
-4. Add tests alongside the directive
-5. Update the user-facing docs in [editor-directives.md](./editor-directives.md)
+Core-owned source semantics belong in the source metadata preparation path; more involved interpretation can use
+helpers under `directives/block/`.
 
 If you are adding project-level settings owned by an extension or runtime, prefer a schema-backed `@config` root
 registered through `editorConfigSchemaContributions` instead of adding a new `~` directive.
@@ -219,16 +212,17 @@ Directive semantic files should only:
 - derive typed directive data
 - derive block/display semantics or use the separate layout service for widget requests and geometry
 
-If a directive needs more context than a single line, keep that extra derivation logic with the directive's semantic files. Do not move it into the central registry.
+If a directive needs more context than a single line, keep that extra derivation logic with its owning feature.
 
-## Block Contributions
+## Core-Owned Source Facts
 
-Use the directive's definition file to contribute block-level metadata such as:
+Core derives required block metadata directly from cached records during source preparation, including:
 
 - `disabled`
 - display transforms such as `@hide`
 
-If a directive changes how code should be displayed, that should be modeled as a directive-owned contribution to the display model, not as a renderer hack in `project`.
+Layout uses the retained folding location and current selection to prepare display rows. Plugin-owned display
+features use the independent layout service and their own prepared drawing data.
 
 ## Layout Contributions and Subscriptions
 
@@ -258,10 +252,10 @@ Plugins own every subscription and contribution disposer. Layout changes do not 
 
 ## Testing
 
-Test semantic directives through `deriveDirectiveFacts`; keep generic syntax parsing tests in core and feature argument
-interpretation tests in the owning package. Test layout through actual contribution updates and subscriptions, including
-source/metadata changes, cleanup, and geometry shared by drawing and hit testing. No compatibility directive-layout
-callbacks remain. Use plugin integration tests and browser screenshots to verify visible behavior.
+Test core source facts through `refreshBlockSourceMetadata` and source transactions. Keep generic syntax parsing tests
+in core and feature argument interpretation tests in the owning package. Test layout through actual contribution
+updates and subscriptions, including source/metadata changes, cleanup, and geometry shared by drawing and hit testing.
+Use plugin integration tests and browser screenshots to verify visible behavior.
 
 ## Boundaries To Preserve
 
@@ -269,7 +263,6 @@ Good:
 
 - clearly named semantic files per directive
 - `directives/editing/` for shared source rewriting mechanics
-- generic shared directive engine
 - generic directive syntax parsing
 - plugin-owned argument interpretation and independent layout requests/widget geometry
 - directive-owned tests
@@ -277,7 +270,7 @@ Good:
 
 Bad:
 
-- central registry switches with directive-specific numbers or behavior
+- hardcoding optional feature behavior in core
 - layout requests or callbacks embedded in directive state, or shared concrete widget buckets
 - directive logic split across unrelated domains
 - directive-specific comment parsers that duplicate the shared syntax parser

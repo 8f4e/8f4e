@@ -1,4 +1,4 @@
-import type { EditorDirectiveDefinition, ParsedDirectiveRecord } from '@8f4e/editor-state-types';
+import type { ParsedDirectiveRecord } from '@8f4e/editor-state-types';
 
 export interface PositionDirectiveData {
 	x: number;
@@ -13,10 +13,6 @@ function parseStrictInteger(value: string): number | undefined {
 
 	return parsed;
 }
-
-const positionDirectiveDefinition: EditorDirectiveDefinition = {
-	name: 'pos',
-};
 
 export function parsePositionDirectiveRecord(directive: ParsedDirectiveRecord): PositionDirectiveData | undefined {
 	if (directive.args.length !== 2) {
@@ -60,9 +56,7 @@ export function parsePositionDirectiveRecord(directive: ParsedDirectiveRecord): 
 export default function parsePositionDirective(
 	parsedDirectives: ParsedDirectiveRecord[]
 ): PositionDirectiveData | undefined {
-	const directives = parsedDirectives.filter(
-		directive => directive.prefix === '@' && directive.name === positionDirectiveDefinition.name
-	);
+	const directives = parsedDirectives.filter(directive => directive.name === 'pos');
 	if (directives.length !== 1) {
 		return undefined;
 	}
