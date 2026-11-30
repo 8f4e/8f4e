@@ -15,6 +15,7 @@ export function createKeyboardMemoryPlugin({
 		setup: ({ store }) => {
 			const pressOrder: number[] = [];
 			let lastConfig = { ...getKeyboardMemoryConfig(store.getState()) };
+			const unregisterSchema = store.registerConfigSchemas({ keyboard: keyboardEditorConfigSchemaContribution });
 
 			function write(memoryId: string | undefined, value: number): void {
 				const state = store.getState();
@@ -66,7 +67,7 @@ export function createKeyboardMemoryPlugin({
 			inputTarget.addEventListener('keyup', onKeyup);
 			inputTarget.addEventListener('blur', clearPressedKeys);
 			store.subscribe('editorConfig.keyboard', syncConfig);
-			store.set('editorConfigSchemaContributions.keyboard', keyboardEditorConfigSchemaContribution);
+			syncConfig();
 
 			return () => {
 				clearPressedKeys();
@@ -74,9 +75,7 @@ export function createKeyboardMemoryPlugin({
 				inputTarget.removeEventListener('keyup', onKeyup);
 				inputTarget.removeEventListener('blur', clearPressedKeys);
 				store.unsubscribe('editorConfig.keyboard', syncConfig);
-				const schemas = { ...store.getState().editorConfigSchemaContributions };
-				delete schemas.keyboard;
-				store.set('editorConfigSchemaContributions', schemas);
+				unregisterSchema();
 			};
 		},
 	};

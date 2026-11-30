@@ -312,7 +312,7 @@ describe('AudioWorklet context lifetime', () => {
 
 	it('owns its schema and only requests audio while enabled', async () => {
 		const editor = mount(new MockContext(), ['enabled false']);
-		expect(editor.state.editorConfigSchemaContributions.audioRuntime).toBeDefined();
+		expect(editor.state.editorConfig.audioRuntime).toEqual({ enabled: false });
 		expect(editor.state.envConstantContributions.audioRuntime).toBeUndefined();
 		expect(editor.events.dispatch).not.toHaveBeenCalledWith('addDialog', expect.anything());
 		expect(worklets).toHaveLength(0);
@@ -325,7 +325,7 @@ describe('AudioWorklet context lifetime', () => {
 		expect(editor.state.info.audioRuntime).toBeUndefined();
 		expect(editor.state.envConstantContributions.audioRuntime).toEqual([]);
 		editor.cleanup();
-		expect(editor.state.editorConfigSchemaContributions.audioRuntime).toBeUndefined();
+		expect(editor.state.editorConfig.audioRuntime).toBeUndefined();
 		expect(editor.state.envConstantContributions.audioRuntime).toBeUndefined();
 	});
 

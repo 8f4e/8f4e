@@ -1,4 +1,9 @@
-import type { EditorCodeBlock, EditorMode, State } from '@8f4e/editor-state-types';
+import type {
+	EditorCodeBlock,
+	EditorConfigSchemaContributionRegistry,
+	EditorMode,
+	State,
+} from '@8f4e/editor-state-types';
 import type { StateManager } from '@8f4e/state-manager';
 import { resolveEditorConfigEntries } from '../../editor-config/resolveConfigEntries';
 import compareCodeBlocksByPosition from '../../project/blocks/compareCodeBlocksByPosition';
@@ -22,6 +27,7 @@ function collectProjectCodeBlocks(codeBlocks: EditorCodeBlock[]): EditorCodeBloc
  */
 export default function resolveProjectDirectives(
 	store: Pick<StateManager<State>, 'getState' | 'set'>,
+	schemas: EditorConfigSchemaContributionRegistry,
 	environment: EditorCodeBlock | undefined
 ): EditorMode | undefined {
 	const state = store.getState();
@@ -29,10 +35,7 @@ export default function resolveProjectDirectives(
 	// The generated environment depends on resolved configuration, never the reverse.
 	const projectCodeBlocks = collectProjectCodeBlocks(root.blocks.filter(block => block !== environment));
 	const { initialMode, configEntries, errors } = resolveGlobalEditorDirectives(projectCodeBlocks);
-	const { config: nextEditorConfig, errors: configErrors } = resolveEditorConfigEntries(
-		configEntries,
-		state.editorConfigValidators
-	);
+	const { config: nextEditorConfig, errors: configErrors } = resolveEditorConfigEntries(configEntries, schemas);
 	const nextErrors = [...errors, ...configErrors];
 
 	if (!deepEqual(nextEditorConfig, state.editorConfig)) {

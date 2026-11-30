@@ -44,7 +44,7 @@ function setup(initialProgram?: TestRuntimeProgram, isCompiling = false) {
 		getMemory: () => program?.memory ?? null,
 		getAssertionSites: () => program?.assertionSites,
 	}).setup({
-		store,
+		store: { ...store, registerConfigSchemas: () => () => {} },
 		loading: { add: () => ({ done: () => {}, fail: () => {}, cancel: () => {} }) },
 	} as unknown as import('@8f4e/editor-core').EditorPluginContext);
 	return {

@@ -21,6 +21,9 @@ export function createBinaryAssetsPlugin({
 	return {
 		id: 'binary-assets',
 		setup: ({ store, loading }) => {
+			const unregisterSchema = store.registerConfigSchemas({
+				binaryAssets: binaryAssetsEditorConfigSchemaContribution,
+			});
 			let assets: BinaryAsset[] = [];
 			const pendingDownloads = new Map<string, AbortController>();
 			let disposed = false;
@@ -149,7 +152,6 @@ export function createBinaryAssetsPlugin({
 
 			store.subscribe('editorConfig.bin', syncConfig);
 			store.subscribe('compiler.result.memoryPlan', recopyAssetsToMemory);
-			store.set('editorConfigSchemaContributions.binaryAssets', binaryAssetsEditorConfigSchemaContribution);
 			syncConfig();
 
 			return () => {
@@ -163,9 +165,7 @@ export function createBinaryAssetsPlugin({
 				const constants = { ...store.getState().envConstantContributions };
 				delete constants.binaryAssets;
 				store.set('envConstantContributions', constants);
-				const schemas = { ...store.getState().editorConfigSchemaContributions };
-				delete schemas.binaryAssets;
-				store.set('editorConfigSchemaContributions', schemas);
+				unregisterSchema();
 			};
 		},
 	};

@@ -1,27 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
-import { EXPORT_FILE_NAME_CONFIG_PATH, exportFileNameEditorConfigValidator } from './exportFileName';
+import { EXPORT_FILE_NAME_CONFIG_PATH, exportFileNameSchemaContribution } from './exportFileName';
+import { resolveEditorConfigEntries } from './resolveConfigEntries';
+
+const resolve = (value: string) =>
+	resolveEditorConfigEntries([{ path: EXPORT_FILE_NAME_CONFIG_PATH, value, sourceLineIndex: 1, codeBlockId: 0 }], {
+		export: exportFileNameSchemaContribution,
+	});
 
 describe('export file name editor config', () => {
 	it('validates export file name config path', () => {
-		expect(
-			exportFileNameEditorConfigValidator.validate({
-				path: EXPORT_FILE_NAME_CONFIG_PATH,
-				value: 'samplePlayer',
-				sourceLineIndex: 1,
-				codeBlockId: 0,
-			})
-		).toBeUndefined();
+		expect(resolve('samplePlayer')).toEqual({ config: { export: { fileName: 'samplePlayer' } }, errors: [] });
 	});
 
 	it('rejects empty export file names', () => {
-		expect(
-			exportFileNameEditorConfigValidator.validate({
-				path: EXPORT_FILE_NAME_CONFIG_PATH,
-				value: '',
-				sourceLineIndex: 1,
-				codeBlockId: 0,
-			})
-		).toBe('@config export.fileName: file name must be non-empty');
+		expect(resolve('').errors[0]?.message).toBe('@config export.fileName: file name must be non-empty');
 	});
 });

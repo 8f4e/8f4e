@@ -18,6 +18,7 @@ export function createAudioRuntimePlugin({
 	return {
 		id: 'audio-runtime',
 		setup: ({ store, events, loading }) => {
+			const unregisterSchema = store.registerConfigSchemas({ audioRuntime: AUDIO_WORKLET_EDITOR_CONFIG });
 			const state = store.getState();
 			let stop: (() => void) | undefined;
 			function sync() {
@@ -42,7 +43,6 @@ export function createAudioRuntimePlugin({
 			}
 			store.subscribe('editorConfig.audioRuntime', sync);
 			store.subscribe('compiler.isCompiling', sync);
-			store.set('editorConfigSchemaContributions.audioRuntime', AUDIO_WORKLET_EDITOR_CONFIG);
 			sync();
 			return () => {
 				store.unsubscribe('editorConfig.audioRuntime', sync);
@@ -52,9 +52,7 @@ export function createAudioRuntimePlugin({
 				const constants = { ...state.envConstantContributions };
 				delete constants.audioRuntime;
 				store.set('envConstantContributions', constants);
-				const schemas = { ...state.editorConfigSchemaContributions };
-				delete schemas.audioRuntime;
-				store.set('editorConfigSchemaContributions', schemas);
+				unregisterSchema();
 			};
 		},
 	};

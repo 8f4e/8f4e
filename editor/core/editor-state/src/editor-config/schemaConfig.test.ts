@@ -1,0 +1,173 @@
+import { createMockMemoryDeclarationSource, createMockState } from '@8f4e/editor-state-testing';
+import { describe, expect, it } from 'vitest';
+import { resolveEditorConfigEntries } from './resolveConfigEntries';
+import { collectSchemaConfigPaths, resolveSchemaConfigRoot } from './schemaValidator';
+
+const settings = {
+	root: 'settings',
+	defaults: { scale: 1 },
+	schema: {
+		type: 'object',
+		properties: {
+			scale: { type: 'number', minimum: 1 },
+			targetAddress: {
+				format: 'memory-address',
+				anyOf: [
+					{ type: 'integer', minimum: 0 },
+					{ type: 'string', pattern: '^[^:\\s]+:[^:\\s]+$' },
+				],
+			},
+		},
+	},
+} as const;
+
+const state = createMockState({
+	editorConfig: {
+		settings: {
+			scale: 2,
+			targetAddress: 'source:buffer',
+		},
+	},
+	compiler: {
+		result: {
+			projectMemoryExposuresByGroupPath: {},
+			compiledModules: {},
+			memoryPlan: {
+				modules: {
+					source: {
+						id: 'source',
+						lineNumber: 0,
+						byteAddress: 0,
+						allocationUnitCount: 0,
+						allocatedByteLength: 0,
+						endByteAddress: 0,
+						memory: {
+							buffer: {
+								id: 0,
+								source: createMockMemoryDeclarationSource('int', 1, 'buffer'),
+								name: 'buffer',
+								allocationUnitAddress: 32,
+								pointerDepth: 0,
+							},
+						},
+						declarations: [],
+					},
+				},
+				moduleList: [],
+			},
+			memoryDefaultsByModuleId: {},
+		},
+	},
+});
+
+function entry(path: string, value: string, moduleId?: string) {
+	return { path, value, moduleId, sourceLineIndex: 1, codeBlockId: 0 };
+}
+
+describe('editor config schema contributions', () => {
+	const resolve = (entries: ReturnType<typeof entry>[]) => resolveEditorConfigEntries(entries, { settings });
+
+	it.each([
+		{ value: '24', expected: 24 },
+		{ value: 'source:buffer', expected: 'source:buffer' },
+		{ value: 'buffer', moduleId: 'source', expected: 'source:buffer' },
+	])('resolves numeric and symbolic authored addresses ($value)', ({ value, moduleId, expected }) => {
+		expect(resolve([entry('settings.scale', '2'), entry('settings.targetAddress', value, moduleId)])).toEqual({
+			config: { settings: { scale: 2, targetAddress: expected } },
+			errors: [],
+		});
+	});
+
+	it('reports invalid values and unknown paths in source order', () => {
+		const { config, errors } = resolve([
+			entry('settings.targetAddress', 'source'),
+			entry('settings.targetAddress', '&buffer', 'source'),
+			entry('settings.scale', '0'),
+			entry('settings.unknown', '1'),
+		]);
+		expect(config).toEqual({});
+		expect(errors.map(error => error.message)).toEqual([
+			"@config settings.targetAddress: invalid value 'source'",
+			"@config settings.targetAddress: invalid value '&buffer'",
+			'@config settings.scale: value 0 must be at least 1',
+			"@config: unknown config path 'settings.unknown'",
+		]);
+	});
+
+	it('resolves memory-address formatted config values against compiled memory maps', () => {
+		const config = resolveSchemaConfigRoot(settings, state.editorConfig, state);
+
+		expect(config).toMatchObject({
+			scale: 2,
+			targetAddress: 32,
+		});
+	});
+
+	it('validates dynamic object properties from additionalProperties schemas', () => {
+		const bindings = {
+			root: 'bindings',
+			schema: {
+				type: 'object',
+				properties: {
+					entries: {
+						type: 'object',
+						additionalProperties: {
+							type: 'object',
+							properties: {
+								index: { type: 'integer', minimum: 0 },
+								name: { type: 'string', pattern: '^[A-Za-z_][A-Za-z0-9_]*$' },
+							},
+							additionalProperties: false,
+						},
+					},
+				},
+				additionalProperties: false,
+			},
+		} as const;
+		const { config, errors } = resolveEditorConfigEntries(
+			[
+				entry('bindings.entries.0.index', '0'),
+				entry('bindings.entries.0.name', 'exampleName'),
+				entry('bindings.entries.0.name', 'bad-name'),
+				entry('bindings.entries.0.unrelatedProperty', '1'),
+			],
+			{ bindings }
+		);
+
+		expect(collectSchemaConfigPaths(bindings.root, bindings.schema)).toEqual([
+			'bindings.entries.*.index',
+			'bindings.entries.*.name',
+		]);
+		expect(config).toEqual({ bindings: { entries: { '0': { index: 0, name: 'exampleName' } } } });
+		expect(errors.map(error => error.message)).toEqual([
+			"@config bindings.entries.0.name: invalid string value 'bad-name'",
+			"@config: unknown config path 'bindings.entries.0.unrelatedProperty'",
+		]);
+	});
+
+	it('qualifies module-memory IDs using the directive module', () => {
+		const { config, errors } = resolveEditorConfigEntries(
+			[
+				entry('targets.memory', 'value', 'source'),
+				entry('targets.memory', 'value'),
+				entry('targets.memory', '&value', 'source'),
+			],
+			{
+				targets: {
+					root: 'targets',
+					schema: {
+						type: 'object',
+						properties: { memory: { type: 'string', format: 'module-memory-id' } },
+						additionalProperties: false,
+					},
+				},
+			}
+		);
+
+		expect(config).toEqual({ targets: { memory: 'source:value' } });
+		expect(errors.map(error => error.message)).toEqual([
+			"@config targets.memory: memory value 'value' must include a module id outside module blocks",
+			"@config targets.memory: invalid string value '&value'",
+		]);
+	});
+});

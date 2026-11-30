@@ -1,5 +1,6 @@
 import type {
 	EditorCodeBlock,
+	EditorConfigSchemaContributionRegistry,
 	EditorMode,
 	EditorProjectSnapshot,
 	EventDispatcher,
@@ -109,8 +110,9 @@ export function createProjectTransactionService(
 	store: StateManager<State>,
 	events: EventDispatcher,
 	membership: ProjectMembership,
-	coordinator: LayoutCoordinator
-): ProjectTransactionService {
+	coordinator: LayoutCoordinator,
+	getConfigSchemas: () => EditorConfigSchemaContributionRegistry
+): ProjectTransactionService & { refreshConfig: () => void } {
 	const state = store.getState();
 	const projectState = state.project;
 	let environment: EditorCodeBlock | undefined;
@@ -157,7 +159,7 @@ export function createProjectTransactionService(
 		// schema changes repeat that phase; generated source cannot feed it back.
 		while (configPending) {
 			configPending = false;
-			initialMode = resolveProjectDirectives(store, environment);
+			initialMode = resolveProjectDirectives(store, getConfigSchemas(), environment);
 		}
 		if (environmentPending) {
 			environmentPending = false;
@@ -421,7 +423,6 @@ export function createProjectTransactionService(
 		}, generatedChange);
 	};
 
-	store.subscribe('editorConfigSchemaContributions', refreshConfig);
 	store.subscribe('envConstantContributions', () => {
 		if (active) {
 			environmentPending = true;
@@ -431,5 +432,5 @@ export function createProjectTransactionService(
 			environmentPending = true;
 		}, generatedChange);
 	});
-	return { apply, load, capture, restore };
+	return { apply, load, capture, restore, refreshConfig };
 }

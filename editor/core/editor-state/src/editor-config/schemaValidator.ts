@@ -4,19 +4,12 @@ import type {
 	EditorConfigObject,
 	EditorConfigPrimitiveValue,
 	EditorConfigSchemaContribution,
-	EditorConfigValidator,
 	JSONSchemaLike,
 	State,
 } from '@8f4e/editor-state-types';
 import { isMemoryId } from '../directives/editorDirectiveArgumentTypes';
 import resolveMemoryIdentifier from '../memory/resolveMemoryIdentifier';
 import { formatDidYouMeanSuffix } from './suggestions';
-
-export interface SchemaEditorConfigValidatorOptions {
-	root: string;
-	schema: JSONSchemaLike;
-	validateValue?: (entry: EditorConfigEntry, schema: JSONSchemaLike) => string | undefined;
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -330,35 +323,4 @@ export function validateSchemaConfigValue(entry: EditorConfigEntry, schema: JSON
 	}
 
 	return undefined;
-}
-
-export function createSchemaEditorConfigValidator({
-	root,
-	schema,
-	validateValue,
-}: SchemaEditorConfigValidatorOptions): EditorConfigValidator {
-	return {
-		get knownPaths() {
-			return collectSchemaConfigPaths(root, schema);
-		},
-		matches: path => path === root || path.startsWith(`${root}.`),
-		validate: entry => {
-			const entrySchema = getSchemaForConfigPath(root, schema, entry.path);
-
-			if (!entrySchema) {
-				return `@config: unknown config path '${entry.path}'${formatDidYouMeanSuffix(entry.path, collectSchemaConfigPaths(root, schema))}`;
-			}
-
-			const customError = validateValue?.(entry, entrySchema);
-			if (customError) {
-				return customError;
-			}
-
-			return validateSchemaConfigValue(entry, entrySchema);
-		},
-		parse: entry => {
-			const entrySchema = getSchemaForConfigPath(root, schema, entry.path);
-			return entrySchema ? parseSchemaConfigValue(entry.value, entrySchema, entry) : entry.value;
-		},
-	};
 }

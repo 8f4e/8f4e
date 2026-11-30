@@ -170,7 +170,11 @@ Core-owned source semantics belong in the source metadata preparation path; more
 helpers under `directives/block/`.
 
 If you are adding project-level settings owned by an extension or runtime, prefer a schema-backed `@config` root
-registered through `editorConfigSchemaContributions` instead of adding a new `~` directive.
+registered through `store.registerConfigSchemas({ id: { root, schema } })` instead of adding a new `~` directive.
+The first registration owns its root and descendants. Duplicate IDs and overlapping roots are rejected.
+Register a plugin's schemas during setup and use the returned function to release them on disposal.
+The editor registers built-in schemas during setup before host and plugin contributions, using the same rule.
+Editor-state keeps the schema registry private; consumers read the resolved values in `state.editorConfig`.
 Schema fields with `format: 'memory-address'` resolve numeric addresses and memory references to compiled word addresses
 when read through `resolveSchemaConfigRoot(...)` with state. When a config directive appears in a module block,
 memory-formatted values can use a local memory name; the config parser normalizes it to `module:memory` before consumers

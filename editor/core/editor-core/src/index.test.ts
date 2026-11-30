@@ -28,6 +28,7 @@ const store = {
 	menus: { registerItem: vi.fn(() => () => {}), registerMenu: vi.fn(() => () => {}) },
 	layout: { createContribution: vi.fn(), subscribe: vi.fn(() => () => {}) },
 	loading: { add: vi.fn(() => ({ done: vi.fn(), fail: vi.fn(), cancel: vi.fn() })) },
+	registerConfigSchemas: vi.fn(() => () => {}),
 	getState: vi.fn(() => storeState),
 	set: vi.fn((path: string, value: unknown) => {
 		if (path === 'info.graphics') {
@@ -216,9 +217,11 @@ describe('editor init', () => {
 			},
 		];
 		const canvas = { width: 640, height: 480 } as HTMLCanvasElement;
+		const schemas = { host: { root: 'host', schema: { type: 'string' } } } as const;
 		const editor = await init(canvas, {
 			renderer,
 			plugins,
+			editorConfigSchemaContributions: schemas,
 			defaultFont: 'pixelcode6x12',
 		});
 		expect(vi.mocked(initView).mock.lastCall?.[2]).toBe(renderer);
@@ -234,7 +237,11 @@ describe('editor init', () => {
 			plugins[0].setup.mock.invocationCallOrder[0]
 		);
 		expect(registerWebUiConfig).toHaveBeenLastCalledWith(store);
+		expect(store.registerConfigSchemas).toHaveBeenLastCalledWith(schemas);
 		expect(vi.mocked(registerWebUiConfig).mock.invocationCallOrder.at(-1)).toBeLessThan(
+			store.registerConfigSchemas.mock.invocationCallOrder.at(-1)!
+		);
+		expect(store.registerConfigSchemas.mock.invocationCallOrder.at(-1)).toBeLessThan(
 			plugins[0].setup.mock.invocationCallOrder[0]
 		);
 		expect(plugins[0].setup.mock.invocationCallOrder[0]).toBeLessThan(events.dispatch.mock.invocationCallOrder[0]);

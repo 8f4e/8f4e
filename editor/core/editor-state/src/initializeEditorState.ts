@@ -4,12 +4,13 @@ import type {
 	EditorMenuRegistry,
 	EventDispatcher,
 	Options,
+	RegisterEditorConfigSchemas,
 	State,
 } from '@8f4e/editor-state-types';
 import createStateManager, { type StateManager } from '@8f4e/state-manager';
 import createDefaultEditorState from './defaultEditorState';
-import { registerExportFileNameEditorConfigValidator } from './editor-config/exportFileName';
-import { registerEditorConfigSchemaContributionsValidator } from './editor-config/schemaContributionValidator';
+import { exportFileNameSchemaContribution } from './editor-config/exportFileName';
+import { createConfigSchemaRegistry } from './editor-config/registerConfigSchemas';
 import registerBlockDragging from './input/blockDragging';
 import registerBlockNavigation from './input/blockNavigation';
 import registerEditorModeHandlers from './input/editorMode';
@@ -34,6 +35,7 @@ export type EditorStateStore = StateManager<State> & {
 	layout: EditorLayoutRegistry;
 	loading: EditorLoadingRegistry;
 	projectTransactions: ProjectTransactionService;
+	registerConfigSchemas: RegisterEditorConfigSchemas;
 };
 
 export default function initializeEditorState(events: EventDispatcher, options: Options): EditorStateStore {
@@ -47,14 +49,14 @@ export default function initializeEditorState(events: EventDispatcher, options: 
 	const baseState = {
 		...createDefaultEditorState(options.featureFlags),
 		callbacks: options.callbacks,
-		editorConfigSchemaContributions: options.editorConfigSchemaContributions ?? {},
 	};
 
 	const store = createStateManager<State>(baseState);
 	cleanups.push(store.dispose);
+	const configSchemas = createConfigSchemaRegistry();
+	configSchemas.register({ export: exportFileNameSchemaContribution });
+	if (options.editorConfigSchemaContributions) configSchemas.register(options.editorConfigSchemaContributions);
 
-	registerEditorConfigSchemaContributionsValidator(store);
-	registerExportFileNameEditorConfigValidator(store);
 	cleanups.push(registerDialogHandlers(store, events));
 	// Menus must consume pointer events before code blocks and viewport interactions.
 	cleanups.push(registerContextMenuHandlers(store, events, menus));
@@ -63,7 +65,13 @@ export default function initializeEditorState(events: EventDispatcher, options: 
 	const state = store.getState();
 	const membership = createProjectMembership(state.project.rootLevel);
 	const coordinator = createLayoutCoordinator(state, events, layout, membership);
-	const projectTransactions = createProjectTransactionService(store, events, membership, coordinator);
+	const { refreshConfig, ...projectTransactions } = createProjectTransactionService(
+		store,
+		events,
+		membership,
+		coordinator,
+		configSchemas.getSchemas
+	);
 	cleanups.push(registerPointerCaretSelection(store, events));
 	cleanups.push(trackBlockLayout(store, events, coordinator));
 	const editingStore = { ...store, projectTransactions };
@@ -85,6 +93,7 @@ export default function initializeEditorState(events: EventDispatcher, options: 
 		menus,
 		layout,
 		loading: createLoadingRegistry(store),
+		registerConfigSchemas: contributions => configSchemas.register(contributions, refreshConfig),
 		dispose,
 	};
 }

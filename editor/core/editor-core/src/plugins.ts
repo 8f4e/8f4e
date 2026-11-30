@@ -4,6 +4,7 @@ import type {
 	EditorMenuRegistry,
 	EventDispatcher,
 	ProjectTransactions,
+	RegisterEditorConfigSchemas,
 	State,
 } from '@8f4e/editor-state-types';
 import type { StateManager } from '@8f4e/state-manager';
@@ -11,7 +12,10 @@ import type { EditorRenderRegistry } from '@8f4e/web-ui';
 import { disposeAll } from './disposeAll';
 
 export interface EditorPluginContext {
-	store: Omit<StateManager<State>, 'dispose'> & { projectTransactions: ProjectTransactions };
+	store: Omit<StateManager<State>, 'dispose'> & {
+		projectTransactions: ProjectTransactions;
+		registerConfigSchemas: RegisterEditorConfigSchemas;
+	};
 	events: EventDispatcher;
 	menus: EditorMenuRegistry;
 	layout: EditorLayoutRegistry;

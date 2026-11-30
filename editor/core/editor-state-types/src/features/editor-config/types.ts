@@ -26,14 +26,19 @@ export interface EditorConfig extends EditorConfigObject {
 }
 
 export interface EditorConfigSchemaContribution {
-	root: string;
+	readonly root: string;
 	defaults?: Record<string, unknown>;
 	schema: JSONSchemaLike;
+	/** Return a diagnostic for a feature-specific constraint before ordinary schema validation. */
+	validateValue?: (entry: EditorConfigEntry, schema: JSONSchemaLike) => string | undefined;
 }
 
 export interface EditorConfigSchemaContributionRegistry {
-	[contributionId: string]: EditorConfigSchemaContribution | undefined;
+	readonly [contributionId: string]: EditorConfigSchemaContribution | undefined;
 }
+
+/** Claim schema IDs and namespaces atomically. Returns the owner's unregister function. */
+export type RegisterEditorConfigSchemas = (contributions: EditorConfigSchemaContributionRegistry) => () => void;
 
 export interface EditorConfigEntry {
 	path: string;
@@ -41,15 +46,4 @@ export interface EditorConfigEntry {
 	sourceLineIndex: number;
 	codeBlockId: number;
 	moduleId?: string;
-}
-
-export type EditorConfigValidator = {
-	knownPaths: string[];
-	matches: (path: string) => boolean;
-	validate: (entry: EditorConfigEntry) => string | undefined;
-	parse?: (entry: EditorConfigEntry) => EditorConfigValue;
-};
-
-export interface EditorConfigValidatorRegistry {
-	[featureId: string]: EditorConfigValidator | undefined;
 }

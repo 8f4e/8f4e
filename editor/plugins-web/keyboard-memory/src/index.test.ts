@@ -95,7 +95,7 @@ describe('keyboard-to-memory input', () => {
 		editor.dispose();
 	});
 
-	it('clears held keys on blur, and removes its listeners and schema on disposal', async () => {
+	it('clears held keys on blur and removes its listeners on disposal', async () => {
 		const editor = await setup();
 		editor.emit('keydown', 'KeyA');
 		editor.emit('blur');
@@ -103,7 +103,6 @@ describe('keyboard-to-memory input', () => {
 		editor.emit('keydown', 'KeyB');
 		editor.dispose();
 		expect(editor.pressed()).toBe(0);
-		expect(editor.store.getState().editorConfigSchemaContributions.keyboard).toBeUndefined();
 		editor.writeMemory.mockClear();
 		editor.emit('keydown', 'KeyC');
 		editor.emit('keyup', 'KeyC');
@@ -140,7 +139,7 @@ describe('keyboard-to-memory input', () => {
 		editor.dispose();
 	});
 
-	it('owns schema validation for keyboard config directives', async () => {
+	it('recognizes keyboard config directives only while installed', async () => {
 		const editor = await setup();
 		editor.store.set('editorConfig.keyboard', undefined);
 		const project = parseProjectSource(`8f4e/v1
@@ -161,5 +160,9 @@ entryEnd`);
 		});
 		expect(editor.store.getState().codeErrors['editor-directives']).toEqual([]);
 		editor.dispose();
+		expect(editor.store.getState().editorConfig.keyboard).toBeUndefined();
+		expect(editor.store.getState().codeErrors['editor-directives']).toContainEqual(
+			expect.objectContaining({ message: expect.stringContaining("unknown config path 'keyboard.keyCodeMemory'") })
+		);
 	});
 });

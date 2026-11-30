@@ -34,7 +34,6 @@ export type {
 } from '@8f4e/editor-state';
 export {
 	collectSchemaConfigPaths,
-	createSchemaEditorConfigValidator,
 	EditorEditingError,
 	getEditorBlockId,
 	getSchemaForConfigPath,
@@ -182,13 +181,14 @@ export default async function init(
 		let view: Awaited<ReturnType<typeof initView>>;
 
 		store = initState(events, {
-			...options,
+			featureFlags: options.featureFlags,
 			callbacks: {
 				getWordFromMemory: (allocationUnitAddress: number) => memoryViews.int32[allocationUnitAddress],
 			},
 		});
 		cleanups.push(() => store.dispose());
 		registerWebUiConfig(store);
+		if (options.editorConfigSchemaContributions) store.registerConfigSchemas(options.editorConfigSchemaContributions);
 		const editing = createEditorCommandApi(store, events);
 		cleanups.push(editing.dispose);
 		const renderRegistry = createEditorRenderRegistry();

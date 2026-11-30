@@ -1,7 +1,10 @@
-import type { EditorConfigEntry, EditorConfigValidatorRegistry } from '@8f4e/editor-state-types';
+import type {
+	EditorConfigEntry,
+	EditorConfigSchemaContributionRegistry,
+	JSONSchemaLike,
+} from '@8f4e/editor-state-types';
 import { describe, expect, it, vi } from 'vitest';
 import { resolveEditorConfigEntries } from './resolveConfigEntries';
-import { createSchemaEditorConfigValidator } from './schemaValidator';
 
 function entry(path: string, value: string): EditorConfigEntry {
 	return {
@@ -12,18 +15,18 @@ function entry(path: string, value: string): EditorConfigEntry {
 	};
 }
 
-describe('editor config validators', () => {
-	const registry: EditorConfigValidatorRegistry = {
+describe('editor config schema resolution', () => {
+	const registry: EditorConfigSchemaContributionRegistry = {
 		language: {
-			knownPaths: ['language'],
-			matches: path => path === 'language',
-			validate: configEntry =>
+			root: 'language',
+			schema: { type: 'string' },
+			validateValue: configEntry =>
 				configEntry.value === 'sample' ? undefined : `unsupported language '${configEntry.value}'`,
 		},
 		settings: {
-			knownPaths: ['settings.label'],
-			matches: path => path.startsWith('settings.'),
-			validate: configEntry =>
+			root: 'settings',
+			schema: { type: 'object', properties: { label: { type: 'string' } } },
+			validateValue: configEntry =>
 				configEntry.value !== 'invalid' ? undefined : `invalid settings value '${configEntry.value}'`,
 		},
 	};
@@ -34,7 +37,7 @@ describe('editor config validators', () => {
 		).toEqual([]);
 	});
 
-	it('returns errors from supplied validators', () => {
+	it('returns diagnostics from feature-specific schema validation', () => {
 		const { errors } = resolveEditorConfigEntries(
 			[entry('language', 'invalid'), entry('settings.label', 'invalid')],
 			registry
@@ -100,34 +103,73 @@ describe('editor config validators', () => {
 		});
 	});
 
-	it('matches and validates each entry once and parses only valid entries', () => {
-		const matches = vi.fn((path: string) => path === 'exampleCount');
+	it('looks up each matching schema once and only builds path suggestions for unknown paths', () => {
+		const count = vi.fn(() => ({ type: 'integer' }) satisfies JSONSchemaLike);
 		const validate = vi.fn((configEntry: EditorConfigEntry) =>
 			Number.isInteger(Number(configEntry.value)) ? undefined : 'invalid count'
 		);
-		const parse = vi.fn((configEntry: EditorConfigEntry) => Number(configEntry.value));
-		const typedRegistry: EditorConfigValidatorRegistry = {
-			exampleCount: {
-				knownPaths: ['exampleCount'],
-				matches,
-				validate,
-				parse,
+		const unrelatedProperties = vi.fn(() => ({ label: { type: 'string' } }) satisfies Record<string, JSONSchemaLike>);
+		const typedRegistry: EditorConfigSchemaContributionRegistry = {
+			settings: {
+				root: 'settings',
+				schema: {
+					type: 'object',
+					properties: {
+						get count() {
+							return count();
+						},
+					},
+				},
+				validateValue: validate,
+			},
+			unrelated: {
+				root: 'unrelated',
+				schema: {
+					type: 'object',
+					get properties() {
+						return unrelatedProperties();
+					},
+				},
 			},
 		};
-		const validEntry = entry('exampleCount', '120');
-		const invalidEntry = entry('exampleCount', 'invalid');
+		const validEntry = entry('settings.count', '120');
+		const invalidEntry = entry('settings.count', 'invalid');
 		expect(resolveEditorConfigEntries([validEntry, invalidEntry], typedRegistry)).toEqual({
-			config: { exampleCount: 120 },
+			config: { settings: { count: 120 } },
 			errors: [{ lineNumber: 1, message: 'invalid count', codeBlockId: 0 }],
 		});
-		expect(matches).toHaveBeenCalledTimes(2);
-		expect(validate.mock.calls).toEqual([[validEntry], [invalidEntry]]);
-		expect(parse).toHaveBeenCalledExactlyOnceWith(validEntry);
+		expect(count).toHaveBeenCalledTimes(2);
+		expect(validate.mock.calls.map(([configEntry]) => configEntry)).toEqual([validEntry, invalidEntry]);
+		expect(unrelatedProperties).not.toHaveBeenCalled();
+
+		const { errors } = resolveEditorConfigEntries([entry('unrelatd.label', 'test')], typedRegistry);
+		expect(errors[0].message).toContain("Did you mean 'unrelated.label'?");
+		expect(unrelatedProperties).toHaveBeenCalledOnce();
+	});
+
+	it('resolves disjoint nested namespaces under the same parent', () => {
+		const { config, errors } = resolveEditorConfigEntries(
+			[entry('preview.width', '320'), entry('preview.name', 'project')],
+			{
+				size: { root: 'preview.width', schema: { type: 'integer' } },
+				name: { root: 'preview.name', schema: { type: 'string' } },
+			}
+		);
+		expect(config).toEqual({ preview: { width: 320, name: 'project' } });
+		expect(errors).toEqual([]);
+	});
+
+	it('still accepts raw values under permissive contributed roots', () => {
+		expect(
+			resolveEditorConfigEntries([entry('plugin.nested.option', 'true')], {
+				plugin: { root: 'plugin', schema: { type: 'object' } },
+			})
+		).toEqual({ config: { plugin: { nested: { option: 'true' } } }, errors: [] });
 	});
 });
 
 describe('schema validator diagnostics', () => {
-	const validator = createSchemaEditorConfigValidator({
+	const settings = {
 		root: 'settings',
 		schema: {
 			type: 'object',
@@ -136,21 +178,23 @@ describe('schema validator diagnostics', () => {
 				count: { type: 'integer', enum: [1, 2] },
 			},
 		},
-	});
+	} satisfies EditorConfigSchemaContributionRegistry[string];
+	const diagnose = (configEntry: EditorConfigEntry) =>
+		resolveEditorConfigEntries([configEntry], { settings }).errors[0]?.message;
 
 	it('suggests a declared enum value for misspelled string values', () => {
-		expect(validator.validate(entry('settings.mode', 'enabld'))).toBe(
+		expect(diagnose(entry('settings.mode', 'enabld'))).toBe(
 			"@config settings.mode: invalid value 'enabld' Did you mean 'enabled'?"
 		);
 	});
 
 	it('suggests a declared schema path for unknown paths', () => {
-		expect(validator.validate(entry('settings.moe', 'enabled'))).toBe(
+		expect(diagnose(entry('settings.moe', 'enabled'))).toBe(
 			"@config: unknown config path 'settings.moe' Did you mean 'settings.mode'?"
 		);
 	});
 
 	it('reports invalid numeric enum values without string suggestions', () => {
-		expect(validator.validate(entry('settings.count', '3'))).toBe("@config settings.count: invalid value '3'");
+		expect(diagnose(entry('settings.count', '3'))).toBe("@config settings.count: invalid value '3'");
 	});
 });

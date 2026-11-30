@@ -578,7 +578,7 @@ describe('binary assets plugin', () => {
 					finish = resolve;
 				})
 		);
-		const test = await setup();
+		const test = await setup({ source: SOURCE.replace('noteEnd', '; @config export.fileName sample\nnoteEnd') });
 		expect(test.state.loadingIndicators).toHaveLength(1);
 		test.disposePlugin();
 		expect(fetchMock.mock.calls[0][1]?.signal?.aborted).toBe(true);
@@ -586,7 +586,7 @@ describe('binary assets plugin', () => {
 		await new Promise(resolve => setTimeout(resolve, 0));
 		expect(test.state.loadingIndicators).toMatchObject([{ id: 'asset:sound', status: 'cancelled' }]);
 		expect(test.state.envConstantContributions).toEqual({});
-		expect(test.state.editorConfigSchemaContributions).toEqual({});
+		expect(test.state.editorConfig).toEqual({ export: { fileName: 'sample' } });
 		expect(test.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
 		test.store.set('compiler.result.memoryPlan', test.state.compiler.result.memoryPlan);
 		expect(test.memory.every(value => value === 0)).toBe(true);

@@ -56,7 +56,9 @@ entryEnd`
 		);
 		await vi.waitFor(() => expect(editor.getCompilerDiagnostics()?.status).toBe('ready'), { timeout: 10000 });
 		if (!initialConfig) {
-			expect(editor.state.editorConfigSchemaContributions.keyboard).toBeUndefined();
+			expect(editor.state.loadingIndicators).not.toContainEqual(
+				expect.objectContaining({ id: 'plugin:keyboard-memory' })
+			);
 			const config = editor.state.project.rootLevel.blocks.find(block => block.name === 'settings')!;
 			editor.editing.applyEdits({
 				expectedRevision: editor.editing.getRevision(),
@@ -74,7 +76,13 @@ entryEnd`
 				],
 			});
 		}
-		await vi.waitFor(() => expect(editor.state.editorConfigSchemaContributions.keyboard).toBeDefined());
+		await vi.waitFor(() =>
+			expect(editor.state.editorConfig.keyboard).toEqual({
+				keyCodeMemory: 'keys:code',
+				keyPressedMemory: 'keys:pressed',
+			})
+		);
+		expect(editor.state.codeErrors['editor-directives']).toEqual([]);
 		await vi.waitFor(() => expect(editor.getCompilerDiagnostics()?.status).toBe('ready'));
 		const memory = editor.getMemoryViews().int32;
 		const targets = editor.state.compiler.result.memoryPlan.modules.keys.memory;
@@ -206,7 +214,6 @@ entryEnd`,
 	});
 	await vi.waitFor(() => expect(editor.getCompilerDiagnostics()?.status).toBe('ready'));
 	expect(fetchAsset).not.toHaveBeenCalled();
-	expect(editor.state.editorConfigSchemaContributions.binaryAssets).toBeUndefined();
 	const config = editor.state.project.activeLevel.blocks.find(block => block.blockType === 'note')!;
 	editor.editing.applyEdits({
 		expectedRevision: editor.editing.getRevision(),
@@ -267,7 +274,6 @@ functionEnd`);
 		timeout: 10000,
 	});
 	expect(requestAccess).not.toHaveBeenCalled();
-	expect(editor.state.editorConfigSchemaContributions.midi).toBeUndefined();
 	const config = editor.state.project.activeLevel.blocks.find(block => block.blockType === 'note')!;
 	editor.editing.applyEdits({
 		expectedRevision: editor.editing.getRevision(),

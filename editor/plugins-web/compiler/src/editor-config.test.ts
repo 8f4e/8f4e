@@ -14,17 +14,19 @@ function setup(installed = true) {
 	cleanups.push(store.dispose);
 	const worker = new FakeWorker();
 	const compiler = createCompilerPlugin({ createWorker: () => worker as unknown as Worker });
-	const dispose = installed
-		? compiler.plugin.setup({
-				store,
-				events,
-				menus: store.menus,
-				layout: store.layout,
-				loading: store.loading,
-				renderRegistry: {} as EditorPluginContext['renderRegistry'],
-			})
-		: () => {};
-	cleanups.push(dispose);
+	const install = () => {
+		const dispose = compiler.plugin.setup({
+			store,
+			events,
+			menus: store.menus,
+			layout: store.layout,
+			loading: store.loading,
+			renderRegistry: {} as EditorPluginContext['renderRegistry'],
+		});
+		cleanups.push(dispose);
+		return dispose;
+	};
+	const dispose = installed ? install() : () => {};
 	const load = (value?: string, ...directives: string[]) =>
 		events.dispatch('loadProject', {
 			project: {
@@ -42,7 +44,7 @@ function setup(installed = true) {
 				],
 			},
 		});
-	return { store, events, worker, load, dispose };
+	return { store, events, worker, load, install, dispose };
 }
 
 describe('compiler configuration directives', () => {
@@ -174,14 +176,34 @@ describe('compiler configuration directives', () => {
 		]);
 	});
 
+	it('rejects the whole compiler registration when the debounce namespace is already owned', () => {
+		const test = setup(false);
+		const unregister = test.store.registerConfigSchemas({
+			hostDebounce: { root: 'recompileDebounceDelay', schema: { type: 'string' } },
+		});
+		const state = test.store.getState();
+
+		expect(test.install).toThrow(/recompileDebounceDelay/);
+		test.load('120', '; @config compiler.functionInlining.enabled false');
+		expect(state.editorConfig.recompileDebounceDelay).toBe('120');
+		expect(state.codeErrors['editor-directives']).toEqual([
+			expect.objectContaining({
+				message: expect.stringContaining("unknown config path 'compiler.functionInlining.enabled'"),
+			}),
+		]);
+
+		unregister();
+		test.install();
+		expect(state.editorConfig.recompileDebounceDelay).toBe(120);
+		expect(state.editorConfig.compiler).toEqual({ functionInlining: { enabled: false } });
+	});
+
 	it('removes its schemas and revalidates the settings when disposed', () => {
 		const test = setup();
 		test.load('120', '; @config compiler.functionInlining.enabled false');
 		const revision = test.store.getState().compilerInputRevision;
 		test.dispose();
 		expect(test.store.getState().compilerInputRevision).toBe(revision);
-		expect(test.store.getState().editorConfigSchemaContributions.compiler).toBeUndefined();
-		expect(test.store.getState().editorConfigSchemaContributions.compilerDebounce).toBeUndefined();
 		expect(test.store.getState().editorConfig.recompileDebounceDelay).toBeUndefined();
 		expect(test.store.getState().editorConfig.compiler).toBeUndefined();
 		expect(test.store.getState().codeErrors['editor-directives']).toEqual([
