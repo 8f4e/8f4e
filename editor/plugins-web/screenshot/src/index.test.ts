@@ -1,18 +1,13 @@
-import initState from '@8f4e/editor-state';
-import { createEditorRenderRegistry } from '@8f4e/web-ui';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createEvents } from './__tests__/events';
 import { createScreenshotPlugin } from './index';
 
 const cleanups: Array<() => void> = [];
 
 function setup(installed = true, mode: 'edit' | 'view' = 'edit') {
-	const events = createEvents();
-	const store = initState(events, {
-		callbacks: {},
-	});
+	const { events, dispatchAsync, store, state, install, dispose } = createPluginTestHarness();
+	cleanups.push(dispose);
 	events.dispatch(mode === 'edit' ? 'enterEditMode' : 'exitToViewMode');
-	const state = store.getState();
 	const blob = new Blob(['png'], { type: 'image/png' });
 	const writable = { write: vi.fn().mockResolvedValue(undefined), close: vi.fn().mockResolvedValue(undefined) };
 	const showSaveFilePicker = vi.fn().mockResolvedValue({ createWritable: async () => writable });
@@ -27,25 +22,8 @@ function setup(installed = true, mode: 'edit' | 'view' = 'edit') {
 	const toBlob = vi.fn<HTMLCanvasElement['toBlob']>(callback => callback(blob));
 	const canvas = { ownerDocument: document, toBlob } as unknown as HTMLCanvasElement;
 	const renderFrame = vi.fn();
-	const plugin = createScreenshotPlugin({ canvas, renderFrame });
-	const disposePlugin = installed
-		? plugin.setup({
-				store,
-				events,
-				menus: store.menus,
-				layout: store.layout,
-				loading: store.loading,
-				renderRegistry: createEditorRenderRegistry(),
-			})
-		: () => {};
-	cleanups.push(() => {
-		disposePlugin();
-		store.dispose();
-	});
-	const openMainMenu = async () => {
-		events.dispatch('contextmenu', { x: 80, y: 80 });
-		await Promise.resolve();
-	};
+	const disposePlugin = installed ? install(createScreenshotPlugin({ canvas, renderFrame })) : () => {};
+	const openMainMenu = () => dispatchAsync('contextmenu', { x: 80, y: 80 });
 	const takeScreenshot = () => events.dispatch('exportCanvasScreenshot');
 	return {
 		state,

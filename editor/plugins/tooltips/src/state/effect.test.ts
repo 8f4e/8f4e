@@ -1,18 +1,16 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import initState, { applyCodeBlockSourceEdits, serializeProjectLevel, setGridSize } from '@8f4e/editor-state';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { applyCodeBlockSourceEdits, serializeProjectLevel, setGridSize } from '@8f4e/editor-state';
 import {
 	createMockCodeBlock,
 	createMockEventDispatcher,
 	createMockMemoryDeclarationSource,
 	createMockState,
-	TEST_GRID_SIZE,
 } from '@8f4e/editor-state-testing';
 import { type CompiledStackAnalysisLine, createFunctionId, createProjectModuleId } from '@8f4e/language-spec';
 import createStateManager from '@8f4e/state-manager';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createCompilerResult } from '../__tests__/compilerResult';
-import { createEvents } from '../__tests__/events';
 import * as sourceLine from '../helpers/sourceLine';
 import createTooltip from './effect';
 
@@ -21,6 +19,13 @@ afterEach(() => {
 	while (cleanups.length) cleanups.pop()!();
 	vi.restoreAllMocks();
 });
+
+function setupTooltip() {
+	const fixture = createPluginTestHarness();
+	const tooltip = createTooltip(fixture.store, fixture.events);
+	cleanups.push(fixture.dispose, tooltip.dispose);
+	return { ...fixture, tooltip };
+}
 
 function toCharacters(text: string): number[] {
 	return [...text].map(char => char.charCodeAt(0));
@@ -50,17 +55,10 @@ describe.each(['module', 'function'] as const)('inline operand tooltips in a %s'
 				: `8f4e/v1\nentry main\nmodule caller\ncall sample\nmoduleEnd\nentryEnd\nfunction sample\n${body}\nfunctionEnd`
 		);
 		const compiled = await compileProject(project, { includeStackAnalysis: true });
-		const events = createEvents();
-		const store = initState(events, { callbacks: {} });
-		setGridSize(store.getState(), events, TEST_GRID_SIZE);
-		const tooltip = createTooltip(store, events);
-		cleanups.push(() => {
-			tooltip.dispose();
-			store.dispose();
-		});
+		const { events, store, tooltip, publishCompileResult } = setupTooltip();
 		events.dispatch('loadProject', { project });
 		events.dispatch('enterEditMode');
-		store.set('compiler.result', createCompilerResult(compiled, store.getState().compilerInputRevision));
+		publishCompileResult(compiled);
 		const block = store.getState().project.activeLevel.blocks.find(block => block.name === 'sample')!;
 		store.set('project.activeLevel.selectedBlock', block);
 		store.set(
@@ -106,18 +104,11 @@ param float
 push amount
 functionEnd float`);
 		const compiled = await compileProject(project, { includeStackAnalysis: true });
-		const events = createEvents();
-		const store = initState(events, { callbacks: {} });
-		setGridSize(store.getState(), events, TEST_GRID_SIZE);
-		const tooltip = createTooltip(store, events);
-		cleanups.push(() => {
-			tooltip.dispose();
-			store.dispose();
-		});
+		const { events, store, tooltip, publishCompileResult } = setupTooltip();
 		events.dispatch('loadProject', { project });
 		events.dispatch('enterEditMode');
 		const state = store.getState();
-		store.set('compiler.result', createCompilerResult(compiled, state.compilerInputRevision));
+		publishCompileResult(compiled);
 		const blocks = state.project.activeLevel.blocks;
 		const caller = blocks.find(block => block.name === 'caller')!;
 		const floatFunction = blocks.find(block => block.name === 'transform' && block.code.includes('param float'))!;
@@ -152,7 +143,7 @@ functionEnd float`);
 			cache: compiled.cache,
 			includeStackAnalysis: true,
 		});
-		store.set('compiler.result', createCompilerResult(recompiled, state.compilerInputRevision));
+		publishCompileResult(recompiled);
 		expect(tooltip.getState().text).toContain('Updated float docs.');
 	});
 
@@ -166,17 +157,10 @@ drop
 moduleEnd
 entryEnd`);
 		const compiled = await compileProject(project, { includeStackAnalysis: true });
-		const events = createEvents();
-		const store = initState(events, { callbacks: {} });
-		setGridSize(store.getState(), events, TEST_GRID_SIZE);
-		const tooltip = createTooltip(store, events);
-		cleanups.push(() => {
-			tooltip.dispose();
-			store.dispose();
-		});
+		const { events, store, tooltip, publishCompileResult } = setupTooltip();
 		events.dispatch('loadProject', { project });
 		events.dispatch('enterEditMode');
-		store.set('compiler.result', createCompilerResult(compiled, store.getState().compilerInputRevision));
+		publishCompileResult(compiled);
 		const block = store.getState().project.activeLevel.blocks.find(block => block.name === 'sample')!;
 		store.set('project.activeLevel.selectedBlock', block);
 		store.set('project.activeLevel.selectedBlock.cursor.row', 2);
@@ -203,14 +187,7 @@ push 2
 add
 moduleEnd
 entryEnd`);
-		const events = createEvents();
-		const store = initState(events, { callbacks: {} });
-		setGridSize(store.getState(), events, TEST_GRID_SIZE);
-		const tooltip = createTooltip(store, events);
-		cleanups.push(() => {
-			tooltip.dispose();
-			store.dispose();
-		});
+		const { events, store, tooltip } = setupTooltip();
 		events.dispatch('loadProject', { project });
 		events.dispatch('enterEditMode');
 		const state = store.getState();
@@ -293,14 +270,7 @@ param int
 add
 return
 functionEnd int`);
-		const events = createEvents();
-		const store = initState(events, { callbacks: {} });
-		setGridSize(store.getState(), events, TEST_GRID_SIZE);
-		const tooltip = createTooltip(store, events);
-		cleanups.push(() => {
-			tooltip.dispose();
-			store.dispose();
-		});
+		const { events, store, tooltip } = setupTooltip();
 		events.dispatch('loadProject', { project });
 		events.dispatch('enterEditMode');
 		const state = store.getState();
@@ -618,15 +588,7 @@ describe('tooltip lifecycle', () => {
 		async prepare => {
 			const now = vi.spyOn(performance, 'now').mockReturnValue(100);
 			const describeLine = vi.spyOn(sourceLine, 'describeSourceLine');
-			const events = createEvents();
-			const store = initState(events, { callbacks: {} });
-			const state = store.getState();
-			setGridSize(state, events, TEST_GRID_SIZE);
-			const tooltip = createTooltip(store, events);
-			cleanups.push(() => {
-				tooltip.dispose();
-				store.dispose();
-			});
+			const { events, store, tooltip, state } = setupTooltip();
 			events.dispatch('loadProject', {
 				project: parseProjectSource('8f4e/v1\nentry main\nmodule sample\npush 1\ndrop\nmoduleEnd\nentryEnd'),
 			});
@@ -667,17 +629,9 @@ describe('tooltip lifecycle', () => {
 	);
 
 	it('refreshes after independent layout changes without rebuilding on unchanged geometry', () => {
-		const events = createEvents();
-		const store = initState(events, { callbacks: {} });
-		const state = store.getState();
-		setGridSize(state, events, TEST_GRID_SIZE);
-		const tooltip = createTooltip(store, events);
+		const { events, store, state, tooltip } = setupTooltip();
 		const contribution = store.layout.createContribution();
-		cleanups.push(() => {
-			tooltip.dispose();
-			contribution.dispose();
-			store.dispose();
-		});
+		cleanups.push(contribution.dispose);
 		events.dispatch('loadProject', {
 			project: parseProjectSource('8f4e/v1\nentry main\nmodule sample\npush 1\ndrop\nmoduleEnd\nentryEnd'),
 		});
@@ -701,18 +655,15 @@ describe('tooltip lifecycle', () => {
 	});
 
 	it('refreshes after grid size changes and stops responding after disposal', async () => {
-		const block = createMockCodeBlock({ code: ['add', 'drop'] });
-		const state = createMockState({ project: { activeLevel: { selectedBlock: block } } });
-		const store = createStateManager(state);
-		const events = createEvents();
-		const tooltip = createTooltip(store, events);
-		cleanups.push(() => {
-			tooltip.dispose();
-			store.dispose();
-		});
+		const { events, store, state, tooltip } = setupTooltip();
+		const project = parseProjectSource('8f4e/v1\nentry main\nmodule sample\nadd\ndrop\nmoduleEnd\nentryEnd');
+		events.dispatch('loadProject', { project });
+		events.dispatch('enterEditMode');
+		const block = state.project.activeLevel.blocks.find(block => block.name === 'sample')!;
+		store.set('project.activeLevel.selectedBlock', block);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 1);
 		const initial = tooltip.getState();
-		state.viewport.vGrid = 10;
-		events.dispatch('gridSizeChanged');
+		setGridSize(state, events, { vGrid: 10, hGrid: state.viewport.hGrid });
 		expect(tooltip.getState().layout.width).toBe((tooltip.getState().widthChars + 2) * 10);
 		expect(tooltip.getState().layout.width).not.toBe(initial.layout.width);
 		expect(tooltip.getState().animation.startedAt).toBe(initial.animation.startedAt);
@@ -731,7 +682,7 @@ describe('tooltip lifecycle', () => {
 		const block = createMockCodeBlock({ name: 'test', code: ['module test'] });
 		const state = createMockState({ project: { activeLevel: { selectedBlock: block } } });
 		const store = createStateManager(state);
-		const tooltip = createTooltip(store, createEvents());
+		const tooltip = createTooltip(store, createMockEventDispatcher());
 		cleanups.push(() => {
 			tooltip.dispose();
 			store.dispose();
@@ -769,19 +720,12 @@ push value
 functionEnd int`;
 		const project = parseProjectSource(source);
 		const first = await compileProject(project, { includeStackAnalysis: true });
-		const events = createEvents();
-		const store = initState(events, { callbacks: {} });
-		setGridSize(store.getState(), events, TEST_GRID_SIZE);
-		const tooltip = createTooltip(store, events);
-		cleanups.push(() => {
-			tooltip.dispose();
-			store.dispose();
-		});
+		const { events, store, tooltip, publishCompileResult } = setupTooltip();
 		events.dispatch('loadProject', { project });
 		events.dispatch('enterEditMode');
 		const state = store.getState();
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'caller')!;
-		store.set('compiler.result', createCompilerResult(first, state.compilerInputRevision));
+		publishCompileResult(first);
 		store.set('project.activeLevel.selectedBlock', block);
 		store.set('project.activeLevel.selectedBlock.cursor.row', 1);
 
@@ -789,7 +733,7 @@ functionEnd int`;
 		const updated = await compileProject(parseProjectSource(source.replaceAll('value', 'input')), {
 			includeStackAnalysis: true,
 		});
-		store.set('compiler.result', createCompilerResult(updated, state.compilerInputRevision));
+		publishCompileResult(updated);
 		expect(tooltip.getState().text.slice(0, 2).join(' ')).toBe('call identity (input: int -- int)');
 		store.set('project.activeLevel.selectedBlock.cursor.row', 2);
 		expect(tooltip.getState().text[0]).toBe('drop (T -- )');
@@ -821,14 +765,7 @@ moduleEnd
 entryEnd`);
 		const compile = () => compileProject(project, { includeStackAnalysis: true });
 		const compiled = await compile();
-		const events = createEvents();
-		const store = initState(events, { callbacks: {} });
-		setGridSize(store.getState(), events, TEST_GRID_SIZE);
-		const tooltip = createTooltip(store, events);
-		cleanups.push(() => {
-			tooltip.dispose();
-			store.dispose();
-		});
+		const { events, store, tooltip, publishCompileResult } = setupTooltip();
 		events.dispatch('loadProject', { project });
 		events.dispatch('enterEditMode');
 		const state = store.getState();
@@ -837,7 +774,7 @@ entryEnd`);
 		const activeStackRow = active!.code.indexOf('push 2');
 		expect(inactiveStackRow).toBeGreaterThanOrEqual(0);
 		expect(activeStackRow).toBeGreaterThanOrEqual(0);
-		store.set('compiler.result', createCompilerResult(compiled, state.compilerInputRevision));
+		publishCompileResult(compiled);
 		store.set('project.activeLevel.selectedBlock', inactive!);
 		store.set('project.activeLevel.selectedBlock.cursor.row', inactiveStackRow);
 
@@ -858,7 +795,7 @@ entryEnd`);
 		store.set('project.activeLevel.selectedBlock', inactive!);
 		store.set('project.activeLevel.selectedBlock.cursor.row', inactiveStackRow);
 		project.execution.reverse();
-		store.set('compiler.result', createCompilerResult(await compile(), state.compilerInputRevision));
+		publishCompileResult(await compile());
 		expect(tooltip.getState().text).toContain('after: [+int=1]');
 	});
 });

@@ -1,18 +1,18 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
-import initState from '@8f4e/editor-state';
-import initView, { createEditorRenderRegistry, type MemoryViews } from '@8f4e/web-ui';
+import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing';
+import initView from '@8f4e/web-ui';
 import { Engine } from 'glugglugglug';
 import { expect, test } from 'vitest';
-import { createEvents } from '../src/__tests__/events';
 import { createSliderPlugin } from '../src/index';
 
-test('slider plugin draws minimum middle and maximum values', async () => {
+test('slider plugin draws minimum middle and maximum values', async ({ onTestFinished }) => {
 	const canvas = document.createElement('canvas');
 	canvas.width = 768;
 	canvas.height = 512;
 	canvas.style.background = '#000';
 	document.body.append(canvas);
-	const project = parseProjectSource(`8f4e/v1
+	onTestFinished(() => canvas.remove());
+	const { store, events, renderRegistry, memoryViews } = await setupCompiledBlockTest(
+		`8f4e/v1
 entry main
 module audio
 ; @pos 4 3
@@ -23,44 +23,13 @@ float maximum 1.0
 ; @slider &middle 0 1 0.01
 ; @slider &maximum 0 1
 moduleEnd
-entryEnd`);
-	const compiled = await compileProject(project);
-	const events = createEvents();
-	const store = initState(events, {
-		callbacks: {},
-	});
-	store.set('editorMode', 'edit');
-	const renderRegistry = createEditorRenderRegistry();
-	const buffer = new ArrayBuffer(65536);
-	const disposePlugin = createSliderPlugin({ getMemory: () => buffer, writeMemory: () => {} }).setup({
-		store,
-		events,
-		menus: store.menus,
-		layout: store.layout,
-		loading: store.loading,
-		renderRegistry,
-	});
-	const state = store.getState();
-	state.viewport.width = canvas.width;
-	state.viewport.height = canvas.height;
-	events.dispatch('loadProject', { project });
-	store.set('compiler.result', { ...compiled, inputRevision: state.compilerInputRevision });
-	store.set('editorMode', 'edit');
-	const codeBlock = state.project.activeLevel.blocks.find(block => block.name === 'audio')!;
-	store.set('project.activeLevel.blocks', [codeBlock]);
-	const memoryViews: MemoryViews = {
-		int8: new Int8Array(buffer),
-		uint8: new Uint8Array(buffer),
-		int16: new Int16Array(buffer),
-		uint16: new Uint16Array(buffer),
-		int32: new Int32Array(buffer),
-		float32: new Float32Array(buffer),
-		float64: new Float64Array(buffer),
-	};
-	const memory = compiled.memoryPlan.modules.audio.memory;
-	memoryViews.float32[memory.minimum.allocationUnitAddress] = 0;
-	memoryViews.float32[memory.middle.allocationUnitAddress] = 0.5;
-	memoryViews.float32[memory.maximum.allocationUnitAddress] = 1;
+entryEnd`,
+		{
+			blockName: 'audio',
+			plugin: ({ memory }) => createSliderPlugin({ getMemory: () => memory, writeMemory: () => {} }),
+		}
+	);
+	events.dispatch('resize', { canvasWidth: canvas.width, canvasHeight: canvas.height });
 
 	const renderer = await initView(store, events, new Engine(canvas), memoryViews, {
 		loading: store.loading,
@@ -72,8 +41,5 @@ entryEnd`);
 		await expect(canvas).toMatchScreenshot();
 	} finally {
 		renderer.destroy();
-		disposePlugin();
-		store.dispose();
-		canvas.remove();
 	}
 });

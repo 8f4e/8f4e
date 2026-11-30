@@ -1,12 +1,8 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
-import initState, { setGridSize } from '@8f4e/editor-state';
-import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import initView, { createEditorRenderRegistry, type MemoryViews } from '@8f4e/web-ui';
+import { compileTestProject, createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import initView from '@8f4e/web-ui';
 import { AsciiRenderer } from '@8f4e/web-ui-testing';
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import { tooltipsPlugin } from '../index';
-import { createCompilerResult } from './compilerResult';
-import { createEvents } from './events';
 
 test.each([
 	{ name: 'instruction stack analysis', row: 4, inline: false, call: false },
@@ -17,10 +13,11 @@ test.each([
 	{ name: 'documented call', row: 1, inline: false, call: true, documented: true },
 ])('tooltips plugin draws $name', async ({ name, row, inline, call, continued, documented }) => {
 	const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+	onTestFinished(() => now.mockRestore());
 	const width = 768;
 	const height = 320;
 	const ascii = new AsciiRenderer(width, height);
-	const project = parseProjectSource(
+	const { project, compiled, memoryViews } = await compileTestProject(
 		call
 			? `8f4e/v1
 entry main
@@ -46,46 +43,22 @@ drop
 moduleEnd
 entryEnd`
 	);
-	const compiled = await compileProject(project, { includeStackAnalysis: true });
-	const events = createEvents();
-	const store = initState(events, {
-		callbacks: {},
-	});
-	setGridSize(store.getState(), events, TEST_GRID_SIZE);
+	const { state, store, events, renderRegistry, install, publishCompileResult, dispose } = createPluginTestHarness();
+	onTestFinished(dispose);
 	store.set('editorMode', 'edit');
-	const renderRegistry = createEditorRenderRegistry();
-	const disposePlugin = tooltipsPlugin.setup({
-		store,
-		events,
-		menus: store.menus,
-		layout: store.layout,
-		loading: store.loading,
-		renderRegistry,
-	});
-	const state = store.getState();
+	install(tooltipsPlugin);
 	state.viewport.width = width;
 	state.viewport.height = height;
 	events.dispatch('loadProject', { project });
 	store.set('editorMode', 'edit');
-	store.set('compiler.result', createCompilerResult(compiled, state.compilerInputRevision));
+	publishCompileResult(compiled);
 	const codeBlock = state.project.activeLevel.blocks.find(block => block.name === 'controls')!;
-	store.set('project.activeLevel.blocks', [codeBlock]);
 	codeBlock.gridX = 55;
 	codeBlock.gridY = 4;
 	codeBlock.x = 440;
 	codeBlock.y = 64;
 	store.set('project.activeLevel.selectedBlock', codeBlock);
 	store.set('project.activeLevel.selectedBlock.cursor.row', row);
-	const buffer = new ArrayBuffer(65536);
-	const memoryViews: MemoryViews = {
-		int8: new Int8Array(buffer),
-		int16: new Int16Array(buffer),
-		int32: new Int32Array(buffer),
-		uint8: new Uint8Array(buffer),
-		uint16: new Uint16Array(buffer),
-		float32: new Float32Array(buffer),
-		float64: new Float64Array(buffer),
-	};
 	if (!call) memoryViews.int32[compiled.memoryPlan.modules.controls.memory.value.allocationUnitAddress] = 42;
 
 	const renderer = await initView(store, events, ascii, memoryViews, {
@@ -101,8 +74,5 @@ entryEnd`
 		);
 	} finally {
 		renderer.destroy();
-		disposePlugin();
-		store.dispose();
-		now.mockRestore();
 	}
 });

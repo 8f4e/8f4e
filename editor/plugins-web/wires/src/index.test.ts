@@ -1,9 +1,5 @@
-import { EventEmitter } from 'node:events';
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { resolvePalette } from '@8f4e/editor-palette';
-import initState, { setGridSize } from '@8f4e/editor-state';
-import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import { createEditorRenderRegistry, type MemoryViews } from '@8f4e/web-ui';
+import { compileTestProject, createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFrameBlockPositionsFixture } from './__tests__/blockPositionsFixture';
 import { createFakeWebGl } from './__tests__/fake-webgl';
@@ -22,10 +18,6 @@ moduleEnd
 entryEnd`;
 
 const cleanups: Array<() => void> = [];
-function runCleanup(cleanup: () => void) {
-	cleanups.splice(cleanups.indexOf(cleanup), 1);
-	cleanup();
-}
 
 afterEach(() => {
 	while (cleanups.length) cleanups.pop()!();
@@ -33,39 +25,13 @@ afterEach(() => {
 });
 
 async function setup(text = source, installed = true) {
-	const project = parseProjectSource(text);
-	const compiled = await compileProject(project);
-	const { minPages, maxPages } = compiled.memoryImportLimits;
-	const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
-	const { instance } = await WebAssembly.instantiate(new Uint8Array(compiled.codeBuffer), { host: { memory } });
-	(instance.exports.initDefaults as CallableFunction)();
-	const memoryViews: MemoryViews = {
-		int8: new Int8Array(memory.buffer),
-		uint8: new Uint8Array(memory.buffer),
-		int16: new Int16Array(memory.buffer),
-		uint16: new Uint16Array(memory.buffer),
-		int32: new Int32Array(memory.buffer),
-		float32: new Float32Array(memory.buffer),
-		float64: new Float64Array(memory.buffer),
-	};
-	const emitter = new EventEmitter();
-	const events = { on: emitter.on.bind(emitter), off: emitter.off.bind(emitter), dispatch: emitter.emit.bind(emitter) };
-	const store = initState(events, { callbacks: { getWordFromMemory: address => memoryViews.int32[address] } });
-	setGridSize(store.getState(), events, TEST_GRID_SIZE);
-	const renderRegistry = createEditorRenderRegistry();
-	const dispose = installed
-		? wiresPlugin.setup({
-				store,
-				events,
-				menus: store.menus,
-				layout: store.layout,
-				loading: store.loading,
-				renderRegistry,
-			})
-		: undefined;
-	const state = store.getState();
+	const { project, compiled, memoryViews } = await compileTestProject(text);
+	const harness = createPluginTestHarness({ getWordFromMemory: address => memoryViews.int32[address] });
+	const { events, state, renderRegistry, install, publishCompileResult } = harness;
+	cleanups.push(harness.dispose);
+	const uninstall = installed ? install(wiresPlugin) : undefined;
 	events.dispatch('loadProject', { project });
-	store.set('compiler.result', { ...compiled, inputRevision: state.compilerInputRevision });
+	publishCompileResult(compiled);
 	const gl = createFakeWebGl();
 	const layers = renderRegistry.attachRenderLayers({ gl, palette: resolvePalette({}) });
 	const render = () => {
@@ -77,10 +43,8 @@ async function setup(text = source, installed = true) {
 			blockPositions: createFrameBlockPositionsFixture(state),
 		});
 	};
-	cleanups.push(store.dispose);
-	if (dispose) cleanups.push(dispose);
 	cleanups.push(() => layers.destroy());
-	return { store, state, events, renderRegistry, memoryViews, gl, layers, render, dispose };
+	return { state, events, install, gl, layers, render, uninstall };
 }
 
 describe('wires plugin', () => {
@@ -104,25 +68,17 @@ describe('wires plugin', () => {
 	});
 
 	it('can install after the project and renderer are already initialized', async () => {
-		const { store, events, renderRegistry, gl, render } = await setup(source, false);
-		const disposeWires = wiresPlugin.setup({
-			store,
-			events,
-			renderRegistry,
-			layout: store.layout,
-			loading: store.loading,
-			menus: store.menus,
-		});
-		cleanups.push(disposeWires);
+		const { install, gl, render } = await setup(source, false);
+		const uninstallWires = install(wiresPlugin);
 		render();
 		expect(gl.drawArraysInstanced).toHaveBeenCalledOnce();
-		runCleanup(disposeWires);
+		uninstallWires();
 		render();
 		expect(gl.drawArraysInstanced).not.toHaveBeenCalled();
 	});
 
 	it('owns palette changes, GPU memory release, and disposal', async () => {
-		const { state, events, gl, layers, render, dispose } = await setup();
+		const { state, events, gl, layers, render, uninstall } = await setup();
 		const palette = resolvePalette({ stroke: '#ff0000' });
 		layers.loadPalette(palette);
 		render();
@@ -132,7 +88,7 @@ describe('wires plugin', () => {
 		const uploads = gl.bufferData.mock.calls.length;
 		render();
 		expect(gl.bufferData).toHaveBeenCalledTimes(uploads + 1);
-		runCleanup(dispose!);
+		uninstall!();
 		events.dispatch('gridSizeChanged');
 		state.project.activeLevel.selectedBlock = undefined;
 		render();

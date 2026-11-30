@@ -7,7 +7,8 @@ const source = ['module voice', 'int sample 7', 'moduleEnd', 'module other', 'mo
 
 it('loads all blocks and initializes isolated memory for each compiled fixture', async () => {
 	const first = await setupCompiledBlockTest(source, { blockName: 'voice' });
-	const second = await setupCompiledBlockTest(source, { blockName: 'voice', mode: 'view' });
+	const fullSource = ['8f4e/v1', 'entry main', ...source, 'entryEnd'].join('\r\n');
+	const second = await setupCompiledBlockTest(fullSource, { blockName: 'voice', mode: 'view' });
 	const address = first.compiled.memoryPlan.modules.voice.memory.sample.allocationUnitAddress;
 
 	const blocks = first.state.project.activeLevel.blocks;
@@ -16,9 +17,33 @@ it('loads all blocks and initializes isolated memory for each compiled fixture',
 	expect(first.state.compiler.result.inputRevision).toBe(first.state.compilerInputRevision);
 	expect(first.state.editorMode).toBe('edit');
 	expect(second.state.editorMode).toBe('view');
+	expect(first.memoryViews.int32.buffer).toBe(first.memory.buffer);
+	expect(first.instance.exports.initDefaults).toBeTypeOf('function');
 	expect(first.memoryViews.int32[address]).toBe(7);
 	first.memoryViews.int32[address] = 42;
 	expect(second.memoryViews.int32[address]).toBe(7);
+});
+
+it('can start before grid settlement and await async plugin listeners', async () => {
+	const fixture = createPluginTestHarness({}, { gridSize: null });
+	onTestFinished(fixture.dispose);
+	const afterAwait = vi.fn();
+	fixture.install({
+		id: 'startup-probe',
+		setup({ events }) {
+			const listener = async () => {
+				await Promise.resolve();
+				await Promise.resolve();
+				afterAwait();
+			};
+			events.on('prepareInitialProject', listener);
+			return () => events.off('prepareInitialProject', listener);
+		},
+	});
+
+	expect(fixture.state.gridSizeReady).toBe(false);
+	await fixture.dispatchAsync('prepareInitialProject');
+	expect(afterAwait).toHaveBeenCalledOnce();
 });
 
 it('resolves project font and palette settings when loading a compiled fixture', async () => {

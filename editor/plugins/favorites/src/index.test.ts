@@ -1,37 +1,14 @@
 import { parseProjectSource } from '@8f4e/compiler';
-import initState, { setGridSize } from '@8f4e/editor-state';
-import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import { createEditorRenderRegistry } from '@8f4e/web-ui';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createEvents } from './__tests__/events';
 import { favoritesPlugin } from './index';
 
 const cleanups: Array<() => void> = [];
 
 function setup(code = ['module target', 'moduleEnd'], installed = true, mode: 'edit' | 'view' = 'edit') {
-	const events = createEvents();
-
-	const store = initState(events, {
-		callbacks: {},
-	});
-	setGridSize(store.getState(), events, TEST_GRID_SIZE);
-	const context = {
-		store,
-		events,
-		menus: store.menus,
-		layout: store.layout,
-		loading: store.loading,
-		renderRegistry: createEditorRenderRegistry(),
-	};
-	let pluginCleanup = installed ? favoritesPlugin.setup(context) : undefined;
-	const disposePlugin = () => {
-		pluginCleanup?.();
-		pluginCleanup = undefined;
-	};
-	cleanups.push(() => {
-		disposePlugin();
-		store.dispose();
-	});
+	const { store, state, events, install, dispose } = createPluginTestHarness();
+	cleanups.push(dispose);
+	const disposePlugin = installed ? install(favoritesPlugin) : () => {};
 	const inEntry = /^(module|group)\s/.test(code[0]);
 	events.dispatch('loadProject', {
 		project: parseProjectSource(
@@ -39,7 +16,6 @@ function setup(code = ['module target', 'moduleEnd'], installed = true, mode: 'e
 		),
 	});
 	events.dispatch(mode === 'edit' ? 'enterEditMode' : 'exitToViewMode');
-	const state = store.getState();
 	const block = state.project.rootLevel.blocks.find(candidate => candidate.code.includes(code[0]))!;
 
 	const openMenu = async () => {

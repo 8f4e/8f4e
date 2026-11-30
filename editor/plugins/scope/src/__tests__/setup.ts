@@ -1,112 +1,42 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { createMemoryViewManager } from '@8f4e/editor-core';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import initState, { applyCodeBlockSourceEdits, setGridSize } from '@8f4e/editor-state';
-import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import type { EventDispatcher } from '@8f4e/editor-state-types';
-import { createEditorRenderRegistry, type DrawContext } from '@8f4e/web-ui';
-import { afterEach, vi } from 'vitest';
+import { compileTestProject, createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { createDrawContextMock } from '@8f4e/editor-plugin-testing/drawing';
+import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
+import { onTestFinished, vi } from 'vitest';
 import { createScopePlugin } from '../index';
 
-const cleanups: Array<() => void> = [];
-afterEach(() => {
-	while (cleanups.length) cleanups.pop()!();
-	vi.useRealTimers();
-});
-
-function createEvents(): EventDispatcher {
-	const listeners = new Map<string, Set<(event: unknown) => void>>();
-	return {
-		on: (name, listener) => {
-			if (!listeners.has(name)) listeners.set(name, new Set());
-			listeners.get(name)!.add(listener as (event: unknown) => void);
-		},
-		off: (name, listener) => {
-			listeners.get(name)?.delete(listener as (event: unknown) => void);
-		},
-		dispatch: (name, ...[event]) => {
-			for (const listener of listeners.get(name) ?? []) listener(event);
-		},
-	};
-}
-
 export async function setup(
-	source: string[],
-	{
-		installed = true,
-		name = 'audio',
-		compile = true,
-		renderRegistry = createEditorRenderRegistry(),
-	}: {
-		installed?: boolean;
-		name?: string;
-		compile?: boolean;
-		renderRegistry?: ReturnType<typeof createEditorRenderRegistry>;
-	} = {}
+	source: readonly string[],
+	{ installed = true, publish = true }: { installed?: boolean; publish?: boolean } = {}
 ) {
-	const text =
-		source[0] === '8f4e/v1' ? source.join('\n') : ['8f4e/v1', 'entry main', ...source, 'entryEnd'].join('\n');
-	const project = parseProjectSource(text);
-	const compiled = await compileProject(project, { includeStackAnalysis: true });
-	const { minPages, maxPages } = compiled.memoryImportLimits;
-	const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
-	const { instance } = await WebAssembly.instantiate(new Uint8Array(compiled.codeBuffer), { host: { memory } });
-	(instance.exports.initDefaults as CallableFunction)();
+	const { project, compiled, memory } = await compileTestProject(source);
 	const { memoryViews, updateMemoryViews } = createMemoryViewManager(memory);
 	let currentMemory: WebAssembly.Memory | null = memory;
 	const getMemory = vi.fn(() => currentMemory);
-	const events = createEvents();
-	const store = initState(events, { callbacks: { getWordFromMemory: address => memoryViews.int32[address] } });
-	setGridSize(store.getState(), events, TEST_GRID_SIZE);
-	const state = store.getState();
-	const dispose = installed
-		? createScopePlugin({ getMemory }).setup({
-				store,
-				events,
-				menus: store.menus,
-				layout: store.layout,
-				loading: store.loading,
-				renderRegistry,
-			})
-		: () => {};
-	cleanups.push(() => {
-		dispose();
-		store.dispose();
-	});
+	const harness = createPluginTestHarness({ getWordFromMemory: address => memoryViews.int32[address] });
+	onTestFinished(harness.dispose);
+	const { events, store, state, renderRegistry } = harness;
+	const uninstall = installed ? harness.install(createScopePlugin({ getMemory })) : () => {};
 	events.dispatch('loadProject', { project });
 	events.dispatch('enterEditMode');
 	const acceptCompilation = () => {
-		store.set('compiler.result', {
-			inputRevision: state.compilerInputRevision,
-			memoryPlan: compiled.memoryPlan,
-			memoryDefaultsByModuleId: compiled.memoryDefaultsByModuleId,
-			compiledModules: compiled.compiledModules,
-			compiledFunctions: compiled.compiledFunctions,
-			projectMemoryExposuresByGroupPath: compiled.projectMemoryExposuresByGroupPath,
-		});
+		harness.publishCompileResult(compiled);
 		store.set('compiler.isCompiling', false);
 	};
-	if (compile) acceptCompilation();
-	const block = state.project.activeLevel.blocks.find(block => block.name === name)!;
-	const draw = {
-		startGroup: vi.fn(),
-		endGroup: vi.fn(),
-		drawFill: vi.fn(),
-	} as unknown as DrawContext;
+	if (publish) acceptCompilation();
+	const block = state.project.activeLevel.blocks.find(block => block.name === 'audio')!;
+	const draw = createDrawContextMock();
 	const render = (codeBlock = block) => {
-		vi.mocked(draw.drawFill).mockClear();
-		vi.mocked(draw.startGroup).mockClear();
-		vi.mocked(draw.endGroup).mockClear();
+		draw.clear();
 		renderRegistry.drawCodeBlock({ draw, state, codeBlock, memoryViews });
 	};
-	const traces = () => vi.mocked(draw.drawFill).mock.calls.filter(call => call[2] === PALETTE_INDICES.onDarkAccent);
-	const backgrounds = () => vi.mocked(draw.drawFill).mock.calls.filter(call => call[2] === PALETTE_INDICES.darkSurface);
+	const traces = () => draw.drawFill.mock.calls.filter(call => call[2] === PALETTE_INDICES.onDarkAccent);
+	const backgrounds = () => draw.drawFill.mock.calls.filter(call => call[2] === PALETTE_INDICES.darkSurface);
 	const update = (code: string[]) => applyCodeBlockSourceEdits(store, [{ codeBlock: block, code }]);
 	return {
-		store,
-		state,
+		...harness,
 		block,
-		events,
 		draw,
 		render,
 		traces,
@@ -115,7 +45,7 @@ export async function setup(
 		memoryViews,
 		compiled,
 		getMemory,
-		dispose,
+		uninstall,
 		acceptCompilation,
 		replaceMemory: (next: WebAssembly.Memory | null) => {
 			currentMemory = next;

@@ -20,17 +20,17 @@ describe('project file saving', () => {
 		expect(test.keydown('s', { ctrlKey: true }).defaultPrevented).toBe(true);
 		expect(test.browserWindow.showSaveFilePicker).toHaveBeenCalledOnce();
 		await vi.waitFor(() => expect(test.handle.writable.close).toHaveBeenCalledOnce());
-		await test.events.dispatchAsync('exportProject');
+		await test.dispatchAsync('exportProject');
 		expect(test.browserWindow.showSaveFilePicker).toHaveBeenCalledTimes(2);
 		expect(await test.handle.writable.write.mock.calls[1][0].text()).toContain('int value 1');
 	});
 	it('adopts the exported destination for later saves', async () => {
 		const test = setup();
-		await test.events.dispatchAsync('importProject');
+		await test.dispatchAsync('importProject');
 		const second = createHandle();
 		test.browserWindow.showSaveFilePicker.mockResolvedValueOnce(second);
-		await test.events.dispatchAsync('exportProject');
-		await test.events.dispatchAsync('saveProject');
+		await test.dispatchAsync('exportProject');
+		await test.dispatchAsync('saveProject');
 		expect(test.browserWindow.showSaveFilePicker).toHaveBeenCalledOnce();
 		expect(second.requestPermission).toHaveBeenCalledWith({ mode: 'readwrite' });
 		expect(second.writable.write).toHaveBeenCalledTimes(2);
@@ -57,39 +57,39 @@ describe('project file saving', () => {
 	it.each(['demo', 'demo.wasm', 'demo.8f4e'])('uses the configured filename %s', async name => {
 		const test = setup();
 		test.state.editorConfig.export = { fileName: name };
-		await test.events.dispatchAsync('exportProject');
+		await test.dispatchAsync('exportProject');
 		expect(test.browserWindow.showSaveFilePicker).toHaveBeenCalledWith(
 			expect.objectContaining({ suggestedName: 'demo.8f4e' })
 		);
 	});
 	it('reports denied permission and allows another save to the same file', async () => {
 		const test = setup();
-		await test.events.dispatchAsync('importProject');
+		await test.dispatchAsync('importProject');
 		test.handle.requestPermission.mockResolvedValueOnce('denied');
-		await test.events.dispatchAsync('saveProject');
+		await test.dispatchAsync('saveProject');
 		expect(test.state.console.logs.at(-1)?.message).toContain('Permission');
 		expect(test.handle.createWritable).not.toHaveBeenCalled();
-		await test.events.dispatchAsync('saveProject');
+		await test.dispatchAsync('saveProject');
 		expect(test.handle.writable.close).toHaveBeenCalledOnce();
 	});
 	it.each(['write', 'close'] as const)('aborts a failed %s and retains the previous destination', async failure => {
 		const test = setup();
-		await test.events.dispatchAsync('importProject');
+		await test.dispatchAsync('importProject');
 		const second = createHandle();
 		second.writable[failure].mockRejectedValueOnce(new Error('disk full'));
 		test.browserWindow.showSaveFilePicker.mockResolvedValueOnce(second);
-		await test.events.dispatchAsync('exportProject');
+		await test.dispatchAsync('exportProject');
 		expect(second.writable.abort).toHaveBeenCalledOnce();
 		expect(test.state.console.logs.at(-1)?.message).toContain('disk full');
-		await test.events.dispatchAsync('saveProject');
+		await test.dispatchAsync('saveProject');
 		expect(test.handle.writable.write).toHaveBeenCalledOnce();
 	});
 	it('retains the previous destination when Export is cancelled', async () => {
 		const test = setup();
-		await test.events.dispatchAsync('importProject');
+		await test.dispatchAsync('importProject');
 		test.browserWindow.showSaveFilePicker.mockRejectedValueOnce(new DOMException('Cancelled', 'AbortError'));
-		await test.events.dispatchAsync('exportProject');
-		await test.events.dispatchAsync('saveProject');
+		await test.dispatchAsync('exportProject');
+		await test.dispatchAsync('saveProject');
 		expect(test.state.console.logs).toEqual([]);
 		expect(test.handle.requestPermission).toHaveBeenCalledOnce();
 		expect(test.handle.writable.write).toHaveBeenCalledOnce();
@@ -102,9 +102,9 @@ describe('project file saving', () => {
 		test.browserWindow.showSaveFilePicker.mockReturnValueOnce(picked.promise);
 		test.handle.writable.write.mockReturnValueOnce(write.promise);
 		test.setCode('first');
-		const first = test.events.dispatchAsync('saveProject');
+		const first = test.dispatchAsync('saveProject');
 		test.setCode('second');
-		const second = test.events.dispatchAsync('saveProject');
+		const second = test.dispatchAsync('saveProject');
 		expect(test.browserWindow.showSaveFilePicker).toHaveBeenCalledOnce();
 		picked.resolve(test.handle);
 		await vi.waitFor(() => expect(test.handle.writable.write).toHaveBeenCalledOnce());
@@ -118,10 +118,10 @@ describe('project file saving', () => {
 	});
 	it('uses the pending Export destination for an overlapping Save', async () => {
 		const test = setup();
-		await test.events.dispatchAsync('importProject');
+		await test.dispatchAsync('importProject');
 		const second = createHandle();
 		test.browserWindow.showSaveFilePicker.mockResolvedValueOnce(second);
-		await Promise.all([test.events.dispatchAsync('exportProject'), test.events.dispatchAsync('saveProject')]);
+		await Promise.all([test.dispatchAsync('exportProject'), test.dispatchAsync('saveProject')]);
 		expect(second.writable.write).toHaveBeenCalledTimes(2);
 		expect(test.handle.writable.write).not.toHaveBeenCalled();
 	});
@@ -129,17 +129,17 @@ describe('project file saving', () => {
 		const test = setup();
 		const picked = deferred<typeof test.handle>();
 		test.browserWindow.showSaveFilePicker.mockReturnValueOnce(picked.promise);
-		const save = test.events.dispatchAsync('saveProject');
+		const save = test.dispatchAsync('saveProject');
 		test.events.dispatch('loadProject', { project: EMPTY_DEFAULT_PROJECT });
 		picked.resolve(test.handle);
 		await save;
 		expect(test.handle.writable.close).toHaveBeenCalledOnce();
-		await test.events.dispatchAsync('saveProject');
+		await test.dispatchAsync('saveProject');
 		expect(test.browserWindow.showSaveFilePicker).toHaveBeenCalledTimes(2);
 	});
 	it('retains the opened file across edits and snapshot restoration, but clears it on project replacement', async () => {
 		const test = setup();
-		await test.events.dispatchAsync('importProject');
+		await test.dispatchAsync('importProject');
 		test.events.dispatch('enterEditMode');
 		const block = test.state.project.rootLevel.blocks.find(block => block.name === 'test')!;
 		const original = test.store.projectTransactions.capture();
@@ -149,13 +149,13 @@ describe('project file saving', () => {
 		const edited = test.store.projectTransactions.capture();
 		test.store.projectTransactions.restore(original);
 		test.store.projectTransactions.restore(edited);
-		await test.events.dispatchAsync('saveProject');
+		await test.dispatchAsync('saveProject');
 		expect(test.browserWindow.showSaveFilePicker).not.toHaveBeenCalled();
 		expect(await test.handle.writable.write.mock.calls[0][0].text()).toContain('int value 2');
 		const second = createHandle();
 		test.browserWindow.showSaveFilePicker.mockResolvedValueOnce(second);
 		test.events.dispatch('loadProject', { project: EMPTY_DEFAULT_PROJECT });
-		await test.events.dispatchAsync('saveProject');
+		await test.dispatchAsync('saveProject');
 		expect(test.browserWindow.showSaveFilePicker).toHaveBeenCalledOnce();
 		expect(second.writable.close).toHaveBeenCalledOnce();
 		expect(test.handle.writable.close).toHaveBeenCalledOnce();
@@ -164,7 +164,7 @@ describe('project file saving', () => {
 		const test = setup();
 		const picked = deferred<typeof test.handle>();
 		test.browserWindow.showSaveFilePicker.mockReturnValueOnce(picked.promise);
-		const save = test.events.dispatchAsync('saveProject');
+		const save = test.dispatchAsync('saveProject');
 		test.disposePlugin();
 		picked.resolve(test.handle);
 		await save;
@@ -173,8 +173,8 @@ describe('project file saving', () => {
 	it('keeps file destinations and shortcuts isolated between editors', async () => {
 		const first = setup();
 		const second = setup();
-		await first.events.dispatchAsync('importProject');
-		await second.events.dispatchAsync('saveProject');
+		await first.dispatchAsync('importProject');
+		await second.dispatchAsync('saveProject');
 		expect(first.handle.writable.write).not.toHaveBeenCalled();
 		expect(second.browserWindow.showSaveFilePicker).toHaveBeenCalledOnce();
 		first.disposePlugin();
@@ -185,8 +185,8 @@ describe('project file saving', () => {
 	it('downloads every save when the save picker is unavailable', async () => {
 		const test = setup();
 		Reflect.deleteProperty(test.browserWindow, 'showSaveFilePicker');
-		await test.events.dispatchAsync('saveProject');
-		await test.events.dispatchAsync('saveProject');
+		await test.dispatchAsync('saveProject');
+		await test.dispatchAsync('saveProject');
 		expect(test.link.download).toBe('project.8f4e');
 		expect(test.link.click).toHaveBeenCalledTimes(2);
 		expect(test.browserWindow.URL.revokeObjectURL).toHaveBeenCalledTimes(2);
@@ -210,7 +210,7 @@ describe('project file saving', () => {
 		);
 		test.state.project.activeLevel = test.state.project.rootLevel.blocks.find(block => block.name === 'Audio')!
 			.childLevel!;
-		await test.events.dispatchAsync('saveProject');
+		await test.dispatchAsync('saveProject');
 		const project = parseProjectSource(await test.handle.writable.write.mock.calls[0][0].text());
 		expect(getProjectModules(project)[0].code).toContain('int value 1');
 		expect(getProjectModules(getProjectGroups(project)[0])[0].code).toEqual(nested.code);
@@ -218,7 +218,7 @@ describe('project file saving', () => {
 	it.each(['saveProject', 'exportProject'])('reports incomplete source before %s opens a picker', async action => {
 		const test = setup();
 		test.state.project.rootLevel.blocks.find(block => block.name === 'test')!.code = ['module unfinished'];
-		await test.events.dispatchAsync(action);
+		await test.dispatchAsync(action);
 		expect(test.browserWindow.showSaveFilePicker).not.toHaveBeenCalled();
 		expect(test.state.console.logs.at(-1)?.message).toContain('Failed to serialize project');
 	});
@@ -231,9 +231,9 @@ it('removes its menus, commands, and shortcut on disposal', async () => {
 	expect(test.state.contextMenu.items.some(item => item.action === 'exportProject')).toBe(false);
 	expect(test.state.contextMenu.items.some(item => item.action === 'importProject')).toBe(false);
 	expect(test.keydown('s', { ctrlKey: true }).defaultPrevented).toBe(false);
-	await test.events.dispatchAsync('importProject');
-	await test.events.dispatchAsync('saveProject');
-	await test.events.dispatchAsync('exportProject');
+	await test.dispatchAsync('importProject');
+	await test.dispatchAsync('saveProject');
+	await test.dispatchAsync('exportProject');
 	expect(test.browserWindow.showOpenFilePicker).not.toHaveBeenCalled();
 	expect(test.browserWindow.showSaveFilePicker).not.toHaveBeenCalled();
 });

@@ -1,9 +1,7 @@
-import { EventEmitter } from 'node:events';
 import type { EditorPlugin } from '@8f4e/editor-core';
-import initState, { EMPTY_DEFAULT_PROJECT, setGridSize } from '@8f4e/editor-state';
-import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import { createEditorRenderRegistry } from '@8f4e/web-ui';
-import { afterEach } from 'vitest';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { EMPTY_DEFAULT_PROJECT } from '@8f4e/editor-state';
+import { onTestFinished } from 'vitest';
 
 class TestKeyboardEvent extends Event {
 	key: string;
@@ -20,11 +18,6 @@ class TestKeyboardEvent extends Event {
 		this.shiftKey = options.shiftKey ?? false;
 	}
 }
-const cleanups: Array<() => void> = [];
-afterEach(() => {
-	while (cleanups.length) cleanups.pop()!();
-});
-
 export function setup(
 	createPlugin: (options: { inputTarget: HTMLElement }) => EditorPlugin,
 	mode: 'view' | 'edit' = 'edit'
@@ -32,10 +25,8 @@ export function setup(
 	const inputTarget = Object.assign(new EventTarget(), {
 		ownerDocument: { defaultView: { KeyboardEvent: TestKeyboardEvent } },
 	}) as unknown as HTMLElement;
-	const emitter = new EventEmitter();
-	const events = { on: emitter.on.bind(emitter), off: emitter.off.bind(emitter), dispatch: emitter.emit.bind(emitter) };
-	const store = initState(events, { callbacks: {} });
-	setGridSize(store.getState(), events, TEST_GRID_SIZE);
+	const { events, store, state, install, dispose } = createPluginTestHarness();
+	onTestFinished(dispose);
 	events.dispatch('loadProject', {
 		project: {
 			...EMPTY_DEFAULT_PROJECT,
@@ -43,19 +34,10 @@ export function setup(
 		},
 	});
 	store.set('editorMode', mode);
-	const state = store.getState();
 	const block = state.project.activeLevel.blocks.find(block => block.name === 'main')!;
 	store.set('project.activeLevel.selectedBlock', block);
 	block.cursor = { row: 1, col: 6, y: 0 };
-	const disposePlugin = createPlugin({ inputTarget }).setup({
-		store,
-		events,
-		menus: store.menus,
-		layout: store.layout,
-		loading: store.loading,
-		renderRegistry: createEditorRenderRegistry(),
-	});
-	cleanups.push(store.dispose, disposePlugin);
+	const disposePlugin = install(createPlugin({ inputTarget }));
 	const key = (key: string, options: KeyboardEventInit = {}) => {
 		const event = new TestKeyboardEvent('keydown', { key, ...options });
 		inputTarget.dispatchEvent(event);

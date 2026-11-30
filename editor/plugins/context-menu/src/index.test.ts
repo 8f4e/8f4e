@@ -1,17 +1,11 @@
-import type { EditorPluginContext } from '@8f4e/editor-core';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import { createMockState, createMockViewport } from '@8f4e/editor-state-testing';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
 import type { ContextMenuItem } from '@8f4e/editor-state-types';
-import createStateManager from '@8f4e/state-manager';
-import { createEditorRenderRegistry, type DrawContext, type MemoryViews, textToGlyphIds } from '@8f4e/web-ui';
-import { afterEach, expect, it, vi } from 'vitest';
-import { createEvents } from './__tests__/events';
+import { textToGlyphIds } from '@8f4e/web-ui';
+import { expect, it, onTestFinished, vi } from 'vitest';
 import { contextMenuPlugin } from './index';
 
-const cleanups: Array<() => void> = [];
-afterEach(() => {
-	while (cleanups.length) cleanups.pop()!();
-});
 const items: ContextMenuItem[] = [
 	{ title: 'Actions', isSectionTitle: true },
 	{ title: 'Pick', action: 'pick', payload: { value: 42 }, close: true },
@@ -28,38 +22,32 @@ function setup({
 	x?: number;
 	y?: number;
 } = {}) {
-	const events = createEvents();
-	const state = createMockState({ viewport: createMockViewport(0, 0, 640, 480) });
-	const store = createStateManager(state);
-	const renderRegistry = createEditorRenderRegistry();
+	const fixture = createPluginTestHarness();
+	onTestFinished(fixture.dispose);
+	const { state, store, events, renderRegistry } = fixture;
+	events.dispatch('resize', { canvasWidth: 640, canvasHeight: 480 });
+	onTestFinished(store.menus.registerMenu('more', () => []));
 	const activate = vi.fn();
 	const close = vi.fn();
 	events.on('activateContextMenuItem', activate);
 	events.on('closeContextMenu', close);
 	const open = () => store.set('contextMenu', { open: true, x, y, items: content, menuStack: [] });
 	if (openBeforeInstall) open();
-	const dispose = contextMenuPlugin.setup({
-		store,
-		events,
-		renderRegistry,
-	} as unknown as EditorPluginContext);
+	const uninstall = fixture.install(contextMenuPlugin);
 	if (!openBeforeInstall) open();
-	cleanups.push(() => {
-		dispose();
-		store.dispose();
-	});
-	const draw = { startGroup: vi.fn(), endGroup: vi.fn(), drawFill: vi.fn(), drawGlyphs: vi.fn() };
+	const draw = createDrawContextMock();
+	const memoryViews = createTestMemoryViews();
 	const render = (viewport = state.viewport) => {
-		for (const fn of Object.values(draw)) fn.mockClear();
+		draw.clear();
 		renderRegistry.drawContextMenuOverlays({
-			draw: draw as unknown as DrawContext,
+			draw,
 			state,
 			viewport,
 			blockPositions: { ordered: [], byCodeBlock: new Map() },
-			memoryViews: {} as MemoryViews,
+			memoryViews,
 		});
 	};
-	return { events, state, draw, render, dispose, activate, close };
+	return { events, state, draw, render, uninstall, activate, close };
 }
 it('prepares labels privately and renders a menu opened before installation', () => {
 	const test = setup({ openBeforeInstall: true });
@@ -166,7 +154,7 @@ it('draws at the presented viewport without rebuilding labels or moving logical 
 it('isolates editors and unregisters its presentation without clearing core menu content', () => {
 	const first = setup();
 	const second = setup({ x: 80, y: 96 });
-	first.dispose();
+	first.uninstall();
 	first.render();
 	second.render();
 	expect(first.draw.drawFill).not.toHaveBeenCalled();

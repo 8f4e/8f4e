@@ -89,7 +89,7 @@ describe('prepared watch rendering', () => {
 		const layoutChanged = vi.fn();
 		test.events.on('codeBlockLayoutsChanged', layoutChanged);
 		test.store.set('compiler.isCompiling', true);
-		test.store.set('compiler.result', { ...replacement, inputRevision: test.state.compilerInputRevision });
+		test.publishCompileResult(replacement);
 		test.store.set('compiler.isCompiling', false);
 		test.memoryViews.int32[replacement.memoryPlan.modules.source.memory.samples.allocationUnitAddress + 1] = 9;
 		expect(values()).toEqual(['9', '9']);

@@ -5,7 +5,10 @@ import * as sampling from './state/sampling';
 
 const source = ['module audio', 'float level 0', '; @scope level 10 -1 1', 'moduleEnd'];
 
-beforeEach(() => vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] }));
+beforeEach(({ onTestFinished }) => {
+	vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+	onTestFinished(() => void vi.useRealTimers());
+});
 
 describe('scope plugin', () => {
 	it('samples one scalar at the requested rate without relying on rendering', async () => {
@@ -77,7 +80,7 @@ describe('scope plugin', () => {
 	it('keeps history and timer cadence across compiler metadata and layout refreshes', async () => {
 		const test = await setup(source);
 		vi.advanceTimersByTime(150);
-		test.store.set('compiler.result', { ...test.state.compiler.result });
+		test.publishCompileResult(test.state.compiler.result);
 		vi.advanceTimersByTime(50);
 		test.render();
 		expect(test.traces()).toHaveLength(2);
@@ -106,7 +109,7 @@ describe('scope plugin', () => {
 		test.memoryViews.float32[address] = 1;
 		const onLayoutsChanged = vi.fn();
 		test.events.on('codeBlockLayoutsChanged', onLayoutsChanged);
-		test.store.set('compiler.result', { ...relocated, inputRevision: test.state.compilerInputRevision });
+		test.publishCompileResult(relocated);
 		vi.advanceTimersByTime(100);
 
 		test.render();
@@ -224,7 +227,7 @@ describe('scope plugin', () => {
 	});
 
 	it('reserves space before compilation, pauses for stale metadata, and resumes after compilation', async () => {
-		const test = await setup(source, { compile: false });
+		const test = await setup(source, { publish: false });
 		expect(test.block.gaps.get(2)?.size).toBe(8);
 		vi.advanceTimersByTime(100);
 		expect(test.getMemory).not.toHaveBeenCalled();
@@ -243,7 +246,7 @@ describe('scope plugin', () => {
 
 	it('reports a code error above 250 Hz before compilation and clears it when the rate is corrected', async () => {
 		const invalid = ['module audio', 'float level 0', '; @scope level 251 -1 1', 'moduleEnd'];
-		const test = await setup(invalid, { compile: false });
+		const test = await setup(invalid, { publish: false });
 		expect(test.state.codeErrors.scope).toEqual([
 			{
 				codeBlockId: test.block.creationIndex,
@@ -299,7 +302,7 @@ describe('scope plugin', () => {
 		]);
 		const otherErrors = [{ message: 'Other contributor' }];
 		test.store.set('codeErrors.other', otherErrors);
-		test.dispose();
+		test.uninstall();
 		expect(test.state.codeErrors.scope).toBeUndefined();
 		expect(test.state.codeErrors.other).toBe(otherErrors);
 	});
@@ -421,7 +424,7 @@ describe('scope plugin', () => {
 		first.update(source);
 		first.acceptCompilation();
 		vi.advanceTimersByTime(100);
-		first.dispose();
+		first.uninstall();
 		vi.advanceTimersByTime(100);
 		first.render();
 		second.render();

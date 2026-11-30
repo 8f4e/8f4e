@@ -1,71 +1,18 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import initState, { setGridSize } from '@8f4e/editor-state';
-import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import { createEditorRenderRegistry, type MemoryViews } from '@8f4e/web-ui';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createEvents } from './__tests__/events';
-import { createDrawContextMock } from './__tests__/rendering';
+import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing';
+import { describe, expect, it, vi } from 'vitest';
 import { MAX_WAVEFORM_SAMPLE_READS } from './helpers/peaks';
 import { wavePlugin } from './index';
 
-const cleanups: Array<() => void> = [];
 const source = ['module audio', 'float[] samples 4 -1 0 1 0', '; @wave &samples count(samples)', 'moduleEnd'];
 
-async function setup(code = source, installed = true, name = 'audio') {
-	const project = parseProjectSource(['8f4e/v1', 'entry main', ...code, 'entryEnd'].join('\n'));
-	const compiled = await compileProject(project);
-	const { minPages, maxPages } = compiled.memoryImportLimits;
-	const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
-	const { instance } = await WebAssembly.instantiate(new Uint8Array(compiled.codeBuffer), { host: { memory } });
-	(instance.exports.initDefaults as CallableFunction)();
-	const memoryViews: MemoryViews = {
-		int8: new Int8Array(memory.buffer),
-		uint8: new Uint8Array(memory.buffer),
-		int16: new Int16Array(memory.buffer),
-		uint16: new Uint16Array(memory.buffer),
-		int32: new Int32Array(memory.buffer),
-		float32: new Float32Array(memory.buffer),
-		float64: new Float64Array(memory.buffer),
-	};
-	const events = createEvents();
-	const store = initState(events, {
-		callbacks: {},
+async function setup(code = source, installed = true) {
+	const fixture = await setupCompiledBlockTest(code, {
+		blockName: 'audio',
+		plugin: installed ? wavePlugin : undefined,
 	});
-	setGridSize(store.getState(), events, TEST_GRID_SIZE);
-	const renderRegistry = createEditorRenderRegistry();
-	const dispose = installed
-		? wavePlugin.setup({
-				store,
-				events,
-				menus: store.menus,
-				layout: store.layout,
-				loading: store.loading,
-				renderRegistry,
-			})
-		: () => {};
-	cleanups.push(() => {
-		dispose();
-		store.dispose();
-	});
-	const state = store.getState();
-	events.dispatch('loadProject', { project });
-	store.set('compiler.result', { ...compiled, inputRevision: state.compilerInputRevision });
-	events.dispatch('enterEditMode');
-	const codeBlock = state.project.activeLevel.blocks.find(block => block.name === name)!;
-	const draw = createDrawContextMock();
-	const render = () => {
-		vi.mocked(draw.drawFill).mockClear();
-		vi.mocked(draw.startGroup).mockClear();
-		vi.mocked(draw.endGroup).mockClear();
-		renderRegistry.drawCodeBlock({ draw, state, codeBlock, memoryViews });
-	};
-	return { store, state, codeBlock, events, draw, memoryViews, render, dispose };
+	return { ...fixture, codeBlock: fixture.block };
 }
-
-afterEach(() => {
-	while (cleanups.length) cleanups.pop()!();
-});
 
 describe('wave plugin', () => {
 	it('finishes a progressive scan while the caret moves between frames', async () => {
@@ -350,7 +297,7 @@ describe('wave plugin', () => {
 
 	it('unregisters all definitions and the drawer on disposal', async () => {
 		const test = await setup();
-		test.dispose();
+		test.uninstall();
 		test.store.projectTransactions.apply({
 			updates: [{ codeBlock: test.codeBlock, code: [...test.codeBlock.code, '; edited after disposal'] }],
 		});
@@ -362,7 +309,7 @@ describe('wave plugin', () => {
 	it('keeps wave data and registrations independent across editors', async () => {
 		const first = await setup();
 		const second = await setup();
-		first.dispose();
+		first.uninstall();
 		first.render();
 		second.render();
 		expect(first.draw.drawFill).not.toHaveBeenCalled();

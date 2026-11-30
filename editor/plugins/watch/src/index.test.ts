@@ -1,5 +1,5 @@
 import { getVisualLineWidth } from '@8f4e/editor-state';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { exposedSource } from './__tests__/exposed-source';
 import { setup } from './__tests__/setup';
 import { createWatchPlugin } from './index';
@@ -286,7 +286,8 @@ describe('watch plugin', () => {
 	});
 	it('honors a changing host motion preference', async () => {
 		let reduced = false;
-		vi.spyOn(performance, 'now').mockReturnValue(1100);
+		const now = vi.spyOn(performance, 'now').mockReturnValue(1100);
+		onTestFinished(() => void now.mockRestore());
 		const test = await setup(createWatchPlugin({ prefersReducedMotion: () => reduced }), source);
 		test.render();
 		expect(vi.mocked(test.draw.drawSprite).mock.calls[0][4]).toBeGreaterThan(test.state.viewport.vGrid);
@@ -306,7 +307,7 @@ describe('watch plugin', () => {
 		first.update(source);
 		first.render();
 		expect(first.draw.drawNumericText).toHaveBeenCalled();
-		first.dispose();
+		first.uninstall();
 		first.render();
 		second.render();
 		expect(first.draw.drawNumericText).not.toHaveBeenCalled();

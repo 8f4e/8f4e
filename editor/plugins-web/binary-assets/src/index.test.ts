@@ -1,8 +1,7 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
-import initState, { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
-import { createEditorRenderRegistry } from '@8f4e/web-ui';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createEvents } from './__tests__/events';
 import { createBinaryAssetsPlugin } from './index';
 
 const SOURCE = `8f4e/v1
@@ -23,45 +22,22 @@ const cleanups: Array<() => void> = [];
 const fetchMock = vi.fn<typeof fetch>();
 
 async function setup({ source = SOURCE, installed = true, withMemory = true, compile = true } = {}) {
-	const events = createEvents();
-	const store = initState(events, {
-		callbacks: {},
-	});
+	const { events, store, state, install, publishCompileResult, dispose } = createPluginTestHarness();
+	cleanups.push(dispose);
 	events.dispatch('enterEditMode');
 	const memory = new Uint8Array(65536);
 	const getMemoryBytes = vi.fn<() => Uint8Array | undefined>(() => (withMemory ? memory : undefined));
-	const disposePlugin = installed
-		? createBinaryAssetsPlugin({ getMemoryBytes }).setup({
-				store,
-				events,
-				menus: store.menus,
-				layout: store.layout,
-				loading: store.loading,
-				renderRegistry: createEditorRenderRegistry(),
-			})
-		: () => {};
-	cleanups.push(() => {
-		disposePlugin();
-		store.dispose();
-	});
+	const disposePlugin = installed ? install(createBinaryAssetsPlugin({ getMemoryBytes })) : () => {};
 	const project = parseProjectSource(source);
 	events.dispatch('loadProject', { project });
 	events.dispatch('enterEditMode');
-	if (compile) {
-		const compiled = await compileProject(project);
-		store.set('compiler.result.compiledModules', compiled.compiledModules);
-		store.set('compiler.result.compiledFunctions', compiled.compiledFunctions);
-		store.set('compiler.result.memoryDefaultsByModuleId', compiled.memoryDefaultsByModuleId);
-		store.set('compiler.result.projectMemoryExposuresByGroupPath', compiled.projectMemoryExposuresByGroupPath);
-		store.set('compiler.result.memoryPlan', compiled.memoryPlan);
-	}
-	const state = store.getState();
+	if (compile) publishCompileResult(await compileProject(project));
 	const env = () => state.project.rootLevel.blocks.find(block => block.name === 'env')!;
 	const editConfig = (update: (code: string[]) => string[]) => {
 		const codeBlock = state.project.rootLevel.blocks.find(block => block.name === 'config')!;
 		applyCodeBlockSourceEdits(store, [{ codeBlock, code: update(codeBlock.code) }]);
 	};
-	return { events, store, state, memory, getMemoryBytes, disposePlugin, env, editConfig };
+	return { events, store, state, memory, getMemoryBytes, disposePlugin, env, editConfig, publishCompileResult };
 }
 
 beforeEach(() => {
@@ -460,15 +436,11 @@ describe('binary assets plugin', () => {
 		await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6'));
 		expect(test.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
 		const compiled = await compileProject(parseProjectSource(SOURCE));
-		test.store.set('compiler.result.memoryDefaultsByModuleId', compiled.memoryDefaultsByModuleId);
-		test.store.set('compiler.result.compiledModules', compiled.compiledModules);
-		test.store.set('compiler.result.memoryPlan', compiled.memoryPlan);
+		test.publishCompileResult(compiled);
 		expect(test.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
 		const nextMemory = new Uint8Array(65536);
 		test.getMemoryBytes.mockReturnValue(nextMemory);
-		test.store.set('compiler.result.memoryDefaultsByModuleId', compiled.memoryDefaultsByModuleId);
-		test.store.set('compiler.result.compiledModules', compiled.compiledModules);
-		test.store.set('compiler.result.memoryPlan', compiled.memoryPlan);
+		test.publishCompileResult(compiled);
 		const target = compiled.memoryPlan.modules.player.memory.buffer;
 		expect([...nextMemory.slice(target.byteAddress, target.byteAddress + 6)]).toEqual([1, 2, 3, 4, 5, 6]);
 		expect(fetchMock).toHaveBeenCalledOnce();

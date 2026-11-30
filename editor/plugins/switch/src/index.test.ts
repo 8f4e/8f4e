@@ -1,107 +1,35 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import initState, { setGridSize } from '@8f4e/editor-state';
-import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import type { EventDispatcher, MemoryWriter } from '@8f4e/editor-state-types';
-import { createEditorRenderRegistry, type DrawContext, type MemoryViews, textToGlyphIds } from '@8f4e/web-ui';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing';
+import type { MemoryWriter } from '@8f4e/editor-state-types';
+import { textToGlyphIds } from '@8f4e/web-ui';
+import { describe, expect, it, vi } from 'vitest';
 import { createSwitchPlugin } from './index';
 
-const cleanups: Array<() => void> = [];
 const source = ['module controls', 'int gate 0', '; @switch &gate', 'moduleEnd'];
 
-function createEvents(): EventDispatcher {
-	const listeners = new Map<string, Set<(event: unknown) => void>>();
-	return {
-		on: (name, listener) => {
-			if (!listeners.has(name)) listeners.set(name, new Set());
-			listeners.get(name)!.add(listener as (event: unknown) => void);
-		},
-		off: (name, listener) => {
-			listeners.get(name)?.delete(listener as (event: unknown) => void);
-		},
-		dispatch: (name, ...[event]) => {
-			for (const listener of listeners.get(name) ?? []) listener(event);
-		},
-	};
-}
-
 async function setup(code = source, installed = true) {
-	const project = parseProjectSource(['8f4e/v1', '', 'entry main', ...code, 'entryEnd'].join('\n'));
-	const compiled = await compileProject(project);
-	const buffer = new ArrayBuffer(65536);
-	const memoryViews: MemoryViews = {
-		int8: new Int8Array(buffer),
-		int16: new Int16Array(buffer),
-		int32: new Int32Array(buffer),
-		uint8: new Uint8Array(buffer),
-		uint16: new Uint16Array(buffer),
-		float32: new Float32Array(buffer),
-		float64: new Float64Array(buffer),
-	};
-	const events = createEvents();
-	const write = vi.fn<MemoryWriter>(({ byteAddress, valueType }, value) => {
-		const view = memoryViews[valueType];
-		view[byteAddress / view.BYTES_PER_ELEMENT] = value;
+	const write = vi.fn<MemoryWriter>();
+	const fixture = await setupCompiledBlockTest(code, {
+		blockName: 'controls',
+		plugin: installed
+			? ({ memory, memoryViews }) => {
+					write.mockImplementation(({ byteAddress, valueType }, value) => {
+						const view = memoryViews[valueType];
+						view[byteAddress / view.BYTES_PER_ELEMENT] = value;
+					});
+					return createSwitchPlugin({ getMemory: () => memory, writeMemory: write });
+				}
+			: undefined,
 	});
-	const store = initState(events, {
-		callbacks: {},
-	});
-	setGridSize(store.getState(), events, TEST_GRID_SIZE);
-	const renderRegistry = createEditorRenderRegistry();
-	const disposePlugin = installed
-		? createSwitchPlugin({ getMemory: () => buffer, writeMemory: write }).setup({
-				store,
-				events,
-				menus: store.menus,
-				layout: store.layout,
-				loading: store.loading,
-				renderRegistry,
-			})
-		: () => {};
-	cleanups.push(() => {
-		disposePlugin();
-		store.dispose();
-	});
-	const state = store.getState();
-	events.dispatch('loadProject', { project });
-	store.set('compiler.result', { ...compiled, inputRevision: state.compilerInputRevision });
-	events.dispatch('enterEditMode');
-	const codeBlock = state.project.activeLevel.blocks.find(block => block.name === 'controls')!;
+	const { block: codeBlock, compiled, state, events } = fixture;
 	const address = compiled.memoryPlan.modules.controls.memory.gate.allocationUnitAddress;
-	const draw = {
-		drawSprite: vi.fn(),
-		drawFill: vi.fn(),
-		drawGlyphs: vi.fn(),
-		drawResolvedText: vi.fn(),
-		startGroup: vi.fn(),
-		endGroup: vi.fn(),
-	} as unknown as DrawContext;
-	const render = () => {
-		vi.mocked(draw.drawFill).mockClear();
-		vi.mocked(draw.drawGlyphs).mockClear();
-		renderRegistry.drawCodeBlock({ draw, state, codeBlock, memoryViews });
-	};
 	const press = () =>
 		events.dispatch('codeBlockPointerDown', {
 			codeBlock,
 			x: codeBlock.x + codeBlock.width - 4 * state.viewport.vGrid - state.viewport.x + 1,
 			y: codeBlock.y + 2 * state.viewport.hGrid - state.viewport.y + 1,
 		});
-	return {
-		store,
-		state,
-		events,
-		renderRegistry,
-		codeBlock,
-		memoryViews,
-		draw,
-		write,
-		render,
-		press,
-		address,
-		disposePlugin,
-	};
+	return { ...fixture, codeBlock, write, press, address };
 }
 
 describe('switch plugin', () => {
@@ -111,9 +39,6 @@ describe('switch plugin', () => {
 		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: test.address * 4, valueType: 'int32' }, 1);
 		test.press();
 		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: test.address * 4, valueType: 'int32' }, 0);
-	});
-	afterEach(() => {
-		while (cleanups.length) cleanups.pop()!();
 	});
 
 	it.each([
@@ -339,7 +264,7 @@ describe('switch plugin', () => {
 
 	it('unregisters its directive, press handler, and drawer on disposal', async () => {
 		const test = await setup();
-		test.disposePlugin();
+		test.uninstall();
 		test.render();
 		test.press();
 		expect(test.draw.drawFill).not.toHaveBeenCalled();
@@ -352,7 +277,7 @@ describe('switch plugin', () => {
 		first.press();
 		expect(first.memoryViews.int32[first.address]).toBe(1);
 		expect(second.memoryViews.int32[second.address]).toBe(0);
-		first.disposePlugin();
+		first.uninstall();
 		second.press();
 		second.render();
 		expect(second.memoryViews.int32[second.address]).toBe(1);

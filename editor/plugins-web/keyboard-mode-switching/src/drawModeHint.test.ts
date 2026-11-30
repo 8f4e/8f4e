@@ -1,22 +1,8 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import type { DrawContext, MemoryViews } from '@8f4e/web-ui';
+import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
 import { textToGlyphIds } from '@8f4e/web-ui';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { setup } from './__tests__/setup';
-
-function drawing() {
-	const draw = { startGroup: vi.fn(), endGroup: vi.fn(), drawFill: vi.fn(), drawGlyphs: vi.fn() };
-	const memoryViews: MemoryViews = {
-		int8: new Int8Array(0),
-		int16: new Int16Array(0),
-		int32: new Int32Array(0),
-		uint8: new Uint8Array(0),
-		uint16: new Uint16Array(0),
-		float32: new Float32Array(0),
-		float64: new Float64Array(0),
-	};
-	return { draw, memoryViews };
-}
 
 describe('keyboard mode hints', () => {
 	it.each([
@@ -24,13 +10,13 @@ describe('keyboard mode hints', () => {
 		['edit', "You're in edit mode, press ESC to enter view mode"],
 	] as const)('draws the %s hint through its canvas overlay', (mode, hint) => {
 		const test = setup(mode);
-		const { draw, memoryViews } = drawing();
+		const draw = createDrawContextMock();
 		test.drawCanvasOverlays({
-			draw: draw as unknown as DrawContext,
+			draw,
 			state: test.state,
 			viewport: test.state.viewport,
 			blockPositions: { ordered: [], byCodeBlock: new Map() },
-			memoryViews,
+			memoryViews: createTestMemoryViews(),
 		});
 		expect(draw.drawGlyphs).toHaveBeenCalledWith(
 			test.state.viewport.vGrid,
@@ -49,13 +35,13 @@ describe('keyboard mode hints', () => {
 	it('unregisters its overlay on disposal', () => {
 		const test = setup();
 		test.disposePlugin();
-		const { draw, memoryViews } = drawing();
+		const draw = createDrawContextMock();
 		test.drawCanvasOverlays({
-			draw: draw as unknown as DrawContext,
+			draw,
 			state: test.state,
 			viewport: test.state.viewport,
 			blockPositions: { ordered: [], byCodeBlock: new Map() },
-			memoryViews,
+			memoryViews: createTestMemoryViews(),
 		});
 		expect(draw.drawGlyphs).not.toHaveBeenCalled();
 	});

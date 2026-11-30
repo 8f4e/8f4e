@@ -1,13 +1,11 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
-import initState from '@8f4e/editor-state';
-import { createMockEventDispatcher } from '@8f4e/editor-state-testing';
+import { parseProjectSource } from '@8f4e/compiler';
+import { compileTestProject, createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import type { MemoryWriter } from '@8f4e/editor-state-types';
-import { createEditorRenderRegistry } from '@8f4e/web-ui';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createKeyboardMemoryPlugin } from './index';
 
 async function setup(exposed = false) {
-	const project = parseProjectSource(
+	const { compiled, memoryViews } = await compileTestProject(
 		exposed
 			? `8f4e/v1
 entry main
@@ -30,31 +28,14 @@ int pressed
 moduleEnd
 entryEnd`
 	);
-	const compiled = await compileProject(project);
-	const memory = new Int32Array(65536 / 4);
-	const events = createMockEventDispatcher();
+	const { store, install, publishCompileResult, dispose } = createPluginTestHarness({}, { gridSize: null });
+	onTestFinished(dispose);
 	const writeMemory = vi.fn<MemoryWriter>(({ byteAddress }, value) => {
-		memory[byteAddress / 4] = value;
+		memoryViews.int32[byteAddress / 4] = value;
 	});
-	const store = initState(events, {
-		callbacks: {},
-	});
-	store.set('compiler.result.compiledModules', compiled.compiledModules);
-	store.set('compiler.result.memoryDefaultsByModuleId', compiled.memoryDefaultsByModuleId);
-	store.set('compiler.result.memoryPlan', compiled.memoryPlan);
-	store.set('compiler.result.projectMemoryExposuresByGroupPath', compiled.projectMemoryExposuresByGroupPath);
+	publishCompileResult(compiled);
 	const inputTarget = new EventTarget();
-	const dispose = createKeyboardMemoryPlugin({
-		inputTarget: inputTarget as HTMLElement,
-		writeMemory,
-	}).setup({
-		store,
-		events,
-		menus: store.menus,
-		layout: store.layout,
-		loading: store.loading,
-		renderRegistry: createEditorRenderRegistry(),
-	});
+	install(createKeyboardMemoryPlugin({ inputTarget: inputTarget as HTMLElement, writeMemory }));
 	const prefix = exposed ? 'keyboard' : 'keys';
 	store.set('editorConfig.keyboard', { keyCodeMemory: `${prefix}:code`, keyPressedMemory: `${prefix}:pressed` });
 	const moduleId = Object.keys(compiled.memoryPlan.modules)[0];
@@ -69,12 +50,9 @@ entryEnd`
 		inputTarget,
 		emit,
 		writeMemory,
-		code: () => memory[declarations.code.allocationUnitAddress],
-		pressed: () => memory[declarations.pressed.allocationUnitAddress],
-		dispose: () => {
-			dispose();
-			store.dispose();
-		},
+		code: () => memoryViews.int32[declarations.code.allocationUnitAddress],
+		pressed: () => memoryViews.int32[declarations.pressed.allocationUnitAddress],
+		dispose,
 	};
 }
 

@@ -1,71 +1,33 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import initState, { displayRowToGridRow, setGridSize } from '@8f4e/editor-state';
+import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing';
+import { displayRowToGridRow, setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { MemoryWriter } from '@8f4e/editor-state-types';
-import { createEditorRenderRegistry, type MemoryViews } from '@8f4e/web-ui';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createEvents } from './__tests__/events';
-import { createDrawContextMock } from './__tests__/rendering';
+import { describe, expect, it, vi } from 'vitest';
 import { createSliderPlugin } from './index';
 
-const cleanups: Array<() => void> = [];
 const source = ['module controls', 'float gain 0.25', '; @slider &gain 0 1 0.01', '; @pos 40 20', 'moduleEnd'];
 
 async function setup(code = source, installed = true, name = 'controls') {
-	const project = parseProjectSource(['8f4e/v1', 'entry main', ...code, 'entryEnd'].join('\n'));
-	const compiled = await compileProject(project);
-	const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
-	const getMemory = vi.fn<() => WebAssembly.Memory | null>(() => memory);
-	const { buffer } = memory;
-	const memoryViews: MemoryViews = {
-		int8: new Int8Array(buffer),
-		uint8: new Uint8Array(buffer),
-		int16: new Int16Array(buffer),
-		uint16: new Uint16Array(buffer),
-		int32: new Int32Array(buffer),
-		float32: new Float32Array(buffer),
-		float64: new Float64Array(buffer),
-	};
-	const events = createEvents();
-	const write = vi.fn<MemoryWriter>(({ byteAddress, valueType }, value) => {
+	const getMemory = vi.fn<() => WebAssembly.Memory | null>(() => null);
+	const write = vi.fn<MemoryWriter>();
+	const fixture = await setupCompiledBlockTest(code, {
+		blockName: name,
+		plugin: installed
+			? ({ memory }) => {
+					getMemory.mockReturnValue(memory);
+					return createSliderPlugin({ getMemory, writeMemory: write });
+				}
+			: undefined,
+	});
+	const { block, state, events, memoryViews } = fixture;
+	getMemory.mockReturnValue(fixture.memory);
+	write.mockImplementation(({ byteAddress, valueType }, value) => {
 		const view = memoryViews[valueType];
 		view[byteAddress / view.BYTES_PER_ELEMENT] = value;
 	});
-	const store = initState(events, {
-		callbacks: {
-			getWordFromMemory: address => memoryViews.int32[address],
-		},
-	});
-	setGridSize(store.getState(), events, TEST_GRID_SIZE);
-	const renderRegistry = createEditorRenderRegistry();
-	const dispose = installed
-		? createSliderPlugin({ getMemory, writeMemory: write }).setup({
-				store,
-				events,
-				menus: store.menus,
-				layout: store.layout,
-				loading: store.loading,
-				renderRegistry,
-			})
-		: () => {};
-	cleanups.push(() => {
-		dispose();
-		store.dispose();
-	});
-	const state = store.getState();
-	events.dispatch('loadProject', { project });
-	store.set('compiler.result', { ...compiled, inputRevision: state.compilerInputRevision });
-	events.dispatch('enterEditMode');
-	const block = state.project.activeLevel.blocks.find(block => block.name === name)!;
 	const initialRevision = state.compilerInputRevision;
-	const draw = createDrawContextMock();
-	const render = () => {
-		vi.mocked(draw.drawFill).mockClear();
-		vi.mocked(draw.drawGlyphs).mockClear();
-		vi.mocked(draw.startGroup).mockClear();
-		renderRegistry.drawCodeBlock({ draw, state, codeBlock: block, memoryViews });
-	};
 	const point = (position = 0.5, sourceLineIndex = 2) => {
 		const x = (block.lineNumberColumnWidth + 2) * state.viewport.vGrid;
 		const width = block.width - x;
@@ -97,46 +59,23 @@ async function setup(code = source, installed = true, name = 'controls') {
 		return state.contextMenu.items.filter(item => item.title === 'Save slider values to code');
 	};
 	return {
-		state,
-		store,
-		block,
-		compiled,
+		...fixture,
 		initialRevision,
-		memory,
 		getMemory,
-		memoryViews,
-		events,
-		renderRegistry,
-		draw,
 		write,
-		render,
 		point,
 		press,
 		move,
 		release,
 		menuItems,
-		dispose,
 	};
 }
-
-afterEach(() => {
-	while (cleanups.length) cleanups.pop()!();
-});
 
 describe('slider plugin', () => {
 	it('refreshes memory bindings after compilation without resubmitting source-owned layout contributions', async () => {
 		const test = await setup(source, false);
 		const createContribution = vi.spyOn(test.store.layout, 'createContribution');
-		cleanups.push(
-			createSliderPlugin({ getMemory: test.getMemory, writeMemory: test.write }).setup({
-				store: test.store,
-				events: test.events,
-				menus: test.store.menus,
-				layout: test.store.layout,
-				loading: test.store.loading,
-				renderRegistry: test.renderRegistry,
-			})
-		);
+		test.install(createSliderPlugin({ getMemory: test.getMemory, writeMemory: test.write }));
 		expect(createContribution).toHaveBeenCalledOnce();
 		const update = vi.spyOn(createContribution.mock.results[0].value, 'update');
 		setGridSize(test.state, test.events, { ...TEST_GRID_SIZE, vGrid: TEST_GRID_SIZE.vGrid + 2 });
@@ -151,7 +90,7 @@ describe('slider plugin', () => {
 		);
 		const address = replacement.memoryPlan.modules.controls.memory.gain.allocationUnitAddress;
 		expect(address).not.toBe(test.compiled.memoryPlan.modules.controls.memory.gain.allocationUnitAddress);
-		test.store.set('compiler.result', { ...replacement, inputRevision: test.state.compilerInputRevision });
+		test.publishCompileResult(replacement);
 		expect(update).not.toHaveBeenCalled();
 		test.press(0.75);
 		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'float32' }, 0.75);
@@ -495,10 +434,6 @@ describe('slider plugin', () => {
 			'int after 91',
 			'moduleEnd',
 		]);
-		const { instance } = await WebAssembly.instantiate(new Uint8Array(test.compiled.codeBuffer), {
-			host: { memory: test.memory },
-		});
-		(instance.exports.initDefaults as () => void)();
 		const { before, gain, after } = test.compiled.memoryPlan.modules.controls.memory;
 		const index = gain.byteAddress / 8;
 		expect(test.memoryViews.float64[index]).toBe(0.25);
@@ -567,7 +502,7 @@ describe('slider plugin', () => {
 	it('disposes an active drag, directive, drawer, and save action', async () => {
 		const test = await setup();
 		test.press();
-		test.dispose();
+		test.uninstall();
 		test.write.mockClear();
 		test.move(0.8);
 		test.press(0.8);

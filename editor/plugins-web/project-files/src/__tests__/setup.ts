@@ -1,10 +1,8 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
-import initState from '@8f4e/editor-state';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { parseProjectSource } from '@8f4e/project-preparser';
-import { createEditorRenderRegistry } from '@8f4e/web-ui';
 import { afterEach, vi } from 'vitest';
 import { createProjectFilesPlugin } from '../index';
-import { createEvents } from './events';
 
 export const source = '8f4e/v1\nentry main\nmodule test\nint value 1\nmoduleEnd\nentryEnd';
 const cleanups: Array<() => void> = [];
@@ -30,9 +28,8 @@ export function setup({
 	mode?: 'edit' | 'view';
 	createPlugin?: (inputTarget: HTMLElement) => EditorPlugin;
 } = {}) {
-	const events = createEvents();
-	const store = initState(events, { callbacks: {} });
-	const state = store.getState();
+	const { events, dispatchAsync, store, state, install, dispose } = createPluginTestHarness();
+	cleanups.push(dispose);
 	const handle = createHandle();
 	const browserWindow = {
 		showOpenFilePicker: vi.fn().mockResolvedValue([handle]),
@@ -47,23 +44,7 @@ export function setup({
 		body: { appendChild: vi.fn() },
 	};
 	const inputTarget = Object.assign(new EventTarget(), { ownerDocument: document }) as unknown as HTMLElement;
-	const context = {
-		store,
-		events,
-		menus: store.menus,
-		layout: store.layout,
-		loading: store.loading,
-		renderRegistry: createEditorRenderRegistry(),
-	};
-	let pluginCleanup: (() => void) | undefined = createPlugin(inputTarget).setup(context);
-	const disposePlugin = () => {
-		pluginCleanup?.();
-		pluginCleanup = undefined;
-	};
-	cleanups.push(() => {
-		disposePlugin();
-		store.dispose();
-	});
+	const disposePlugin = install(createPlugin(inputTarget));
 	events.dispatch('loadProject', { project: parseProjectSource(source) });
 	events.dispatch(mode === 'edit' ? 'enterEditMode' : 'exitToViewMode');
 	const setCode = (comment: string) => {
@@ -83,9 +64,10 @@ export function setup({
 		inputTarget.dispatchEvent(event);
 		return event;
 	};
-	const openMenu = () => events.dispatchAsync('contextmenu', { x: 800, y: 400 });
+	const openMenu = () => dispatchAsync('contextmenu', { x: 800, y: 400 });
 	return {
 		events,
+		dispatchAsync,
 		store,
 		state,
 		handle,

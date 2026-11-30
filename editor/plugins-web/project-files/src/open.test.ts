@@ -7,7 +7,7 @@ it.each(['edit', 'view'] as const)('opens from the contributed menu in %s mode',
 	const index = test.state.contextMenu.items.findIndex(item => item.action === 'importProject');
 	expect(index).toBeGreaterThanOrEqual(0);
 	const original = test.state.project.rootLevel;
-	await test.events.dispatchAsync('activateContextMenuItem', { index, x: 800, y: 400 });
+	await test.dispatchAsync('activateContextMenuItem', { index, x: 800, y: 400 });
 	await vi.waitFor(() =>
 		expect(test.state.loadingIndicators.find(indicator => indicator.id === 'project-file')?.status).toBe('done')
 	);
@@ -15,7 +15,7 @@ it.each(['edit', 'view'] as const)('opens from the contributed menu in %s mode',
 	expect(test.state.project.activeLevel.blocks.find(block => block.name === 'test')!.code).toContain('int value 1');
 	expect(test.state.contextMenu.open).toBe(false);
 	expect(test.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
-	await test.events.dispatchAsync('saveProject');
+	await test.dispatchAsync('saveProject');
 	expect(test.handle.writable.close).toHaveBeenCalledOnce();
 	expect(test.browserWindow.showSaveFilePicker).not.toHaveBeenCalled();
 });
@@ -24,7 +24,7 @@ it.each(['getFile', 'parse', 'cancel'])(
 	'preserves the project and file association after %s failure',
 	async failure => {
 		const test = setup();
-		await test.events.dispatchAsync('importProject');
+		await test.dispatchAsync('importProject');
 		const original = test.state.project.rootLevel;
 		if (failure === 'cancel')
 			test.browserWindow.showOpenFilePicker.mockRejectedValueOnce(new DOMException('Cancelled', 'AbortError'));
@@ -35,11 +35,11 @@ it.each(['getFile', 'parse', 'cancel'])(
 					: vi.fn().mockResolvedValue(new File(['invalid'], 'broken.8f4e'));
 			test.browserWindow.showOpenFilePicker.mockResolvedValueOnce([{ getFile }]);
 		}
-		await test.events.dispatchAsync('importProject');
+		await test.dispatchAsync('importProject');
 		expect(test.state.project.rootLevel).toBe(original);
 		if (failure === 'cancel') expect(test.state.console.logs).toEqual([]);
 		else expect(test.state.console.logs.at(-1)?.message).toContain('Failed to open project');
-		await test.events.dispatchAsync('saveProject');
+		await test.dispatchAsync('saveProject');
 		expect(test.handle.requestPermission).toHaveBeenCalledOnce();
 		expect(test.handle.writable.close).toHaveBeenCalledOnce();
 		expect(test.browserWindow.showSaveFilePicker).not.toHaveBeenCalled();
@@ -48,10 +48,10 @@ it.each(['getFile', 'parse', 'cancel'])(
 
 it.each(['change', 'cancel'])('handles file input %s when the picker is unavailable', async action => {
 	const test = setup();
-	await test.events.dispatchAsync('importProject');
+	await test.dispatchAsync('importProject');
 	const original = test.state.project.rootLevel;
 	Reflect.deleteProperty(test.browserWindow, 'showOpenFilePicker');
-	const pending = test.events.dispatchAsync('importProject');
+	const pending = test.dispatchAsync('importProject');
 	expect(test.document.createElement).toHaveBeenCalledWith('input');
 	expect(test.input.click).toHaveBeenCalledOnce();
 	expect(test.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
@@ -59,7 +59,7 @@ it.each(['change', 'cancel'])('handles file input %s when the picker is unavaila
 	await pending;
 	if (action === 'change') expect(test.state.project.rootLevel).not.toBe(original);
 	else expect(test.state.project.rootLevel).toBe(original);
-	await test.events.dispatchAsync('saveProject');
+	await test.dispatchAsync('saveProject');
 	expect(test.browserWindow.showSaveFilePicker).toHaveBeenCalledTimes(action === 'change' ? 1 : 0);
 	expect(test.handle.requestPermission).toHaveBeenCalledTimes(action === 'change' ? 0 : 1);
 });
@@ -75,7 +75,7 @@ it('ignores an open that finishes after disposal', async () => {
 	);
 	test.handle.getFile.mockResolvedValueOnce(file);
 	const original = test.state.project.rootLevel;
-	const pending = test.events.dispatchAsync('importProject');
+	const pending = test.dispatchAsync('importProject');
 	await vi.waitFor(() =>
 		expect(test.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toMatchObject([
 			{ id: 'project-file', message: 'Loading project...', status: 'loading' },

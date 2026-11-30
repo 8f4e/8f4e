@@ -1,8 +1,6 @@
-import initState, { EMPTY_DEFAULT_PROJECT, insertCodeBlock, setGridSize } from '@8f4e/editor-state';
-import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import { createEditorRenderRegistry } from '@8f4e/web-ui';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { EMPTY_DEFAULT_PROJECT, insertCodeBlock } from '@8f4e/editor-state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createEvents } from './__tests__/events';
 import { ADD_EXAMPLE_MODULE, EXAMPLE_MODULES_MENU } from './categoryMenu';
 import { createExampleModulesPlugin } from './index';
 
@@ -24,36 +22,12 @@ function setup({
 	mode?: 'edit' | 'view';
 	installed?: boolean;
 } = {}) {
-	const events = createEvents();
-	const on = vi.spyOn(events, 'on');
-
-	const store = initState(events, {
-		callbacks: {},
-	});
-	setGridSize(store.getState(), events, TEST_GRID_SIZE);
-	let pluginCleanup = installed
-		? createExampleModulesPlugin({ sources }).setup({
-				store,
-				events,
-				menus: store.menus,
-				layout: store.layout,
-				loading: store.loading,
-				renderRegistry: createEditorRenderRegistry(),
-			})
-		: undefined;
-	const disposePlugin = () => {
-		pluginCleanup?.();
-		pluginCleanup = undefined;
-	};
-	cleanups.push(() => {
-		disposePlugin();
-		store.dispose();
-	});
+	const { store, state, events, dispatchAsync, install, dispose } = createPluginTestHarness();
+	cleanups.push(dispose);
+	const disposePlugin = installed ? install(createExampleModulesPlugin({ sources })) : () => {};
 	events.dispatch('loadProject', { project: EMPTY_DEFAULT_PROJECT });
 	events.dispatch(mode === 'edit' ? 'enterEditMode' : 'exitToViewMode');
-	const state = store.getState();
-	const addModule = (slug = 'target', x = 100, y = 112) =>
-		on.mock.calls.find(([name]) => name === ADD_EXAMPLE_MODULE)![1]({ slug, x, y });
+	const addModule = (slug = 'target', x = 100, y = 112) => dispatchAsync(ADD_EXAMPLE_MODULE, { slug, x, y });
 	return { store, events, state, disposePlugin, addModule };
 }
 

@@ -1,6 +1,6 @@
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { EMPTY_DEFAULT_PROJECT, serializeToProject } from '@8f4e/editor-state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { setupPlugin } from './__tests__/setup';
 import { createProjectUrlLoaderPlugin } from './index';
 
 const cleanups: Array<() => void> = [];
@@ -17,10 +17,12 @@ function setup(
 	initialProjectUrl?: string,
 	failureMode?: Parameters<typeof createProjectUrlLoaderPlugin>[0]['failureMode']
 ) {
-	const test = setupPlugin(createProjectUrlLoaderPlugin({ fetch, initialProjectUrl, failureMode }));
-	cleanups.push(test.dispose);
-	test.events.dispatch('loadProject', { project: EMPTY_DEFAULT_PROJECT });
-	return { ...test, fetch };
+	const harness = createPluginTestHarness({}, { gridSize: null });
+	cleanups.push(harness.dispose);
+	harness.events.dispatch('enterEditMode');
+	const disposePlugin = harness.install(createProjectUrlLoaderPlugin({ fetch, initialProjectUrl, failureMode }));
+	harness.events.dispatch('loadProject', { project: EMPTY_DEFAULT_PROJECT });
+	return { ...harness, disposePlugin, fetch };
 }
 afterEach(() => {
 	while (cleanups.length) cleanups.pop()!();

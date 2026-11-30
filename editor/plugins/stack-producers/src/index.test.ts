@@ -1,53 +1,33 @@
-import { EventEmitter } from 'node:events';
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import initState, { applyCodeBlockSourceEdits, setGridSize } from '@8f4e/editor-state';
-import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import { createEditorRenderRegistry, type DrawContext, type MemoryViews } from '@8f4e/web-ui';
-import { afterEach, expect, it, vi } from 'vitest';
+import { compileTestProject, createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
+import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
+import { expect, it, onTestFinished } from 'vitest';
 import { stackProducersPlugin } from './index';
 
-const cleanups: Array<() => void> = [];
-afterEach(() => {
-	while (cleanups.length) cleanups.pop()!();
-});
-
 async function setup(blockType = 'module', code = ['push 2', 'push 3', 'add', 'push 4', 'mul'], functions = '') {
-	const project = parseProjectSource(
+	const { project, compiled } = await compileTestProject(
 		blockType === 'module'
 			? `8f4e/v1\nentry main\nmodule test\n${code.join('\n')}\ndrop\nmoduleEnd\nentryEnd\n${functions}`
 			: `8f4e/v1\nfunction test\n${code.join('\n')}\nfunctionEnd int`
 	);
-	const compiled = await compileProject(project, { includeStackAnalysis: true });
-	const emitter = new EventEmitter();
-	const events = { on: emitter.on.bind(emitter), off: emitter.off.bind(emitter), dispatch: emitter.emit.bind(emitter) };
-	const store = initState(events, { callbacks: {} });
-	setGridSize(store.getState(), events, TEST_GRID_SIZE);
+	const harness = createPluginTestHarness();
+	onTestFinished(harness.dispose);
+	const { events, store, state, renderRegistry } = harness;
 	events.dispatch('loadProject', { project });
-	const state = store.getState();
 	const block = state.project.activeLevel.blocks.find(block => block.name === 'test')!;
-	store.set('compiler.result', {
-		...compiled,
-		inputRevision: state.compilerInputRevision,
-	});
-	const renderRegistry = createEditorRenderRegistry();
-	const context = {
-		store,
-		events,
-		renderRegistry,
-		menus: store.menus,
-		layout: store.layout,
-		loading: store.loading,
-	};
-	let disposeProducers = stackProducersPlugin.setup(context);
-	const draw = { drawFill: vi.fn<DrawContext['drawFill']>() };
+	harness.publishCompileResult(compiled);
+	let disposeProducers = harness.install(stackProducersPlugin);
+	const draw = createDrawContextMock();
+	const memoryViews = createTestMemoryViews();
 	const drawBackground = () => {
-		draw.drawFill.mockClear();
+		draw.clear();
 		renderRegistry.drawCodeBlockTextBackgrounds({
-			draw: draw as unknown as DrawContext,
+			draw,
 			state,
 			codeBlock: block,
-			memoryViews: {} as MemoryViews,
+			memoryViews,
 		});
 		return draw.drawFill.mock.calls;
 	};
@@ -55,21 +35,15 @@ async function setup(blockType = 'module', code = ['push 2', 'push 3', 'add', 'p
 		store.set('project.activeLevel.selectedBlock', block);
 		store.set('project.activeLevel.selectedBlock.cursor.row', row);
 	};
-	cleanups.push(() => {
-		disposeProducers();
-		store.dispose();
-	});
 	return {
-		store,
-		state,
+		...harness,
 		block,
-		events,
 		select,
 		drawBackground,
 		disposeProducers: () => disposeProducers(),
 		reinstall: () => {
 			disposeProducers();
-			disposeProducers = stackProducersPlugin.setup(context);
+			disposeProducers = harness.install(stackProducersPlugin);
 		},
 	};
 }
@@ -93,7 +67,7 @@ it('prepares coordinates from settled gaps, block width, and grid dimensions', a
 	const test = await setup();
 	test.select(5);
 	const contribution = test.store.layout.createContribution();
-	cleanups.push(contribution.dispose);
+	onTestFinished(contribution.dispose);
 	contribution.update(test.block, {
 		verticalSpaceAfterSourceLine: [{ sourceLineIndex: 2, heightInRows: 2 }],
 		minGridWidth: 40,
@@ -122,10 +96,7 @@ it('clears outdated producer rows after edits, including when installed after an
 		parseProjectSource(`8f4e/v1\nentry main\n${test.block.code.join('\n')}\nentryEnd`),
 		{ includeStackAnalysis: true }
 	);
-	test.store.set('compiler.result', {
-		...updated,
-		inputRevision: test.state.compilerInputRevision,
-	});
+	test.publishCompileResult(updated);
 	expect(test.drawBackground().map(([, y]) => y)).toEqual([64, 80]);
 });
 

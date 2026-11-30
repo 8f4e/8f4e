@@ -1,18 +1,18 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
-import initState from '@8f4e/editor-state';
-import initView, { createEditorRenderRegistry, type MemoryViews } from '@8f4e/web-ui';
+import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing';
+import initView from '@8f4e/web-ui';
 import { Engine } from 'glugglugglug';
 import { expect, test } from 'vitest';
-import { createEvents } from '../src/__tests__/events';
 import { createPianoPlugin } from '../src/index';
 
-test('piano plugin draws both octaves and runtime pressed notes', async () => {
+test('piano plugin draws both octaves and runtime pressed notes', async ({ onTestFinished }) => {
 	const canvas = document.createElement('canvas');
 	canvas.width = 768;
 	canvas.height = 512;
 	canvas.style.background = '#000';
 	document.body.append(canvas);
-	const project = parseProjectSource(`8f4e/v1
+	onTestFinished(() => canvas.remove());
+	const { store, events, compiled, renderRegistry, memoryViews } = await setupCompiledBlockTest(
+		`8f4e/v1
 entry main
 module audio
 ; @pos 4 3
@@ -21,45 +21,14 @@ int count 6
 ; @piano &notes &count 48
 ; @piano &notes &count 60
 moduleEnd
-entryEnd`);
-	const compiled = await compileProject(project);
-	const events = createEvents();
-	const store = initState(events, {
-		callbacks: {},
-	});
-	store.set('editorMode', 'edit');
-	const renderRegistry = createEditorRenderRegistry();
-	const disposePlugin = createPianoPlugin({ writeMemory: () => {} }).setup({
-		store,
-		events,
-		menus: store.menus,
-		layout: store.layout,
-		loading: store.loading,
-		renderRegistry,
-	});
-	const state = store.getState();
-	state.viewport.width = canvas.width;
-	state.viewport.height = canvas.height;
-	events.dispatch('loadProject', { project });
-	store.set('compiler.result', { ...compiled, inputRevision: state.compilerInputRevision });
-	store.set('editorMode', 'edit');
-	const codeBlock = state.project.activeLevel.blocks.find(block => block.name === 'audio')!;
-	store.set('project.activeLevel.blocks', [codeBlock]);
-	const buffer = new ArrayBuffer(65536);
-	const memoryViews: MemoryViews = {
-		int8: new Int8Array(buffer),
-		uint8: new Uint8Array(buffer),
-		int16: new Int16Array(buffer),
-		uint16: new Uint16Array(buffer),
-		int32: new Int32Array(buffer),
-		float32: new Float32Array(buffer),
-		float64: new Float64Array(buffer),
-	};
+entryEnd`,
+		{ blockName: 'audio', plugin: createPianoPlugin({ writeMemory: () => {} }) }
+	);
+	events.dispatch('resize', { canvasWidth: canvas.width, canvasHeight: canvas.height });
 	const memory = compiled.memoryPlan.modules.audio.memory;
 	[48, 49, 52, 60, 61, 64].forEach((note, index) => {
 		memoryViews.int32[memory.notes.allocationUnitAddress + index] = note;
 	});
-	memoryViews.int32[memory.count.allocationUnitAddress] = 6;
 
 	const renderer = await initView(store, events, new Engine(canvas), memoryViews, {
 		loading: store.loading,
@@ -71,8 +40,5 @@ entryEnd`);
 		await expect(canvas).toMatchScreenshot();
 	} finally {
 		renderer.destroy();
-		disposePlugin();
-		store.dispose();
-		canvas.remove();
 	}
 });
