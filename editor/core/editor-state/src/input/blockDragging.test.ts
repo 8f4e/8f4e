@@ -90,12 +90,12 @@ describe('codeBlockDragger', () => {
 		const test = setup();
 		const block = test.block('first');
 		const before = test.revision();
-		const { lastUpdated, code } = block;
+		const { code } = block;
 		test.press(block);
 		test.move(2, 2);
 		expect(block).toMatchObject({ x: 52, y: 102, gridX: 5, gridY: 5 });
 		test.release();
-		expect(block).toMatchObject({ x: 50, y: 100, gridX: 5, gridY: 5, lastUpdated });
+		expect(block).toMatchObject({ x: 50, y: 100, gridX: 5, gridY: 5 });
 		expect(block.code).toBe(code);
 		expect(test.revision()).toEqual(before);
 	});
@@ -275,14 +275,14 @@ describe('codeBlockDragger', () => {
 		const test = setup();
 		const block = test.block('first');
 		const before = test.revision();
-		const { lastUpdated } = block;
+		const { code } = block;
 		test.press(block);
 		test.move(10, 20);
 		expect(block).toMatchObject({ x: 60, y: 120 });
 		markGridSizePending(test.state);
 		test.release();
-		expect(block).toMatchObject({ x: 50, y: 100, gridX: 5, gridY: 5, lastUpdated });
-		expect(block.code).toContain('; @pos 5 5');
+		expect(block).toMatchObject({ x: 50, y: 100, gridX: 5, gridY: 5 });
+		expect(block.code).toBe(code);
 		expect(test.state.project.draggedCodeBlock).toBeUndefined();
 		expect(test.revision()).toEqual(before);
 	});
@@ -310,11 +310,11 @@ describe('codeBlockDragger', () => {
 	it('selects the block without changing its source or position on click without drag', () => {
 		const test = setup();
 		const first = test.block('first');
-		const { lastUpdated, code } = first;
+		const { code } = first;
 		test.press(first);
 		expect(test.state.project.selectedCodeBlock).toBe(first);
 		test.release();
-		expect(first).toMatchObject({ gridX: 5, gridY: 5, lastUpdated });
+		expect(first).toMatchObject({ gridX: 5, gridY: 5 });
 		expect(first.code).toBe(code);
 		expect(test.state.project.draggedCodeBlock).toBeUndefined();
 	});

@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { resolvePalette } from '@8f4e/editor-palette';
-import initState, { applyCodeBlockSourceEdits, setGridSize } from '@8f4e/editor-state';
+import initState, { applyCodeBlockSourceEdits, getCodeBlockGridWidth, setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import { createEditorRenderRegistry, type FrameBlockPosition } from '@8f4e/web-ui';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -255,20 +255,18 @@ it('reserves declared view space before compiler memory exists', async () => {
 	const test = await setup({ deferMetadata: true });
 	test.editTextures('');
 	const sourceHeight = test.block.height;
+	const sourceWidth = test.block.width;
 	test.editTextures(
 		'; @textureUpload &missing rgba 300 20\n; @texture &missing 2:4 300 20\n; @textureUpload &other mono 1 17\n; @texture &other 1 1 17'
 	);
-	expect(test.block.width).toBeGreaterThanOrEqual(
-		600 + (test.block.lineNumberColumnWidth + 3) * test.state.viewport.vGrid
-	);
-	expect(test.block.minGridWidth).toBe(
-		test.block.lineNumberColumnWidth + 3 + Math.ceil(600 / test.state.viewport.vGrid)
+	expect(test.block.width).toBe(
+		(test.block.lineNumberColumnWidth + 3 + Math.ceil(600 / test.state.viewport.vGrid)) * test.state.viewport.vGrid
 	);
 	expect(test.block.height).toBe(sourceHeight + 11 * test.state.viewport.hGrid);
 	test.frame();
 	expect(test.gl.createTexture).not.toHaveBeenCalled();
 	test.editTextures('');
-	expect(test.block.minGridWidth).toBeUndefined();
+	expect(test.block.width).toBe(sourceWidth);
 	expect(test.block.height).toBe(sourceHeight);
 });
 
@@ -296,8 +294,9 @@ it.each([
 		2 * x,
 		y,
 	]);
-	expect(test.block.minGridWidth).toBe(
-		test.block.lineNumberColumnWidth + 3 + Math.ceil((2 * x) / test.state.viewport.vGrid)
+	const minGridWidth = test.block.lineNumberColumnWidth + 3 + Math.ceil((2 * x) / test.state.viewport.vGrid);
+	expect(test.block.width).toBe(
+		getCodeBlockGridWidth(test.block.code, test.block.tabStopsByLine, minGridWidth) * test.state.viewport.vGrid
 	);
 	expect(test.gl.texImage2D).toHaveBeenCalledOnce();
 });
@@ -454,7 +453,10 @@ it('hides texture views and their reserved space when source is collapsed', asyn
 	test.editTextures('; @hide\n; @textureUpload &rgba rgba 1 1\n; @texture &rgba 32 1 1');
 	test.events.dispatch('exitToViewMode');
 	expect(test.block.displayModel.lines.at(-1)?.isPlaceholder).toBe(true);
-	expect(test.block.minGridWidth).toBeUndefined();
+	expect(test.block.width).toBe(
+		getCodeBlockGridWidth(test.block.code, test.block.tabStopsByLine) * test.state.viewport.vGrid
+	);
+	expect(test.block.gaps.size).toBe(0);
 	test.frame();
 	expect(test.gl.createTexture).not.toHaveBeenCalled();
 });

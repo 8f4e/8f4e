@@ -65,7 +65,6 @@ function createContext(code = ['module test', '', 'moduleEnd']) {
 		dispose,
 		initialCompilerRevision: state.compilerInputRevision,
 		initialProjectRevision: state.projectChange.revision,
-		initialTimestamp: codeBlock.lastUpdated,
 	};
 }
 
@@ -77,20 +76,15 @@ function insertSource(store: ReturnType<typeof initState>, code: string[]) {
 describe('toggle skip execution plugin', () => {
 	afterEach(() => {
 		while (cleanups.length) cleanups.pop()!();
-		vi.useRealTimers();
 	});
 
 	it('inserts the directive, publishes the source edit, and advances the compiler revision', () => {
-		vi.useFakeTimers();
-		vi.setSystemTime(1000);
 		const context = createContext();
 		const { state, store, events, codeBlock } = context;
 		const revisions: string[][] = [];
 		store.subscribe('compilerInputRevision', () => revisions.push([...codeBlock.code]));
-		vi.setSystemTime(2000);
 		events.dispatch('toggleModuleSkipExecutionDirective', { codeBlock });
 		expect(codeBlock.code).toEqual(['module test', '#skipExecution', '', 'moduleEnd']);
-		expect(codeBlock.lastUpdated).toBeGreaterThan(context.initialTimestamp);
 		expect(state.compilerInputRevision).toBe(context.initialCompilerRevision + 1);
 		expect(state.projectChange.revision).toBe(context.initialProjectRevision + 1);
 		expect(revisions).toEqual([codeBlock.code]);
@@ -115,7 +109,6 @@ describe('toggle skip execution plugin', () => {
 		context.state.editorMode = 'view';
 		context.events.dispatch('toggleModuleSkipExecutionDirective', { codeBlock: context.codeBlock });
 		expect(context.codeBlock.code).toEqual(['module test', '', 'moduleEnd']);
-		expect(context.codeBlock.lastUpdated).toBe(context.initialTimestamp);
 		expect(context.state.compilerInputRevision).toBe(context.initialCompilerRevision);
 		expect(context.state.projectChange.revision).toBe(context.initialProjectRevision);
 	});
@@ -123,7 +116,7 @@ describe('toggle skip execution plugin', () => {
 	it('ignores malformed source without publishing an edit', () => {
 		const context = createContext(['invalid']);
 		context.events.dispatch('toggleModuleSkipExecutionDirective', { codeBlock: context.codeBlock });
-		expect(context.codeBlock.lastUpdated).toBe(context.initialTimestamp);
+		expect(context.codeBlock.code).toEqual(['invalid']);
 		expect(context.state.compilerInputRevision).toBe(context.initialCompilerRevision);
 		expect(context.state.projectChange.revision).toBe(context.initialProjectRevision);
 	});

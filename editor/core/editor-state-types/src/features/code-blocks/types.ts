@@ -52,8 +52,6 @@ export interface ParsedDirectiveRecord {
 	args: string[];
 	/** Zero-based raw line index within the code block */
 	sourceLineIndex: number;
-	/** Original source line that contained the directive */
-	sourceLine: string;
 	/** True when the directive appears as a trailing inline comment on a non-directive line */
 	isTrailing: boolean;
 }
@@ -79,8 +77,6 @@ export interface EditorCodeBlock {
 	displayModel: CodeBlockDisplayModel;
 	/** The gaps between lines */
 	gaps: Map<number, { size: number }>;
-	/** Optional minimum grid width contributed before block layout. */
-	minGridWidth?: number;
 	cursor: {
 		/** Raw source column shared by editing and selection. */
 		col: number;
@@ -99,7 +95,6 @@ export interface EditorCodeBlock {
 	x: number;
 	/** Pixel-space Y coordinate, computed from gridY * hGrid (where hGrid = characterHeight) */
 	y: number;
-	lastUpdated: number;
 	/**
 	 * Monotonically increasing index assigned when the code block is created.
 	 * Used to maintain stable ordering for compiler module list.

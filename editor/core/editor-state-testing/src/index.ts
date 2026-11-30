@@ -61,7 +61,6 @@ export function createMockCodeBlock(options: Partial<EditorCodeBlock> & { cursor
 	};
 	const displayModel = {
 		lines: code.map((text, sourceLineIndex) => ({ text, sourceLineIndex })),
-		displayRowToSourceLineIndex: code.map((_, sourceLineIndex) => sourceLineIndex),
 		sourceLineIndexToDisplayRow: code.map((_, sourceLineIndex) => sourceLineIndex),
 	};
 
@@ -84,7 +83,6 @@ export function createMockCodeBlock(options: Partial<EditorCodeBlock> & { cursor
 		displayModel,
 		gaps: new Map(),
 		lineNumberColumnWidth: 1,
-		lastUpdated: Date.now(),
 		creationIndex: 0,
 		blockType: overrides.childLevel ? 'group' : 'unknown',
 		projectPath,

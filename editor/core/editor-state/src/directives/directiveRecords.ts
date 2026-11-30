@@ -46,7 +46,6 @@ export function parseDirectiveRecords(code: string[]): ParsedDirectiveRecord[] {
 			name: parsed.name,
 			args: parsed.args,
 			sourceLineIndex,
-			sourceLine: line,
 			isTrailing: parsed.isTrailing,
 		}));
 

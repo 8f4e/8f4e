@@ -163,9 +163,8 @@ describe('public editor editing handle', () => {
 		const { editing, state, events, compilationChanged } = setup();
 		const target = state.project.activeLevel.blocks.find(block => block.name === 'original')!;
 		const env = state.project.activeLevel.blocks.find(block => block.name === 'env')!;
-		const originalCode = [...target.code];
+		const originalCode = target.code;
 		const originalEnvCode = [...env.code];
-		const originalLastUpdated = target.lastUpdated;
 		const before = serializeToProject(state);
 		const beforeEdit = vi.fn();
 		events.on('beforeProjectEdit', beforeEdit);
@@ -175,7 +174,7 @@ describe('public editor editing handle', () => {
 			expectedRevision: revision,
 			edits: [
 				{ type: 'update', blockId: getEditorBlockId(target), code: ['module intermediate', 'moduleEnd'] },
-				{ type: 'update', blockId: getEditorBlockId(target), code: originalCode },
+				{ type: 'update', blockId: getEditorBlockId(target), code: [...originalCode] },
 				{
 					type: 'update',
 					blockId: getEditorBlockId(env),
@@ -186,7 +185,7 @@ describe('public editor editing handle', () => {
 		});
 		expect(result.revision).toBe(revision);
 		expect(state.compilerInputRevision).toBe(compilerRevision);
-		expect(target.lastUpdated).toBe(originalLastUpdated);
+		expect(target.code).toBe(originalCode);
 		expect(env.code).toEqual(originalEnvCode);
 		expect(serializeToProject(state)).toEqual(before);
 		expect(compilationChanged).not.toHaveBeenCalled();

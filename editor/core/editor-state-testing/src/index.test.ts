@@ -36,7 +36,6 @@ describe('editor-state testing utilities', () => {
 					name: 'home',
 					args: [],
 					sourceLineIndex: 1,
-					sourceLine: '; @home',
 					isTrailing: false,
 				},
 			],
@@ -47,7 +46,6 @@ describe('editor-state testing utilities', () => {
 				name: 'home',
 				args: [],
 				sourceLineIndex: 1,
-				sourceLine: '; @home',
 				isTrailing: false,
 			},
 		]);

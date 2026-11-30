@@ -13,7 +13,6 @@ describe('parseBlockDirectives', () => {
 				name: 'pos',
 				args: ['10', '20'],
 				sourceLineIndex: 0,
-				sourceLine: '; @pos 10 20',
 				isTrailing: false,
 			},
 		]);
@@ -21,25 +20,24 @@ describe('parseBlockDirectives', () => {
 
 	it('should parse unknown editor directive names', () => {
 		expect(parseBlockDirectives(['; @custom'])).toEqual([
-			{ name: 'custom', args: [], sourceLineIndex: 0, sourceLine: '; @custom', isTrailing: false },
+			{ name: 'custom', args: [], sourceLineIndex: 0, isTrailing: false },
 		]);
 	});
 
 	it('should parse directives with no arguments', () => {
 		expect(parseBlockDirectives(['; @disabled'])).toEqual([
-			{ name: 'disabled', args: [], sourceLineIndex: 0, sourceLine: '; @disabled', isTrailing: false },
+			{ name: 'disabled', args: [], sourceLineIndex: 0, isTrailing: false },
 		]);
 	});
 
 	it('should record the correct sourceLineIndex for each directive', () => {
 		const code = ['module test', '; @pos 5 10', 'push 1', '; @testDirective', 'moduleEnd'];
 		expect(parseBlockDirectives(code)).toEqual([
-			{ name: 'pos', args: ['5', '10'], sourceLineIndex: 1, sourceLine: '; @pos 5 10', isTrailing: false },
+			{ name: 'pos', args: ['5', '10'], sourceLineIndex: 1, isTrailing: false },
 			{
 				name: 'testDirective',
 				args: [],
 				sourceLineIndex: 3,
-				sourceLine: '; @testDirective',
 				isTrailing: false,
 			},
 		]);
@@ -59,7 +57,6 @@ describe('parseBlockDirectives', () => {
 				name: 'group',
 				args: ['myGroup'],
 				sourceLineIndex: 0,
-				sourceLine: '   ; @group myGroup',
 				isTrailing: false,
 			},
 		]);
@@ -68,13 +65,12 @@ describe('parseBlockDirectives', () => {
 	it('should parse multiple directives from a block', () => {
 		const code = ['; @pos 0 0', '; @disabled', '; @testDirective'];
 		expect(parseBlockDirectives(code)).toEqual([
-			{ name: 'pos', args: ['0', '0'], sourceLineIndex: 0, sourceLine: '; @pos 0 0', isTrailing: false },
-			{ name: 'disabled', args: [], sourceLineIndex: 1, sourceLine: '; @disabled', isTrailing: false },
+			{ name: 'pos', args: ['0', '0'], sourceLineIndex: 0, isTrailing: false },
+			{ name: 'disabled', args: [], sourceLineIndex: 1, isTrailing: false },
 			{
 				name: 'testDirective',
 				args: [],
 				sourceLineIndex: 2,
-				sourceLine: '; @testDirective',
 				isTrailing: false,
 			},
 		]);
@@ -82,7 +78,7 @@ describe('parseBlockDirectives', () => {
 
 	it('should parse trailing inline editor directives', () => {
 		expect(parseBlockDirectives(['int foo 1 ; @watch'])).toEqual([
-			{ name: 'watch', args: [], sourceLineIndex: 0, sourceLine: 'int foo 1 ; @watch', isTrailing: true },
+			{ name: 'watch', args: [], sourceLineIndex: 0, isTrailing: true },
 		]);
 	});
 
@@ -92,14 +88,12 @@ describe('parseBlockDirectives', () => {
 				name: 'pos',
 				args: ['1', '2'],
 				sourceLineIndex: 0,
-				sourceLine: '; @pos 1 2 @testDirective',
 				isTrailing: false,
 			},
 			{
 				name: 'testDirective',
 				args: [],
 				sourceLineIndex: 0,
-				sourceLine: '; @pos 1 2 @testDirective',
 				isTrailing: false,
 			},
 		]);
@@ -111,7 +105,6 @@ describe('parseBlockDirectives', () => {
 				name: 'config',
 				args: ['settings.target', 'frame:buffer'],
 				sourceLineIndex: 0,
-				sourceLine: '; @config',
 				isTrailing: false,
 			},
 		]);
@@ -123,7 +116,6 @@ describe('parseBlockDirectives', () => {
 				name: 'testDirective',
 				args: [],
 				sourceLineIndex: 1,
-				sourceLine: '; @testDirective',
 				isTrailing: false,
 			},
 		]);
