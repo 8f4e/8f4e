@@ -18,7 +18,7 @@ Ranges may descend: `; @slider &gain 100 0` puts `100` on the left and `0` on th
 ```ts
 import { createSliderPlugin } from '@8f4e/editor-plugin-slider';
 
-const editor = await initEditor(canvas, { ...options, plugins: [createSliderPlugin({ writeMemory })] });
+const editor = await initEditor(canvas, { ...options, plugins: [createSliderPlugin({ getMemory, writeMemory })] });
 ```
 
 Each installation owns its slider geometry and memory bindings in a private
@@ -37,4 +37,4 @@ npx nx run @8f4e/editor-plugin-slider:typecheck
 npx nx run @8f4e/editor-plugin-slider:test:screenshot
 ```
 
-The host supplies `writeMemory(target, value)` to the factory. It must write to the current compiler memory, including after memory replacement or growth. Core pointer reads remain available through editor state.
+The host supplies `writeMemory(target, value)` for control input and `getMemory()` to read the current compiler memory when saving defaults.

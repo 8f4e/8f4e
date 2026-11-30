@@ -52,7 +52,7 @@ const editor = await initEditor(canvas, {
 	plugins: [
 		createMouseInputPlugin({ inputTarget: canvas }),
 		toggleSkipExecutionPlugin,
-		createSwitchPlugin({ writeMemory }),
+		createSwitchPlugin({ getMemory, writeMemory }),
 	],
 });
 ```

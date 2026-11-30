@@ -136,6 +136,35 @@ describe('button plugin', () => {
 		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'float32' }, 0.1);
 	});
 
+	it.each([
+		{ declaration: 'float64 gate 0.25', valueType: 'float64', offValue: 0.25, onValue: 0.75 },
+		{ declaration: 'int8u[] gate 2 250 61', valueType: 'uint8', offValue: 250, onValue: 127 },
+	] as const)(
+		'reads and writes the full $declaration value without changing adjacent bytes',
+		async ({ declaration, valueType, offValue, onValue }) => {
+			const test = await setup(['module controls', declaration, `; @button &gate ${offValue} ${onValue}`, 'moduleEnd']);
+			const { byteAddress } = test.state.compiler.result.memoryPlan.modules.controls.memory.gate;
+			const view = test.memoryViews[valueType];
+			const index = byteAddress / view.BYTES_PER_ELEMENT;
+			const neighbor = byteAddress + view.BYTES_PER_ELEMENT;
+			view[index] = offValue;
+			test.memoryViews.uint8[neighbor] = 61;
+
+			test.press();
+			expect(view[index]).toBe(onValue);
+			test.render();
+			expect(test.draw.drawGlyphs).toHaveBeenCalledWith(
+				expect.any(Number),
+				32,
+				textToGlyphIds('[ |]'),
+				PALETTE_INDICES.darkBase
+			);
+			test.release();
+			expect(view[index]).toBe(offValue);
+			expect(test.memoryViews.uint8[neighbor]).toBe(61);
+		}
+	);
+
 	it('hit-tests using block position, viewport origin, and directive row', async () => {
 		const test = await setup();
 		test.codeBlock.x = 200;
@@ -254,7 +283,11 @@ describe('button plugin', () => {
 		const layoutsChanged = vi.fn();
 		test.events.on('codeBlockLayoutsChanged', layoutsChanged);
 		const address = memory.gate.allocationUnitAddress + 4;
-		memory.gate = { ...memory.gate, allocationUnitAddress: address };
+		memory.gate = {
+			...memory.gate,
+			allocationUnitAddress: address,
+			byteAddress: address * Int32Array.BYTES_PER_ELEMENT,
+		};
 		test.store.set('compiler.result.memoryPlan.modules.controls.memory', { ...memory });
 		expect(layoutsChanged).not.toHaveBeenCalled();
 		test.press();

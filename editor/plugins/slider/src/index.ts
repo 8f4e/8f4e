@@ -1,4 +1,4 @@
-import type { EditorPlugin } from '@8f4e/editor-core';
+import { createMemoryViewManager, type EditorPlugin, type MemoryRef } from '@8f4e/editor-core';
 import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
 import type { EditorCodeBlock, MemoryWriter } from '@8f4e/editor-state-types';
 import { drawSliders } from './drawer/draw';
@@ -9,11 +9,18 @@ import type { Slider } from './types';
 
 const saveAction = 'saveSliderValuesToCode';
 
-export function createSliderPlugin({ writeMemory }: { writeMemory: MemoryWriter }): EditorPlugin {
+export function createSliderPlugin({
+	getMemory,
+	writeMemory,
+}: {
+	getMemory: () => MemoryRef | null;
+	writeMemory: MemoryWriter;
+}): EditorPlugin {
 	return {
 		id: 'slider',
 		setup: ({ store, events, menus, layout, renderRegistry }) => {
 			const state = store.getState();
+			const liveMemory = createMemoryViewManager(new ArrayBuffer(0));
 			const slidersByBlock = new WeakMap<EditorCodeBlock, Slider[]>();
 			const unregisterPreparation = registerSliderPreparation(store, layout, slidersByBlock);
 			const unregisterDrawer = renderRegistry.registerCodeBlockDrawer(({ draw, codeBlock, memoryViews }) => {
@@ -27,12 +34,15 @@ export function createSliderPlugin({ writeMemory }: { writeMemory: MemoryWriter 
 					action: saveAction,
 					payload: { codeBlock },
 					close: true,
-					disabled: !state.callbacks.getWordFromMemory,
+					disabled: !getMemory(),
 				};
 			});
 			const onSave = ({ codeBlock = state.project.selectedCodeBlock }: { codeBlock?: EditorCodeBlock } = {}) => {
 				if (state.editorMode !== 'edit' || !codeBlock) return;
-				const edits = getSliderDefaultEdits(state, slidersByBlock.get(codeBlock) ?? []);
+				const memory = getMemory();
+				if (!memory) return;
+				liveMemory.updateMemoryViews(memory);
+				const edits = getSliderDefaultEdits(state, slidersByBlock.get(codeBlock) ?? [], liveMemory.memoryViews);
 				applyCodeBlockSourceEdits(store, edits);
 			};
 			events.on(saveAction, onSave);

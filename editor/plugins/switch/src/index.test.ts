@@ -45,14 +45,12 @@ async function setup(code = source, installed = true) {
 		view[byteAddress / view.BYTES_PER_ELEMENT] = value;
 	});
 	const store = initState(events, {
-		callbacks: {
-			getWordFromMemory: address => memoryViews.int32[address],
-		},
+		callbacks: {},
 	});
 	setGridSize(store.getState(), events, TEST_GRID_SIZE);
 	const renderRegistry = createEditorRenderRegistry();
 	const disposePlugin = installed
-		? createSwitchPlugin({ writeMemory: write }).setup({
+		? createSwitchPlugin({ getMemory: () => buffer, writeMemory: write }).setup({
 				store,
 				events,
 				menus: store.menus,
@@ -116,6 +114,34 @@ describe('switch plugin', () => {
 	});
 	afterEach(() => {
 		while (cleanups.length) cleanups.pop()!();
+	});
+
+	it.each([
+		{ declaration: 'float64', valueType: 'float64', offValue: 0.25, onValue: 0.75 },
+		{ declaration: 'float', valueType: 'float32', offValue: 0.1, onValue: 0.9 },
+	] as const)('toggles and draws $declaration storage', async ({ declaration, valueType, offValue, onValue }) => {
+		const test = await setup([
+			'module controls',
+			`${declaration} gate ${offValue}`,
+			`; @switch &gate ${offValue} ${onValue}`,
+			'moduleEnd',
+		]);
+		const { byteAddress } = test.state.compiler.result.memoryPlan.modules.controls.memory.gate;
+		const view = test.memoryViews[valueType];
+		const index = byteAddress / view.BYTES_PER_ELEMENT;
+		view[index] = offValue;
+
+		test.press();
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress, valueType }, onValue);
+		test.render();
+		expect(test.draw.drawGlyphs).toHaveBeenCalledWith(
+			expect.any(Number),
+			32,
+			textToGlyphIds('[ |]'),
+			PALETTE_INDICES.darkBase
+		);
+		test.press();
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress, valueType }, offValue);
 	});
 
 	it('derives switch geometry and draws the current memory value', async () => {
@@ -233,11 +259,16 @@ describe('switch plugin', () => {
 		const memory = { ...test.state.compiler.result.memoryPlan.modules.controls.memory };
 		const layoutsChanged = vi.fn();
 		test.events.on('codeBlockLayoutsChanged', layoutsChanged);
-		memory.gate = { ...memory.gate, allocationUnitAddress: test.address + 4 };
+		const address = test.address + 4;
+		memory.gate = {
+			...memory.gate,
+			allocationUnitAddress: address,
+			byteAddress: address * Int32Array.BYTES_PER_ELEMENT,
+		};
 		test.store.set('compiler.result.memoryPlan.modules.controls.memory', { ...memory });
 		expect(layoutsChanged).not.toHaveBeenCalled();
 		test.press();
-		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: (test.address + 4) * 4, valueType: 'int32' }, 1);
+		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'int32' }, 1);
 		delete memory.gate;
 		test.store.set('compiler.result.memoryPlan.modules.controls.memory', memory);
 		test.render();

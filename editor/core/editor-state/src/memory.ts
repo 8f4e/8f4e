@@ -1,4 +1,3 @@
-export { createNumericMemoryViews } from './memory/createNumericMemoryViews';
 export { default as getCodeBlockMemoryScope } from './memory/getCodeBlockMemoryScope';
 export {
 	getMemoryDefaultEdits,
@@ -16,6 +15,7 @@ export {
 	prepareAddressBinding,
 	prepareAddressedRead,
 	prepareBuffer,
+	prepareDeclarationRead,
 	prepareElementCount,
 	prepareNumericRead,
 	readByteAddress,

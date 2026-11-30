@@ -52,7 +52,7 @@ describe('compiler service', () => {
 				'Int32Array',
 				new Proxy(NativeInt32Array, {
 					construct(target, args, newTarget) {
-						int32Allocations();
+						if (args[0] instanceof ArrayBuffer || args[0] instanceof SharedArrayBuffer) int32Allocations();
 						return Reflect.construct(target, args, newTarget);
 					},
 				})
@@ -61,7 +61,7 @@ describe('compiler service', () => {
 				'Float32Array',
 				new Proxy(NativeFloat32Array, {
 					construct(target, args, newTarget) {
-						float32Allocations();
+						if (args[0] instanceof ArrayBuffer || args[0] instanceof SharedArrayBuffer) float32Allocations();
 						return Reflect.construct(target, args, newTarget);
 					},
 				})

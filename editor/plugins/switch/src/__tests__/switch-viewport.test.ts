@@ -42,7 +42,8 @@ entryEnd`);
 	setGridSize(store.getState(), events, TEST_GRID_SIZE);
 	store.set('editorMode', 'edit');
 	const renderRegistry = createEditorRenderRegistry();
-	const disposePlugin = createSwitchPlugin({ writeMemory: () => {} }).setup({
+	const buffer = new ArrayBuffer(65536);
+	const disposePlugin = createSwitchPlugin({ getMemory: () => buffer, writeMemory: () => {} }).setup({
 		store,
 		events,
 		menus: store.menus,
@@ -65,7 +66,6 @@ entryEnd`);
 		ink: '#ffcc00',
 	};
 	store.set('editorConfig.color', colors);
-	const buffer = new ArrayBuffer(65536);
 	const memoryViews: MemoryViews = {
 		int8: new Int8Array(buffer),
 		int16: new Int16Array(buffer),

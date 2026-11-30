@@ -69,7 +69,8 @@ export function createLazyPluginRegistry({
 			id: 'switch',
 			scope: 'view',
 			matches: directives => hasDirective(directives, 'switch'),
-			load: () => import('@8f4e/editor-plugin-switch').then(module => module.createSwitchPlugin({ writeMemory })),
+			load: () =>
+				import('@8f4e/editor-plugin-switch').then(module => module.createSwitchPlugin({ getMemory, writeMemory })),
 		},
 		{
 			id: 'button',
@@ -87,7 +88,8 @@ export function createLazyPluginRegistry({
 			id: 'slider',
 			scope: 'view',
 			matches: directives => hasDirective(directives, 'slider'),
-			load: () => import('@8f4e/editor-plugin-slider').then(module => module.createSliderPlugin({ writeMemory })),
+			load: () =>
+				import('@8f4e/editor-plugin-slider').then(module => module.createSliderPlugin({ getMemory, writeMemory })),
 		},
 		{
 			id: 'crossfade',

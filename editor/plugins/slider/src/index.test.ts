@@ -16,6 +16,7 @@ async function setup(code = source, installed = true, name = 'controls') {
 	const project = parseProjectSource(['8f4e/v1', 'entry main', ...code, 'entryEnd'].join('\n'));
 	const compiled = await compileProject(project);
 	const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+	const getMemory = vi.fn<() => WebAssembly.Memory | null>(() => memory);
 	const { buffer } = memory;
 	const memoryViews: MemoryViews = {
 		int8: new Int8Array(buffer),
@@ -39,7 +40,7 @@ async function setup(code = source, installed = true, name = 'controls') {
 	setGridSize(store.getState(), events, TEST_GRID_SIZE);
 	const renderRegistry = createEditorRenderRegistry();
 	const dispose = installed
-		? createSliderPlugin({ writeMemory: write }).setup({
+		? createSliderPlugin({ getMemory, writeMemory: write }).setup({
 				store,
 				events,
 				menus: store.menus,
@@ -102,6 +103,7 @@ async function setup(code = source, installed = true, name = 'controls') {
 		compiled,
 		initialRevision,
 		memory,
+		getMemory,
 		memoryViews,
 		events,
 		renderRegistry,
@@ -126,7 +128,7 @@ describe('slider plugin', () => {
 		const test = await setup(source, false);
 		const createContribution = vi.spyOn(test.store.layout, 'createContribution');
 		cleanups.push(
-			createSliderPlugin({ writeMemory: test.write }).setup({
+			createSliderPlugin({ getMemory: test.getMemory, writeMemory: test.write }).setup({
 				store: test.store,
 				events: test.events,
 				menus: test.store.menus,
@@ -406,7 +408,7 @@ describe('slider plugin', () => {
 		test.events.dispatch('saveSliderValuesToCode', { codeBlock: test.block });
 		expect(test.state.compilerInputRevision).toBe(test.initialRevision);
 		test.state.editorMode = 'edit';
-		test.state.callbacks.getWordFromMemory = undefined;
+		test.getMemory.mockReturnValue(null);
 		expect((await test.menuItems())[0].disabled).toBe(true);
 	});
 	it('resolves group aliases to their backing storage and saves into the original module', async () => {
@@ -532,14 +534,22 @@ describe('slider plugin', () => {
 		expect(test.write).toHaveBeenCalledExactlyOnceWith({ byteAddress: gain.byteAddress, valueType: 'int32' }, 2.75);
 		expect(test.memoryViews.int32[gain.allocationUnitAddress]).toBe(2);
 	});
-	it('reads and saves float64 values from live memory', async () => {
+	it('saves from the live buffer after the host replaces memory', async () => {
 		const test = await setup(source.map(line => line.replace('float gain 0.25', 'float64 gain 0.0')));
 		const memory = test.compiled.memoryPlan.modules.controls.memory.gain;
-		test.memoryViews.float64[memory.byteAddress / 8] = 0.75;
+		const index = memory.byteAddress / 8;
+		test.memoryViews.float64[index] = 0.25;
 		test.render();
 		expect(test.draw.drawFill).toHaveBeenCalled();
 		test.events.dispatch('saveSliderValuesToCode', { codeBlock: test.block });
+		expect(test.block.code).toContain('float64 gain 0.25');
+
+		const replacement = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+		new Float64Array(replacement.buffer)[index] = 0.75;
+		test.getMemory.mockReturnValue(replacement);
+		test.events.dispatch('saveSliderValuesToCode', { codeBlock: test.block });
 		expect(test.block.code).toContain('float64 gain 0.75');
+		expect(test.memoryViews.float64[index]).toBe(0.25);
 	});
 	it('keeps editor instances isolated and omits the feature without installation', async () => {
 		const first = await setup();

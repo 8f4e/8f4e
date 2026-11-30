@@ -1,4 +1,5 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
+import { prepareDeclarationRead } from '@8f4e/editor-state/memory';
 import { createMockState } from '@8f4e/editor-state-testing';
 import { textToGlyphIds } from '@8f4e/web-ui';
 import { describe, expect, it, vi } from 'vitest';
@@ -11,8 +12,7 @@ const control: ButtonWidget = {
 	y: 20,
 	width: 32,
 	height: 16,
-	allocationUnitAddress: 0,
-	isInteger: true,
+	read: prepareDeclarationRead({ byteAddress: 0, elementWordSize: 4, isInteger: true, isUnsigned: false }),
 	target: { byteAddress: 0, valueType: 'int32' },
 	offValue: 0,
 	onValue: 1,

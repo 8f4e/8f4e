@@ -1,14 +1,12 @@
 import {
-	createNumericMemoryViews,
 	getMemoryDefaultEdits,
 	type MemoryDefaultEdit,
 	type MemoryDefaultValue,
+	type NumericMemoryViews,
+	readNumericValue,
 } from '@8f4e/editor-state/memory';
 import type { State } from '@8f4e/editor-state-types';
 import type { Slider } from '../types';
-
-const valueBuffer = new ArrayBuffer(8);
-const valueViews = createNumericMemoryViews(valueBuffer);
 
 function getDecimalPlaces(value: number): number {
 	const text = value.toString();
@@ -20,23 +18,12 @@ function getDecimalPlaces(value: number): number {
 	return text.includes('.') ? text.split('.')[1].length : 0;
 }
 
-function readRuntimeSliderValue(slider: Slider, getWordFromMemory: (allocationUnitAddress: number) => number): number {
-	const { byteAddress, valueType } = slider.target;
-	const wordSize = Int32Array.BYTES_PER_ELEMENT;
-	const wordIndex = Math.floor(byteAddress / wordSize);
-	valueViews.int32[0] = getWordFromMemory(wordIndex);
-	if (valueType === 'float64') {
-		valueViews.int32[1] = getWordFromMemory(wordIndex + 1);
-	}
-	return valueViews[valueType][(byteAddress % wordSize) / slider.elementByteSize];
-}
-
-function formatRuntimeSliderValue(value: number, slider: Slider): string | undefined {
-	if (!Number.isFinite(value)) {
+function formatRuntimeSliderValue(value: number | undefined, slider: Slider): string | undefined {
+	if (value === undefined || !Number.isFinite(value)) {
 		return undefined;
 	}
 
-	if (slider.isInteger) {
+	if (slider.read.spec.isInteger) {
 		return `${Math.round(value)}`;
 	}
 
@@ -52,20 +39,19 @@ function formatRuntimeSliderValue(value: number, slider: Slider): string | undef
 	return /[.eE]/.test(serializedValue) ? serializedValue : `${serializedValue}.0`;
 }
 
-function getSliderDefaults(sliders: Slider[], read: (address: number) => number): MemoryDefaultValue[][] {
+function getSliderDefaults(sliders: Slider[], memory: NumericMemoryViews): MemoryDefaultValue[][] {
 	return sliders.flatMap(slider => {
-		const value = formatRuntimeSliderValue(readRuntimeSliderValue(slider, read), slider);
+		const value = formatRuntimeSliderValue(readNumericValue(slider.read, memory), slider);
 		return value === undefined
 			? []
 			: [[{ moduleId: slider.moduleId, memoryName: slider.memoryName, value, isArray: false }]];
 	});
 }
 
-export function getSliderDefaultEdits(state: State, sliders: Slider[]): MemoryDefaultEdit[] {
-	const read = state.callbacks.getWordFromMemory;
-	if (!read) return [];
-	return getMemoryDefaultEdits(
-		state,
-		getSliderDefaults(sliders, address => read(address) ?? 0)
-	);
+export function getSliderDefaultEdits(
+	state: State,
+	sliders: Slider[],
+	memory: NumericMemoryViews
+): MemoryDefaultEdit[] {
+	return getMemoryDefaultEdits(state, getSliderDefaults(sliders, memory));
 }

@@ -43,7 +43,8 @@ export function createLazyPluginRegistry({
 			id: 'slider',
 			scope: 'view',
 			matches: directives => hasDirective(directives, 'slider'),
-			load: () => import('@8f4e/editor-plugin-slider').then(module => module.createSliderPlugin({ writeMemory })),
+			load: () =>
+				import('@8f4e/editor-plugin-slider').then(module => module.createSliderPlugin({ getMemory, writeMemory })),
 		},
 		{
 			id: 'worker-runtime',
