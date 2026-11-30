@@ -23,7 +23,7 @@ entryEnd`);
 	const [inactive, active] = getProjectModules(project).map(({ id, code }) =>
 		createMockCodeBlock({ blockType: 'module', name: 'values', code, creationIndex: id })
 	);
-	[inactive, active].forEach(block => refreshBlockSourceMetadata(block, []));
+	[inactive, active].forEach(block => refreshBlockSourceMetadata(block));
 	const [first, last, anonymous] = compiled.memoryPlan.modules.values.declarations;
 
 	expect(getMemoryTargetAtSourceLine(state, inactive, 1)).toEqual({ target: undefined });
@@ -40,7 +40,7 @@ entryEnd`);
 	// A source edit may precede the compiler result; don't resolve a different declaration from that result.
 	active.code[1] = 'float value 1';
 	active.code[2] = 'float replacement 2';
-	refreshBlockSourceMetadata(active, []);
+	refreshBlockSourceMetadata(active);
 	state.compilerInputRevision += 1;
 	expect(getMemoryTargetAtSourceLine(state, active, 1)).toEqual({ target: undefined });
 	expect(getMemoryTargetAtSourceLine(state, active, 2)).toEqual({ target: undefined });
@@ -74,7 +74,7 @@ it('resolves compiled memory from the owning instruction despite an unrelated in
 	const incompleteContinuationRow = editedCode.indexOf('moduleEnd');
 	editedCode.splice(incompleteContinuationRow, 0, '-');
 	block.code = editedCode;
-	refreshBlockSourceMetadata(block, []);
+	refreshBlockSourceMetadata(block);
 	state.compilerInputRevision += 1;
 
 	expect(block.sourcePreparation.instructionLineBySourceLine[declarationContinuationRow]).toBe(declarationRow);

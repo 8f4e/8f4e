@@ -92,7 +92,6 @@ createMockCodeBlock({
 	moduleId: 'synth',
 	parsedDirectives: [
 		{
-			prefix: '@',
 			name: 'config',
 			args: ['webUI.overlay.target', 'frame:buffer'],
 			sourceLineIndex: 1,

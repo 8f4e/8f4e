@@ -54,6 +54,5 @@ export default function buildDisplayModel(
 		lines,
 		displayRowToSourceLineIndex,
 		sourceLineIndexToDisplayRow,
-		isCollapsed: hideAfterSourceLineIndex !== undefined && !isExpandedForEditing,
 	};
 }

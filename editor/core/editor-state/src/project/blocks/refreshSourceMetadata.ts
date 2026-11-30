@@ -1,9 +1,4 @@
-import type {
-	CodeBlockSourcePreparation,
-	EditorCodeBlock,
-	EditorDirectiveDefinition,
-	ProjectLevel,
-} from '@8f4e/editor-state-types';
+import type { CodeBlockSourcePreparation, EditorCodeBlock, ProjectLevel } from '@8f4e/editor-state-types';
 import {
 	type CompilerASTLine,
 	createChildProjectGroupPath,
@@ -12,7 +7,6 @@ import {
 } from '@8f4e/language-spec';
 import { parseLine, prepareSourceLines } from '@8f4e/tokenizer';
 import parsePositionDirective from '../../directives/block/positionDirective';
-import { deriveDirectiveFacts } from '../../directives/blockDirectiveRegistry';
 import { parseBlockDirectives } from '../../directives/parseBlockDirectives';
 import { clampSourcePosition } from '../../layout/text-geometry/clampSourcePosition';
 import { getTabStopsByLine } from '../../layout/text-geometry/tabLayout';
@@ -48,15 +42,16 @@ export function rememberEntry(project: ProjectLevel, block: EditorCodeBlock): vo
 }
 
 /** Refresh source-owned metadata without clearing the last valid position during incomplete edits. */
-export function refreshBlockSourceMetadata(block: EditorCodeBlock, directives: EditorDirectiveDefinition[]): void {
+export function refreshBlockSourceMetadata(block: EditorCodeBlock): void {
 	block.sourcePreparation = prepareBlockSource(block.code);
 	const [row, col] = clampSourcePosition(block.code, block.cursor.row, block.cursor.col);
 	block.cursor.row = row;
 	block.cursor.col = col;
 	block.parsedDirectives = parseBlockDirectives(block.code);
-	const { blockState, displayState } = deriveDirectiveFacts(block.code, block.parsedDirectives, directives);
-	block.disabled = blockState.disabled;
-	block.directiveDisplayState = displayState;
+	block.disabled = block.parsedDirectives.some(directive => directive.name === 'disabled');
+	block.hideAfterSourceLineIndex = block.parsedDirectives.find(
+		directive => directive.name === 'hide' && directive.args.length === 0
+	)?.sourceLineIndex;
 	updateProjectGroupMemoryExposureDeclarations(block);
 	block.tabStopsByLine = getTabStopsByLine(block.code.length, block.parsedDirectives);
 	const previousName = block.name;
@@ -80,14 +75,10 @@ export function refreshBlockSourceMetadata(block: EditorCodeBlock, directives: E
 }
 
 /** Prepare newly attached source trees and remember their execution entries. */
-export function prepareProjectSourceMetadata(
-	project: ProjectLevel,
-	blocks: readonly EditorCodeBlock[],
-	directives: EditorDirectiveDefinition[]
-): void {
+export function prepareProjectSourceMetadata(project: ProjectLevel, blocks: readonly EditorCodeBlock[]): void {
 	for (const block of blocks) {
-		refreshBlockSourceMetadata(block, directives);
+		refreshBlockSourceMetadata(block);
 		rememberEntry(project, block);
-		if (block.childLevel) prepareProjectSourceMetadata(block.childLevel, block.childLevel.blocks, directives);
+		if (block.childLevel) prepareProjectSourceMetadata(block.childLevel, block.childLevel.blocks);
 	}
 }

@@ -1,10 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import type {
-	CodeBlockLayoutsChangedEvent,
-	EditorCodeBlock,
-	EditorDirectiveDefinition,
-} from '@8f4e/editor-state-types';
+import type { CodeBlockLayoutsChangedEvent, EditorCodeBlock } from '@8f4e/editor-state-types';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { expect, it, vi } from 'vitest';
 import initState, { applyCodeBlockSourceEdits, markGridSizePending, serializeToProject, setGridSize } from '~/index';
@@ -107,14 +103,9 @@ it('continues laying out source while a replacement grid is pending', () => {
 	}
 });
 
-it.each([
-	{ directive: 'disabled', initiallyDisabled: true },
-	{ directive: 'disabled', initiallyDisabled: false },
-	{ directive: 'customDisabled', initiallyDisabled: true },
-	{ directive: 'customDisabled', initiallyDisabled: false },
-])(
-	'settles @$directive before the compiler revision with no grid (initially disabled: $initiallyDisabled)',
-	({ directive, initiallyDisabled }) => {
+it.each([true, false])(
+	'settles @disabled before the compiler revision with no grid (initially disabled: %s)',
+	initiallyDisabled => {
 		const emitter = new EventEmitter();
 		const events = {
 			on: emitter.on.bind(emitter),
@@ -123,13 +114,7 @@ it.each([
 		};
 		const store = initState(events, { callbacks: {} });
 		const state = store.getState();
-		const unregisterDirective = store.directives.register({
-			name: 'customDisabled',
-			apply: (_, draft) => {
-				draft.blockState.disabled = true;
-			},
-		});
-		const code = (disabled: boolean) => ['module sample', ...(disabled ? [`; @${directive}`] : []), 'moduleEnd'];
+		const code = (disabled: boolean) => ['module sample', ...(disabled ? ['; @disabled'] : []), 'moduleEnd'];
 		const snapshot = () => ({ revision: state.compilerInputRevision, project: serializeToProject(state) });
 		const changed = vi.fn<(value: ReturnType<typeof snapshot>) => void>();
 		try {
@@ -158,23 +143,16 @@ it.each([
 			expect(snapshot()).toEqual(settled);
 			expect(changed).toHaveBeenCalledOnce();
 		} finally {
-			unregisterDirective();
 			store.dispose();
 		}
 	}
 );
 
-it('derives source directive facts once and reuses them for layout changes', () => {
+it('refreshes source directive facts on edits and reuses them for layout changes', () => {
 	const emitter = new EventEmitter();
 	const events = { on: emitter.on.bind(emitter), off: emitter.off.bind(emitter), dispatch: emitter.emit.bind(emitter) };
 	const store = initState(events, { callbacks: {} });
 	const state = store.getState();
-	const apply = vi.fn<NonNullable<EditorDirectiveDefinition['apply']>>((directive, draft) => {
-		if (directive.args.length > 0) return;
-		draft.blockState.disabled = true;
-		draft.displayState.hideAfterSourceLineIndex = directive.sourceLineIndex;
-	});
-	const unregisterDirective = store.directives.register({ name: 'customFacts', apply });
 	const contribution = store.layout.createContribution();
 	try {
 		events.dispatch('loadProject', {
@@ -183,24 +161,24 @@ constants env
 constantsEnd
 entry main
 module sample
-; @customFacts off
+; @hide off
 ; hidden content
 moduleEnd
 entryEnd`),
 		});
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'sample')!;
-		expect(apply).toHaveBeenCalledOnce();
 		expect(block.disabled).toBe(false);
-		expect(block.directiveDisplayState).toEqual({});
-		apply.mockClear();
+		expect(block.hideAfterSourceLineIndex).toBeUndefined();
+		const initialDirectives = block.parsedDirectives;
 
-		const code = ['module sample', '; @customFacts', '; hidden content', 'moduleEnd'];
+		const code = ['module sample', '; @disabled @hide', '; hidden content', 'moduleEnd'];
 		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code }]);
-		expect(apply).toHaveBeenCalledOnce();
+		expect(block.parsedDirectives).not.toBe(initialDirectives);
+		const directives = block.parsedDirectives;
 		expect(state.gridSizeReady).toBe(false);
 		expect(block).toMatchObject({
 			disabled: true,
-			directiveDisplayState: { hideAfterSourceLineIndex: 1 },
+			hideAfterSourceLineIndex: 1,
 			height: 0,
 		});
 		expect(
@@ -208,49 +186,43 @@ entryEnd`),
 		).toMatchObject({
 			disabled: true,
 		});
-		apply.mockClear();
-
 		setGridSize(state, events, { vGrid: 6, hGrid: 12 });
 		expect(block.displayModel.lines.map(line => line.text)).toEqual([code[0], code[1], '...']);
 		expect(block.height).toBe(3 * state.viewport.hGrid);
-		expect(block.isCollapsed).toBe(true);
 
 		events.dispatch('enterEditMode');
 		store.set('project.selectedCodeBlock', block);
 		expect(block.displayModel.lines.map(line => line.text)).toEqual(code);
 		expect(block.height).toBe(code.length * state.viewport.hGrid);
-		expect(block.isCollapsed).toBe(false);
 
 		store.set('project.selectedCodeBlock', undefined);
 		expect(block.displayModel.lines.map(line => line.text)).toEqual([code[0], code[1], '...']);
-		expect(block.isCollapsed).toBe(true);
 
 		setGridSize(state, events, { vGrid: 8, hGrid: 16 });
 		expect(block.displayModel.lines.map(line => line.text)).toEqual([code[0], code[1], '...']);
-		expect(block.isCollapsed).toBe(true);
 		expect(block.height).toBe(3 * state.viewport.hGrid);
 
 		contribution.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 0, heightInRows: 2 }] });
 		expect(block.height).toBe(5 * state.viewport.hGrid);
 		expect(block.gaps.get(0)?.size).toBe(2);
 		expect(block.disabled).toBe(true);
-		expect(apply).not.toHaveBeenCalled();
+		expect(block.parsedDirectives).toBe(directives);
+		expect(block.hideAfterSourceLineIndex).toBe(1);
 
 		const updatedCode = [
 			'module sample',
 			'; visible content',
-			'; @customFacts',
+			'; @disabled @hide',
 			'; edited hidden content',
 			'moduleEnd',
 		];
 		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: updatedCode }]);
-		expect(apply).toHaveBeenCalledOnce();
-		expect(block.directiveDisplayState).toEqual({ hideAfterSourceLineIndex: 2 });
+		expect(block.parsedDirectives).not.toBe(directives);
+		expect(block.hideAfterSourceLineIndex).toBe(2);
 		expect(block.displayModel.lines.map(line => line.text)).toEqual([...updatedCode.slice(0, 3), '...']);
 		expect(block.height).toBe(6 * state.viewport.hGrid);
 	} finally {
 		contribution.dispose();
-		unregisterDirective();
 		store.dispose();
 	}
 });

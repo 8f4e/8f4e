@@ -1,6 +1,5 @@
 import { EventEmitter } from 'node:events';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import type { EditorDirectiveDefinition } from '@8f4e/editor-state-types';
 import { getProjectModules } from '@8f4e/language-spec';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -27,11 +26,11 @@ describe('auto-managed root environment source', () => {
 	it('normalizes a project without env once before publishing source and compiler inputs', () => {
 		const { store, state, load, env } = setup();
 		store.set('envConstantContributions.provider', ['const PROVIDED 50']);
-		const apply = vi.fn<NonNullable<EditorDirectiveDefinition['apply']>>();
-		disposers.push(store.directives.register({ name: 'sample', apply }));
 		const onRootProject = vi.fn();
+		const onProjectChange = vi.fn(() => serializeToProject(state));
 		const onCompilerInput = vi.fn(() => serializeToProject(state));
 		store.subscribe('project.rootLevel', onRootProject);
+		store.subscribe('projectChange', onProjectChange);
 		store.subscribe('compilerInputRevision', onCompilerInput);
 
 		load(`8f4e/v1
@@ -39,23 +38,26 @@ entry main
 group child
 entry main
 module demo
-; @sample
+; @disabled
 moduleEnd
 entryEnd
 groupEnd
 entryEnd`);
 
-		expect(apply).toHaveBeenCalledOnce();
 		expect(onRootProject).toHaveBeenCalledOnce();
+		expect(onProjectChange).toHaveBeenCalledOnce();
 		expect(onCompilerInput).toHaveBeenCalledOnce();
 		expect(state.projectChange).toEqual({ revision: 1, kind: 'replace' });
 		expect(state.compilerInputRevision).toBe(1);
-		expect(serializeToProject(state).constants[0]).toMatchObject({ code: env().code, id: env().creationIndex });
+		const source = serializeToProject(state);
+		expect(source.constants[0]).toMatchObject({ code: env().code, id: env().creationIndex });
 		expect(env().code).toContain('const PROVIDED 50');
 		expect(env().code).toContain('; Auto-generated environment constants');
 		expect(env().code).toContain('; @pos 0 0');
-		expect(onCompilerInput.mock.results[0].value.constants[0].code).toEqual(env().code);
+		expect(onProjectChange.mock.results[0].value).toEqual(source);
+		expect(onCompilerInput.mock.results[0].value).toEqual(source);
 		const nested = state.project.rootLevel.blocks.find(block => block.childLevel)!.childLevel!.blocks[0];
+		expect(nested.disabled).toBe(true);
 		expect(env().creationIndex).toBeGreaterThan(nested.creationIndex);
 	});
 

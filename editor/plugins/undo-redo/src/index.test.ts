@@ -29,7 +29,6 @@ function createHistoryEditor(project: ProjectObjectModel = EMPTY_DEFAULT_PROJECT
 		store,
 		events,
 		menus: store.menus,
-		directives: store.directives,
 		layout: store.layout,
 		loading: store.loading,
 		renderRegistry: createEditorRenderRegistry(),

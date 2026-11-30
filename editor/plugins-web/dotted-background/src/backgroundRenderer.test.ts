@@ -211,7 +211,6 @@ it('registers an optional before-sprites layer that tracks the presented viewpor
 		store,
 		events,
 		menus: store.menus,
-		directives: store.directives,
 		layout: store.layout,
 		loading: store.loading,
 		renderRegistry,

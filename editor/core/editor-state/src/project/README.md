@@ -69,12 +69,12 @@ Core still interprets the authored `@disabled` directive.
 Core retains insertion/removal helpers, entry assignment, identity allocation, folding, layout, and authored snapshot
 capture and restoration. The undo-redo plugin owns edit history and its policy.
 
-Source changes use `blocks/refreshSourceMetadata.ts` to parse directives and retain their block flags and display facts, update
-block type and valid grid coordinates. The project transaction service owns synchronous mutation
+Source changes use `blocks/refreshSourceMetadata.ts` to parse directives, derive core-owned block flags and folding,
+and update block type and valid grid coordinates. The project transaction service owns synchronous mutation
 transactions and coordinates source normalization, global configuration, generated environment source and layout.
 Source facts and compiler inputs settle without
-pixel geometry. Layout builds display rows from the retained facts and current selection without rerunning directive
-handlers. An incomplete or invalid position directive retains the existing block position. Interactive and programmatic
+pixel geometry. Layout builds display rows from the retained facts and current selection.
+An incomplete or invalid position directive retains the existing block position. Interactive and programmatic
 edits use this same path; ordinary layout invalidations do not reparse source. Project membership tracks each block's owning
 `ProjectLevel`, independently of source preparation and layout calculations. The ownership index is rebuilt on project
 loading and block-collection changes. Navigating between existing levels refreshes layout without changing source

@@ -53,7 +53,7 @@ describe.each(['module', 'function'] as const)('current compiled lines in a %s',
 		expect(pushRow).toBeGreaterThanOrEqual(0);
 		incompleteCode.splice(pushRow + 1, 0, '-');
 		test.block.code = incompleteCode;
-		refreshBlockSourceMetadata(test.block, []);
+		refreshBlockSourceMetadata(test.block);
 		expect(getCurrentCompiledLineForCodeBlock(test.block, test.state, pushRow + 1)).toBeUndefined();
 		expect(getCurrentCompiledLineForCodeBlock(test.block, test.state, pushRow)?.parsedLine?.instruction).toBe('push');
 	});

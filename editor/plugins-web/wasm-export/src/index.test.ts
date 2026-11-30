@@ -31,7 +31,6 @@ function setup(installed = true, mode: 'view' | 'edit' = 'edit') {
 				store,
 				events,
 				menus: store.menus,
-				directives: store.directives,
 				layout: store.layout,
 				loading: store.loading,
 				renderRegistry: createEditorRenderRegistry(),

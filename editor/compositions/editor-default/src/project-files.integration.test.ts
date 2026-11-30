@@ -46,7 +46,6 @@ it('keeps generated runtime values consistent across copy, paste, save and open'
 			store,
 			events,
 			menus: store.menus,
-			directives: store.directives,
 			layout: store.layout,
 			loading: store.loading,
 			renderRegistry,

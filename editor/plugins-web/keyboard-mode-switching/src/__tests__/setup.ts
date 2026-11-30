@@ -23,7 +23,6 @@ export function setup(mode: 'view' | 'edit' = 'view') {
 		events,
 		renderRegistry,
 		menus: store.menus,
-		directives: store.directives,
 		layout: store.layout,
 		loading: store.loading,
 	});

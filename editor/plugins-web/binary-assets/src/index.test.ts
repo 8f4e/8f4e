@@ -35,7 +35,6 @@ async function setup({ source = SOURCE, installed = true, withMemory = true, com
 				store,
 				events,
 				menus: store.menus,
-				directives: store.directives,
 				layout: store.layout,
 				loading: store.loading,
 				renderRegistry: createEditorRenderRegistry(),

@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import type { CodeBlockLayoutsChangedEvent, EditorDirectiveDefinition, State } from '@8f4e/editor-state-types';
+import type { CodeBlockLayoutsChangedEvent, State } from '@8f4e/editor-state-types';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { afterEach, expect, it, vi } from 'vitest';
 import initState, { applyCodeBlockSourceEdits, deleteCodeBlocks, insertCodeBlocks, setGridSize } from '../index';
@@ -113,10 +113,6 @@ entryEnd`);
 it('registers pasted nested blocks and drops ownership when their group is deleted', () => {
 	const completed: CodeBlockLayoutsChangedEvent[] = [];
 	const test = setup(event => completed.push(event));
-	const apply = vi.fn<NonNullable<EditorDirectiveDefinition['apply']>>((directive, draft) => {
-		draft.displayState.hideAfterSourceLineIndex = directive.sourceLineIndex;
-	});
-	cleanups.push(test.store.directives.register({ name: 'customFold', apply }));
 	test.load('8f4e/v1');
 	test.events.dispatch('enterEditMode');
 	insertCodeBlocks(test.store, {
@@ -129,7 +125,7 @@ it('registers pasted nested blocks and drops ownership when their group is delet
 				childLevel: {
 					entries: [],
 					blocks: [
-						{ code: ['note nested', '; @customFold', 'noteEnd'], gridCoordinates: { x: 0, y: 0 } },
+						{ code: ['note nested', '; @hide', 'noteEnd'], gridCoordinates: { x: 0, y: 0 } },
 						{ code: ['note ordinary', 'noteEnd'], gridCoordinates: { x: 2, y: 0 } },
 					],
 				},
@@ -139,12 +135,12 @@ it('registers pasted nested blocks and drops ownership when their group is delet
 	const group = test.state.project.activeLevel.blocks.find(block => block.childLevel)!;
 	const child = group.childLevel!;
 	const nested = child.blocks.find(block => block.name === 'nested')!;
-	expect(nested.directiveDisplayState).toEqual({ hideAfterSourceLineIndex: 2 });
-	expect(apply).toHaveBeenCalledOnce();
-	apply.mockClear();
+	expect(nested.hideAfterSourceLineIndex).toBe(2);
+	const directives = nested.parsedDirectives;
 	test.events.dispatch('openProjectGroup', { codeBlock: group });
 	test.events.dispatch('goToRootProjectGroup');
-	expect(apply).not.toHaveBeenCalled();
+	expect(nested.parsedDirectives).toBe(directives);
+	expect(nested.hideAfterSourceLineIndex).toBe(2);
 	const contribution = test.store.layout.createContribution();
 	cleanups.push(contribution.dispose);
 	completed.length = 0;
@@ -154,7 +150,8 @@ it('registers pasted nested blocks and drops ownership when their group is delet
 	completed.length = 0;
 	contribution.remove(nested);
 	expect(completed).toEqual([]);
-	expect(apply).not.toHaveBeenCalled();
+	expect(nested.parsedDirectives).toBe(directives);
+	expect(nested.hideAfterSourceLineIndex).toBe(2);
 });
 
 it('resolves source configuration for actual edits and membership changes, not group navigation', () => {
