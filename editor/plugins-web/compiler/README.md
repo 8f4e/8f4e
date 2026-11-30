@@ -54,11 +54,14 @@ complete result without notifying compilation-progress subscribers. Once those s
 then publishes statistics and diagnostics. The binary-assets plugin observes the new memory plan and copies retained
 bytes into current memory before runtimes run, regardless of subscription order.
 
+The plugin initializes `state.info.compiler` with zero-valued statistics at installation and replaces them after a
+successful compilation. Compilation progress is published through `state.compiler.isCompiling`.
+
 Each input change invalidates outstanding results immediately, including during the next debounce interval. The plugin
 runs one worker compilation at a time because the worker shares memory and caches across requests; edits arriving
 during compilation coalesce into the latest snapshot once its debounce interval has elapsed. Superseded
 successes and failures cannot replace handles, rendering artifacts, compiler metadata, or diagnostics. Failed current
-compilations retain the previous memory and bytecode and publish the diagnostic instead.
+compilations retain the previous memory, bytecode, and statistics and publish the diagnostic instead.
 
 `getDiagnostics().compilationErrors` returns detached complete `CompilerDiagnostic` records for the completed input
 revision. The plugin projects their locations into generic editor errors through `codeErrors.compiler` and removes
@@ -95,7 +98,7 @@ limit unless configured.
 
 Editor initialization installs plugins before loading initial content. On editor disposal, core sends `dispose` to
 dispose execution plugins before releasing compiler resources. Plugins are released in reverse installation order, so dependent
-feature plugins shut down before the compiler. Compiler cleanup removes its event listener and configuration schemas,
+feature plugins shut down before the compiler. Compiler cleanup removes its revision subscription, telemetry record, and configuration schemas,
 cancels the debounce, ignores late results, rejects pending worker requests, and terminates its worker. Cleanup also
 runs after initialization failures and when another plugin's disposer throws.
 
