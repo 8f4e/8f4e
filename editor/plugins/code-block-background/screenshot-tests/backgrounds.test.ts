@@ -83,7 +83,7 @@ test('draws normal, disabled, dragged, and selected block backgrounds below regi
 		);
 		editor.renderFrame();
 		await expect(canvas).toMatchScreenshot('block-backgrounds');
-		editor.state.project.selectedCodeBlock = editor.state.project.activeLevel.blocks.find(
+		editor.state.project.activeLevel.selectedBlock = editor.state.project.activeLevel.blocks.find(
 			block => block.name === 'normal'
 		);
 		editor.renderFrame();

@@ -52,8 +52,8 @@ async function setup(blockType = 'module', code = ['push 2', 'push 3', 'add', 'p
 		return draw.drawFill.mock.calls;
 	};
 	const select = (row: number) => {
-		store.set('project.selectedCodeBlock', block);
-		store.set('project.selectedCodeBlock.cursor.row', row);
+		store.set('project.activeLevel.selectedBlock', block);
+		store.set('project.activeLevel.selectedBlock.cursor.row', row);
 	};
 	cleanups.push(() => {
 		disposeProducers();
@@ -84,7 +84,7 @@ it.each(['module', 'function'])(
 		expect(test.drawBackground().map(([, y]) => y)).toEqual([16, 32]);
 		test.select(1);
 		expect(test.drawBackground()).toEqual([]);
-		test.store.set('project.selectedCodeBlock', undefined);
+		test.store.set('project.activeLevel.selectedBlock', undefined);
 		expect(test.drawBackground()).toEqual([]);
 	}
 );

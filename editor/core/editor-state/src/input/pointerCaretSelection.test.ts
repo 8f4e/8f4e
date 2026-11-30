@@ -39,9 +39,9 @@ describe('pointer caret selection', () => {
 			inserts: [{ targetLevel: state.project.rootLevel, source: { code: ['; @tab 4', '\tvalue', 'two'] } }],
 		});
 		if (editorMode === 'edit') events.dispatch('enterEditMode');
-		store.set('project.selectedCodeBlock', selectedBlock);
+		store.set('project.activeLevel.selectedBlock', selectedBlock);
 		const onSelectedRowChanged = vi.fn();
-		store.subscribe('project.selectedCodeBlock.cursor.row', onSelectedRowChanged);
+		store.subscribe('project.activeLevel.selectedBlock.cursor.row', onSelectedRowChanged);
 
 		events.dispatch('codeBlockPointerDown', {
 			relativeX: 8 * 8,
@@ -62,7 +62,7 @@ describe('pointer caret selection', () => {
 		const contribution = store.layout.createContribution();
 		cleanups.push(contribution.dispose);
 		contribution.update(note, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 2, heightInRows: 2 }] });
-		store.set('project.selectedCodeBlock', note);
+		store.set('project.activeLevel.selectedBlock', note);
 		expect(note.displayModel.lines.map(line => line.text)).toEqual(note.code);
 		setGridSize(state, events, { vGrid: 12, hGrid: 24 });
 		events.dispatch('codeBlockPointerDown', { codeBlock: note, relativeX: 96, relativeY: 132 });

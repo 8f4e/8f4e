@@ -5,7 +5,7 @@ import { codeBlockMenu } from './codeBlockMenu';
 describe('code block menu', () => {
 	it('returns only contributed items for ordinary blocks in the root project', () => {
 		const codeBlock = createMockCodeBlock({ blockType: 'module', code: ['module test', 'moduleEnd'] });
-		const state = createMockState({ project: { selectedCodeBlock: codeBlock } });
+		const state = createMockState({ project: { activeLevel: { blocks: [codeBlock], selectedBlock: codeBlock } } });
 		const item = { title: 'Custom block action', action: 'customAction' };
 		const items = codeBlockMenu(state, codeBlock, [item]);
 		expect(items).toEqual([item]);
@@ -30,11 +30,7 @@ describe('code block menu', () => {
 			name: 'Audio',
 			childLevel: { entries: [], path: '', blocks: [] },
 		});
-		const state = createMockState({
-			project: {
-				selectedCodeBlock: codeBlock,
-			},
-		});
+		const state = createMockState({ project: { activeLevel: { blocks: [codeBlock], selectedBlock: codeBlock } } });
 
 		const items = await codeBlockMenu(state, codeBlock, []);
 
@@ -48,11 +44,7 @@ describe('code block menu', () => {
 
 	it('does not add the project-group action to ordinary blocks', async () => {
 		const codeBlock = createMockCodeBlock();
-		const state = createMockState({
-			project: {
-				selectedCodeBlock: codeBlock,
-			},
-		});
+		const state = createMockState({ project: { activeLevel: { blocks: [codeBlock], selectedBlock: codeBlock } } });
 
 		const items = await codeBlockMenu(state, codeBlock, []);
 
@@ -61,13 +53,12 @@ describe('code block menu', () => {
 
 	it('adds a go-back action when a child level is active', async () => {
 		const codeBlock = createMockCodeBlock();
-		const childLevel = { entries: [], path: '', blocks: [codeBlock] };
+		const childLevel = { entries: [], path: '', blocks: [codeBlock], selectedBlock: codeBlock };
 		const rootLevel = { entries: [], path: '', blocks: [createMockCodeBlock({ childLevel })] };
 		const state = createMockState({
 			project: {
 				rootLevel,
 				activeLevel: childLevel,
-				selectedCodeBlock: codeBlock,
 			},
 		});
 

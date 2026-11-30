@@ -220,7 +220,7 @@ describe('public editor editing handle', () => {
 			const project = state.project.activeLevel;
 			const target = project.blocks.find(block => block.name === 'original')!;
 			const blockId = getEditorBlockId(target);
-			store.set('project.selectedCodeBlock', target);
+			store.set('project.activeLevel.selectedBlock', target);
 
 			editing.applyEdits({ expectedRevision: editing.getRevision(), edits: [{ type: 'update', blockId, code }] });
 
@@ -238,7 +238,7 @@ describe('public editor editing handle', () => {
 			expect(serializeToProject(state).entries).toEqual(project.entries);
 			expect(serializeToProject(state).execution).toMatchObject([{ type: 'module', id: 0, entry: expectedEntry }]);
 			expect(project.blocks.find(block => getEditorBlockId(block) === blockId)).toBe(target);
-			expect(state.project.selectedCodeBlock).toBe(target);
+			expect(state.project.activeLevel.selectedBlock).toBe(target);
 		}
 	);
 
@@ -329,7 +329,7 @@ describe('public editor editing handle', () => {
 		const { editing, store, state, events } = setup();
 		const revision = editing.getRevision();
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'original')!;
-		store.set('project.selectedCodeBlock', block);
+		store.set('project.activeLevel.selectedBlock', block);
 		block.cursor.row = 1;
 		block.cursor.col = block.code[1].length;
 		applyCodeBlockSourceEdits(store, [

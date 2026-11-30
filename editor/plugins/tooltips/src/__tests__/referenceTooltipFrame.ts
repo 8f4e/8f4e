@@ -48,7 +48,7 @@ entryEnd`);
 	});
 	const disposeFixture = renderRegistry.registerCodeBlockDrawer(({ draw, state, codeBlock }) => {
 		codeBlock.code.forEach((line, row) => {
-			const selected = state.project.selectedCodeBlock === codeBlock && row === codeBlock.cursor.row;
+			const selected = state.project.activeLevel.selectedBlock === codeBlock && row === codeBlock.cursor.row;
 			if (selected) {
 				draw.drawFill(
 					0,
@@ -81,9 +81,9 @@ entryEnd`);
 	store.set('editorMode', 'edit');
 	store.set('compiler.result', createCompilerResult(compiled, state.compilerInputRevision));
 	const block = state.project.activeLevel.blocks.find(block => block.name === 'inspect')!;
-	store.set('project.selectedCodeBlock', block);
+	store.set('project.activeLevel.selectedBlock', block);
 	store.set(
-		'project.selectedCodeBlock.cursor.row',
+		'project.activeLevel.selectedBlock.cursor.row',
 		block.code.findIndex(line => line.startsWith(declaration))
 	);
 	state.viewport.x = 0;

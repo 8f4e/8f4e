@@ -42,7 +42,9 @@ describe('contextMenu effect', () => {
 		const events = createMockEventDispatcherWithVitest();
 		const registry = createMenuRegistry();
 		registry.registerItem('mainMenu', () => ({ title: 'Inspect', action: 'inspect' }));
-		const generate = vi.fn(async (_state, { page }: { page: number }) => [{ title: `Page ${page}` }]);
+		const generate = vi.fn(async (_state, { page }: { page: number }) => [
+			{ title: `Page ${page}`, action: 'inspectPage' },
+		]);
 		const unregister = registry.registerMenu('inspector', generate);
 		const cleanup = registerContextMenuHandlers(store, events, registry);
 		const onOpenSubMenu = vi.mocked(events.on).mock.calls.find(([name]) => name === 'openSubMenu')![1];
@@ -69,7 +71,7 @@ describe('contextMenu effect', () => {
 		const store = createStateManager(state);
 		const events = createMockEventDispatcherWithVitest();
 		const registry = createMenuRegistry();
-		registry.registerMenu('inspector', () => [{ title: 'Inspect' }]);
+		registry.registerMenu('inspector', () => [{ title: 'Inspect', action: 'inspect' }]);
 		const cleanup = registerContextMenuHandlers(store, events, registry);
 		await vi
 			.mocked(events.on)
@@ -123,7 +125,12 @@ describe('contextMenu effect', () => {
 		});
 
 		const items = createMenuRegistry();
-		items.registerItem('mainMenu', () => ({ title: 'Contributed action', action: 'contributedAction', close: true }));
+		items.registerItem('mainMenu', () => ({
+			title: 'Contributed action',
+			action: 'contributedAction',
+			payload: { blockId: 42 },
+			close: true,
+		}));
 		registerContextMenuHandlers(store, events, items);
 
 		const onCalls = (events.on as unknown as MockInstance).mock.calls;
@@ -139,6 +146,7 @@ describe('contextMenu effect', () => {
 		activate({ index, x: 100, y: 112 });
 
 		expect(menuWasOpenWhenActionDispatched).toBe(false);
+		expect(events.dispatch).toHaveBeenCalledWith('contributedAction', { blockId: 42, x: 100, y: 112 });
 	});
 	it('retains raw contributed labels and the requested world anchor', async () => {
 		const state = createMockState({ viewport: { x: 24, y: 48 } });
@@ -156,25 +164,23 @@ describe('contextMenu effect', () => {
 		dispose();
 		store.dispose();
 	});
-	it('keeps disabled items and dividers inactive, and applies selector items in core', () => {
+	it('keeps section headings, disabled items, and dividers inactive', () => {
 		const state = createMockState();
 		const store = createStateManager(state);
 		const events = createMockEventDispatcherWithVitest();
 		const dispose = registerContextMenuHandlers(store, events, createMenuRegistry());
 		state.contextMenu.open = true;
 		state.contextMenu.items = [
-			{ title: 'Unavailable', action: 'blocked', disabled: true },
+			{ title: 'Actions', isSectionTitle: true },
+			{ title: 'Unavailable', disabled: true },
 			{ divider: true },
-			{ title: 'Edit', selector: 'editorMode', value: 'edit', close: true },
 		];
 		const activate = vi.mocked(events.on).mock.calls.find(([name]) => name === 'activateContextMenuItem')![1];
 		activate({ index: 0, x: 12, y: 16 });
 		activate({ index: 1, x: 12, y: 32 });
+		activate({ index: 2, x: 12, y: 48 });
 		expect(events.dispatch).not.toHaveBeenCalled();
 		expect(state.contextMenu.open).toBe(true);
-		activate({ index: 2, x: 12, y: 48 });
-		expect(state.editorMode).toBe('edit');
-		expect(state.contextMenu.open).toBe(false);
 		dispose();
 		store.dispose();
 	});

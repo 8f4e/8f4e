@@ -39,9 +39,7 @@ export function createExampleModulesPlugin({
 				state.editorMode === 'edit'
 					? {
 							title: 'Add Built-in Block',
-							action: 'openSubMenu',
-							payload: { menu: EXAMPLE_MODULES_MENU, payload: { path: [] } },
-							close: false,
+							submenu: { menu: EXAMPLE_MODULES_MENU, payload: { path: [] } },
 						}
 					: undefined
 			);

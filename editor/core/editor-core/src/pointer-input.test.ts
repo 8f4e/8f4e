@@ -52,7 +52,7 @@ async function openBlockMenu(test: ReturnType<typeof setup>) {
 it('routes controls before block selection', () => {
 	const test = setup();
 	const pressed = vi.fn((event: CodeBlockPointerDownEvent) => {
-		expect(test.state.project.selectedCodeBlock).toBeUndefined();
+		expect(test.state.project.activeLevel.selectedBlock).toBeUndefined();
 		expect(test.state.project.draggedCodeBlock).toBeUndefined();
 		event.stopPropagation = true;
 	});
@@ -62,13 +62,13 @@ it('routes controls before block selection', () => {
 	expect(pressed.mock.calls[0][0].codeBlock).toBe(test.block);
 	expect(pressed.mock.calls[0][0].buttons).toBe(test.pointer.buttons);
 	expect(test.pointer.stopPropagation).toBe(true);
-	expect(test.state.project.selectedCodeBlock).toBeUndefined();
+	expect(test.state.project.activeLevel.selectedBlock).toBeUndefined();
 });
 
 it('delivers ordinary block presses after default selection', () => {
 	const test = setup();
 	const pressed = vi.fn((event: CodeBlockPointerDownEvent) => {
-		expect(test.state.project.selectedCodeBlock).toBe(event.codeBlock);
+		expect(test.state.project.activeLevel.selectedBlock).toBe(event.codeBlock);
 	});
 	test.events.on('codeBlockPointerDown', pressed);
 	test.events.dispatch('pointerdown', test.pointer);
@@ -82,7 +82,7 @@ it('probes interactions without committing default selection, dragging, or viewp
 	test.events.dispatch('pointerdown', test.pointer, { phase: 'capture' });
 	test.events.dispatch('pointermove', { ...test.pointer, movementX: 40, movementY: 30 }, { phase: 'capture' });
 	test.events.dispatch('pointerup', { ...test.pointer, buttons: 0 }, { phase: 'capture' });
-	expect(test.state.project.selectedCodeBlock).toBeUndefined();
+	expect(test.state.project.activeLevel.selectedBlock).toBeUndefined();
 	expect(test.state.project.draggedCodeBlock).toBeUndefined();
 	expect(test.state.viewport).toMatchObject(viewport);
 	expect(test.state.projectChange.revision).toBe(revision);
@@ -142,7 +142,7 @@ it('blocks menu movement and closing presses from reaching blocks or moving the 
 	expect(test.pointer.stopPropagation).toBe(true);
 	expect(test.state.contextMenu.open).toBe(false);
 	expect(blockPressed).not.toHaveBeenCalled();
-	expect(test.state.project.selectedCodeBlock).toBeUndefined();
+	expect(test.state.project.activeLevel.selectedBlock).toBeUndefined();
 	expect(test.state.project.draggedCodeBlock).toBeUndefined();
 	expect(test.state.projectChange.revision).toBe(revision);
 });
@@ -234,5 +234,5 @@ it('offers input to the most recently registered control inside the foremost blo
 	test.events.dispatch('pointerdown', test.pointer);
 	expect(upper).toHaveBeenCalledOnce();
 	expect(lower).not.toHaveBeenCalled();
-	expect(test.state.project.selectedCodeBlock).toBeUndefined();
+	expect(test.state.project.activeLevel.selectedBlock).toBeUndefined();
 });

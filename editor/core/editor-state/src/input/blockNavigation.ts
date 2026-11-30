@@ -1,4 +1,10 @@
-import type { Direction, EventDispatcher, NavigateCodeBlockEvent, State } from '@8f4e/editor-state-types';
+import type {
+	Direction,
+	EditorCodeBlock,
+	EventDispatcher,
+	NavigateCodeBlockEvent,
+	State,
+} from '@8f4e/editor-state-types';
 import type { StateManager } from '@8f4e/state-manager';
 import displayRowToGridRow from '../layout/text-geometry/displayRowToGridRow';
 import gridRowToDisplayRow from '../layout/text-geometry/gridRowToDisplayRow';
@@ -6,12 +12,12 @@ import centerViewportOnCodeBlockCursor from '../viewport/centerViewportOnCodeBlo
 import updateViewport from '../viewport/updateViewport';
 import findClosestCodeBlockInDirection from './findClosestCodeBlockInDirection';
 
-type CodeBlockCursor = NonNullable<State['project']['selectedCodeBlock']>['cursor'];
+type CodeBlockCursor = EditorCodeBlock['cursor'];
 type CodeBlockCursorUpdate = Partial<CodeBlockCursor> & Pick<CodeBlockCursor, 'row' | 'col'>;
 
 function setSelectedCodeBlockCursor(
 	store: StateManager<State>,
-	block: NonNullable<State['project']['selectedCodeBlock']>,
+	block: EditorCodeBlock,
 	cursor: CodeBlockCursorUpdate
 ): void {
 	const nextCursor = {
@@ -19,18 +25,14 @@ function setSelectedCodeBlockCursor(
 		...cursor,
 	};
 
-	store.set('project.selectedCodeBlock.cursor', nextCursor);
+	store.set('project.activeLevel.selectedBlock.cursor', nextCursor);
 }
 
 function alignTargetBlockCursorForHorizontalNavigation(
 	store: StateManager<State>,
-	sourceBlock: State['project']['selectedCodeBlock'],
-	targetBlock: State['project']['selectedCodeBlock']
+	sourceBlock: EditorCodeBlock,
+	targetBlock: EditorCodeBlock
 ): void {
-	if (!sourceBlock || !targetBlock) {
-		return;
-	}
-
 	const state = store.getState();
 	const sourceAbsoluteCursorY = sourceBlock.y + sourceBlock.cursor.y;
 	const targetRelativeCursorY = sourceAbsoluteCursorY - targetBlock.y;
@@ -49,7 +51,7 @@ function alignTargetBlockCursorForHorizontalNavigation(
 
 function setBlockCursorToDisplayRow(
 	store: StateManager<State>,
-	block: NonNullable<State['project']['selectedCodeBlock']>,
+	block: EditorCodeBlock,
 	displayRow: number,
 	sourceCol?: number
 ): void {
@@ -66,14 +68,14 @@ function setBlockCursorToDisplayRow(
 	});
 }
 
-function getSelectedBlockDisplayRow(state: State, block: NonNullable<State['project']['selectedCodeBlock']>): number {
+function getSelectedBlockDisplayRow(state: State, block: EditorCodeBlock): number {
 	const physicalRow = Math.max(Math.floor(block.cursor.y / state.viewport.hGrid), 0);
 	return gridRowToDisplayRow(physicalRow, block.gaps);
 }
 
 function moveSelectionToCurrentBlockVerticalEdge(
 	store: StateManager<State>,
-	block: NonNullable<State['project']['selectedCodeBlock']>,
+	block: EditorCodeBlock,
 	direction: 'up' | 'down'
 ): boolean {
 	const state = store.getState();
@@ -92,8 +94,8 @@ function moveSelectionToCurrentBlockVerticalEdge(
 
 function alignTargetBlockCursorForVerticalNavigation(
 	store: StateManager<State>,
-	sourceBlock: NonNullable<State['project']['selectedCodeBlock']>,
-	targetBlock: NonNullable<State['project']['selectedCodeBlock']>,
+	sourceBlock: EditorCodeBlock,
+	targetBlock: EditorCodeBlock,
 	direction: 'up' | 'down'
 ): void {
 	const displayModel = targetBlock.displayModel;
@@ -119,13 +121,13 @@ export function navigateToCodeBlockInDirection(
 ): boolean {
 	const state = store.getState();
 	// Only proceed if a code block is currently selected
-	if (!state.project.selectedCodeBlock) {
+	if (!state.project.activeLevel.selectedBlock) {
 		return false;
 	}
 
 	// Get the current viewport's code blocks
 	const codeBlocks = state.project.activeLevel.blocks;
-	const currentBlock = state.project.selectedCodeBlock;
+	const currentBlock = state.project.activeLevel.selectedBlock;
 
 	// Find the closest code block in the specified direction
 	if (
@@ -141,7 +143,7 @@ export function navigateToCodeBlockInDirection(
 
 	// If we found a different block, select it and center viewport on it
 	if (targetBlock !== currentBlock) {
-		store.set('project.selectedCodeBlock', targetBlock);
+		store.set('project.activeLevel.selectedBlock', targetBlock);
 
 		if (direction === 'left' || direction === 'right') {
 			alignTargetBlockCursorForHorizontalNavigation(store, currentBlock, targetBlock);
@@ -180,7 +182,7 @@ export function jumpToCodeBlock(
 
 	// If we found a block, select it and center viewport on it
 	if (targetBlock) {
-		store.set('project.selectedCodeBlock', targetBlock);
+		store.set('project.activeLevel.selectedBlock', targetBlock);
 		const { x, y } = centerViewportOnCodeBlockCursor(state.viewport, targetBlock);
 		updateViewport(state, x, y, events, 'navigation');
 		return true;

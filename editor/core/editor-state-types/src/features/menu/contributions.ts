@@ -16,7 +16,7 @@ export type EditorMenuItemProvider<Menu extends EditorMenuItemSlot> = (
 ) => ContextMenuItem | undefined;
 
 export interface EditorMenuRegistry {
-	/** Register a complete menu; open it with openSubMenu and a matching menu ID and payload. */
+	/** Register a complete menu addressed by a submenu row or an openSubMenu request. */
 	registerMenu: <Payload = unknown>(menu: string, generator: MenuGenerator<Payload>) => () => void;
 	/** Derive an item each time the menu opens; return undefined to omit it. */
 	registerItem: <Menu extends EditorMenuItemSlot>(menu: Menu, provider: EditorMenuItemProvider<Menu>) => () => void;

@@ -78,10 +78,10 @@ entryEnd`;
 			);
 			pointer('contextmenu', 600, 300);
 			await vi.waitFor(() =>
-				expect(state.contextMenu.items.some(item => item.payload?.menu === 'favoritesMenu')).toBe(true)
+				expect(state.contextMenu.items.some(item => item.submenu?.menu === 'favoritesMenu')).toBe(true)
 			);
 			const clickItem = (index: number) => events.dispatch('activateContextMenuItem', { index, x: 0, y: 0 });
-			clickItem(state.contextMenu.items.findIndex(item => item.payload?.menu === 'favoritesMenu'));
+			clickItem(state.contextMenu.items.findIndex(item => item.submenu?.menu === 'favoritesMenu'));
 			await vi.waitFor(() =>
 				expect(state.contextMenu.items).toContainEqual(
 					expect.objectContaining({ title: `${type} target`, payload: { creationIndex: block.creationIndex } })
@@ -89,7 +89,7 @@ entryEnd`;
 			);
 			clickItem(state.contextMenu.items.findIndex(item => item.payload?.creationIndex === block.creationIndex));
 			expect(state.contextMenu.open).toBe(false);
-			expect(state.project.selectedCodeBlock).toBe(block);
+			expect(state.project.activeLevel.selectedBlock).toBe(block);
 		} finally {
 			editor?.dispose();
 			canvas.remove();

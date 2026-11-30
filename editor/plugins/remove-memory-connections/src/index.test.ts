@@ -75,7 +75,7 @@ describe('remove memory connections plugin', () => {
 	it('targets the clicked block through the menu and disables the action after removal', async () => {
 		const test = setup();
 		const other = test.state.project.rootLevel.blocks.find(block => block !== test.block)!;
-		test.state.project.selectedCodeBlock = other;
+		test.state.project.activeLevel.selectedBlock = other;
 		const originalOtherCode = [...other.code];
 		await test.openMenu();
 		const index = test.state.contextMenu.items.findIndex(item => item.action === 'removeConnections');
@@ -83,7 +83,6 @@ describe('remove memory connections plugin', () => {
 		expect(test.state.contextMenu.items[index]).toMatchObject({
 			title: expect.stringContaining('Remove connections'),
 			payload: { codeBlock: test.block },
-			disabled: false,
 		});
 		test.events.dispatch('activateContextMenuItem', {
 			x: test.block.x + 8,
@@ -94,7 +93,7 @@ describe('remove memory connections plugin', () => {
 		expect(test.block.code[1]).toBe('float value');
 		expect(other.code).toEqual(originalOtherCode);
 		await test.openMenu();
-		expect(test.state.contextMenu.items.find(item => item.action === 'removeConnections')?.disabled).toBe(true);
+		expect(test.state.contextMenu.items).toContainEqual({ title: 'Remove connections', disabled: true });
 	});
 
 	it('leaves local references unchanged and disables the menu action', async () => {
@@ -103,7 +102,7 @@ describe('remove memory connections plugin', () => {
 		const revision = test.state.compilerInputRevision;
 		const projectRevision = test.state.projectChange.revision;
 		await test.openMenu();
-		expect(test.state.contextMenu.items.find(item => item.action === 'removeConnections')?.disabled).toBe(true);
+		expect(test.state.contextMenu.items).toContainEqual({ title: 'Remove connections', disabled: true });
 		test.events.dispatch('removeConnections', { codeBlock: test.block });
 		expect(test.block.code).toEqual(code);
 		expect(test.state.compilerInputRevision).toBe(revision);

@@ -45,7 +45,7 @@ export function setup(
 	store.set('editorMode', mode);
 	const state = store.getState();
 	const block = state.project.activeLevel.blocks.find(block => block.name === 'main')!;
-	store.set('project.selectedCodeBlock', block);
+	store.set('project.activeLevel.selectedBlock', block);
 	block.cursor = { row: 1, col: 6, y: 0 };
 	const disposePlugin = createPlugin({ inputTarget }).setup({
 		store,

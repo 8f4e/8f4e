@@ -43,8 +43,7 @@ describe('visitConnections', () => {
 				hGrid: 18,
 			},
 			project: {
-				activeLevel: { entries: [], path: '', blocks: [inputBlock, outputBlock] },
-				selectedCodeBlock: inputBlock,
+				activeLevel: { entries: [], path: '', blocks: [inputBlock, outputBlock], selectedBlock: inputBlock },
 			},
 		});
 		const visit = vi.fn();

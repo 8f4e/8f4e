@@ -34,13 +34,20 @@ export default function registerContextMenuHandlers(
 		if (visibleItems.length === 0) close();
 	};
 	const close = () => store.set('contextMenu.open', false);
+	const onOpenSubMenu = async (request: MenuStackEntry) => {
+		state.contextMenu.menuStack.push(request);
+		await updateMenu();
+	};
 	const activateItem = ({ index, x, y }: ActivateContextMenuItemEvent) => {
 		if (!state.contextMenu.open) return;
 		const item = state.contextMenu.items[index];
-		if (item.disabled || item.divider) return;
+		if (item?.submenu) {
+			void onOpenSubMenu(item.submenu);
+			return;
+		}
+		if (!item?.action) return;
 		if (item.close) close();
-		if (item.selector) store.set(item.selector, item.value);
-		else if (item.action) events.dispatch(item.action, { ...item.payload, x, y });
+		events.dispatch(item.action, { ...item.payload, x, y });
 	};
 	const onPointerMove = (event: InternalPointerEvent) => {
 		if (!state.contextMenu.open) return;
@@ -70,11 +77,6 @@ export default function registerContextMenuHandlers(
 			items: [],
 			menuStack: [codeBlock ? { menu: 'codeBlockMenu', payload: { codeBlock } } : { menu: 'mainMenu' }],
 		});
-		await updateMenu();
-	};
-
-	const onOpenSubMenu = async (request: MenuStackEntry) => {
-		state.contextMenu.menuStack.push(request);
 		await updateMenu();
 	};
 

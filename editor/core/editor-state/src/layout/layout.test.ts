@@ -28,7 +28,7 @@ function setup() {
 describe('independent layout contributions', () => {
 	it('navigates an expanded hidden block using its settled rows and contributed gaps', () => {
 		const { store, state, block, layout, events } = setup();
-		store.set('project.selectedCodeBlock', block);
+		store.set('project.activeLevel.selectedBlock', block);
 		applyCodeBlockSourceEdits(store, [
 			{
 				codeBlock: block,
@@ -37,7 +37,7 @@ describe('independent layout contributions', () => {
 		]);
 		const contribution = layout.createContribution();
 		contribution.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 2 }] });
-		store.set('project.selectedCodeBlock.cursor.row', 1);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 1);
 		const displayModel = block.displayModel;
 		events.dispatch('navigateCodeBlock', { direction: 'down' });
 		expect(block.cursor.row).toBe(3);
@@ -51,7 +51,7 @@ describe('independent layout contributions', () => {
 
 	it('moves the cursor through settled display gaps without rebuilding layout or publishing layout events', () => {
 		const { store, state, block, layout, events } = setup();
-		store.set('project.selectedCodeBlock', block);
+		store.set('project.activeLevel.selectedBlock', block);
 		const contribution = layout.createContribution();
 		contribution.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 2 }] });
 		const onLayout = vi.fn();
@@ -63,8 +63,8 @@ describe('independent layout contributions', () => {
 		const height = block.height;
 		const revision = state.compilerInputRevision;
 
-		store.set('project.selectedCodeBlock.cursor.row', 2);
-		store.set('project.selectedCodeBlock.cursor.col', 1);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 2);
+		store.set('project.activeLevel.selectedBlock.cursor.col', 1);
 		expect(block.cursor).toEqual({ row: 2, col: 1, y: 4 * state.viewport.hGrid });
 		events.dispatch('codeBlockPointerDown', {
 			codeBlock: block,
@@ -101,7 +101,7 @@ describe('independent layout contributions', () => {
 
 	it('recalculates added, updated, removed, and disposed requests without source edits or compilation', () => {
 		const { store, state, block, layout } = setup();
-		store.set('project.selectedCodeBlock', block);
+		store.set('project.activeLevel.selectedBlock', block);
 		const source = serializeToProject(state);
 		const revision = state.projectChange.revision;
 		const compilerRevision = state.compilerInputRevision;
@@ -125,7 +125,7 @@ describe('independent layout contributions', () => {
 		expect(block.height).toBe(height);
 		expect(block.width).toBe(width);
 		expect(serializeToProject(state)).toEqual(source);
-		expect(state.project.selectedCodeBlock).toBe(block);
+		expect(state.project.activeLevel.selectedBlock).toBe(block);
 		expect(state.projectChange.revision).toBe(revision);
 		expect(state.compilerInputRevision).toBe(compilerRevision);
 	});

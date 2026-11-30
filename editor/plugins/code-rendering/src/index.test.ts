@@ -86,13 +86,13 @@ it('refreshes nested block highlights after edits, layout contributions, and gri
 
 it('draws line selection after nested highlights and before source text', () => {
 	const test = setup(['module audio', 'if', 'push 1', 'ifEnd', 'moduleEnd']);
-	test.store.set('project.selectedCodeBlock', test.block);
+	test.store.set('project.activeLevel.selectedBlock', test.block);
 	test.block.cursor.y = 32;
 	test.render();
 	expect(test.drawFills).toHaveBeenLastCalledWith(0, 32, PALETTE_INDICES.primarySoft, test.block.width, 16);
 	expect(test.drawFills.mock.invocationCallOrder[0]).toBeLessThan(test.drawFills.mock.invocationCallOrder[1]);
 	expect(test.drawFills.mock.invocationCallOrder[1]).toBeLessThan(test.drawRows.mock.invocationCallOrder[0]);
-	test.store.set('project.selectedCodeBlock', undefined);
+	test.store.set('project.activeLevel.selectedBlock', undefined);
 	test.render();
 	expect(test.drawFills).toHaveBeenCalledOnce();
 });
@@ -102,11 +102,11 @@ it('clips folded block highlights and restores them when selected for editing', 
 	test.render();
 	expect(test.block.displayModel.lines.map(line => line.text)).toEqual([...test.block.code.slice(0, 4), '...']);
 	expect(test.drawFills.mock.calls[0]).toEqual([24, 32, PALETTE_INDICES.surfaceRaised1, test.block.width - 24, 32]);
-	test.store.set('project.selectedCodeBlock', test.block);
+	test.store.set('project.activeLevel.selectedBlock', test.block);
 	test.render();
 	expect(test.block.displayModel.lines.map(line => line.text)).toEqual(test.block.code);
 	expect(test.drawFills.mock.calls[0]?.[4]).toBe(48);
-	test.store.set('project.selectedCodeBlock', undefined);
+	test.store.set('project.activeLevel.selectedBlock', undefined);
 	test.render();
 	expect(test.drawFills.mock.calls[0]?.[4]).toBe(32);
 });
@@ -285,7 +285,7 @@ it('isolates prepared text and highlights between editors and unregisters drawin
 
 it('draws contributed text backgrounds above nested shading and below selection and text', () => {
 	const test = setup(['module audio', 'if', 'push 1', 'ifEnd', 'moduleEnd']);
-	test.store.set('project.selectedCodeBlock', test.block);
+	test.store.set('project.activeLevel.selectedBlock', test.block);
 	const unregister = test.renderRegistry.registerCodeBlockTextBackgroundDrawer(({ draw, codeBlock }) => {
 		draw.drawFill(0, 32, PALETTE_INDICES.secondarySoft, codeBlock.width, 16);
 	});

@@ -15,7 +15,7 @@ export default function createCaretPresentation({
 	const state = store.getState();
 	let x = 0;
 	const prepare = () => {
-		const block = state.project.selectedCodeBlock;
+		const block = state.project.activeLevel.selectedBlock;
 		if (!block) return;
 		const { row, col } = block.cursor;
 		const tabStops = block.tabStopsByLine[row] || [];
@@ -23,7 +23,7 @@ export default function createCaretPresentation({
 		x = (visualColumn + block.lineNumberColumnWidth + 2) * state.viewport.vGrid;
 	};
 	const drawCaret: CodeBlockDrawer = ({ draw, codeBlock }) => {
-		if (state.editorMode !== 'edit' || state.project.selectedCodeBlock !== codeBlock) return;
+		if (state.editorMode !== 'edit' || state.project.activeLevel.selectedBlock !== codeBlock) return;
 		draw.drawGlyphs(
 			x,
 			codeBlock.cursor.y,
@@ -34,16 +34,17 @@ export default function createCaretPresentation({
 
 	const onLayoutsChanged = ({ level, codeBlocks }: CodeBlockLayoutsChangedEvent) => {
 		if (level !== state.project.activeLevel) return;
-		if (state.project.selectedCodeBlock && codeBlocks.includes(state.project.selectedCodeBlock)) prepare();
+		if (state.project.activeLevel.selectedBlock && codeBlocks.includes(state.project.activeLevel.selectedBlock))
+			prepare();
 	};
 	events.on('codeBlockLayoutsChanged', onLayoutsChanged);
-	store.subscribe('project.selectedCodeBlock', prepare);
+	store.subscribe('project.activeLevel.selectedBlock', prepare);
 	prepare();
 	return {
 		drawCaret,
 		dispose: () => {
 			events.off('codeBlockLayoutsChanged', onLayoutsChanged);
-			store.unsubscribe('project.selectedCodeBlock', prepare);
+			store.unsubscribe('project.activeLevel.selectedBlock', prepare);
 		},
 	};
 }

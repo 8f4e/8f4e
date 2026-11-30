@@ -45,13 +45,12 @@ export default function updateViewport(
 	return changed;
 }
 
-/** Save a departing view without turning a deferred first visit's placeholder into a remembered position. */
-export function rememberCurrentProjectView(state: State): void {
-	const { activeLevel, selectedCodeBlock } = state.project;
+/** Save a departing viewport without remembering a deferred first visit's placeholder. */
+export function rememberCurrentProjectViewport(state: State): void {
+	const { activeLevel } = state.project;
 	if (pendingProjectViewport.get(state) !== activeLevel) {
 		activeLevel.viewport = { x: state.viewport.x, y: state.viewport.y };
 	}
-	activeLevel.selectedBlock = selectedCodeBlock;
 }
 
 /** Once source has settled, restore memory immediately or defer first-visit placement until the grid is ready. */

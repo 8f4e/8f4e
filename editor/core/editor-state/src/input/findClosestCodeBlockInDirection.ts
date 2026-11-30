@@ -129,7 +129,7 @@ function findClosestCodeBlockHorizontally(
  * ```typescript
  * const closestBlock = findClosestCodeBlockInDirection(
  *   project.activeLevel.blocks,
- *   project.selectedCodeBlock,
+ *   project.activeLevel.selectedBlock,
  *   'right'
  * );
  * ```

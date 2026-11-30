@@ -113,7 +113,7 @@ describe('favorites plugin', () => {
 	it('uses the clicked block and updates the menu label after toggling', async () => {
 		const test = setup();
 		const other = test.state.project.rootLevel.blocks.find(block => block !== test.block)!;
-		test.state.project.selectedCodeBlock = other;
+		test.state.project.activeLevel.selectedBlock = other;
 		const originalOtherCode = [...other.code];
 		await test.openMenu();
 		const index = test.state.contextMenu.items.findIndex(item => item.action === 'toggleFavoriteDirective');
@@ -175,13 +175,13 @@ describe('favorites plugin', () => {
 		expect(test.block.code).toEqual(code);
 		test.events.dispatch('contextmenu', { x: 600, y: 400 });
 		await Promise.resolve();
-		expect(test.state.contextMenu.items.some(item => item.payload?.menu === 'favoritesMenu')).toBe(false);
+		expect(test.state.contextMenu.items.some(item => item.submenu?.menu === 'favoritesMenu')).toBe(false);
 		expect(test.state.envConstantContributions.favorites).toBeUndefined();
 		expect(test.state.project.activeLevel.blocks.find(block => block.name === 'env')!.code).not.toContain(
 			'; @favorite'
 		);
 		test.events.dispatch('jumpToFavoriteCodeBlock', { creationIndex: test.block.creationIndex });
-		expect(test.state.project.selectedCodeBlock).toBeUndefined();
+		expect(test.state.project.activeLevel.selectedBlock).toBeUndefined();
 	});
 
 	it('lists standalone and trailing favorites once per block in creation order', async () => {
@@ -218,8 +218,9 @@ describe('favorites plugin', () => {
 		const test = setup(['module target', '; @favorite @pos 40 20', 'moduleEnd'], true, 'view');
 		test.events.dispatch('contextmenu', { x: 600, y: 400 });
 		await Promise.resolve();
-		expect(test.state.contextMenu.items.some(item => item.payload?.menu === 'favoritesMenu')).toBe(true);
-		test.events.dispatch('openSubMenu', { menu: 'favoritesMenu' });
+		const index = test.state.contextMenu.items.findIndex(item => item.submenu?.menu === 'favoritesMenu');
+		expect(index).toBeGreaterThanOrEqual(0);
+		test.events.dispatch('activateContextMenuItem', { index, x: 600, y: 400 });
 		await Promise.resolve();
 		const revision = test.state.projectChange.revision;
 		const compilerRevision = test.state.compilerInputRevision;
@@ -233,7 +234,7 @@ describe('favorites plugin', () => {
 			y: 8,
 			index: menuItemIndex,
 		});
-		expect(test.state.project.selectedCodeBlock).toBe(test.block);
+		expect(test.state.project.activeLevel.selectedBlock).toBe(test.block);
 		expect(viewportChanged).toHaveBeenCalledExactlyOnceWith(
 			expect.objectContaining({ x: test.state.viewport.x, y: test.state.viewport.y, source: 'navigation' })
 		);

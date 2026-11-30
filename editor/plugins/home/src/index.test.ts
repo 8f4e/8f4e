@@ -85,7 +85,7 @@ describe('home viewport navigation', () => {
 		const test = setup();
 		test.load(`note target\n; @pos 100 200\n; @home${args}\nnoteEnd`);
 		expect(test.position()).toEqual(test.expectedPosition('target', alignment));
-		expect(test.state.project.selectedCodeBlock).toBeUndefined();
+		expect(test.state.project.activeLevel.selectedBlock).toBeUndefined();
 	});
 
 	it('uses the first valid home block even if disabled, and its last valid alignment', () => {
@@ -112,7 +112,7 @@ noteEnd`);
 		const revision = test.state.projectChange.revision;
 		const compilerRevision = test.state.compilerInputRevision;
 		test.events.dispatch('goHome');
-		expect(test.state.project.selectedCodeBlock).toBe(test.block('first'));
+		expect(test.state.project.activeLevel.selectedBlock).toBe(test.block('first'));
 		expect(test.position()).toEqual(test.expectedPosition('first', 'left'));
 		expect(changed).toHaveBeenCalledExactlyOnceWith({
 			previousX: 128,
@@ -159,7 +159,7 @@ noteEnd`);
 			{ codeBlock: second, code: ['note second', '; @pos 200 300', '; @home top', 'noteEnd'] },
 		]);
 		test.events.dispatch('goHome');
-		expect(test.state.project.selectedCodeBlock).toBe(second);
+		expect(test.state.project.activeLevel.selectedBlock).toBe(second);
 		expect(test.position()).toEqual(test.expectedPosition('second', 'top'));
 	});
 
@@ -167,11 +167,11 @@ noteEnd`);
 		const test = setup();
 		test.load('note target\n; @pos 100 200\n; @home diagonal\nnoteEnd');
 		expect(test.resolveInitial(undefined, { x: 128, y: 256 })).toEqual({ x: 128, y: 256 });
-		test.store.set('project.selectedCodeBlock', test.block('target'));
+		test.store.set('project.activeLevel.selectedBlock', test.block('target'));
 		Object.assign(test.state.viewport, { x: 128, y: 256 });
 		test.events.dispatch('goHome');
 		expect(test.position()).toEqual({ x: 0, y: 0 });
-		expect(test.state.project.selectedCodeBlock).toBe(test.block('target'));
+		expect(test.state.project.activeLevel.selectedBlock).toBe(test.block('target'));
 	});
 
 	it('resolves home within the requested project level', () => {
@@ -196,10 +196,10 @@ entryEnd`);
 		test.events.dispatch('openProjectGroup', { codeBlock: group });
 		expect(test.position()).toEqual(test.expectedPosition('child', 'right'));
 		expect(test.resolveInitial(rootLevel)).toEqual(expectedRootPosition);
-		expect(test.state.project.selectedCodeBlock).toBeUndefined();
+		expect(test.state.project.activeLevel.selectedBlock).toBeUndefined();
 		test.events.dispatch('goHome');
 		expect(test.position()).toEqual(test.expectedPosition('child', 'right'));
-		expect(test.state.project.selectedCodeBlock).toBe(test.block('child'));
+		expect(test.state.project.activeLevel.selectedBlock).toBe(test.block('child'));
 	});
 
 	it('contributes the main menu action only in edit mode, even without home blocks', () => {
@@ -219,7 +219,7 @@ entryEnd`);
 		Object.assign(test.state.viewport, { x: 128, y: 256 });
 		test.events.dispatch('goHome');
 		expect(test.position()).toEqual({ x: 128, y: 256 });
-		expect(test.state.project.selectedCodeBlock).toBeUndefined();
+		expect(test.state.project.activeLevel.selectedBlock).toBeUndefined();
 		expect(test.unregisterMenuItem).toHaveBeenCalledOnce();
 	});
 });
@@ -236,7 +236,7 @@ describe('home navigation while waiting for grid dimensions', () => {
 		test.gridReady();
 		expect(test.block('target')).toMatchObject({ x: 600, y: 2400 });
 		expect(test.position()).toEqual(test.expectedPosition('target', 'top'));
-		expect(test.state.project.selectedCodeBlock).toBeUndefined();
+		expect(test.state.project.activeLevel.selectedBlock).toBeUndefined();
 		expect(resolveInitial).toHaveBeenCalledOnce();
 
 		const homePosition = test.position();
@@ -286,7 +286,7 @@ noteEnd`);
 		test.gridPending();
 		test.events.dispatch('goHome');
 		const target = test.block('target');
-		expect(test.state.project.selectedCodeBlock).toBe(target);
+		expect(test.state.project.activeLevel.selectedBlock).toBe(target);
 		expect(target.displayModel.lines.map(line => line.text)).toEqual(target.code);
 		expect(test.position()).toEqual(test.expectedPosition('target', 'bottom'));
 		const homePosition = test.position();
@@ -398,7 +398,7 @@ noteEnd`);
 		]);
 		expect(test.state.codeErrors.home).toBe(errors);
 		test.events.dispatch('goHome');
-		expect(test.state.project.selectedCodeBlock).toBe(second);
+		expect(test.state.project.activeLevel.selectedBlock).toBe(second);
 	});
 
 	it('refreshes duplicate errors after source edits and project replacement', () => {

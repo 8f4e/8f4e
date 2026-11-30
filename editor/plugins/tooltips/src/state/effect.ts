@@ -23,7 +23,7 @@ export default function createTooltip(
 	const state = store.getState();
 
 	function prepareSelectedLineTooltip(now: number): void {
-		const selectedCodeBlock = state.project.selectedCodeBlock;
+		const selectedCodeBlock = state.project.activeLevel.selectedBlock;
 
 		if (!selectedCodeBlock) {
 			tooltip = createEmptyTooltipState();
@@ -75,14 +75,14 @@ export default function createTooltip(
 		});
 	};
 	const onLayoutsChanged = ({ codeBlocks }: CodeBlockLayoutsChangedEvent) => {
-		const selected = state.project.selectedCodeBlock;
+		const selected = state.project.activeLevel.selectedBlock;
 		if (selected && codeBlocks.includes(selected) && selected.cursor.y !== tooltip.layout.y) {
 			invalidate();
 		}
 	};
 
 	const selectors = [
-		'project.selectedCodeBlock',
+		'project.activeLevel.selectedBlock',
 		'projectChange',
 		'compiler.result',
 		'compilerInputRevision',

@@ -146,13 +146,54 @@ entryEnd`);
 		events.on('resolveInitialProjectViewport', resolvePosition);
 		loadSource('entry main\nmodule main\n; @pos 10 20\nmoduleEnd\nentryEnd');
 		expect(state.project.activeLevel.blocks.map(block => block.name)).toEqual(['env', 'main']);
-		expect(state.project.selectedCodeBlock).toBeUndefined();
+		expect(state.project.activeLevel.selectedBlock).toBeUndefined();
 		expect(state.viewport).toMatchObject({ x: 80, y: 320 });
 		expect(resolvePosition).toHaveBeenCalledOnce();
 	});
 });
 
 describe('code block layout invalidation', () => {
+	it('folds the departing selection and expands the remembered selection when switching levels', () => {
+		const { store, events, loadSource, block } = setup();
+		loadSource(`note root
+; @hide
+root content
+noteEnd
+entry main
+group child
+note nested
+; @hide
+nested content
+noteEnd
+groupEnd
+entryEnd`);
+		const root = block('root');
+		const group = block('child');
+		const nested = group.childLevel!.blocks.find(block => block.name === 'nested')!;
+		const displayed = (codeBlock: typeof root) => codeBlock.displayModel.lines.map(line => line.text);
+		const foldedRoot = displayed(root);
+
+		store.set('project.activeLevel.selectedBlock', root);
+		expect(displayed(root)).toContain('root content');
+		events.dispatch('openProjectGroup', { codeBlock: group });
+		expect(displayed(root)).toEqual(foldedRoot);
+		const foldedNested = displayed(nested);
+		store.set('project.activeLevel.selectedBlock', nested);
+		expect(displayed(nested)).toContain('nested content');
+
+		const onLayoutsChanged = vi.fn(() => {
+			expect(displayed(root)).toContain('root content');
+			expect(displayed(nested)).toEqual(foldedNested);
+		});
+		events.on('codeBlockLayoutsChanged', onLayoutsChanged);
+		events.dispatch('goToParentProjectGroup');
+		expect(onLayoutsChanged).toHaveBeenCalled();
+		events.off('codeBlockLayoutsChanged', onLayoutsChanged);
+		events.dispatch('openProjectGroup', { codeBlock: group });
+		expect(displayed(root)).toEqual(foldedRoot);
+		expect(displayed(nested)).toContain('nested content');
+	});
+
 	it('supports explicit data-dependent block preparation without recalculating layout', () => {
 		const { store, state, events, loadSource, block } = setup(false);
 		loadSource('entry main\ngroup child\nentry main\nmodule voice\nmoduleEnd\nentryEnd\ngroupEnd\nentryEnd');

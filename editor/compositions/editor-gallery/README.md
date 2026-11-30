@@ -150,7 +150,7 @@ entry assignment, revisions, and history.
 
 Context-menu presentation comes from the deferred `@8f4e/editor-plugin-context-menu`. It owns decorated labels,
 geometry, hover/hit testing, and drawing. Core keeps raw menu contributions, navigation, input blocking, and action
-or selector dispatch. Menu geometry is private; consumers activate raw items through `activateContextMenuItem`.
+dispatch. Menu geometry is private; consumers activate commands through `activateContextMenuItem`.
 
 `@8f4e/editor-plugin-offscreen-block-arrows` loads after `ready` and owns viewport-edge arrow placement and drawing.
 Web-ui calls its single replaceable drawer from the existing block traversal.

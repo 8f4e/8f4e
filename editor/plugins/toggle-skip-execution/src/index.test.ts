@@ -168,7 +168,7 @@ describe('toggle skip execution plugin', () => {
 			const block = insertSource(store, ['module target', 'moduleEnd']);
 			const selected = insertSource(store, ['module other', '; @pos 40 0', 'moduleEnd']);
 			const state = store.getState();
-			store.set('project.selectedCodeBlock', selected);
+			store.set('project.activeLevel.selectedBlock', selected);
 			events.dispatch('contextmenu', { x: 16, y: 16 });
 			await Promise.resolve();
 			const index = state.contextMenu.items.findIndex(item => item.action === 'toggleModuleSkipExecutionDirective');

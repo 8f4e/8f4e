@@ -21,9 +21,9 @@ function applyTextEdit(
 	edit: ReturnType<typeof insertText>
 ) {
 	applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: edit.code }]);
-	if (store.getState().project.selectedCodeBlock !== block) return;
+	if (store.getState().project.activeLevel.selectedBlock !== block) return;
 	const [row, col] = clampSourcePosition(block.code, edit.row, edit.col);
-	store.set('project.selectedCodeBlock.cursor', { ...block.cursor, row, col });
+	store.set('project.activeLevel.selectedBlock.cursor', { ...block.cursor, row, col });
 }
 
 export function handleKeydown(event: KeyboardEvent, { store, events }: EditorPluginContext): void {
@@ -38,13 +38,13 @@ export function handleKeydown(event: KeyboardEvent, { store, events }: EditorPlu
 		}
 		return;
 	}
-	const block = state.project.selectedCodeBlock;
+	const block = state.project.activeLevel.selectedBlock;
 	if (!block) return;
 	const direction = directions[key];
 	if (direction) {
 		event.preventDefault();
 		const [row, col] = moveCaret(block.code, block.tabStopsByLine, block.cursor.row, block.cursor.col, direction);
-		store.set('project.selectedCodeBlock.cursor', { ...block.cursor, row, col });
+		store.set('project.activeLevel.selectedBlock.cursor', { ...block.cursor, row, col });
 		return;
 	}
 	if (block.readOnly) return;
@@ -61,7 +61,7 @@ export function handleKeydown(event: KeyboardEvent, { store, events }: EditorPlu
 export function handlePaste(event: ClipboardEvent, { store }: EditorPluginContext): void {
 	const state = store.getState();
 	if (event.defaultPrevented || state.editorMode !== 'edit') return;
-	const block = state.project.selectedCodeBlock;
+	const block = state.project.activeLevel.selectedBlock;
 	if (!block || block.readOnly) return;
 	const text = event.clipboardData!.getData('text/plain');
 	if (text.length === 0) return;

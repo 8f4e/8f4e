@@ -91,9 +91,9 @@ describe('project and compiler input revisions', () => {
 		events.dispatch('pointerdown', pointer({ y: 24 }));
 		events.dispatch('pointerup', pointer({ buttons: 0 }));
 		expect(main.cursor.row).toBe(1);
-		store.set('project.selectedCodeBlock.cursor.row', 2);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 2);
 		events.dispatch('navigateCodeBlock', { direction: 'right' });
-		expect(state.project.selectedCodeBlock).toBe(target);
+		expect(state.project.activeLevel.selectedBlock).toBe(target);
 		expectChanges(0);
 
 		applyCodeBlockSourceEdits(store, [{ codeBlock: target, code: ['module target', '; edited', 'moduleEnd'] }]);
@@ -168,7 +168,7 @@ describe('project and compiler input revisions', () => {
 		load('entry main\ngroup Audio\nentry main\nmodule child\nmoduleEnd\nentryEnd\ngroupEnd\nentryEnd');
 		events.dispatch('openProjectGroup', { codeBlock: block('Audio') });
 		const child = block('child');
-		store.set('project.selectedCodeBlock', child);
+		store.set('project.activeLevel.selectedBlock', child);
 		expectChanges(0);
 		applyCodeBlockSourceEdits(store, [{ codeBlock: child, code: ['module child', '; edited', 'moduleEnd'] }]);
 		expectChanges(1);
@@ -180,7 +180,7 @@ describe('project and compiler input revisions', () => {
 	it('announce project loading and snapshot restoration without requiring a selected block', () => {
 		const { store, state, block, load, expectChanges } = setup();
 		load();
-		expect(state.project.selectedCodeBlock).toBeUndefined();
+		expect(state.project.activeLevel.selectedBlock).toBeUndefined();
 		expect(state.projectChange).toEqual({ revision: 1, kind: 'replace' });
 		expectChanges(0);
 		const original = store.projectTransactions.capture();

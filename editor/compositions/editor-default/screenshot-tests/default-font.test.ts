@@ -118,7 +118,7 @@ test('positions home using the installed mobile grid on the first frame and the 
 		expect(firstFrame).toEqual({ ...initialPosition, vGrid: 6, hGrid: 12, gridSizeReady: true });
 		expect(placements).toEqual([{ name: 'mobileHome', vGrid: 6, hGrid: 12 }]);
 		expect(state.viewport).toMatchObject(initialPosition);
-		expect(state.project.selectedCodeBlock).toBeUndefined();
+		expect(state.project.activeLevel.selectedBlock).toBeUndefined();
 		await expect(canvas).toMatchScreenshot('mobile-home-position');
 
 		events.dispatch('loadProject', {
@@ -137,7 +137,7 @@ test('positions home using the installed mobile grid on the first frame and the 
 		]);
 		const nextHome = state.project.activeLevel.blocks.find(block => block.name === 'nextHome')!;
 		expect(state.viewport).toMatchObject(centerViewportOnCodeBlock(state.viewport, nextHome, { alignment: 'bottom' }));
-		expect(state.project.selectedCodeBlock).toBeUndefined();
+		expect(state.project.activeLevel.selectedBlock).toBeUndefined();
 
 		// Cancel a replacement while editing the new home's source. Placement must use the latest layout.
 		events.dispatch('loadProject', {

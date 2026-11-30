@@ -117,7 +117,7 @@ it('deletes the clicked block instead of the selected block', async () => {
 	const blocks = () => test.state.project.activeLevel.blocks;
 	const target = blocks().find(block => block.name === 'target')!;
 	const other = blocks().find(block => block.name === 'other')!;
-	test.store.set('project.selectedCodeBlock', other);
+	test.store.set('project.activeLevel.selectedBlock', other);
 	const revision = test.state.projectChange.revision;
 	const compilerRevision = test.state.compilerInputRevision;
 	const items = await test.openMenu(104, 168);
@@ -125,7 +125,7 @@ it('deletes the clicked block instead of the selected block', async () => {
 	expect(items[index].payload).toEqual({ codeBlock: target });
 	test.events.dispatch('activateContextMenuItem', { index, x: 104, y: 168 });
 	expect(blocks()).not.toContain(target);
-	expect(test.state.project.selectedCodeBlock).toBe(other);
+	expect(test.state.project.activeLevel.selectedBlock).toBe(other);
 	expect(test.state.projectChange.revision).toBe(revision + 1);
 	expect(test.state.compilerInputRevision).toBe(compilerRevision + 1);
 });

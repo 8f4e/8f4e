@@ -38,7 +38,7 @@ describe('selected line tooltip animation', () => {
 		const codeBlock = createMockCodeBlock();
 		const highlightFont = PALETTE_INDICES.inverseAccent;
 		const state = createMockState({
-			project: { selectedCodeBlock: codeBlock },
+			project: { activeLevel: { selectedBlock: codeBlock } },
 		});
 		const tooltip: TooltipState = {
 			...createEmptyTooltipState(),
@@ -131,8 +131,7 @@ describe('tooltip drawing', () => {
 		});
 		const state = createMockState({
 			project: {
-				activeLevel: { entries: [], path: '', blocks: [block] },
-				selectedCodeBlock: block,
+				activeLevel: { entries: [], path: '', blocks: [block], selectedBlock: block },
 			},
 			viewport: {
 				vGrid: 8,
@@ -202,8 +201,7 @@ describe('tooltip drawing', () => {
 		});
 		const state = createMockState({
 			project: {
-				activeLevel: { entries: [], path: '', blocks: [block] },
-				selectedCodeBlock: block,
+				activeLevel: { entries: [], path: '', blocks: [block], selectedBlock: block },
 			},
 		});
 		const tooltip: TooltipState = {

@@ -29,15 +29,20 @@ export function createSliderPlugin({
 			const unregisterInteraction = registerSliderInteraction(state, events, slidersByBlock, writeMemory);
 			const unregisterMenuItem = menus.registerItem('codeBlockMenu', ({ state, codeBlock }) => {
 				if (state.editorMode !== 'edit' || codeBlock.readOnly || !slidersByBlock.get(codeBlock)?.length) return;
+				const title = 'Save slider values to code';
+				if (!getMemory()) return { title, disabled: true };
 				return {
-					title: 'Save slider values to code',
+					title,
 					action: saveAction,
 					payload: { codeBlock },
 					close: true,
-					disabled: !getMemory(),
 				};
 			});
-			const onSave = ({ codeBlock = state.project.selectedCodeBlock }: { codeBlock?: EditorCodeBlock } = {}) => {
+			const onSave = ({
+				codeBlock = state.project.activeLevel.selectedBlock,
+			}: {
+				codeBlock?: EditorCodeBlock;
+			} = {}) => {
 				if (state.editorMode !== 'edit' || !codeBlock) return;
 				const memory = getMemory();
 				if (!memory) return;

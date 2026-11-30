@@ -5,17 +5,24 @@
 import type { State } from '../../index';
 import type { Position } from '../../shared/types';
 
-export interface ContextMenuItem {
-	action?: string;
-	selector?: string;
-	value?: unknown;
-	close?: boolean;
-	payload?: Record<string, unknown>;
-	disabled?: boolean;
-	divider?: boolean;
-	title?: string;
-	isSectionTitle?: boolean;
-}
+type SelectableMenuItem = {
+	title: string;
+	disabled?: never;
+	divider?: never;
+	isSectionTitle?: never;
+} & (
+	| { action: string; close?: boolean; payload?: Record<string, unknown>; submenu?: never }
+	| { submenu: MenuStackEntry; action?: never; close?: never; payload?: never }
+);
+
+type PassiveMenuItem = (
+	| { title: string; disabled: true; divider?: never; isSectionTitle?: never }
+	| { title?: never; disabled?: never; divider: true; isSectionTitle?: never }
+	| { title: string; disabled?: never; divider?: never; isSectionTitle: true }
+) & { action?: never; close?: never; payload?: never; submenu?: never };
+
+/** Selectable rows dispatch an action or open a registered submenu. */
+export type ContextMenuItem = SelectableMenuItem | PassiveMenuItem;
 
 /** Generates a complete menu from current state and its caller-owned payload. */
 export type MenuGenerator<Payload = unknown> = (

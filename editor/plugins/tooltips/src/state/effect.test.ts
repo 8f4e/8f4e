@@ -62,9 +62,9 @@ describe.each(['module', 'function'] as const)('inline operand tooltips in a %s'
 		events.dispatch('enterEditMode');
 		store.set('compiler.result', createCompilerResult(compiled, store.getState().compilerInputRevision));
 		const block = store.getState().project.activeLevel.blocks.find(block => block.name === 'sample')!;
-		store.set('project.selectedCodeBlock', block);
+		store.set('project.activeLevel.selectedBlock', block);
 		store.set(
-			'project.selectedCodeBlock.cursor.row',
+			'project.activeLevel.selectedBlock.cursor.row',
 			block.code.findIndex(line => line.startsWith('sub'))
 		);
 
@@ -122,8 +122,8 @@ functionEnd float`);
 		const caller = blocks.find(block => block.name === 'caller')!;
 		const floatFunction = blocks.find(block => block.name === 'transform' && block.code.includes('param float'))!;
 		const select = (block: typeof caller, row: number) => {
-			store.set('project.selectedCodeBlock', block);
-			store.set('project.selectedCodeBlock.cursor.row', row);
+			store.set('project.activeLevel.selectedBlock', block);
+			store.set('project.activeLevel.selectedBlock.cursor.row', row);
 		};
 		select(caller, 1);
 		expect(tooltip.getState().text).toContain('Integer transformation.');
@@ -178,8 +178,8 @@ entryEnd`);
 		events.dispatch('enterEditMode');
 		store.set('compiler.result', createCompilerResult(compiled, store.getState().compilerInputRevision));
 		const block = store.getState().project.activeLevel.blocks.find(block => block.name === 'sample')!;
-		store.set('project.selectedCodeBlock', block);
-		store.set('project.selectedCodeBlock.cursor.row', 2);
+		store.set('project.activeLevel.selectedBlock', block);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 2);
 		expect(tooltip.getState().text[0]).toBe('sub (T -- T)');
 		const editLine = (line: string) => {
 			const code = [...block.code];
@@ -244,8 +244,8 @@ entryEnd`);
 				} as never,
 			},
 		});
-		store.set('project.selectedCodeBlock', selectedBlock);
-		store.set('project.selectedCodeBlock.cursor.row', addRow);
+		store.set('project.activeLevel.selectedBlock', selectedBlock);
+		store.set('project.activeLevel.selectedBlock.cursor.row', addRow);
 
 		expect(tooltip.getState().text).toEqual([
 			'add (T T -- T)',
@@ -344,8 +344,8 @@ functionEnd int`);
 				} as never,
 			},
 		});
-		store.set('project.selectedCodeBlock', selectedBlock);
-		store.set('project.selectedCodeBlock.cursor.row', 3);
+		store.set('project.activeLevel.selectedBlock', selectedBlock);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 3);
 
 		expect(tooltip.getState().text).toEqual([
 			'add (T T -- T)',
@@ -444,7 +444,7 @@ functionEnd int`);
 				},
 			},
 			project: {
-				selectedCodeBlock: selectedBlock,
+				activeLevel: { selectedBlock: selectedBlock },
 			},
 		});
 		const store = createStateManager(state);
@@ -486,7 +486,7 @@ functionEnd int`);
 		expect(tooltip.getState().lineCount).toBe(tooltip.getState().text.length);
 		expect(tooltip.getState().widthChars).toBeGreaterThanOrEqual(19);
 
-		store.set('project.selectedCodeBlock.cursor.row', 1);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 1);
 
 		expect(tooltip.getState().liveValues).toEqual([]);
 	});
@@ -502,7 +502,7 @@ functionEnd int`);
 		});
 		const state = createMockState({
 			project: {
-				selectedCodeBlock: selectedBlock,
+				activeLevel: { selectedBlock: selectedBlock },
 			},
 		});
 		const store = createStateManager(state);
@@ -519,7 +519,7 @@ functionEnd int`);
 			'type and pushes the result.',
 		]);
 
-		store.set('project.selectedCodeBlock.cursor.row', 1);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 1);
 
 		expect(tooltip.getState().text).toEqual(['drop (T -- )', 'Removes the top value from the', 'stack.']);
 	});
@@ -544,7 +544,7 @@ functionEnd int`);
 				},
 			},
 			project: {
-				selectedCodeBlock: selectedBlock,
+				activeLevel: { selectedBlock: selectedBlock },
 			},
 		});
 		const store = createStateManager(state);
@@ -557,7 +557,7 @@ functionEnd int`);
 
 		expect(tooltip.getState().text).toEqual(['Starts a module block.', 'execution order: 2']);
 
-		store.set('project.selectedCodeBlock.cursor.row', 1);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 1);
 
 		expect(tooltip.getState().text).not.toContain('execution order: 2');
 	});
@@ -573,7 +573,7 @@ functionEnd int`);
 		});
 		const state = createMockState({
 			project: {
-				selectedCodeBlock: selectedBlock,
+				activeLevel: { selectedBlock: selectedBlock },
 			},
 		});
 		const store = createStateManager(state);
@@ -584,7 +584,7 @@ functionEnd int`);
 			store.dispose();
 		});
 
-		store.set('project.selectedCodeBlock.code', ['drop']);
+		store.set('project.activeLevel.selectedBlock.code', ['drop']);
 
 		expect(tooltip.getState().text).toEqual(['drop (T -- )', 'Removes the top value from the', 'stack.']);
 	});
@@ -593,7 +593,7 @@ functionEnd int`);
 		const selectedBlock = createMockCodeBlock({ code: ['drop'], cursor: { row: 0, col: 0, y: 0 } });
 		const state = createMockState({
 			project: {
-				selectedCodeBlock: selectedBlock,
+				activeLevel: { selectedBlock: selectedBlock },
 			},
 		});
 		const store = createStateManager(state);
@@ -605,7 +605,7 @@ functionEnd int`);
 		});
 
 		expect(tooltip.getState().text).not.toEqual([]);
-		store.set('project.selectedCodeBlock', undefined);
+		store.set('project.activeLevel.selectedBlock', undefined);
 		expect(tooltip.getState().text).toEqual([]);
 		expect(tooltip.getState().highlights).toEqual([]);
 		expect(tooltip.getState().liveValues).toEqual([]);
@@ -632,8 +632,8 @@ describe('tooltip lifecycle', () => {
 			});
 			events.dispatch('enterEditMode');
 			const block = state.project.activeLevel.blocks.find(block => block.name === 'sample')!;
-			store.set('project.selectedCodeBlock', block);
-			store.set('project.selectedCodeBlock.cursor', { ...block.cursor, row: 2, col: 0 });
+			store.set('project.activeLevel.selectedBlock', block);
+			store.set('project.activeLevel.selectedBlock.cursor', { ...block.cursor, row: 2, col: 0 });
 			await Promise.resolve();
 			expect(tooltip.getState().text[0]).toBe('drop (T -- )');
 			describeLine.mockClear();
@@ -645,7 +645,7 @@ describe('tooltip lifecycle', () => {
 			applyCodeBlockSourceEdits(store, [
 				{ codeBlock: block, code: ['module sample', 'push 1', '', 'drop', 'moduleEnd'] },
 			]);
-			store.set('project.selectedCodeBlock.cursor', { ...block.cursor, row: 3, col: 0 });
+			store.set('project.activeLevel.selectedBlock.cursor', { ...block.cursor, row: 3, col: 0 });
 			expect(state.projectChange.revision).toBe(projectRevision + 1);
 			expect(state.compilerInputRevision).toBe(compilerRevision + 1);
 			expect(describeLine).not.toHaveBeenCalled();
@@ -682,8 +682,8 @@ describe('tooltip lifecycle', () => {
 			project: parseProjectSource('8f4e/v1\nentry main\nmodule sample\npush 1\ndrop\nmoduleEnd\nentryEnd'),
 		});
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'sample')!;
-		store.set('project.selectedCodeBlock', block);
-		store.set('project.selectedCodeBlock.cursor.row', 2);
+		store.set('project.activeLevel.selectedBlock', block);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 2);
 		const initial = tooltip.getState();
 		const projectRevision = state.projectChange.revision;
 		const compilerRevision = state.compilerInputRevision;
@@ -702,7 +702,7 @@ describe('tooltip lifecycle', () => {
 
 	it('refreshes after grid size changes and stops responding after disposal', async () => {
 		const block = createMockCodeBlock({ code: ['add', 'drop'] });
-		const state = createMockState({ project: { selectedCodeBlock: block } });
+		const state = createMockState({ project: { activeLevel: { selectedBlock: block } } });
 		const store = createStateManager(state);
 		const events = createEvents();
 		const tooltip = createTooltip(store, events);
@@ -717,11 +717,11 @@ describe('tooltip lifecycle', () => {
 		expect(tooltip.getState().layout.width).not.toBe(initial.layout.width);
 		expect(tooltip.getState().animation.startedAt).toBe(initial.animation.startedAt);
 		const disposed = tooltip.getState();
-		store.set('project.selectedCodeBlock.cursor.row', 1);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 1);
 		tooltip.dispose();
 		await Promise.resolve();
 		expect(tooltip.getState()).toBe(disposed);
-		store.set('project.selectedCodeBlock.cursor.row', 0);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 0);
 		events.dispatch('gridSizeChanged');
 		await Promise.resolve();
 		expect(tooltip.getState()).toBe(disposed);
@@ -729,7 +729,7 @@ describe('tooltip lifecycle', () => {
 
 	it('refreshes compiler-derived content without moving the cursor', () => {
 		const block = createMockCodeBlock({ name: 'test', code: ['module test'] });
-		const state = createMockState({ project: { selectedCodeBlock: block } });
+		const state = createMockState({ project: { activeLevel: { selectedBlock: block } } });
 		const store = createStateManager(state);
 		const tooltip = createTooltip(store, createEvents());
 		cleanups.push(() => {
@@ -782,8 +782,8 @@ functionEnd int`;
 		const state = store.getState();
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'caller')!;
 		store.set('compiler.result', createCompilerResult(first, state.compilerInputRevision));
-		store.set('project.selectedCodeBlock', block);
-		store.set('project.selectedCodeBlock.cursor.row', 1);
+		store.set('project.activeLevel.selectedBlock', block);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 1);
 
 		expect(tooltip.getState().text.slice(0, 2).join(' ')).toBe('call identity (value: int -- int)');
 		const updated = await compileProject(parseProjectSource(source.replaceAll('value', 'input')), {
@@ -791,7 +791,7 @@ functionEnd int`;
 		});
 		store.set('compiler.result', createCompilerResult(updated, state.compilerInputRevision));
 		expect(tooltip.getState().text.slice(0, 2).join(' ')).toBe('call identity (input: int -- int)');
-		store.set('project.selectedCodeBlock.cursor.row', 2);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 2);
 		expect(tooltip.getState().text[0]).toBe('drop (T -- )');
 		store.set('compiler.result', {
 			...state.compiler.result,
@@ -799,7 +799,7 @@ functionEnd int`;
 			compiledModules: {},
 			compiledFunctions: {},
 		});
-		store.set('project.selectedCodeBlock.cursor.row', 1);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 1);
 		expect(tooltip.getState().text[0]).toBe('call (args... -- returns...)');
 	});
 });
@@ -838,25 +838,25 @@ entryEnd`);
 		expect(inactiveStackRow).toBeGreaterThanOrEqual(0);
 		expect(activeStackRow).toBeGreaterThanOrEqual(0);
 		store.set('compiler.result', createCompilerResult(compiled, state.compilerInputRevision));
-		store.set('project.selectedCodeBlock', inactive!);
-		store.set('project.selectedCodeBlock.cursor.row', inactiveStackRow);
+		store.set('project.activeLevel.selectedBlock', inactive!);
+		store.set('project.activeLevel.selectedBlock.cursor.row', inactiveStackRow);
 
 		expect(tooltip.getState().text.some(line => line.startsWith('after:'))).toBe(false);
-		store.set('project.selectedCodeBlock.cursor.row', 1);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 1);
 		expect(tooltip.getState().liveValues).toEqual([]);
-		store.set('project.selectedCodeBlock.cursor.row', 0);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 0);
 		expect(tooltip.getState().text).not.toContain('execution order: 1');
 
-		store.set('project.selectedCodeBlock', active!);
-		store.set('project.selectedCodeBlock.cursor.row', activeStackRow);
+		store.set('project.activeLevel.selectedBlock', active!);
+		store.set('project.activeLevel.selectedBlock.cursor.row', activeStackRow);
 		expect(tooltip.getState().text).toContain('after: [+int=2]');
-		store.set('project.selectedCodeBlock.cursor.row', 1);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 1);
 		expect(tooltip.getState().liveValues).toHaveLength(2);
-		store.set('project.selectedCodeBlock.cursor.row', 0);
+		store.set('project.activeLevel.selectedBlock.cursor.row', 0);
 		expect(tooltip.getState().text).toContain('execution order: 1');
 
-		store.set('project.selectedCodeBlock', inactive!);
-		store.set('project.selectedCodeBlock.cursor.row', inactiveStackRow);
+		store.set('project.activeLevel.selectedBlock', inactive!);
+		store.set('project.activeLevel.selectedBlock.cursor.row', inactiveStackRow);
 		project.execution.reverse();
 		store.set('compiler.result', createCompilerResult(await compile(), state.compilerInputRevision));
 		expect(tooltip.getState().text).toContain('after: [+int=1]');
