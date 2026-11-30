@@ -1,5 +1,6 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { afterEach, vi } from 'vitest';
 import { createProjectFilesPlugin } from '../index';
@@ -48,11 +49,8 @@ export function setup({
 	events.dispatch('loadProject', { project: parseProjectSource(source) });
 	events.dispatch(mode === 'edit' ? 'enterEditMode' : 'exitToViewMode');
 	const setCode = (comment: string) => {
-		state.project.rootLevel.blocks.find(block => block.name === 'test')!.code = [
-			'module test',
-			`; ${comment}`,
-			'moduleEnd',
-		];
+		const codeBlock = state.project.rootLevel.blocks.find(block => block.name === 'test')!;
+		applyCodeBlockSourceEdits(store, [{ codeBlock, code: ['module test', `; ${comment}`, 'moduleEnd'] }]);
 	};
 	const keydown = (key: string, modifiers: { ctrlKey?: boolean; metaKey?: boolean } = {}) => {
 		const event = Object.assign(new Event('keydown', { cancelable: true }), {

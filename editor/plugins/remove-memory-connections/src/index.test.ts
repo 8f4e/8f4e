@@ -8,7 +8,7 @@ function setup(
 	installed = true,
 	mode: 'edit' | 'view' = 'edit'
 ) {
-	const { store, state, events, install, dispose } = createPluginTestHarness();
+	const { store, state, events, dispatchAsync, install, dispose } = createPluginTestHarness();
 	onTestFinished(dispose);
 	events.dispatch(mode === 'edit' ? 'enterEditMode' : 'exitToViewMode');
 	const disposePlugin = installed ? install(removeMemoryConnectionsPlugin) : () => {};
@@ -20,10 +20,7 @@ function setup(
 	events.dispatch(mode === 'edit' ? 'enterEditMode' : 'exitToViewMode');
 	const block = state.project.rootLevel.blocks.find(candidate => candidate.name === 'target')!;
 
-	const openMenu = async () => {
-		events.dispatch('contextmenu', { x: block.x + 8, y: block.y + 8 });
-		await Promise.resolve();
-	};
+	const openMenu = () => dispatchAsync('contextmenu', { x: block.x + 8, y: block.y + 8 });
 	return { store, state, events, block, disposePlugin, openMenu };
 }
 

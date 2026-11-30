@@ -27,7 +27,7 @@ moduleEnd
 entryEnd`;
 
 export function setup({ code = source, installed = true, mode = 'edit' as 'edit' | 'view' } = {}) {
-	const { store, state, events, install, dispose } = createPluginTestHarness();
+	const { store, state, events, dispatchAsync, install, dispose } = createPluginTestHarness();
 	const writeClipboardText = vi.fn(async (_text: string) => {});
 
 	events.dispatch(mode === 'edit' ? 'enterEditMode' : 'exitToViewMode');
@@ -36,8 +36,7 @@ export function setup({ code = source, installed = true, mode = 'edit' as 'edit'
 	events.dispatch(mode === 'edit' ? 'enterEditMode' : 'exitToViewMode');
 	const block = (name: string) => state.project.activeLevel.blocks.find(candidate => candidate.name === name)!;
 	const openMenu = async (target: EditorCodeBlock = block('first')) => {
-		events.dispatch('contextmenu', { x: target.x - state.viewport.x + 8, y: target.y - state.viewport.y + 8 });
-		await Promise.resolve();
+		await dispatchAsync('contextmenu', { x: target.x - state.viewport.x + 8, y: target.y - state.viewport.y + 8 });
 		return state.contextMenu.items;
 	};
 	const startDrag = (target: EditorCodeBlock, altKey = false, dx = state.viewport.vGrid, dy = state.viewport.hGrid) => {

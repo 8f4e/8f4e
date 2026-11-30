@@ -21,7 +21,7 @@ async function setup(code = source, installed = true, name = 'controls') {
 				}
 			: undefined,
 	});
-	const { block, state, events, memoryViews } = fixture;
+	const { block, state, events, dispatchAsync, memoryViews } = fixture;
 	getMemory.mockReturnValue(fixture.memory);
 	write.mockImplementation(({ byteAddress, valueType }, value) => {
 		const view = memoryViews[valueType];
@@ -53,9 +53,7 @@ async function setup(code = source, installed = true, name = 'controls') {
 	};
 	const release = () => events.dispatch('codeBlockPointerUp');
 	const menuItems = async () => {
-		events.dispatch('openSubMenu', { menu: 'codeBlockMenu', payload: { codeBlock: block } });
-		await Promise.resolve();
-		await Promise.resolve();
+		await dispatchAsync('openSubMenu', { menu: 'codeBlockMenu', payload: { codeBlock: block } });
 		return state.contextMenu.items.filter(item => item.title === 'Save slider values to code');
 	};
 	return {
@@ -243,9 +241,7 @@ describe('slider plugin', () => {
 	it('gives an open context menu pointer movement before an active slider drag', async () => {
 		const test = await setup();
 		test.events.dispatch('pointerdown', { ...test.point(0.25), buttons: 1, altKey: false, stopPropagation: false });
-		test.events.dispatch('contextmenu', { ...test.point(0.25), buttons: 3, stopPropagation: false });
-		await Promise.resolve();
-		await Promise.resolve();
+		await test.dispatchAsync('contextmenu', { ...test.point(0.25), buttons: 3, stopPropagation: false });
 		expect(test.state.contextMenu.open).toBe(true);
 		test.write.mockClear();
 		const move = {

@@ -217,6 +217,7 @@ describe('project file saving', () => {
 	});
 	it.each(['saveProject', 'exportProject'])('reports incomplete source before %s opens a picker', async action => {
 		const test = setup();
+		// Give the serializer incomplete source directly to exercise its error handling.
 		test.state.project.rootLevel.blocks.find(block => block.name === 'test')!.code = ['module unfinished'];
 		await test.dispatchAsync(action);
 		expect(test.browserWindow.showSaveFilePicker).not.toHaveBeenCalled();

@@ -28,7 +28,7 @@ function setup({
 	events.dispatch('loadProject', { project: EMPTY_DEFAULT_PROJECT });
 	events.dispatch(mode === 'edit' ? 'enterEditMode' : 'exitToViewMode');
 	const addModule = (slug = 'target', x = 100, y = 112) => dispatchAsync(ADD_EXAMPLE_MODULE, { slug, x, y });
-	return { store, events, state, disposePlugin, addModule };
+	return { store, events, dispatchAsync, state, disposePlugin, addModule };
 }
 
 afterEach(() => {
@@ -177,8 +177,7 @@ describe('example modules plugin', () => {
 	it('hides the menu and does not load source in view mode', async () => {
 		const load = vi.fn(async () => publicSource(mainCode));
 		const test = setup({ mode: 'view', sources: new Map([['audio/target', load]]) });
-		test.events.dispatch('contextmenu', { x: 100, y: 112 });
-		await Promise.resolve();
+		await test.dispatchAsync('contextmenu', { x: 100, y: 112 });
 		expect(test.state.contextMenu.items.some(item => item.submenu?.menu === EXAMPLE_MODULES_MENU)).toBe(false);
 		await test.addModule();
 		expect(load).not.toHaveBeenCalled();
@@ -189,8 +188,7 @@ describe('example modules plugin', () => {
 		async installed => {
 			const test = setup({ installed });
 			if (installed) test.disposePlugin();
-			test.events.dispatch('contextmenu', { x: 100, y: 112 });
-			await Promise.resolve();
+			await test.dispatchAsync('contextmenu', { x: 100, y: 112 });
 			expect(test.state.contextMenu.items.some(item => item.submenu?.menu === EXAMPLE_MODULES_MENU)).toBe(false);
 			test.events.dispatch(ADD_EXAMPLE_MODULE, { slug: 'target', x: 100, y: 112 });
 			expect(test.state.project.activeLevel.blocks.map(block => block.name)).toEqual(['env']);

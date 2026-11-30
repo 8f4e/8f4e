@@ -23,7 +23,7 @@ async function setup(code = source, installed = true, name = 'controls') {
 				}
 			: undefined,
 	});
-	const { block: codeBlock, state, events } = fixture;
+	const { block: codeBlock, state, events, dispatchAsync } = fixture;
 	const point = (key = 0, sourceLineIndex = 3) => {
 		const row = codeBlock.displayModel.sourceLineIndexToDisplayRow[sourceLineIndex]!;
 		return {
@@ -48,9 +48,7 @@ async function setup(code = source, installed = true, name = 'controls') {
 	const click = (key = 0, line = 3) => clickAt(point(key, line));
 	const initialRevision = state.compilerInputRevision;
 	const menuItems = async () => {
-		events.dispatch('openSubMenu', { menu: 'codeBlockMenu', payload: { codeBlock } });
-		await Promise.resolve();
-		await Promise.resolve();
+		await dispatchAsync('openSubMenu', { menu: 'codeBlockMenu', payload: { codeBlock } });
 		return state.contextMenu.items.filter(item => item.title === 'Save piano values to code');
 	};
 	return {
