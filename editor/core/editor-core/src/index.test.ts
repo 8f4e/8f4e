@@ -13,13 +13,11 @@ const events = {
 };
 
 const storeState: {
-	globalEditorDirectives: Record<string, unknown>;
 	editorConfig: Record<string, unknown>;
 	info: Record<string, unknown>;
 	gridSizeReady: boolean;
 	viewport: { hGrid: number; vGrid: number };
 } = {
-	globalEditorDirectives: {},
 	editorConfig: {},
 	info: {},
 	gridSizeReady: false,

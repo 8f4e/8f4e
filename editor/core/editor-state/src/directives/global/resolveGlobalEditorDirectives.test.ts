@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { resolveGlobalEditorDirectives } from './resolveGlobalEditorDirectives';
 
-describe('global editor directive registry', () => {
-	it('ignores unregistered directives', () => {
+describe('global editor directives', () => {
+	it('ignores unrelated block directives', () => {
 		const result = resolveGlobalEditorDirectives([
 			{
 				projectPath: '',
@@ -21,7 +21,8 @@ describe('global editor directive registry', () => {
 			},
 		]);
 
-		expect(result.resolved).toEqual({});
+		expect(result.configEntries).toEqual([]);
+		expect(result.initialMode).toBeUndefined();
 		expect(result.errors).toEqual([]);
 	});
 });

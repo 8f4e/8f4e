@@ -21,14 +21,14 @@ describe('@mode directive', () => {
 			['note mode', `; @mode ${mode}`, 'noteEnd'],
 		]) {
 			const result = resolveGlobalEditorDirectives([block(code)]);
-			expect(result.resolved.mode).toBe(mode);
+			expect(result.initialMode).toBe(mode);
 			expect(result.errors).toEqual([]);
 		}
 	});
 
 	it.each(['', 'other', 'EDIT', 'edit view'])('reports invalid arguments: %s', args => {
 		const result = resolveGlobalEditorDirectives([block(['note mode', `; @mode ${args}`, 'noteEnd'], 8)]);
-		expect(result.resolved.mode).toBeUndefined();
+		expect(result.initialMode).toBeUndefined();
 		expect(result.errors).toEqual([
 			{ codeBlockId: 8, lineNumber: 1, message: '@mode requires exactly 1 argument: edit or view' },
 		]);
@@ -39,7 +39,7 @@ describe('@mode directive', () => {
 			block(['note first', `; @mode ${first}`, 'noteEnd']),
 			block(['note second', '; @mode edit', '; @mode view', 'noteEnd'], 12),
 		]);
-		expect(result.resolved.mode).toBeUndefined();
+		expect(result.initialMode).toBeUndefined();
 		expect(result.errors.filter(error => error.codeBlockId === 12)).toEqual([
 			{ codeBlockId: 12, lineNumber: 1, message: '@mode may be declared only once per project' },
 			{ codeBlockId: 12, lineNumber: 2, message: '@mode may be declared only once per project' },

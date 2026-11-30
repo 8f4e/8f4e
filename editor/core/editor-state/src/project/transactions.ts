@@ -1,5 +1,6 @@
 import type {
 	EditorCodeBlock,
+	EditorMode,
 	EditorProjectSnapshot,
 	EventDispatcher,
 	ProjectChangeDetails,
@@ -154,16 +155,18 @@ export function createProjectTransactionService(
 	};
 
 	const settlePending = (mutation: Mutation) => {
+		let initialMode: EditorMode | undefined;
 		// A schema may be registered synchronously while resolving configuration. Only
 		// schema changes repeat that phase; generated source cannot feed it back.
 		while (configPending) {
 			configPending = false;
-			resolveProjectDirectives(store, environment);
+			initialMode = resolveProjectDirectives(store, environment);
 		}
 		if (environmentPending) {
 			environmentPending = false;
 			materializeEnvironment(mutation);
 		}
+		return initialMode;
 	};
 
 	const publish = (mutation: Mutation, change: ProjectChangeDetails): boolean => {
@@ -398,8 +401,8 @@ export function createProjectTransactionService(
 				store.set('project.selectedCodeBlock', activeLevel.selectedBlock);
 				configPending = true;
 				environmentPending = environment !== undefined;
-				settlePending(mutation);
-				if (kind === 'replace') store.set('editorMode', state.globalEditorDirectives.mode ?? 'view');
+				const initialMode = settlePending(mutation);
+				if (kind === 'replace') store.set('editorMode', initialMode ?? 'view');
 				coordinator.refreshProject(activeLevel);
 				mutation.placeProject = activeLevel;
 			},

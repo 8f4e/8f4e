@@ -220,7 +220,6 @@ export function createMockState(overrides: StateOverrides = {}): State {
 			maxLogs: 100,
 		},
 		assertionResults: [],
-		globalEditorDirectives: {},
 		dialog: { id: '', text: '', title: '', buttons: [] },
 		dialogStack: [],
 		gridSizeReady: true,

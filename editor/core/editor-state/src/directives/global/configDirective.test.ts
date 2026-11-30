@@ -26,7 +26,7 @@ describe('@config directive', () => {
 			]),
 		]);
 
-		expect(result.resolved.configEntries).toEqual([
+		expect(result.configEntries).toEqual([
 			{ path: 'testSetting', value: 'sample', sourceLineIndex: 1, codeBlockId: 0, moduleId: 'a' },
 			{ path: 'settings.first', value: '#112233', sourceLineIndex: 2, codeBlockId: 0, moduleId: 'a' },
 			{ path: 'settings.second', value: '#010203', sourceLineIndex: 3, codeBlockId: 0, moduleId: 'a' },
@@ -39,7 +39,7 @@ describe('@config directive', () => {
 			createParsedBlock(['module a', '; @config', '; - settings.target', '; - frame:buffer', 'moduleEnd']),
 		]);
 
-		expect(result.resolved.configEntries).toEqual([
+		expect(result.configEntries).toEqual([
 			{ path: 'settings.target', value: 'frame:buffer', sourceLineIndex: 1, codeBlockId: 0, moduleId: 'a' },
 		]);
 		expect(result.errors).toEqual([]);
@@ -50,7 +50,7 @@ describe('@config directive', () => {
 			createParsedBlock(['module example', '; @config custom.target buffer', 'moduleEnd'], 'example', 'outer'),
 		]);
 
-		expect(result.resolved.configEntries).toEqual([
+		expect(result.configEntries).toEqual([
 			{
 				path: 'custom.target',
 				value: 'buffer',
@@ -73,7 +73,7 @@ describe('@config directive', () => {
 			]),
 		]);
 
-		expect(result.resolved.configEntries).toEqual([
+		expect(result.configEntries).toEqual([
 			{ path: 'testSetting', value: 'tiny', sourceLineIndex: 1, codeBlockId: 0, moduleId: 'a' },
 			{ path: 'blockScale', value: '4', sourceLineIndex: 2, codeBlockId: 0, moduleId: 'a' },
 			{ path: 'settings.first', value: '???', sourceLineIndex: 3, codeBlockId: 0, moduleId: 'a' },
@@ -92,7 +92,7 @@ describe('@config directive', () => {
 			]),
 		]);
 
-		expect(result.resolved).toEqual({});
+		expect(result.configEntries).toEqual([]);
 		expect(result.errors).toHaveLength(3);
 		expect(result.errors.every(error => error.message.includes('requires exactly 2 arguments'))).toBe(true);
 	});
