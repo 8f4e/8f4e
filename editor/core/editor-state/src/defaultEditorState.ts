@@ -10,6 +10,8 @@ export default function createDefaultEditorState(featureFlags: FeatureFlagsConfi
 			isCompiling: false,
 			result: {
 				inputRevision: null,
+				memoryGeneration: null,
+				memoryDefaultWriteVersions: {},
 				compiledModules: {},
 				memoryPlan: {
 					modules: {},

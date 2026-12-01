@@ -115,6 +115,8 @@ it('supports installing a plugin explicitly after source and compiler metadata a
 	onTestFinished(harness.dispose);
 	harness.events.dispatch('loadProject', { project });
 	harness.publishCompileResult(compiled, harness.state.compilerInputRevision);
+	expect(harness.state.compiler.result.memoryGeneration).toBe(1);
+	expect(harness.state.compiler.result.memoryDefaultWriteVersions).toEqual({});
 	const setup = vi.fn<EditorPlugin['setup']>(() => () => {});
 
 	harness.install({ id: 'late-plugin', setup });
@@ -133,8 +135,10 @@ it('publishes the compiled input revision even if the source has since changed',
 	applyCodeBlockSourceEdits(harness.store, [{ codeBlock, code: ['module voice', 'int sample 8', 'moduleEnd'] }]);
 
 	expect(harness.state.compilerInputRevision).toBeGreaterThan(inputRevision);
-	harness.publishCompileResult(compiled, inputRevision);
+	harness.publishCompileResult(compiled, inputRevision, { memoryGeneration: 4, memoryDefaultWriteVersions: { 0: 3 } });
 	expect(harness.state.compiler.result.inputRevision).toBe(inputRevision);
+	expect(harness.state.compiler.result.memoryGeneration).toBe(4);
+	expect(harness.state.compiler.result.memoryDefaultWriteVersions).toEqual({ 0: 3 });
 });
 
 it('keeps the loaded source snapshot and its revision paired while compilation is pending', async () => {

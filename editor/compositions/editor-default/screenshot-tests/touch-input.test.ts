@@ -171,7 +171,12 @@ entryEnd`);
 		});
 		editor.pauseRendering();
 		const state = editor.state;
-		context.store.set('compiler.result', { ...compiled, inputRevision: state.compilerInputRevision });
+		context.store.set('compiler.result', {
+			...compiled,
+			inputRevision: state.compilerInputRevision,
+			memoryGeneration: 1,
+			memoryDefaultWriteVersions: {},
+		});
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'controls')!;
 		await expect.poll(() => block.gaps.get(3)?.size).toBe(2);
 		await expect.poll(() => canvas.style.touchAction).toBe('none');

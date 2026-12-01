@@ -610,6 +610,8 @@ Notes:
 - Invalid paths/values are reported through config validation.
 - Binary payloads stay outside serialized project models; generated size constants are available to compilation.
 - Assets with a `url` but no load target are not fetched.
+- After loading, the bytes are restored when the destination changes, memory is recreated, or the compiler updates
+  the destination's defaults. Ordinary recompilations preserve runtime changes to the buffer.
 
 Use `baseUrl` and per-asset `path` values for assets that share a URL prefix:
 

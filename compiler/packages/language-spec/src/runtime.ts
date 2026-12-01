@@ -14,6 +14,8 @@ export type MemoryAction = { action: 'reused' } | { action: 'recreated'; reason:
 export type GetOrCreateMemoryResult = {
 	memoryRef: WebAssembly.Memory;
 	memoryAction: MemoryAction;
+	/** Worker-local generation of the shared memory instance, incremented on creation. */
+	memoryGeneration: number;
 };
 
 export type CompileAndUpdateMemoryResult = {
@@ -29,4 +31,8 @@ export type CompileAndUpdateMemoryResult = {
 	astCacheStats: ASTCacheStats;
 	memoryRef: WebAssembly.Memory;
 	memoryAction: MemoryAction;
+	/** Worker-local generation of the shared memory instance, incremented on creation. */
+	memoryGeneration: number;
+	/** Cumulative default writes since creation, keyed by declaration allocation-unit address. */
+	memoryDefaultWriteVersions: Record<number, number>;
 };

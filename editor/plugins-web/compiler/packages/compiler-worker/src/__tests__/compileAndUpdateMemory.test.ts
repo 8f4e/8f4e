@@ -210,6 +210,55 @@ describe('compileAndUpdateMemory live code updates', () => {
 	});
 });
 
+describe('compileAndUpdateMemory default write versions', () => {
+	const compile = (values: string, marker: number, size = 4) =>
+		compileAndUpdateMemory(
+			createInput([
+				{ code: ['module sample', `int8[] values ${size} ${values}`, `int marker ${marker}`, 'moduleEnd'] },
+			]),
+			compilerOptions
+		);
+
+	it('cumulatively tracks changed and reverted defaults per declaration on the same memory', async () => {
+		const first = await compile('1 2 3 4', 7);
+		const { values, marker } = first.memoryPlan.modules.sample.memory;
+		const valuesAddress = values.allocationUnitAddress;
+		const markerAddress = marker.allocationUnitAddress;
+		const changed = await compile('4 3 2 1', 7);
+		const unchanged = await compile('4 3 2 1', 7);
+		const reverted = await compile('1 2 3 4', 9);
+		const latest = await compile('1 2 3 4', 9);
+
+		expect(first.memoryDefaultWriteVersions).toEqual({});
+		expect(changed.memoryDefaultWriteVersions).toEqual({ [valuesAddress]: 1 });
+		expect(unchanged.memoryDefaultWriteVersions).toEqual({ [valuesAddress]: 1 });
+		expect(reverted.memoryDefaultWriteVersions).toEqual({ [valuesAddress]: 2, [markerAddress]: 1 });
+		expect(latest.memoryDefaultWriteVersions).toEqual({ [valuesAddress]: 2, [markerAddress]: 1 });
+		expect(latest.memoryRef).toBe(first.memoryRef);
+		expect(latest.memoryGeneration).toBe(first.memoryGeneration);
+		expect(Array.from(new Int8Array(latest.memoryRef.buffer, values.byteAddress, 4))).toEqual([1, 2, 3, 4]);
+		latest.memoryDefaultWriteVersions[valuesAddress] = 100;
+		const detached = await compile('1 2 3 4', 9);
+		expect(detached.memoryDefaultWriteVersions).toEqual({ [valuesAddress]: 2, [markerAddress]: 1 });
+	});
+
+	it('resets default write versions when memory is recreated', async () => {
+		const first = await compile('1 2 3 4', 7);
+		const edited = await compile('4 3 2 1', 8);
+		const recreated = await compile('1 2 3 4 5', 8, 5);
+		const reused = await compile('1 2 3 4 5', 9, 5);
+		const markerAddress = recreated.memoryPlan.modules.sample.memory.marker.allocationUnitAddress;
+
+		expect(edited.memoryGeneration).toBe(first.memoryGeneration);
+		expect(Object.values(edited.memoryDefaultWriteVersions)).toEqual([1, 1]);
+		expect(recreated.memoryAction).toEqual({ action: 'recreated', reason: { kind: 'memory-structure-changed' } });
+		expect(recreated.memoryGeneration).toBe(first.memoryGeneration + 1);
+		expect(recreated.memoryDefaultWriteVersions).toEqual({});
+		expect(reused.memoryGeneration).toBe(recreated.memoryGeneration);
+		expect(reused.memoryDefaultWriteVersions).toEqual({ [markerAddress]: 1 });
+	});
+});
+
 describe('compileAndUpdateMemory float64 incremental patching', () => {
 	it('patches float64 scalar default correctly on incremental recompile', async () => {
 		const createModules = (val: number): Array<{ code: string[] }> => [

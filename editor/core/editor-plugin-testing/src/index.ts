@@ -29,10 +29,17 @@ export function createPluginTestHarness(
 
 	/** Publishes metadata with the revision of the source that was compiled. */
 	function publishCompileResult(
-		result: Omit<State['compiler']['result'], 'inputRevision'>,
-		inputRevision: number
+		result: Omit<State['compiler']['result'], 'inputRevision' | 'memoryGeneration' | 'memoryDefaultWriteVersions'>,
+		inputRevision: number,
+		{
+			memoryGeneration = 1,
+			memoryDefaultWriteVersions = {},
+		}: { memoryGeneration?: number; memoryDefaultWriteVersions?: Record<number, number> } = {}
 	): void {
-		store.set('compiler.result', projectCompilerResult(result, inputRevision));
+		store.set(
+			'compiler.result',
+			projectCompilerResult({ ...result, memoryGeneration, memoryDefaultWriteVersions }, inputRevision)
+		);
 	}
 
 	/** Uninstalls the plugins in reverse order before releasing the state and event services. */

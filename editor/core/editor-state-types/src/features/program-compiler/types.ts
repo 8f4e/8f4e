@@ -12,6 +12,10 @@ export interface Compiler {
 	result: {
 		/** Input revision of this result; null before the first successful compilation. */
 		inputRevision: number | null;
+		/** Identifies the current worker memory allocation; null before the first successful compilation. */
+		memoryGeneration: number | null;
+		/** Tracks compiler default writes within the current memory generation, keyed by allocation unit address. */
+		memoryDefaultWriteVersions: Record<number, number>;
 	} & Pick<
 		CompileResult,
 		| 'compiledModules'

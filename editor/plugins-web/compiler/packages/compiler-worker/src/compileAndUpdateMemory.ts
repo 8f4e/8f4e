@@ -21,6 +21,7 @@ interface PreviousCompileState {
 
 let previousCompileState: PreviousCompileState | undefined;
 let compilerCache: CompilerCache | undefined;
+let memoryDefaultWriteVersions: Record<number, number> = {};
 
 type MemoryBufferView = Int8Array | Int16Array | Int32Array | Float32Array | Float64Array;
 
@@ -62,7 +63,11 @@ export default async function compileAndUpdateMemory(
 		memoryPlan,
 		memoryDefaultsByModuleId,
 	};
-	const { memoryRef, memoryAction } = getOrCreateMemory(memoryImportLimits, currentCompileState, previousCompileState);
+	const { memoryRef, memoryAction, memoryGeneration } = getOrCreateMemory(
+		memoryImportLimits,
+		currentCompileState,
+		previousCompileState
+	);
 
 	const memoryWasRecreated = memoryAction.action === 'recreated';
 	const { instance } = await WebAssembly.instantiate(new Uint8Array(codeBuffer), {
@@ -78,6 +83,7 @@ export default async function compileAndUpdateMemory(
 
 	if (needsInitialization) {
 		initDefaults();
+		memoryDefaultWriteVersions = {};
 	} else {
 		// Narrow integer arrays are packed by element width, so a declaration must be patched through a view
 		// matching its element size instead of always assuming 4-byte allocation units.
@@ -104,6 +110,8 @@ export default async function compileAndUpdateMemory(
 			} else {
 				patchElements(memoryBufferFloat, firstElementIndex, change.value);
 			}
+			const address = change.allocationUnitAddress;
+			memoryDefaultWriteVersions[address] = (memoryDefaultWriteVersions[address] ?? 0) + 1;
 		});
 	}
 
@@ -122,5 +130,7 @@ export default async function compileAndUpdateMemory(
 		astCacheStats: { ...cache.ast.stats },
 		memoryRef,
 		memoryAction,
+		memoryGeneration,
+		memoryDefaultWriteVersions: { ...memoryDefaultWriteVersions },
 	};
 }

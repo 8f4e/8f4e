@@ -214,7 +214,10 @@ describe('compilation scheduling and publication', () => {
 	});
 
 	it('publishes complete metadata to every field subscriber before runtimes resume', async () => {
-		const result = createSuccessMessage(new Uint8Array([0]), new WebAssembly.Memory({ initial: 1 })).payload;
+		const result = createSuccessMessage(new Uint8Array([0]), new WebAssembly.Memory({ initial: 1 }), 0, {
+			memoryGeneration: 7,
+			memoryDefaultWriteVersions: { 0: 1, 4: 2 },
+		}).payload;
 		mockCompileCode.mockResolvedValue(result);
 		const fields = [
 			'compiledFunctions',
@@ -222,6 +225,8 @@ describe('compilation scheduling and publication', () => {
 			'projectMemoryExposuresByGroupPath',
 			'memoryPlan',
 			'memoryDefaultsByModuleId',
+			'memoryGeneration',
+			'memoryDefaultWriteVersions',
 		] as const;
 		const observed: State['compiler'][] = [];
 		const allFields = [...fields, 'inputRevision'] as const;
@@ -252,6 +257,8 @@ describe('compilation scheduling and publication', () => {
 	it('publishes successful compilation stats and retains them after a failure', async () => {
 		mockCompileCode.mockResolvedValue({
 			memoryRef: new WebAssembly.Memory({ initial: 1 }),
+			memoryGeneration: 1,
+			memoryDefaultWriteVersions: {},
 			memoryPlan: { modules: {}, moduleList: [] },
 			memoryDefaultsByModuleId: {},
 			projectMemoryExposuresByGroupPath: {},
@@ -373,6 +380,8 @@ describe('compilation scheduling and publication', () => {
 	it('passes the includes collection to the compiler worker adapter', async () => {
 		mockCompileCode.mockResolvedValue({
 			memoryRef: new WebAssembly.Memory({ initial: 1 }),
+			memoryGeneration: 1,
+			memoryDefaultWriteVersions: {},
 			memoryPlan: { modules: {}, moduleList: [] },
 			memoryDefaultsByModuleId: {},
 			projectMemoryExposuresByGroupPath: {},

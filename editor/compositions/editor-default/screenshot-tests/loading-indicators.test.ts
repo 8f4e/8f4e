@@ -93,8 +93,12 @@ entryEnd`);
 		const previousX = editor.state.viewport.x;
 		context.events.dispatch('pointermove', { buttons: 1, movementX: 16, movementY: 0 });
 		expect(editor.state.viewport.x).toBe(previousX - 16);
-		context.store.set('compiler.result.compiledModules', compiled.compiledModules);
-		context.store.set('compiler.result.memoryPlan', compiled.memoryPlan);
+		context.store.set('compiler.result', {
+			...compiled,
+			inputRevision: editor.state.compilerInputRevision,
+			memoryGeneration: 1,
+			memoryDefaultWriteVersions: {},
+		});
 		now.mockReturnValue(1760);
 		finishAsset(new Response(new Uint8Array([1, 2, 3, 4])));
 		await vi.waitFor(() => expect(fetchAsset).toHaveBeenCalledTimes(2));

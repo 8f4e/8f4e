@@ -1,7 +1,7 @@
 import type { GetOrCreateMemoryResult, MemoryReinitReason, WasmMemoryImportLimits } from '@8f4e/language-spec';
 import didProgramOrMemoryStructureChange, { type ProgramMemoryStructure } from './didProgramOrMemoryStructureChange';
 
-let memoryCache: (WasmMemoryImportLimits & { memoryRef: WebAssembly.Memory }) | undefined;
+let memoryCache: (WasmMemoryImportLimits & { memoryRef: WebAssembly.Memory; memoryGeneration: number }) | undefined;
 
 export default function getOrCreateMemory(
 	{ minPages, maxPages }: WasmMemoryImportLimits,
@@ -11,11 +11,16 @@ export default function getOrCreateMemory(
 	const cached = memoryCache;
 	const limitsChanged = !cached || cached.minPages !== minPages || cached.maxPages !== maxPages;
 	if (cached && !limitsChanged && !didProgramOrMemoryStructureChange(current, previous)) {
-		return { memoryRef: cached.memoryRef, memoryAction: { action: 'reused' } };
+		return {
+			memoryRef: cached.memoryRef,
+			memoryAction: { action: 'reused' },
+			memoryGeneration: cached.memoryGeneration,
+		};
 	}
 
 	const memoryRef = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
-	memoryCache = { minPages, maxPages, memoryRef };
+	const memoryGeneration = (cached?.memoryGeneration ?? 0) + 1;
+	memoryCache = { minPages, maxPages, memoryRef, memoryGeneration };
 
 	let reason: MemoryReinitReason;
 	if (!cached) {
@@ -29,5 +34,5 @@ export default function getOrCreateMemory(
 	} else {
 		reason = { kind: 'memory-structure-changed' };
 	}
-	return { memoryRef, memoryAction: { action: 'recreated', reason } };
+	return { memoryRef, memoryAction: { action: 'recreated', reason }, memoryGeneration };
 }

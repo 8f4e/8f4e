@@ -58,7 +58,12 @@ entryEnd`);
 	onTestFinished(() => editor.dispose());
 	editor.pauseRendering();
 	context.events.dispatch('compilationSucceeded', { memoryRef: memory });
-	context.store.set('compiler.result', { ...compiled, inputRevision: editor.state.compilerInputRevision });
+	context.store.set('compiler.result', {
+		...compiled,
+		inputRevision: editor.state.compilerInputRevision,
+		memoryGeneration: 1,
+		memoryDefaultWriteVersions: {},
+	});
 	editor.state.viewport.x = 0;
 	editor.state.viewport.y = 0;
 

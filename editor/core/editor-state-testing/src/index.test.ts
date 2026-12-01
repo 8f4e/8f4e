@@ -80,14 +80,18 @@ describe('editor-state testing utilities', () => {
 	it('provides complete compiler defaults and fresh mutable state for every fixture', async () => {
 		const state = createMockState();
 		const other = createMockState();
+		expect(state.compiler.result.memoryGeneration).toBeNull();
+		expect(state.compiler.result.memoryDefaultWriteVersions).toEqual({});
 		expect(state.compiler.result.memoryPlan).toEqual({ modules: {}, moduleList: [] });
 		expect(state.compiler.result.projectMemoryExposuresByGroupPath).toEqual({});
 		expect(state.compiler.result.memoryDefaultsByModuleId).toEqual({});
 		expect(state.compiler.result.memoryPlan.moduleList).not.toBe(other.compiler.result.memoryPlan.moduleList);
 		state.compiler.result.projectMemoryExposuresByGroupPath.root = [];
+		state.compiler.result.memoryDefaultWriteVersions[0] = 1;
 		state.project.activeLevel.blocks.push(createMockCodeBlock());
 		expect(other.compiler.result.memoryPlan.moduleList).toEqual([]);
 		expect(other.compiler.result.projectMemoryExposuresByGroupPath).toEqual({});
+		expect(other.compiler.result.memoryDefaultWriteVersions).toEqual({});
 		expect(other.project.activeLevel.blocks).toEqual([]);
 	});
 

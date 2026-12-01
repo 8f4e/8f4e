@@ -64,7 +64,12 @@ functionEnd int`);
 		const { store, layout, events } = context;
 		const block = editor.state.project.activeLevel.blocks.find(block => block.name === 'example')!;
 		store.set('project.activeLevel.blocks', [block]);
-		store.set('compiler.result', { ...compiled, inputRevision: editor.state.compilerInputRevision });
+		store.set('compiler.result', {
+			...compiled,
+			inputRevision: editor.state.compilerInputRevision,
+			memoryGeneration: 1,
+			memoryDefaultWriteVersions: {},
+		});
 		store.set('project.activeLevel.selectedBlock', block);
 		const select = (instruction: string) =>
 			store.set('project.activeLevel.selectedBlock.cursor.row', block.code.indexOf(instruction));

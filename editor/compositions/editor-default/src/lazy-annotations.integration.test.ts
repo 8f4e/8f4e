@@ -84,7 +84,12 @@ entryEnd`);
 			store.dispose();
 		});
 		events.dispatch('loadProject', { project });
-		store.set('compiler.result', { ...compiled, inputRevision: state.compilerInputRevision });
+		store.set('compiler.result', {
+			...compiled,
+			inputRevision: state.compilerInputRevision,
+			memoryGeneration: 1,
+			memoryDefaultWriteVersions: {},
+		});
 		await Promise.resolve();
 		for (const entry of entries) expect(entry.load).not.toHaveBeenCalled();
 		const group = state.project.activeLevel.blocks.find(block => block.name === 'nested')!;

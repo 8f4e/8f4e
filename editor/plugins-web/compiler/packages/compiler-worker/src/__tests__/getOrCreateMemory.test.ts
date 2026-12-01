@@ -103,6 +103,21 @@ describe('getOrCreateMemory', () => {
 			});
 		});
 
+		it('keeps the generation on reuse and advances it on each memory creation', async () => {
+			const firstProgram = await createProgramMemoryStructure();
+			const secondProgram = await createProgramMemoryStructure(['module1', 'module2']);
+			const first = getOrCreateMemory(onePage, firstProgram);
+			const reused = getOrCreateMemory(onePage, firstProgram, firstProgram);
+			const changedStructure = getOrCreateMemory(onePage, secondProgram, firstProgram);
+			const changedLimits = getOrCreateMemory(twoPages, secondProgram, secondProgram);
+			const latest = getOrCreateMemory(twoPages, secondProgram, secondProgram);
+
+			expect(reused.memoryGeneration).toBe(first.memoryGeneration);
+			expect(changedStructure.memoryGeneration).toBe(first.memoryGeneration + 1);
+			expect(changedLimits.memoryGeneration).toBe(changedStructure.memoryGeneration + 1);
+			expect(latest.memoryGeneration).toBe(changedLimits.memoryGeneration);
+		});
+
 		it('should prioritize memory-size-changed over memory-structure-changed when both occur', async () => {
 			// First call creates initial memory
 			const previous = await createProgramMemoryStructure();

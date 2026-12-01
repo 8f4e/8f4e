@@ -5,11 +5,18 @@ import fetchBinaryAsset from './fetchBinaryAsset';
 
 type BinaryAssetSource = Awaited<ReturnType<typeof fetchBinaryAsset>>;
 
+type MemoryCopy = {
+	memoryGeneration: number;
+	byteAddress: number;
+	allocatedByteLength: number;
+	defaultWriteVersion: number;
+};
+
 type BinaryAsset = {
 	id: string;
 	url: string;
 	source?: BinaryAssetSource;
-	destinations: Array<{ memoryId: string; copiedToMemory: boolean }>;
+	destinations: Array<{ memoryId: string; lastCopy?: MemoryCopy }>;
 	downloadLoading?: LoadingIndicatorHandle;
 };
 
@@ -39,27 +46,36 @@ export function createBinaryAssetsPlugin({
 
 			function copyAssetToMemory(asset: BinaryAsset) {
 				if (!asset.source) return;
+				const state = store.getState();
+				const { memoryGeneration, memoryDefaultWriteVersions } = state.compiler.result;
 				const bytes = getMemoryBytes();
-				if (bytes) {
-					for (const destination of asset.destinations) {
-						if (destination.copiedToMemory) continue;
-						const memory = resolveMemoryTarget(
-							store.getState(),
-							{ kind: 'project', groupPath: '' },
-							destination.memoryId
-						)?.memory;
-						if (!memory) continue;
-						const length = Math.min(asset.source.data.byteLength, memory.allocatedByteLength);
-						if (memory.byteAddress + length > bytes.byteLength) continue;
-						bytes.set(new Uint8Array(asset.source.data, 0, length), memory.byteAddress);
-						destination.copiedToMemory = true;
+				for (const destination of asset.destinations) {
+					const memory = resolveMemoryTarget(state, { kind: 'project', groupPath: '' }, destination.memoryId)?.memory;
+					if (memoryGeneration === null || !memory) {
+						destination.lastCopy = undefined;
+						continue;
 					}
+					const { byteAddress, allocatedByteLength, allocationUnitAddress } = memory;
+					const defaultWriteVersion = memoryDefaultWriteVersions[allocationUnitAddress] ?? 0;
+					const lastCopy = destination.lastCopy;
+					// New plans can describe the same live storage. Preserve runtime writes unless the target or its defaults changed.
+					if (
+						lastCopy?.memoryGeneration === memoryGeneration &&
+						lastCopy.byteAddress === byteAddress &&
+						lastCopy.allocatedByteLength === allocatedByteLength &&
+						lastCopy.defaultWriteVersion === defaultWriteVersion
+					)
+						continue;
+					if (!bytes) continue;
+					const length = Math.min(asset.source.data.byteLength, allocatedByteLength);
+					if (byteAddress + length > bytes.byteLength) continue;
+					bytes.set(new Uint8Array(asset.source.data, 0, length), byteAddress);
+					destination.lastCopy = { memoryGeneration, byteAddress, allocatedByteLength, defaultWriteVersion };
 				}
 			}
 
-			function recopyAssetsToMemory() {
+			function syncAssetsToMemory() {
 				for (const asset of assets) {
-					for (const destination of asset.destinations) destination.copiedToMemory = false;
 					copyAssetToMemory(asset);
 				}
 			}
@@ -124,9 +140,7 @@ export function createBinaryAssetsPlugin({
 							? previous
 							: { id: request.id, url: request.url, source: sourcesByUrl.get(request.url), destinations: [] };
 					const destinations = new Map(asset.destinations.map(destination => [destination.memoryId, destination]));
-					asset.destinations = request.memoryIds.map(
-						memoryId => destinations.get(memoryId) ?? { memoryId, copiedToMemory: false }
-					);
+					asset.destinations = request.memoryIds.map(memoryId => destinations.get(memoryId) ?? { memoryId });
 					return asset;
 				});
 				for (const asset of previousAssets.values()) {
@@ -151,13 +165,13 @@ export function createBinaryAssetsPlugin({
 			}
 
 			store.subscribe('editorConfig.bin', syncConfig);
-			store.subscribe('compiler.result.memoryPlan', recopyAssetsToMemory);
+			store.subscribe('compiler.result', syncAssetsToMemory);
 			syncConfig();
 
 			return () => {
 				disposed = true;
 				store.unsubscribe('editorConfig.bin', syncConfig);
-				store.unsubscribe('compiler.result.memoryPlan', recopyAssetsToMemory);
+				store.unsubscribe('compiler.result', syncAssetsToMemory);
 				for (const asset of assets) finishDownload(asset, 'cancelled');
 				for (const controller of pendingDownloads.values()) controller.abort();
 				pendingDownloads.clear();
