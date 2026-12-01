@@ -5,7 +5,7 @@ import { createSpriteCell } from '@8f4e/web-ui';
 import type { SpriteId } from 'glugglugglug';
 import { describe, expect, it } from 'vitest';
 import deriveCodeBlockCodeCells from './deriveCodeBlockCodeCells';
-import { directiveLinesFor } from './syntax-highlighting/__tests__/testUtils';
+import { noDirectiveLine } from './syntax-highlighting/__tests__/testUtils';
 
 const cell = (id: number, color: number) => createSpriteCell(id as SpriteId, color);
 
@@ -16,7 +16,7 @@ function createSource(code: string[], overrides: Partial<EditorCodeBlock> = {}):
 		lineNumberColumnWidth: code.length.toString().length,
 		...overrides,
 	});
-	block.sourcePreparation = { ...block.sourcePreparation, directiveLines: directiveLinesFor(code) };
+	block.sourcePreparation = { ...block.sourcePreparation, directiveLines: code.map(() => noDirectiveLine) };
 	return block;
 }
 

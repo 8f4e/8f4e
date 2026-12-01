@@ -10,7 +10,7 @@ export { getStackOperandProducerRows } from './compiler-metadata/getStackOperand
 export { projectCompilerResult } from './compiler-metadata/projectCompilerResult';
 export { createCodeErrorBlockLookup, default as getCodeBlockErrors } from './diagnostics/getCodeBlockErrors';
 export { error as logError, log as logMessage } from './diagnostics/logging';
-export { matchEditorDirectives, prepareEditorDirectives } from './directives/directiveRecords';
+export { matchEditorDirectives } from './directives/directiveRecords';
 export {
 	removeDirective,
 	updateDirectiveArgs,

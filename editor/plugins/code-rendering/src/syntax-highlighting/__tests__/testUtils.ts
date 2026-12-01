@@ -1,4 +1,4 @@
-import { prepareEditorDirectives } from '@8f4e/editor-state';
+import type { EditorDirectiveLinePresentation } from '@8f4e/editor-state-types';
 import type { SyntaxFonts } from '../types';
 
 export const syntaxFonts: SyntaxFonts<string> = {
@@ -11,4 +11,4 @@ export const syntaxFonts: SyntaxFonts<string> = {
 	fontBasePrefix: 'prefix',
 };
 
-export const directiveLinesFor = (code: string[]) => prepareEditorDirectives(code).directiveLines;
+export const noDirectiveLine: EditorDirectiveLinePresentation = { commentStart: -1, directiveMarkerPositions: [] };
