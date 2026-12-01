@@ -18,7 +18,6 @@ export function createPwaUpdatesPlugin({
 			let installing: ServiceWorker | null = null;
 			let download: { worker: ServiceWorker; indicator: LoadingIndicatorHandle } | undefined;
 			let announced: ServiceWorker | null = null;
-			let applying: ServiceWorker | null = null;
 			const showUpdate = () => {
 				if (!registration?.waiting) return;
 				events.dispatch('addDialog', {
@@ -70,10 +69,7 @@ export function createPwaUpdatesPlugin({
 				notifyUpdate();
 			};
 			const applyUpdate = () => {
-				const waiting = registration?.waiting;
-				if (!waiting || applying === waiting) return;
-				applying = waiting;
-				waiting.postMessage({ type: 'SKIP_WAITING' });
+				registration?.waiting?.postMessage({ type: 'SKIP_WAITING' });
 			};
 			const removeMenu = menus.registerItem('mainMenu', () =>
 				registration?.waiting ? { title: 'Reload to update', action: SHOW_UPDATE, close: true } : undefined

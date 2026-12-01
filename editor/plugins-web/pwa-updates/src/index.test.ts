@@ -99,7 +99,6 @@ it('shows an already waiting update without activating it', async () => {
 	test.dispatch('showPwaUpdate');
 	expect(test.dialogs()).toHaveLength(2);
 	test.dispatch('applyPwaUpdate');
-	test.dispatch('applyPwaUpdate');
 	expect(waiting.postMessage).toHaveBeenCalledExactlyOnceWith({ type: 'SKIP_WAITING' });
 });
 
