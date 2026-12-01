@@ -1,5 +1,5 @@
-import { findInstructionCommentStart } from '@8f4e/tokenizer';
-import { parseDirectiveLineRecords, serializeDirectiveComments } from '../directiveRecords';
+import { parseDirectiveLineRecords } from '@8f4e/tokenizer';
+import { serializeDirectiveComments } from '../directiveRecords';
 
 /**
  * Removes every matching directive, preserving source and other directives on the same line.
@@ -17,7 +17,7 @@ import { parseDirectiveLineRecords, serializeDirectiveComments } from '../direct
  */
 export function removeDirective(code: string[], name: string): string[] {
 	return code.flatMap(line => {
-		const directives = parseDirectiveLineRecords(line);
+		const { commentStart, records: directives } = parseDirectiveLineRecords(line);
 		if (directives.length === 0) {
 			return [line];
 		}
@@ -29,7 +29,7 @@ export function removeDirective(code: string[], name: string): string[] {
 
 		const serialized = serializeDirectiveComments(remaining);
 		if (directives[0].isTrailing) {
-			const source = line.slice(0, findInstructionCommentStart(line));
+			const source = line.slice(0, commentStart);
 			return [serialized ? source + serialized : source.trimEnd()];
 		}
 		return serialized ? [serialized] : [];

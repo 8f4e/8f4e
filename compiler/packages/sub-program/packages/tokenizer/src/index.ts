@@ -4,7 +4,6 @@ import type { ASTCache, ASTCacheEntry, CompilerASTLine, DiagnosticSource, Valida
 export { createASTCache } from './cache';
 export { parseDirectiveLineRecords } from './parseDirectiveLineRecords';
 export { parseFunctionDocumentationTagLine } from './parseFunctionDocumentation';
-export { findInstructionCommentStart } from './parseLine';
 
 import { hashSource } from './cache';
 import { mainTokenizerLoop } from './mainTokenizerLoop';

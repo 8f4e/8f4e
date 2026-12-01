@@ -1,8 +1,6 @@
 import type { ParsedDirectiveRecord } from '@8f4e/editor-state-types';
 import { parseDirectiveLineRecords, parseFunctionDocumentationTagLine } from '@8f4e/tokenizer';
 
-export { parseDirectiveLineRecords };
-
 export interface DirectiveComment {
 	name: string;
 	args: string[];
@@ -24,7 +22,7 @@ export function isOrdinaryCommentLine(line: string): boolean {
 		/^\s*;/.test(line) &&
 		!parseFunctionDocumentationTagLine(line) &&
 		parseDirectiveContinuationArgs(line) === undefined &&
-		parseDirectiveLineRecords(line).length === 0
+		parseDirectiveLineRecords(line).records.length === 0
 	);
 }
 
@@ -42,7 +40,7 @@ export function parseDirectiveRecords(code: string[]): ParsedDirectiveRecord[] {
 			continue;
 		}
 
-		const lineRecords = parseDirectiveLineRecords(line).map(parsed => ({
+		const lineRecords = parseDirectiveLineRecords(line).records.map(parsed => ({
 			name: parsed.name,
 			args: parsed.args,
 			sourceLineIndex,
