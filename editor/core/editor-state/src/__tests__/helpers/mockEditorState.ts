@@ -19,10 +19,4 @@ export function createMockCodeBlock(options: Parameters<typeof createBaseMockCod
 	return block;
 }
 
-export function setMockCodeBlockCode(codeBlock: EditorCodeBlock, code: string[]): void {
-	codeBlock.code = code;
-	codeBlock.parsedDirectives = parseBlockDirectives(code);
-	codeBlock.tabStopsByLine = getTabStopsByLine(code.length, codeBlock.parsedDirectives);
-}
-
 export { createMockEventDispatcher, createMockState, createMockViewport } from '@8f4e/editor-state-testing';

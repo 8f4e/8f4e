@@ -136,13 +136,6 @@ export function getSelectedLineTooltipTextContent({
 }
 
 /**
- * Builds wrapped tooltip text for instruction docs and stack analysis.
- */
-export function getSelectedLineTooltipText(options: SelectedLineTooltipTextOptions): string[] {
-	return getSelectedLineTooltipTextContent(options).text;
-}
-
-/**
  * Assembles the complete selected-line tooltip payload consumed by the drawer.
  */
 export function getSelectedLineTooltipContent(options: SelectedLineTooltipOptions): SelectedLineTooltipContent {

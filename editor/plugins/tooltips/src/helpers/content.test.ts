@@ -2,7 +2,7 @@ import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import type { CompiledStackAnalysisLine } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
 
-import { getSelectedLineTooltipContent, getSelectedLineTooltipText } from './content';
+import { getSelectedLineTooltipContent, getSelectedLineTooltipTextContent } from './content';
 import { describeSourceLine } from './sourceLine';
 
 function toCharacters(text: string): number[] {
@@ -11,7 +11,7 @@ function toCharacters(text: string): number[] {
 
 describe('selected line tooltip content', () => {
 	it('wraps selected line documentation', () => {
-		expect(getSelectedLineTooltipText({ source: describeSourceLine('push 1'), maxLength: 24 })).toEqual([
+		expect(getSelectedLineTooltipTextContent({ source: describeSourceLine('push 1'), maxLength: 24 }).text).toEqual([
 			'push ( -- T)',
 			'Pushes a literal, memory',
 			'value, local value,',
@@ -21,9 +21,9 @@ describe('selected line tooltip content', () => {
 	});
 
 	it('adds module execution order when provided', () => {
-		expect(getSelectedLineTooltipText({ source: describeSourceLine('module synth'), moduleExecutionOrder: 3 })).toEqual(
-			['Starts a module block.', 'execution order: 3']
-		);
+		expect(
+			getSelectedLineTooltipTextContent({ source: describeSourceLine('module synth'), moduleExecutionOrder: 3 }).text
+		).toEqual(['Starts a module block.', 'execution order: 3']);
 	});
 
 	it('generates tooltip color transitions for instructions and stack values', () => {
@@ -165,17 +165,17 @@ describe('call signature tooltips', () => {
 
 	it('shows empty parameter lists, pointer types, and multiple return types', () => {
 		expect(
-			getSelectedLineTooltipText({
+			getSelectedLineTooltipTextContent({
 				source: describeSourceLine('call init'),
 				maxLength: 80,
 				stackAnalysisLine: {
 					...callAnalysis,
 					resolvedCall: { targetFunctionId: 'init__void', signature: { parameters: [], returns: [] } },
 				},
-			})[0]
+			}).text[0]
 		).toBe('call init ( -- )');
 		expect(
-			getSelectedLineTooltipText({
+			getSelectedLineTooltipTextContent({
 				source: describeSourceLine('call read'),
 				maxLength: 80,
 				stackAnalysisLine: {
@@ -185,20 +185,20 @@ describe('call signature tooltips', () => {
 						signature: { parameters: [{ name: 'buffer', type: 'float*' }], returns: ['int', 'float64'] },
 					},
 				},
-			})[0]
+			}).text[0]
 		).toBe('call read (buffer: float* -- int float64)');
 	});
 
 	it('keeps the generic signature until resolved call metadata is available', () => {
-		expect(getSelectedLineTooltipText({ source: describeSourceLine('call mix') })[0]).toBe(
+		expect(getSelectedLineTooltipTextContent({ source: describeSourceLine('call mix') }).text[0]).toBe(
 			'call (args... -- returns...)'
 		);
 		expect(
-			getSelectedLineTooltipText({
+			getSelectedLineTooltipTextContent({
 				source: describeSourceLine('add'),
 				maxLength: 80,
 				stackAnalysisLine: callAnalysis,
-			})[0]
+			}).text[0]
 		).toBe('add (T T -- T)');
 	});
 });
