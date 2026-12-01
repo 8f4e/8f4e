@@ -1,4 +1,6 @@
+import { once } from 'node:events';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import type { DefaultEditorInstance } from '@8f4e/editor-default';
 import type { WebMcpTool } from '@8f4e/editor-webmcp';
 import { expect, type Page, test } from '@playwright/test';
@@ -124,7 +126,7 @@ test('installs a complete offline cache and cold-starts with lazy plugins and a 
 	await offlinePage.screenshot({ path: '.playwright-results/offline-editor.png' });
 });
 
-test('announces an update on opening and preserves the saved project and binary cache on reload', async ({
+test('downloads an update in parallel and preserves the saved project and binary cache on reload', async ({
 	context,
 	page,
 }) => {
@@ -138,41 +140,82 @@ test('announces an update on opening and preserves the saved project and binary 
 		await binaryCache.put('/sample.bin', new Response(new Uint8Array([1, 2, 3])));
 	});
 	const worker = await readFile('dist/sw.js', 'utf8');
-	try {
-		await writeFile(
-			'dist/sw.js',
-			worker +
-				`
-self.addEventListener('install', event => {
-	event.waitUntil(new Promise(resolve => {
-		self.addEventListener('message', event => {
-			if (event.data === 'finish-update-test') resolve();
+	let releaseDownloads!: () => void;
+	const downloadsMayFinish = new Promise<void>(resolve => {
+		releaseDownloads = resolve;
+	});
+	let activeDownloads = 0;
+	let maxActiveDownloads = 0;
+	const requestedAssets = new Set<string>();
+	const assetServer = createServer(async (request, response) => {
+		requestedAssets.add(request.url!);
+		activeDownloads++;
+		maxActiveDownloads = Math.max(maxActiveDownloads, activeDownloads);
+		response.writeHead(200, {
+			'Access-Control-Allow-Origin': '*',
+			'Content-Type': 'text/plain',
+			'Cross-Origin-Resource-Policy': 'cross-origin',
 		});
-	}));
-});
-`
+		response.flushHeaders();
+		await downloadsMayFinish;
+		activeDownloads--;
+		response.end('update asset');
+	});
+	try {
+		assetServer.listen(0, '127.0.0.1');
+		await once(assetServer, 'listening');
+		const address = assetServer.address();
+		if (!address || typeof address === 'string') throw new Error('Expected the update asset server to have a port');
+		const assetPaths = Array.from({ length: 8 }, (_, index) => `/pwa-update-test/${index}.txt`);
+		const assetUrls = assetPaths.map(path => `http://127.0.0.1:${address.port}${path}`);
+		const updatedWorker = worker.replace(/\{[^{}]*\burl["']?\s*:\s*["']index\.html["'][^{}]*\}/, entry =>
+			[...assetUrls.map(url => JSON.stringify({ url, revision: null })), entry].join(',')
 		);
+		expect(updatedWorker).not.toBe(worker);
+		await writeFile('dist/sw.js', updatedWorker);
 		await page.reload();
+		// None of the new files can finish yet, so a serial installer would get stuck on the first one.
+		await expect.poll(() => activeDownloads).toBeGreaterThanOrEqual(2);
 		await expect
-			.poll(() => page.evaluate(() => window.state.dialogStack.at(-1)?.text ?? ''))
-			.toContain('Downloading the update');
-		expect(await page.evaluate(() => window.state.dialogStack.at(-1)?.title)).toBe('Update available');
-		expect(await page.evaluate(() => window.state.dialogStack.at(-1)?.buttons.map(button => button.title))).toEqual([
-			'Later',
-		]);
+			.poll(() => page.evaluate(() => window.state.loadingIndicators.find(indicator => indicator.id === 'pwa-update')))
+			.toMatchObject({ message: 'Downloading editor update...', status: 'loading' });
+		expect(await page.evaluate(() => window.state.dialogStack.some(dialog => dialog.id === 'pwa-update'))).toBe(false);
+		expect(
+			await page.evaluate(async () => {
+				const registration = (await navigator.serviceWorker.getRegistration())!;
+				return {
+					installing: registration.installing?.state,
+					waiting: registration.waiting !== null,
+					controlledByActive: navigator.serviceWorker.controller === registration.active,
+				};
+			})
+		).toEqual({ installing: 'installing', waiting: false, controlledByActive: true });
+		releaseDownloads();
+		await expect
+			.poll(() =>
+				page.evaluate(() => {
+					const dialog = window.state.dialogStack.find(dialog => dialog.id === 'pwa-update');
+					return dialog && { text: dialog.text, buttons: dialog.buttons.map(button => button.title) };
+				})
+			)
+			.toEqual({ text: expect.stringContaining('An update is ready'), buttons: ['Reload', 'Later'] });
+		await expect
+			.poll(() => page.evaluate(() => window.state.loadingIndicators.find(indicator => indicator.id === 'pwa-update')))
+			.toMatchObject({ status: 'done' });
+		expect(maxActiveDownloads).toBeLessThanOrEqual(4);
+		expect(requestedAssets).toEqual(new Set(assetPaths));
+		expect(
+			await page.evaluate(
+				async urls => (await Promise.all(urls.map(url => caches.match(url)))).every(response => response?.ok),
+				assetUrls
+			)
+		).toBe(true);
 		if (test.info().project.name === 'chromium') {
 			const { width, height } = page.viewportSize()!;
-			await expect(page).toHaveScreenshot('update-downloading-dialog.png', {
+			await expect(page).toHaveScreenshot('update-ready-dialog.png', {
 				clip: { x: width / 2 - 320, y: height / 2 - 72, width: 640, height: 144 },
 			});
 		}
-		await page.evaluate(async () => {
-			const registration = (await navigator.serviceWorker.getRegistration())!;
-			registration.installing!.postMessage('finish-update-test');
-		});
-		await expect
-			.poll(() => page.evaluate(() => window.state.dialogStack.at(-1)?.text ?? ''))
-			.toContain('An update is ready');
 		await page.locator('#glcanvas').screenshot({ path: '.playwright-results/update-dialog.png' });
 		expect(await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting)).toBe(true);
 		expect(await call(page, 'get_project')).toContain('module savedBeforeUpdate');
@@ -203,6 +246,13 @@ self.addEventListener('install', event => {
 			})
 		).toEqual([1, 2, 3]);
 	} finally {
-		await writeFile('dist/sw.js', worker);
+		releaseDownloads();
+		await Promise.all([
+			writeFile('dist/sw.js', worker),
+			new Promise<void>(resolve => {
+				assetServer.close(() => resolve());
+				assetServer.closeAllConnections();
+			}),
+		]);
 	}
 });

@@ -22,7 +22,8 @@ without system status/navigation bars in either orientation, with no orientation
 its service worker downloads all build
 assets, including lazy plugins, fonts, workers, worklets, stdlib, and bundled example modules. Precaching does
 not import or execute those modules. On subsequent online launches, the website checks for an update.
-The `editor-plugin-pwa-updates` plugin shows a dialog when a download is detected and offers Reload when it finishes.
+The `editor-plugin-pwa-updates` plugin shows a loading indicator during automatic downloads and opens the Reload
+dialog only when the update is ready.
 First installation is silent.
 Development mode does not register a service worker.
 

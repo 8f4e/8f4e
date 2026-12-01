@@ -29,13 +29,13 @@ the app is backgrounded or the screen is locked.
 
 ## Updates and storage
 
-The editor checks for a new version when it opens online. An **Update available** dialog opens while the
-update downloads. **Reload** appears when the download finishes and updates all open editor windows. The update
-can also activate after all editor windows close.
+The editor checks for a new version when it opens online and downloads updates automatically in the background.
+The loading indicator at the bottom left shows the download without interrupting your work. The editor reuses
+unchanged files from the offline cache and downloads up to four files at a time.
 
-Choose **Later** to keep working during or after the download. Reopen the dialog from the main menu with
-**Update status** while the download is in progress or **Reload to update** when it is ready.
-Project autosaves remain separate from the versioned app cache.
+Once the update is fully cached, the **Update available** dialog offers **Reload** to update all open editor
+windows. Choose **Later** to keep working and reopen the dialog from the main menu with **Reload to update**.
+The update can also activate after all editor windows close. Project autosaves remain separate from the app cache.
 
 Offline availability depends on browser storage. Clearing site data removes the saved session and offline files;
 the browser can also reclaim storage under pressure. Keep exported copies of projects you want to retain.
