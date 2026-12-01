@@ -1,11 +1,14 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
+import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setup } from './__tests__/setup';
 import * as sampling from './state/sampling';
 
 const source = ['module audio', 'float level 0', '; @scope level 10 -1 1', 'moduleEnd'];
 
-beforeEach(() => vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] }));
+beforeEach(({ onTestFinished }) => {
+	vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+	onTestFinished(() => void vi.useRealTimers());
+});
 
 describe('scope plugin', () => {
 	it('samples one scalar at the requested rate without relying on rendering', async () => {
@@ -77,7 +80,7 @@ describe('scope plugin', () => {
 	it('keeps history and timer cadence across compiler metadata and layout refreshes', async () => {
 		const test = await setup(source);
 		vi.advanceTimersByTime(150);
-		test.store.set('compiler.result', { ...test.state.compiler.result });
+		test.acceptCompilation(await compileCurrentProject(test.state));
 		vi.advanceTimersByTime(50);
 		test.render();
 		expect(test.traces()).toHaveLength(2);
@@ -99,14 +102,13 @@ describe('scope plugin', () => {
 		test.render();
 		expect(test.traces().at(-1)![1]).toBe(test.state.viewport.hGrid * 8 - 1);
 
-		const project = parseProjectSource(['8f4e/v1', 'entry main', ...source, 'entryEnd'].join('\n'));
-		const relocated = await compileProject(project, { startingMemoryAllocationUnitAddress: 16 });
-		const address = relocated.memoryPlan.modules.audio.memory.level.allocationUnitAddress;
+		const relocated = await compileCurrentProject(test.state, { startingMemoryAllocationUnitAddress: 16 });
+		const address = relocated.compiled.memoryPlan.modules.audio.memory.level.allocationUnitAddress;
 		expect(address).not.toBe(previousAddress);
 		test.memoryViews.float32[address] = 1;
 		const onLayoutsChanged = vi.fn();
 		test.events.on('codeBlockLayoutsChanged', onLayoutsChanged);
-		test.store.set('compiler.result', { ...relocated, inputRevision: test.state.compilerInputRevision });
+		test.acceptCompilation(relocated);
 		vi.advanceTimersByTime(100);
 
 		test.render();
@@ -224,26 +226,37 @@ describe('scope plugin', () => {
 	});
 
 	it('reserves space before compilation, pauses for stale metadata, and resumes after compilation', async () => {
-		const test = await setup(source, { compile: false });
+		const test = await setup(source, { publish: false });
 		expect(test.block.gaps.get(2)?.size).toBe(8);
 		vi.advanceTimersByTime(100);
 		expect(test.getMemory).not.toHaveBeenCalled();
-		test.acceptCompilation();
+		test.acceptCompilation(test.initialCompilation);
 		vi.advanceTimersByTime(100);
 		expect(test.getMemory).toHaveBeenCalledTimes(1);
-		test.store.set('compilerInputRevision', test.state.compilerInputRevision + 1);
-		test.store.set('compiler.isCompiling', true);
+
+		expect(test.update(['module audio', 'float level 1', '; @scope level 10 -1 1', 'moduleEnd'])).toBe(true);
+		const editedRevision = test.state.compilerInputRevision;
+		expect(editedRevision).toBeGreaterThan(test.initialCompilation.inputRevision);
+		expect(test.state.compiler.result.inputRevision).toBe(test.initialCompilation.inputRevision);
 		vi.advanceTimersByTime(200);
 		expect(test.getMemory).toHaveBeenCalledTimes(1);
-		test.acceptCompilation();
+
+		const next = await compileCurrentProject(test.state);
+		expect(next.inputRevision).toBe(editedRevision);
+		const address = next.compiled.memoryPlan.modules.audio.memory.level.allocationUnitAddress;
+		test.memoryViews.float32[address] = 1;
+		test.acceptCompilation(next);
+		expect(test.state.compiler.result.inputRevision).toBe(editedRevision);
 		vi.advanceTimersByTime(100);
 		test.render();
+		expect(test.getMemory).toHaveBeenCalledTimes(2);
 		expect(test.traces()).toHaveLength(2);
+		expect(test.traces().at(-1)![1]).toBe(0);
 	});
 
 	it('reports a code error above 250 Hz before compilation and clears it when the rate is corrected', async () => {
 		const invalid = ['module audio', 'float level 0', '; @scope level 251 -1 1', 'moduleEnd'];
-		const test = await setup(invalid, { compile: false });
+		const test = await setup(invalid, { publish: false });
 		expect(test.state.codeErrors.scope).toEqual([
 			{
 				codeBlockId: test.block.creationIndex,
@@ -252,7 +265,7 @@ describe('scope plugin', () => {
 			},
 		]);
 		expect(test.block.gaps.size).toBe(0);
-		test.acceptCompilation();
+		test.acceptCompilation(test.initialCompilation);
 		vi.advanceTimersByTime(100);
 		test.render();
 		expect(test.getMemory).not.toHaveBeenCalled();
@@ -261,13 +274,13 @@ describe('scope plugin', () => {
 		test.update(invalid.map(line => line.replace('251', '250')));
 		expect(test.state.codeErrors.scope).toEqual([]);
 		expect(test.block.gaps.get(2)?.size).toBe(8);
-		test.acceptCompilation();
+		test.acceptCompilation(await compileCurrentProject(test.state));
 		vi.advanceTimersByTime(4);
 		test.render();
 		expect(test.traces()).toHaveLength(1);
 
 		test.update(invalid);
-		test.acceptCompilation();
+		test.acceptCompilation(await compileCurrentProject(test.state));
 		vi.advanceTimersByTime(100);
 		expect(test.getMemory).toHaveBeenCalledTimes(1);
 		expect(test.state.codeErrors.scope).toHaveLength(1);
@@ -299,7 +312,7 @@ describe('scope plugin', () => {
 		]);
 		const otherErrors = [{ message: 'Other contributor' }];
 		test.store.set('codeErrors.other', otherErrors);
-		test.dispose();
+		test.uninstall();
 		expect(test.state.codeErrors.scope).toBeUndefined();
 		expect(test.state.codeErrors.other).toBe(otherErrors);
 	});
@@ -316,14 +329,14 @@ describe('scope plugin', () => {
 		test.render();
 		expect(test.traces()).toHaveLength(1);
 		test.update(['module audio', 'float level 0', '; @scope level 20 -1 1', 'moduleEnd']);
-		test.acceptCompilation();
+		test.acceptCompilation(await compileCurrentProject(test.state));
 		test.render();
 		expect(test.traces()).toHaveLength(0);
 		vi.advanceTimersByTime(50);
 		test.render();
 		expect(test.traces()).toHaveLength(1);
 		test.update(['module audio', 'float level 0', '; @scope missing 10', 'moduleEnd']);
-		test.acceptCompilation();
+		test.acceptCompilation(await compileCurrentProject(test.state));
 		vi.advanceTimersByTime(100);
 		test.render();
 		expect(test.block.gaps.get(2)?.size).toBe(8);
@@ -414,14 +427,14 @@ describe('scope plugin', () => {
 		expect(omitted.block.gaps.size).toBe(0);
 		expect(omitted.getMemory).not.toHaveBeenCalled();
 		first.update(['module audio', 'float level 0', 'moduleEnd']);
-		first.acceptCompilation();
+		first.acceptCompilation(await compileCurrentProject(first.state));
 		vi.advanceTimersByTime(100);
 		expect(first.getMemory).toHaveBeenCalledTimes(1);
 		expect(first.block.gaps.size).toBe(0);
 		first.update(source);
-		first.acceptCompilation();
+		first.acceptCompilation(await compileCurrentProject(first.state));
 		vi.advanceTimersByTime(100);
-		first.dispose();
+		first.uninstall();
 		vi.advanceTimersByTime(100);
 		first.render();
 		second.render();

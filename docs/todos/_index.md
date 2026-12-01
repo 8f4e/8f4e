@@ -48,13 +48,13 @@ cancelled proposals in `docs/todos/archived/`.
 
 | ID | Title | Priority | Effort | Created | Summary |
 | ---- | ----- | -------- | ------ | ------- | ------- |
-| 515 | Share editor plugin test setup | 🟢 | TBD | 2026-10-27 | Explore shared setup for compiled projects, memory, editor lifecycle, and drawing; decide the scope and API later. |
 | 518 | Investigate optional editing locks for agent sessions | 🟢 | TBD | 2026-10-28 | Evaluate whether temporary agent editing sessions improve on revision checks, including takeover, timeout, revocation, and project-switch behavior. |
 
 ## Completed TODOs
 
 | ID | Title | Completed | Notes |
 | ---- | ----- | --------- | ----- |
+| 515 | Share editor plugin test setup | 2026-11-30 | Reused real headless editor services, compiled memory, and drawing fixtures across plugin suites while keeping feature-specific behavior local. |
 | 516 | Separate browser-dependent plugin lists | 2026-11-30 | Cancelled: browser-dependent plugins already live in separate packages after [PR #1572](https://github.com/8f4e/8f4e/pull/1572); separate host-facing lists are not planned. |
 | 305 | Reuse WASM instance across incremental compiles | 2026-11-29 | Cancelled: the targeted worker reuse helper was removed; future investigations would start from the current initialization and execution lifecycles. |
 | 315 | Optimize global editor directive recomputation | 2026-11-29 | Superseded by [issue #1569](https://github.com/8f4e/8f4e/issues/1569) for remaining incremental resolution; per-block parsing is already cached. |

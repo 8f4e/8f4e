@@ -1,31 +1,18 @@
-import { EventEmitter } from 'node:events';
-import initState, { EMPTY_DEFAULT_PROJECT, setGridSize } from '@8f4e/editor-state';
-import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import { createEditorRenderRegistry } from '@8f4e/web-ui';
-import { afterEach, vi } from 'vitest';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { EMPTY_DEFAULT_PROJECT } from '@8f4e/editor-state';
+import type { EditorCodeBlock } from '@8f4e/editor-state-types';
+import { onTestFinished, vi } from 'vitest';
 import { createCodeBlockCopyPastePlugin } from '../index';
 
-const cleanups: Array<() => void> = [];
-afterEach(() => {
-	while (cleanups.length) cleanups.pop()!();
-});
 export function setup() {
-	const emitter = new EventEmitter();
-	const events = {
-		on: emitter.on.bind(emitter),
-		off: emitter.off.bind(emitter),
-		dispatch: emitter.emit.bind(emitter),
-		dispatchAsync: async (name: string, payload?: unknown) => {
-			for (const handler of emitter.listeners(name)) await handler(payload);
-		},
-	};
+	const fixture = createPluginTestHarness();
+	onTestFinished(fixture.dispose);
+	const { store, state, events, dispatchAsync } = fixture;
 	let clipboard = '';
 	const readClipboardText = vi.fn(async () => clipboard);
 	const writeClipboardText = vi.fn(async (text: string) => {
 		clipboard = text;
 	});
-	const store = initState(events, { callbacks: {} });
-	setGridSize(store.getState(), events, TEST_GRID_SIZE);
 	events.dispatch('loadProject', {
 		project: {
 			...EMPTY_DEFAULT_PROJECT,
@@ -40,26 +27,17 @@ export function setup() {
 		},
 	});
 	store.set('editorMode', 'edit');
-	const dispose = createCodeBlockCopyPastePlugin({ readClipboardText, writeClipboardText }).setup({
-		store,
-		events,
-		menus: store.menus,
-		layout: store.layout,
-		loading: store.loading,
-		renderRegistry: createEditorRenderRegistry(),
-	});
-	cleanups.push(store.dispose, dispose);
-	const state = store.getState();
+	const uninstall = fixture.install(createCodeBlockCopyPastePlugin({ readClipboardText, writeClipboardText }));
 	const paste = async (text: string, x = 80, y = 64) => {
 		clipboard = text;
-		await events.dispatchAsync('pasteCodeBlocks', { x, y });
+		await dispatchAsync('pasteCodeBlocks', { x, y });
 	};
-	const openMenu = async (codeBlock?: (typeof state.project.activeLevel.blocks)[number]) => {
-		await events.dispatchAsync(
+	const openMenu = async (codeBlock?: EditorCodeBlock) => {
+		await dispatchAsync(
 			'contextmenu',
 			codeBlock ? { x: codeBlock.x - state.viewport.x + 8, y: codeBlock.y - state.viewport.y + 8 } : { x: 600, y: 300 }
 		);
 		return state.contextMenu.items;
 	};
-	return { state, store, events, paste, openMenu, readClipboardText, writeClipboardText, dispose };
+	return { state, store, dispatchAsync, paste, openMenu, readClipboardText, writeClipboardText, uninstall };
 }

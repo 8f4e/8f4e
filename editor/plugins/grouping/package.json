@@ -22,7 +22,7 @@
     "@8f4e/tokenizer": "*"
   },
   "devDependencies": {
-    "@8f4e/editor-state-testing": "*",
+    "@8f4e/editor-plugin-testing": "*",
     "glugglugglug": "*",
     "@8f4e/config": "*",
     "@8f4e/compiler": "*",

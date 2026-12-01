@@ -1,3 +1,4 @@
+import { createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
 import { prepareNumericRead } from '@8f4e/editor-state/memory';
 import { describe, expect, it } from 'vitest';
 import { createMemory } from '../__tests__/memory';
@@ -12,16 +13,7 @@ function prepare(memory: ReturnType<typeof createMemory>, index = 0) {
 
 function createMemoryViews() {
 	const buffer = new ArrayBuffer(8);
-
-	return {
-		uint8: new Uint8Array(buffer),
-		int8: new Int8Array(buffer),
-		uint16: new Uint16Array(buffer),
-		int16: new Int16Array(buffer),
-		int32: new Int32Array(buffer),
-		float32: new Float32Array(buffer),
-		float64: new Float64Array(buffer),
-	};
+	return createTestMemoryViews({ uint8: new Uint8Array(buffer), int32: new Int32Array(buffer) });
 }
 
 describe('formatWatchValue', () => {

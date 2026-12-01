@@ -1,16 +1,11 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import initState, { setGridSize } from '@8f4e/editor-state';
-import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
 import type { DialogContent } from '@8f4e/editor-state-types';
-import { createEditorRenderRegistry, type DrawContext, type MemoryViews, textToGlyphIds } from '@8f4e/web-ui';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createEvents } from './__tests__/events';
+import { textToGlyphIds } from '@8f4e/web-ui';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createDialogsPlugin, type DialogButtonTargetResolver } from './index';
 
-const cleanups: Array<() => void> = [];
-afterEach(() => {
-	while (cleanups.length) cleanups.pop()!();
-});
 const content: DialogContent = {
 	id: 'permission',
 	title: 'Permission',
@@ -19,37 +14,25 @@ const content: DialogContent = {
 };
 
 function setup(initialDialog?: DialogContent, plugin = createDialogsPlugin()) {
-	const events = createEvents();
-	const store = initState(events, { callbacks: {} });
-	setGridSize(store.getState(), events, TEST_GRID_SIZE);
+	const fixture = createPluginTestHarness();
+	onTestFinished(fixture.dispose);
+	const { events, state, renderRegistry } = fixture;
 	events.dispatch('resize', { canvasWidth: 640, canvasHeight: 768 });
 	if (initialDialog) events.dispatch('addDialog', initialDialog);
-	const state = store.getState();
-	const renderRegistry = createEditorRenderRegistry();
-	const dispose = plugin.setup({
-		store,
-		events,
-		renderRegistry,
-		menus: store.menus,
-		layout: store.layout,
-		loading: store.loading,
-	});
-	cleanups.push(() => {
-		dispose();
-		store.dispose();
-	});
-	const draw = { startGroup: vi.fn(), endGroup: vi.fn(), drawFill: vi.fn(), drawGlyphs: vi.fn() };
+	const uninstall = fixture.install(plugin);
+	const draw = createDrawContextMock();
+	const memoryViews = createTestMemoryViews();
 	const render = () => {
-		for (const fn of Object.values(draw)) fn.mockClear();
+		draw.clear();
 		renderRegistry.drawModalOverlays({
-			draw: draw as unknown as DrawContext,
+			draw,
 			state,
 			viewport: state.viewport,
 			blockPositions: { ordered: [], byCodeBlock: new Map() },
-			memoryViews: {} as MemoryViews,
+			memoryViews,
 		});
 	};
-	return { events, store, state, render, draw, dispose };
+	return { events, state, render, draw, uninstall };
 }
 
 describe('dialogs plugin', () => {
@@ -88,7 +71,7 @@ describe('dialogs plugin', () => {
 		test.events.dispatch('pointerdown', { ...target, stopPropagation: false });
 		expect(allow).toHaveBeenCalledWith(42);
 		expect(test.state.dialogStack).toEqual([]);
-		test.dispose();
+		test.uninstall();
 		expect(unregister).toHaveBeenCalledOnce();
 	});
 
@@ -173,7 +156,7 @@ describe('dialogs plugin', () => {
 		const test = setup(content);
 		const allow = vi.fn();
 		test.events.on('allowAudio', allow);
-		test.dispose();
+		test.uninstall();
 		test.events.dispatch('resize', { canvasWidth: 1280, canvasHeight: 768 });
 		test.events.dispatch('gridSizeChanged');
 		test.events.dispatch('pointerdown', { x: 500, y: 420, stopPropagation: false });
@@ -188,7 +171,7 @@ describe('dialogs plugin', () => {
 		const second = setup();
 		second.render();
 		expect(second.draw.drawFill).not.toHaveBeenCalled();
-		first.dispose();
+		first.uninstall();
 		second.events.dispatch('addDialog', content);
 		second.render();
 		expect(second.draw.drawGlyphs).toHaveBeenCalledWith(432, 96, textToGlyphIds('Allow'), PALETTE_INDICES.selectionInk);

@@ -1,7 +1,7 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
+import { createDrawContextMock } from '@8f4e/editor-plugin-testing/drawing';
 import { textToGlyphIds } from '@8f4e/web-ui';
 import { describe, expect, it, vi } from 'vitest';
-import { createDrawContextMock } from '../__tests__/rendering';
 import drawStack from './draw';
 
 describe('stack label drawing', () => {

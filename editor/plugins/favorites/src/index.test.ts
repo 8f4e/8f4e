@@ -1,37 +1,14 @@
 import { parseProjectSource } from '@8f4e/compiler';
-import initState, { setGridSize } from '@8f4e/editor-state';
-import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import { createEditorRenderRegistry } from '@8f4e/web-ui';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createEvents } from './__tests__/events';
 import { favoritesPlugin } from './index';
 
 const cleanups: Array<() => void> = [];
 
 function setup(code = ['module target', 'moduleEnd'], installed = true, mode: 'edit' | 'view' = 'edit') {
-	const events = createEvents();
-
-	const store = initState(events, {
-		callbacks: {},
-	});
-	setGridSize(store.getState(), events, TEST_GRID_SIZE);
-	const context = {
-		store,
-		events,
-		menus: store.menus,
-		layout: store.layout,
-		loading: store.loading,
-		renderRegistry: createEditorRenderRegistry(),
-	};
-	let pluginCleanup = installed ? favoritesPlugin.setup(context) : undefined;
-	const disposePlugin = () => {
-		pluginCleanup?.();
-		pluginCleanup = undefined;
-	};
-	cleanups.push(() => {
-		disposePlugin();
-		store.dispose();
-	});
+	const { store, state, events, dispatchAsync, install, dispose } = createPluginTestHarness();
+	cleanups.push(dispose);
+	const disposePlugin = installed ? install(favoritesPlugin) : () => {};
 	const inEntry = /^(module|group)\s/.test(code[0]);
 	events.dispatch('loadProject', {
 		project: parseProjectSource(
@@ -39,14 +16,10 @@ function setup(code = ['module target', 'moduleEnd'], installed = true, mode: 'e
 		),
 	});
 	events.dispatch(mode === 'edit' ? 'enterEditMode' : 'exitToViewMode');
-	const state = store.getState();
 	const block = state.project.rootLevel.blocks.find(candidate => candidate.code.includes(code[0]))!;
 
-	const openMenu = async () => {
-		events.dispatch('contextmenu', { x: block.x + 8, y: block.y + 8 });
-		await Promise.resolve();
-	};
-	return { state, store, events, block, disposePlugin, openMenu };
+	const openMenu = () => dispatchAsync('contextmenu', { x: block.x + 8, y: block.y + 8 });
+	return { state, store, events, dispatchAsync, block, disposePlugin, openMenu };
 }
 
 afterEach(() => {
@@ -134,8 +107,7 @@ describe('favorites plugin', () => {
 		expect(test.state.contextMenu.items.find(item => item.action === 'toggleFavoriteDirective')?.title).toContain(
 			'Unfavorite'
 		);
-		test.events.dispatch('openSubMenu', { menu: 'favoritesMenu' });
-		await Promise.resolve();
+		await test.dispatchAsync('openSubMenu', { menu: 'favoritesMenu' });
 		expect(test.state.contextMenu.items).toContainEqual(
 			expect.objectContaining({
 				action: 'jumpToFavoriteCodeBlock',
@@ -157,8 +129,7 @@ describe('favorites plugin', () => {
 		const test = setup(['module target', '; @pos 40 20', 'moduleEnd']);
 		const environment = test.state.project.rootLevel.blocks.find(block => block.name === 'env')!;
 		const revision = test.state.projectChange.revision;
-		test.events.dispatch('contextmenu', { x: 8, y: 8 });
-		await Promise.resolve();
+		await test.dispatchAsync('contextmenu', { x: 8, y: 8 });
 		expect(test.state.contextMenu.items.some(item => item.action === 'toggleFavoriteDirective')).toBe(false);
 		test.events.dispatch('toggleFavoriteDirective', { codeBlock: environment });
 		expect(environment.code).toContain('; @favorite');
@@ -173,8 +144,7 @@ describe('favorites plugin', () => {
 		expect(test.state.contextMenu.items.some(item => item.action === 'toggleFavoriteDirective')).toBe(false);
 		test.events.dispatch('toggleFavoriteDirective', { codeBlock: test.block });
 		expect(test.block.code).toEqual(code);
-		test.events.dispatch('contextmenu', { x: 600, y: 400 });
-		await Promise.resolve();
+		await test.dispatchAsync('contextmenu', { x: 600, y: 400 });
 		expect(test.state.contextMenu.items.some(item => item.submenu?.menu === 'favoritesMenu')).toBe(false);
 		expect(test.state.envConstantContributions.favorites).toBeUndefined();
 		expect(test.state.project.activeLevel.blocks.find(block => block.name === 'env')!.code).not.toContain(
@@ -199,8 +169,7 @@ describe('favorites plugin', () => {
 		const { blocks } = test.state.project.activeLevel;
 		blocks.splice(blocks.indexOf(test.block), 1);
 		blocks.push(test.block);
-		test.events.dispatch('openSubMenu', { menu: 'favoritesMenu' });
-		await Promise.resolve();
+		await test.dispatchAsync('openSubMenu', { menu: 'favoritesMenu' });
 		const items = test.state.contextMenu.items.filter(item => item.action === 'jumpToFavoriteCodeBlock');
 		expect(items).toMatchObject([
 			{ title: expect.stringContaining('module target') },
@@ -216,17 +185,19 @@ describe('favorites plugin', () => {
 
 	it('offers navigation in view mode and jumps without changing project or compiler revisions', async () => {
 		const test = setup(['module target', '; @favorite @pos 40 20', 'moduleEnd'], true, 'view');
-		test.events.dispatch('contextmenu', { x: 600, y: 400 });
-		await Promise.resolve();
+		await test.dispatchAsync('contextmenu', { x: 600, y: 400 });
 		const index = test.state.contextMenu.items.findIndex(item => item.submenu?.menu === 'favoritesMenu');
 		expect(index).toBeGreaterThanOrEqual(0);
 		test.events.dispatch('activateContextMenuItem', { index, x: 600, y: 400 });
-		await Promise.resolve();
+		const menuItemIndex = await vi.waitFor(() => {
+			const favoriteIndex = test.state.contextMenu.items.findIndex(
+				item => item.action === 'jumpToFavoriteCodeBlock' && item.payload?.creationIndex === test.block.creationIndex
+			);
+			expect(favoriteIndex).toBeGreaterThanOrEqual(0);
+			return favoriteIndex;
+		});
 		const revision = test.state.projectChange.revision;
 		const compilerRevision = test.state.compilerInputRevision;
-		const menuItemIndex = test.state.contextMenu.items.findIndex(
-			item => item.payload?.creationIndex === test.block.creationIndex
-		);
 		const viewportChanged = vi.fn();
 		test.events.on('viewportChanged', viewportChanged);
 		test.events.dispatch('activateContextMenuItem', {
@@ -252,10 +223,7 @@ describe('favorites plugin', () => {
 			'entryEnd',
 			'groupEnd',
 		]);
-		const openFavorites = async () => {
-			test.events.dispatch('openSubMenu', { menu: 'favoritesMenu' });
-			await Promise.resolve();
-		};
+		const openFavorites = () => test.dispatchAsync('openSubMenu', { menu: 'favoritesMenu' });
 		test.events.dispatch('toggleFavoriteDirective', { codeBlock: test.block });
 		await openFavorites();
 		expect(test.state.contextMenu.items).toContainEqual(

@@ -14,7 +14,7 @@ completed: 2026-10-22
 
 [PR #1210](https://github.com/8f4e/8f4e/pull/1210) consolidated typed editor test-state defaults and migrated
 fixtures. The broader plugin setup harness remains separate work in
-[TODO 515](../515-share-editor-plugin-test-setup.md) .
+[TODO 515](515-share-editor-plugin-test-setup.md).
 
 ## Problem Description
 

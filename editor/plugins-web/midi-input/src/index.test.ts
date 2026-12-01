@@ -1,7 +1,5 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
-import initState from '@8f4e/editor-state';
-import { createMockEventDispatcher } from '@8f4e/editor-state-testing';
-import { createEditorRenderRegistry } from '@8f4e/web-ui';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createMidiAccess, createMidiInput } from './__tests__/midi';
 import { createMidiInputPlugin } from './index';
@@ -54,25 +52,16 @@ async function setup({ requestMIDIAccess = vi.fn(async () => createMidiFixture()
 	const compiled = await compileProject(project);
 	const { minPages, maxPages } = compiled.memoryImportLimits;
 	let memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
-	const events = createMockEventDispatcher();
-	const store = initState(events, { callbacks: {} });
+	const { store, install, dispose: disposeHarness } = createPluginTestHarness({}, { gridSize: null });
+	cleanups.push(disposeHarness);
 	let newCode = new Uint8Array(compiled.codeBuffer);
-	const dispose = createMidiInputPlugin({
-		navigator: { requestMIDIAccess } as unknown as Navigator,
-		getMemory: () => memory,
-		getCodeBuffer: () => newCode,
-	}).setup({
-		store,
-		events,
-		menus: store.menus,
-		layout: store.layout,
-		loading: store.loading,
-		renderRegistry: createEditorRenderRegistry(),
-	});
-	cleanups.push(() => {
-		dispose();
-		store.dispose();
-	});
+	const dispose = install(
+		createMidiInputPlugin({
+			navigator: { requestMIDIAccess } as unknown as Navigator,
+			getMemory: () => memory,
+			getCodeBuffer: () => newCode,
+		})
+	);
 	store.projectTransactions.load(project);
 	return {
 		store,

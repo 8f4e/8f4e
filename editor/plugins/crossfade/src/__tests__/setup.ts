@@ -1,5 +1,5 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
-import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing';
+import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
 import type { MemoryWriter } from '@8f4e/editor-state-types';
 import { vi } from 'vitest';
 

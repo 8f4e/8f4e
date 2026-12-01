@@ -110,7 +110,7 @@ describe('touch viewport navigation', () => {
 		const test = setup();
 		expect(test.inputTarget.style.touchAction).toBe('none');
 		test.touch('touchstart', point(100, 100));
-		test.dispose();
+		test.uninstall();
 		expect(test.inputTarget.style.touchAction).toBe('pan-y');
 		test.touch('touchmove', point(140, 140));
 		expect(test.changed).not.toHaveBeenCalled();

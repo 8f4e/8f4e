@@ -1,11 +1,8 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
-import initState, { setGridSize } from '@8f4e/editor-state';
-import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import type { MemoryViews } from '@8f4e/web-ui';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
+import { createDrawContextMock } from '@8f4e/editor-plugin-testing/drawing';
+import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createCompilerResult } from '../__tests__/compilerResult';
-import { createEvents } from '../__tests__/events';
-import { createDrawContextMock } from '../__tests__/rendering';
 import drawTooltip from '../drawer/draw';
 import createTooltip from './effect';
 
@@ -15,37 +12,19 @@ afterEach(() => {
 });
 
 async function setup(source: string) {
-	const project = parseProjectSource(source);
-	const compiled = await compileProject(project);
-	const events = createEvents();
-	const store = initState(events, { callbacks: {} });
-	setGridSize(store.getState(), events, TEST_GRID_SIZE);
+	const { project, compiled, memoryViews: memory } = await compileTestProgram(source);
+	const { store, events, state, publishCompileResult, dispose } = createPluginTestHarness();
 	const tooltip = createTooltip(store, events);
-	cleanups.push(() => {
-		tooltip.dispose();
-		store.dispose();
-	});
+	cleanups.push(dispose, tooltip.dispose);
 	events.dispatch('loadProject', { project });
 	store.set('editorMode', 'edit');
-	store.set('compiler.result', createCompilerResult(compiled, store.getState().compilerInputRevision));
-	const state = store.getState();
+	publishCompileResult(compiled, state.compilerInputRevision);
 	const block = state.project.activeLevel.blocks.find(block => block.name === 'sink')!;
 	store.set('project.activeLevel.selectedBlock', block);
 	store.set(
 		'project.activeLevel.selectedBlock.cursor.row',
 		block.code.findIndex(line => line.includes(' input'))
 	);
-	const buffer = new ArrayBuffer(65536);
-	const memory: MemoryViews = {
-		int8: new Int8Array(buffer),
-		uint8: new Uint8Array(buffer),
-		int16: new Int16Array(buffer),
-		uint16: new Uint16Array(buffer),
-		int32: new Int32Array(buffer),
-		float32: new Float32Array(buffer),
-		float64: new Float64Array(buffer),
-	};
-
 	function renderValues() {
 		const current = tooltip.getState();
 		current.animation.startedAt = undefined;
@@ -54,7 +33,7 @@ async function setup(source: string) {
 		return vi.mocked(engine.drawNumericText).mock.calls.map(([, , text]) => text);
 	}
 
-	return { compiled, store, tooltip, block, memory, renderValues };
+	return { compiled, store, tooltip, block, memory, publishCompileResult, renderValues };
 }
 
 const namedSource = (declaration = 'float& input &source:output') => `8f4e/v1
@@ -176,18 +155,18 @@ entryEnd`);
 	])(
 		'refreshes $declaration after a cached recompilation changes the layout',
 		async ({ declaration, moduleId, memoryId }) => {
-			const { compiled, store, memory, renderValues } = await setup(namedSource(declaration));
+			const { compiled, store, publishCompileResult, memory, renderValues } = await setup(namedSource(declaration));
 			const originalAddress = compiled.memoryPlan.modules[moduleId].memory[memoryId].byteAddress;
 			memory.float32[originalAddress / 4] = 1.5;
 			expect(renderValues()).toEqual([String(originalAddress), '1.5000']);
-			const next = await compileProject(parseProjectSource(namedSource(declaration)), {
+			const { compiled: next, inputRevision } = await compileCurrentProject(store.getState(), {
 				cache: compiled.cache,
 				startingMemoryAllocationUnitAddress: 16,
 			});
 			const nextAddress = next.memoryPlan.modules[moduleId].memory[memoryId].byteAddress;
 			expect(nextAddress).not.toBe(originalAddress);
 			memory.float32[nextAddress / 4] = 2.75;
-			store.set('compiler.result', { ...store.getState().compiler.result, ...next });
+			publishCompileResult(next, inputRevision);
 			expect(renderValues()).toEqual([String(nextAddress), '2.7500']);
 		}
 	);

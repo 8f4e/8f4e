@@ -1,9 +1,8 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
+import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
 import { getMemoryValueSpec } from '@8f4e/editor-state/memory';
 import { createMockCodeBlock, createMockState } from '@8f4e/editor-state-testing';
-import type { MemoryViews } from '@8f4e/web-ui';
 import { describe, expect, it, vi } from 'vitest';
-import { createDrawContextMock } from '../__tests__/rendering';
 import { createEmptyTooltipState } from '../state/layout';
 import type { TooltipState } from '../types';
 import drawTooltip, { getTooltipAnimationOffset } from './draw';
@@ -62,17 +61,7 @@ describe('selected line tooltip animation', () => {
 				},
 			],
 		};
-		const buffer = new ArrayBuffer(4);
-		const memoryViews: MemoryViews = {
-			int8: new Int8Array(buffer),
-			int16: new Int16Array(buffer),
-			int32: new Int32Array(buffer),
-			uint8: new Uint8Array(buffer),
-			uint16: new Uint16Array(buffer),
-			float32: new Float32Array(buffer),
-			float64: new Float64Array(0),
-		};
-		memoryViews.int32[0] = -1;
+		const memoryViews = createTestMemoryViews({ int32: Int32Array.of(-1) });
 		const engine = createDrawContextMock();
 
 		drawTooltip(engine, state, codeBlock, memoryViews, tooltip);
@@ -80,18 +69,6 @@ describe('selected line tooltip animation', () => {
 		expect(vi.mocked(engine.drawNumericText)).toHaveBeenCalledWith(8, 16, '?', highlightFont);
 	});
 });
-
-function createMemoryViews({ int32 = [] }: { int32?: number[] } = {}): MemoryViews {
-	return {
-		int8: new Int8Array(0),
-		int16: new Int16Array(0),
-		int32: new Int32Array(int32),
-		uint8: new Uint8Array(0),
-		uint16: new Uint16Array(0),
-		float32: new Float32Array(0),
-		float64: new Float64Array(0),
-	};
-}
 
 function createTooltipColors(
 	line: string,
@@ -175,7 +152,7 @@ describe('tooltip drawing', () => {
 		};
 		const engine = createDrawContextMock();
 
-		drawTooltip(engine, state, block, createMemoryViews(), tooltip);
+		drawTooltip(engine, state, block, createTestMemoryViews(), tooltip);
 
 		expect(vi.mocked(engine.drawFill)).toHaveBeenCalledWith(-192, 16, PALETTE_INDICES.inverseSurface, 184, 64);
 		expect(vi.mocked(engine.drawFill)).toHaveBeenCalledWith(-120, 48, PALETTE_INDICES.negativeSoft, 48, 16);
@@ -255,7 +232,7 @@ describe('tooltip drawing', () => {
 		};
 		const engine = createDrawContextMock();
 
-		drawTooltip(engine, state, block, createMemoryViews({ int32: [0, 0, 20, 0, 0, 123] }), tooltip);
+		drawTooltip(engine, state, block, createTestMemoryViews({ int32: Int32Array.of(0, 0, 20, 0, 0, 123) }), tooltip);
 
 		expect(vi.mocked(engine.drawSprite)).toHaveBeenCalledWith(
 			expect.any(Number),

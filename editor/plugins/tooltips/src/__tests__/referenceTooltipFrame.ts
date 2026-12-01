@@ -1,18 +1,9 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import initState, { setGridSize } from '@8f4e/editor-state';
-import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import initView, {
-	createEditorRenderRegistry,
-	type GlyphIds,
-	type MemoryViews,
-	type SpriteEngine,
-	textToGlyphIds,
-} from '@8f4e/web-ui';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
+import initView, { type GlyphIds, type SpriteEngine, textToGlyphIds } from '@8f4e/web-ui';
 import { vi } from 'vitest';
 import { tooltipsPlugin } from '../index';
-import { createCompilerResult } from './compilerResult';
-import { createEvents } from './events';
 
 export const referenceTooltipViewport = { width: 800, height: 400 };
 
@@ -21,7 +12,7 @@ export async function withReferenceTooltipFrame(
 	createRenderer: () => SpriteEngine,
 	assertFrame: () => Promise<void>
 ): Promise<void> {
-	const project = parseProjectSource(`8f4e/v1
+	const { project, compiled, memoryViews } = await compileTestProgram(`8f4e/v1
 entry main
 module source
 ; @pos 50 15
@@ -33,12 +24,8 @@ float& input &source:output
 float* pointer &source:output
 moduleEnd
 entryEnd`);
-	const compiled = await compileProject(project);
 	const now = vi.spyOn(performance, 'now').mockReturnValue(0);
-	const events = createEvents();
-	const store = initState(events, { callbacks: {} });
-	setGridSize(store.getState(), events, TEST_GRID_SIZE);
-	const renderRegistry = createEditorRenderRegistry();
+	const { store, state, events, renderRegistry, install, publishCompileResult, dispose } = createPluginTestHarness();
 	const glyphsByBlock = new WeakMap<object, GlyphIds[]>();
 	const removePreparation = store.layout.subscribe(({ codeBlock }) => {
 		glyphsByBlock.set(
@@ -66,20 +53,12 @@ entryEnd`);
 			);
 		});
 	});
-	const disposePlugin = tooltipsPlugin.setup({
-		store,
-		events,
-		renderRegistry,
-		menus: store.menus,
-		layout: store.layout,
-		loading: store.loading,
-	});
-	const state = store.getState();
+	const disposePlugin = install(tooltipsPlugin);
 	state.viewport.width = referenceTooltipViewport.width;
 	state.viewport.height = referenceTooltipViewport.height;
 	events.dispatch('loadProject', { project });
 	store.set('editorMode', 'edit');
-	store.set('compiler.result', createCompilerResult(compiled, state.compilerInputRevision));
+	publishCompileResult(compiled, state.compilerInputRevision);
 	const block = state.project.activeLevel.blocks.find(block => block.name === 'inspect')!;
 	store.set('project.activeLevel.selectedBlock', block);
 	store.set(
@@ -88,16 +67,6 @@ entryEnd`);
 	);
 	state.viewport.x = 0;
 	state.viewport.y = 0;
-	const buffer = new ArrayBuffer(65536);
-	const memoryViews: MemoryViews = {
-		int8: new Int8Array(buffer),
-		int16: new Int16Array(buffer),
-		int32: new Int32Array(buffer),
-		uint8: new Uint8Array(buffer),
-		uint16: new Uint16Array(buffer),
-		float32: new Float32Array(buffer),
-		float64: new Float64Array(buffer),
-	};
 	const target = compiled.memoryPlan.modules.source.memory.output;
 	memoryViews.float32[target.allocationUnitAddress] = 1.5;
 	memoryViews.float32[target.allocationUnitAddress + 1] = 2.5;
@@ -118,7 +87,7 @@ entryEnd`);
 		disposePlugin();
 		removePreparation();
 		disposeFixture();
-		store.dispose();
+		dispose();
 		now.mockRestore();
 	}
 }

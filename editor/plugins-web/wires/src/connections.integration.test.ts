@@ -1,11 +1,8 @@
-import { EventEmitter } from 'node:events';
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
-import initState, {
-	applyCodeBlockSourceEdits,
-	deleteCodeBlocks,
-	serializeProjectLevel,
-	setGridSize,
-} from '@8f4e/editor-state';
+import { parseProjectSource } from '@8f4e/compiler';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
+import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
+import { applyCodeBlockSourceEdits, deleteCodeBlocks, setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { EditorCodeBlock } from '@8f4e/editor-state-types';
 import type { FrameBlockPositions } from '@8f4e/web-ui';
@@ -32,30 +29,22 @@ afterEach(() => {
 });
 
 async function setup(text = source, gridReady = true) {
-	const project = parseProjectSource(text);
-	const compiled = await compileProject(project);
-	const { minPages, maxPages } = compiled.memoryImportLimits;
-	const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
-	const { instance } = await WebAssembly.instantiate(new Uint8Array(compiled.codeBuffer), { host: { memory } });
-	(instance.exports.initDefaults as CallableFunction)();
-	const memoryViews = {
-		int32: new Int32Array(memory.buffer),
-	};
-	const emitter = new EventEmitter();
-	const events = { on: emitter.on.bind(emitter), off: emitter.off.bind(emitter), dispatch: emitter.emit.bind(emitter) };
-	const store = initState(events, { callbacks: { getWordFromMemory: address => memoryViews.int32[address] } });
-	if (gridReady) setGridSize(store.getState(), events, TEST_GRID_SIZE);
-	const state = store.getState();
+	const { project, compiled, memoryViews } = await compileTestProgram(text);
+	const { store, state, events, publishCompileResult, dispose } = createPluginTestHarness(
+		{ getWordFromMemory: address => memoryViews.int32[address] },
+		{ gridSize: gridReady ? undefined : null }
+	);
+	cleanups.push(dispose);
 	const connections = createWireConnections(store, events);
+	cleanups.push(connections.dispose);
 	events.dispatch('loadProject', { project });
-	store.set('compiler.result', { ...compiled, inputRevision: state.compilerInputRevision });
+	publishCompileResult(compiled, state.compilerInputRevision);
 	const readConnections = (blockPositions: FrameBlockPositions = createFrameBlockPositionsFixture(state)) => {
 		const endpoints: Array<Parameters<WireConnectionVisitor>> = [];
 		connections.visit(blockPositions, memoryViews.int32, (...endpoint) => endpoints.push(endpoint));
 		return endpoints;
 	};
-	cleanups.push(store.dispose, connections.dispose);
-	return { store, state, events, memoryViews, readConnections };
+	return { store, state, events, memoryViews, readConnections, publishCompileResult };
 }
 
 describe('wire connections', () => {
@@ -240,16 +229,15 @@ entryEnd`);
 	});
 
 	it('rebinds geometry and the output index when compilation changes memory addresses', async () => {
-		const test = await setup();
-		const { state, store, memoryViews, readConnections } = test;
+		const { state, store, memoryViews, readConnections, publishCompileResult } = await setup();
 		const previousAddress = state.compiler.result.memoryPlan.modules.source.memory.output.byteAddress;
 		const block = state.project.activeLevel.blocks.find(item => item.name === 'source')!;
-		applyCodeBlockSourceEdits(test.store, [
+		applyCodeBlockSourceEdits(store, [
 			{ codeBlock: block, code: [...block.code.slice(0, 2), 'float _padding 0', ...block.code.slice(2)] },
 		]);
-		const result = await compileProject(serializeProjectLevel(state.project.rootLevel));
-		store.set('compiler.result', { ...result, inputRevision: state.compilerInputRevision });
-		const { source: compiledSource, sink } = result.memoryPlan.modules;
+		const { compiled, inputRevision } = await compileCurrentProject(state);
+		publishCompileResult(compiled, inputRevision);
+		const { source: compiledSource, sink } = compiled.memoryPlan.modules;
 		const outputAddress = compiledSource.memory.output.byteAddress;
 		expect(outputAddress).not.toBe(previousAddress);
 		memoryViews.int32[sink.memory.input.allocationUnitAddress] = previousAddress;
@@ -260,12 +248,12 @@ entryEnd`);
 	});
 
 	it('uses compiler metadata accepted before the grid is available once layout settles', async () => {
-		const { state, store, events, memoryViews, readConnections } = await setup(source, false);
-		const result = await compileProject(serializeProjectLevel(state.project.rootLevel), {
+		const { state, events, memoryViews, readConnections, publishCompileResult } = await setup(source, false);
+		const { compiled, inputRevision } = await compileCurrentProject(state, {
 			startingMemoryAllocationUnitAddress: 16,
 		});
-		store.set('compiler.result', { ...result, inputRevision: state.compilerInputRevision });
-		const { source: compiledSource, sink } = result.memoryPlan.modules;
+		publishCompileResult(compiled, inputRevision);
+		const { source: compiledSource, sink } = compiled.memoryPlan.modules;
 		memoryViews.int32[sink.memory.input.allocationUnitAddress] = compiledSource.memory.output.byteAddress;
 		expect(readConnections()).toHaveLength(0);
 

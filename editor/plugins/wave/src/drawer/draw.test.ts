@@ -1,24 +1,15 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
+import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
 import { getMemoryValueSpec } from '@8f4e/editor-state/memory';
 import { createMockState } from '@8f4e/editor-state-testing';
-import type { MemoryViews } from '@8f4e/web-ui';
 import { describe, expect, it } from 'vitest';
-import { createDrawContextMock } from '../__tests__/rendering';
 import { createWaveformPeaks, MAX_WAVEFORM_SAMPLE_READS } from '../helpers/peaks';
 import type { Wave } from '../types';
 import drawWaves from './draw';
 
-function memoryViews(byteLength = 64): MemoryViews {
+function memoryViews(byteLength = 64) {
 	const buffer = new ArrayBuffer(byteLength);
-	return {
-		int8: new Int8Array(buffer),
-		uint8: new Uint8Array(buffer),
-		int16: new Int16Array(buffer),
-		uint16: new Uint16Array(buffer),
-		int32: new Int32Array(buffer),
-		float32: new Float32Array(buffer),
-		float64: new Float64Array(buffer),
-	};
+	return createTestMemoryViews({ int8: new Int8Array(buffer), int32: new Int32Array(buffer) });
 }
 function wave(): Wave {
 	return {

@@ -1,11 +1,11 @@
-import { EventEmitter } from 'node:events';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import initState, { setGridSize } from '@8f4e/editor-state';
-import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
+import { setGridSize, updateViewport } from '@8f4e/editor-state';
 import type { CodeBlockPointerDownEvent, EditorCodeBlock, InternalPointerEvent } from '@8f4e/editor-state-types';
 import { parseProjectSource } from '@8f4e/project-preparser';
-import { createEditorRenderRegistry, type DrawContext, type MemoryViews, textToGlyphIds } from '@8f4e/web-ui';
-import { afterEach, expect, it, vi } from 'vitest';
+import { textToGlyphIds } from '@8f4e/web-ui';
+import { expect, it, onTestFinished, vi } from 'vitest';
 import { enterGroupButtonPlugin } from './index';
 
 const source = `8f4e/v1
@@ -31,45 +31,22 @@ module ordinary
 moduleEnd
 entryEnd`;
 
-const cleanups: Array<() => void> = [];
-afterEach(() => {
-	while (cleanups.length) cleanups.pop()!();
-});
-
 function setup() {
-	const emitter = new EventEmitter();
-	const events = { on: emitter.on.bind(emitter), off: emitter.off.bind(emitter), dispatch: emitter.emit.bind(emitter) };
-	const store = initState(events, { callbacks: {} });
-	setGridSize(store.getState(), events, TEST_GRID_SIZE);
+	const { store, state, events, dispatchAsync, renderRegistry, install, dispose } = createPluginTestHarness();
+	onTestFinished(dispose);
 	events.dispatch('loadProject', { project: parseProjectSource(source) });
-	const state = store.getState();
 	const root = state.project.activeLevel;
 	const block = root.blocks.find(block => block.name === 'outer')!;
 	const ordinary = root.blocks.find(block => block.name === 'ordinary')!;
 	const height = block.height;
-	const renderRegistry = createEditorRenderRegistry();
-	const dispose = enterGroupButtonPlugin.setup({
-		store,
-		events,
-		layout: store.layout,
-		menus: store.menus,
-		loading: store.loading,
-		renderRegistry,
-	});
-	cleanups.push(store.dispose, dispose);
-	const drawFill = vi.fn();
-	const drawGlyphs = vi.fn();
+	const uninstall = install(enterGroupButtonPlugin);
+	const draw = createDrawContextMock();
+	const memoryViews = createTestMemoryViews();
 	const openGroup = vi.fn();
 	events.on('openProjectGroup', openGroup);
 	const render = (codeBlock = block) => {
-		drawFill.mockClear();
-		drawGlyphs.mockClear();
-		renderRegistry.drawCodeBlock({
-			state,
-			codeBlock,
-			draw: { drawFill, drawGlyphs } as unknown as DrawContext,
-			memoryViews: {} as MemoryViews,
-		});
+		draw.clear();
+		renderRegistry.drawCodeBlock({ state, codeBlock, draw, memoryViews });
 	};
 	const pointer = (
 		codeBlock: EditorCodeBlock,
@@ -109,17 +86,18 @@ function setup() {
 		store,
 		state,
 		events,
+		dispatchAsync,
 		block,
 		ordinary,
 		height,
 		render,
-		drawFill,
-		drawGlyphs,
+		drawFill: draw.drawFill,
+		drawGlyphs: draw.drawGlyphs,
 		openGroup,
 		press,
 		release,
 		pointer,
-		dispose,
+		uninstall,
 	};
 }
 
@@ -152,10 +130,9 @@ it('reserves two rows for a centered flat button and half-block shadow, even whe
 it('uses current font geometry and remains centered after the code block width changes', () => {
 	const test = setup();
 	const contribution = test.store.layout.createContribution();
+	onTestFinished(contribution.dispose);
 	contribution.update(test.block, { verticalSpaceAfterSourceLine: [], minGridWidth: 53 });
-	test.state.viewport.vGrid = 7;
-	test.state.viewport.hGrid = 14;
-	test.events.dispatch('gridSizeChanged');
+	setGridSize(test.state, test.events, { vGrid: 7, hGrid: 14 });
 	test.render();
 	const [x, y, , width, height] = test.drawFill.mock.calls[0];
 	expect(x + width / 2).toBe(test.block.width / 2);
@@ -170,7 +147,6 @@ it('uses current font geometry and remains centered after the code block width c
 		textToGlyphIds('Enter group'),
 		PALETTE_INDICES.selectionInk
 	);
-	contribution.dispose();
 });
 
 it('softens only the shadow when switching to a light palette', () => {
@@ -189,8 +165,7 @@ it('softens only the shadow when switching to a light palette', () => {
 
 it('claims the button press and dispatches openProjectGroup on release inside', () => {
 	const test = setup();
-	test.state.viewport.x = 11;
-	test.state.viewport.y = 15;
+	updateViewport(test.state, 11, 15, test.events);
 	test.render();
 	const face = test.drawFill.mock.calls[0];
 	const label = test.drawGlyphs.mock.calls[2];
@@ -201,6 +176,26 @@ it('claims the button press and dispatches openProjectGroup on release inside', 
 	expect(test.drawGlyphs.mock.calls).toEqual([label]);
 	expect(test.release().stopPropagation).toBe(true);
 	expect(test.openGroup).toHaveBeenCalledExactlyOnceWith({ codeBlock: test.block });
+});
+
+it('routes a button gesture without selecting or dragging the group block', () => {
+	const test = setup();
+	test.events.dispatch('enterEditMode');
+	test.store.set('project.activeLevel.selectedBlock', test.ordinary);
+	const { x, y } = test.block;
+
+	const press = test.pointer(test.block);
+	test.events.dispatch('pointerdown', press);
+	expect(press.stopPropagation).toBe(true);
+	expect(test.state.project.activeLevel.selectedBlock).toBe(test.ordinary);
+	expect(test.state.project.draggedCodeBlock).toBeUndefined();
+
+	const move = test.pointer(test.block, { movementX: 8, movementY: 4 });
+	test.events.dispatch('pointermove', move);
+	expect(move.stopPropagation).toBe(true);
+	expect(test.block).toMatchObject({ x, y });
+	expect(test.release().stopPropagation).toBe(true);
+	expect(test.state.project.activeLevel).toBe(test.block.childLevel);
 });
 
 it('keeps a group button press active during a caret move in another block', () => {
@@ -277,8 +272,8 @@ it('cancels the button press when a dialog opens, even if it closes before relea
 it('cancels the button press when a context menu opens, even if it closes before release', async () => {
 	const test = setup();
 	expect(test.press().stopPropagation).toBe(true);
-	test.events.dispatch('contextmenu', test.pointer(test.block, { buttons: 2 }));
-	await vi.waitFor(() => expect(test.state.contextMenu.items.length).toBeGreaterThan(0));
+	await test.dispatchAsync('contextmenu', test.pointer(test.block, { buttons: 2 }));
+	expect(test.state.contextMenu.items.length).toBeGreaterThan(0);
 	expect(test.state.contextMenu.open).toBe(true);
 	test.render();
 	expect(test.drawGlyphs).toHaveBeenCalledTimes(3);
@@ -291,7 +286,7 @@ it('cancels the button press when a context menu opens, even if it closes before
 it('removes drawing, layout contributions, and input handlers on disposal', () => {
 	const test = setup();
 	test.press();
-	test.dispose();
+	test.uninstall();
 	expect(test.block.height).toBe(test.height);
 	expect(test.block.gaps.size).toBe(0);
 	test.render();

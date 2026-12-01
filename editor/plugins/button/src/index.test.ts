@@ -1,77 +1,35 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import initState, { setGridSize } from '@8f4e/editor-state';
-import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
+import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
 import type { MemoryWriter } from '@8f4e/editor-state-types';
-import { createEditorRenderRegistry, type MemoryViews, textToGlyphIds } from '@8f4e/web-ui';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createEvents } from './__tests__/events';
-import { createDrawContextMock } from './__tests__/rendering';
+import { textToGlyphIds } from '@8f4e/web-ui';
+import { describe, expect, it, vi } from 'vitest';
 import { createButtonPlugin } from './index';
 
-const cleanups: Array<() => void> = [];
 const source = ['module controls', 'int gate 0', '; @button &gate', 'moduleEnd'];
 
-async function setup(code = source, installed = true, name = 'controls') {
-	const project = parseProjectSource(['8f4e/v1', 'entry main', ...code, 'entryEnd'].join('\n'));
-	const compiled = await compileProject(project);
-	const buffer = new ArrayBuffer(65536);
-	const memoryViews: MemoryViews = {
-		int8: new Int8Array(buffer),
-		int16: new Int16Array(buffer),
-		int32: new Int32Array(buffer),
-		uint8: new Uint8Array(buffer),
-		uint16: new Uint16Array(buffer),
-		float32: new Float32Array(buffer),
-		float64: new Float64Array(buffer),
-	};
-	const events = createEvents();
-	const write = vi.fn<MemoryWriter>(({ byteAddress, valueType }, value) => {
-		const view = memoryViews[valueType];
-		view[byteAddress / view.BYTES_PER_ELEMENT] = value;
+async function setup(code = source, installed = true) {
+	const write = vi.fn<MemoryWriter>();
+	const fixture = await setupCompiledBlockTest(code, {
+		blockName: 'controls',
+		plugin: installed
+			? ({ memoryViews }) => {
+					write.mockImplementation(({ byteAddress, valueType }, value) => {
+						const view = memoryViews[valueType];
+						view[byteAddress / view.BYTES_PER_ELEMENT] = value;
+					});
+					return createButtonPlugin({ writeMemory: write });
+				}
+			: undefined,
 	});
-	const store = initState(events, {
-		callbacks: {},
-	});
-	setGridSize(store.getState(), events, TEST_GRID_SIZE);
-	const renderRegistry = createEditorRenderRegistry();
-	const dispose = installed
-		? createButtonPlugin({ writeMemory: write }).setup({
-				store,
-				events,
-				menus: store.menus,
-				layout: store.layout,
-				loading: store.loading,
-				renderRegistry,
-			})
-		: () => {};
-	cleanups.push(() => {
-		dispose();
-		store.dispose();
-	});
-	const state = store.getState();
-	events.dispatch('loadProject', { project });
-	store.set('compiler.result', { ...compiled, inputRevision: state.compilerInputRevision });
-	events.dispatch('enterEditMode');
-	const codeBlock = state.project.activeLevel.blocks.find(block => block.name === name)!;
-	const draw = createDrawContextMock();
-	const render = () => {
-		vi.mocked(draw.drawFill).mockClear();
-		vi.mocked(draw.drawGlyphs).mockClear();
-		renderRegistry.drawCodeBlock({ draw, state, codeBlock, memoryViews });
-	};
+	const { block: codeBlock, state, events } = fixture;
 	const point = (row = 2) => ({
 		x: codeBlock.x + codeBlock.width - 4 * state.viewport.vGrid - state.viewport.x + 1,
 		y: codeBlock.y + row * state.viewport.hGrid - state.viewport.y + 1,
 	});
 	const press = (row = 2) => events.dispatch('codeBlockPointerDown', { codeBlock, ...point(row) });
 	const release = () => events.dispatch('codeBlockPointerUp');
-	return { store, state, codeBlock, events, memoryViews, draw, write, render, point, press, release, dispose };
+	return { ...fixture, codeBlock, write, point, press, release };
 }
-
-afterEach(() => {
-	while (cleanups.length) cleanups.pop()!();
-});
 
 describe('button plugin', () => {
 	it('presses and releases the target of a fixed reference', async () => {
@@ -364,7 +322,7 @@ describe('button plugin', () => {
 	it('releases a held button and unregisters its listeners, directive, and drawer on disposal', async () => {
 		const test = await setup();
 		test.press();
-		test.dispose();
+		test.uninstall();
 		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: expect.any(Number), valueType: 'int32' }, 0);
 		test.write.mockClear();
 		test.press();
@@ -380,7 +338,7 @@ describe('button plugin', () => {
 		first.press();
 		second.release();
 		expect(second.write).not.toHaveBeenCalled();
-		first.dispose();
+		first.uninstall();
 		second.press();
 		second.render();
 		expect(second.draw.drawGlyphs).toHaveBeenCalledWith(

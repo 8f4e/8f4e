@@ -1,4 +1,5 @@
 import { parseProjectSource } from '@8f4e/compiler';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import {
 	applyCodeBlockSourceEdits,
 	createEditorCommandApi,
@@ -9,7 +10,6 @@ import {
 } from '@8f4e/editor-state';
 import { getProjectGroups, getProjectModules } from '@8f4e/language-spec';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { setupPlugin } from './__tests__/setup';
 import { createSessionPersistencePlugin } from './index';
 
 const cleanups: Array<() => void> = [];
@@ -26,14 +26,17 @@ function createStorage() {
 	};
 }
 function setup(storage = createStorage(), restoreOnStartup = true, storageKey = 'session') {
-	const test = setupPlugin(createSessionPersistencePlugin({ storage, storageKey, restoreOnStartup }));
-	cleanups.push(test.dispose);
+	const harness = createPluginTestHarness();
+	cleanups.push(harness.dispose);
+	const { events, install } = harness;
+	events.dispatch('enterEditMode');
+	const disposePlugin = install(createSessionPersistencePlugin({ storage, storageKey, restoreOnStartup }));
 	const boot = () => {
-		test.events.dispatch('loadProject', { project: EMPTY_DEFAULT_PROJECT });
-		test.events.dispatch('enterEditMode');
-		test.events.dispatch('prepareInitialProject');
+		events.dispatch('loadProject', { project: EMPTY_DEFAULT_PROJECT });
+		events.dispatch('enterEditMode');
+		events.dispatch('prepareInitialProject');
 	};
-	return { ...test, storage, boot };
+	return { ...harness, disposePlugin, storage, boot };
 }
 afterEach(() => {
 	while (cleanups.length) cleanups.pop()!();

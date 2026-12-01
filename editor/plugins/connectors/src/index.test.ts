@@ -1,12 +1,13 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import initState, { applyCodeBlockSourceEdits, setGridSize } from '@8f4e/editor-state';
-import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
+import { createDrawContextMock } from '@8f4e/editor-plugin-testing/drawing';
+import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
+import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
 import type { EditorCodeBlock } from '@8f4e/editor-state-types';
-import initWebUi, { createEditorRenderRegistry, type DrawContext, type MemoryViews } from '@8f4e/web-ui';
+import initWebUi from '@8f4e/web-ui';
 import { AsciiRenderer } from '@8f4e/web-ui-testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createEvents } from './__tests__/events';
 import { connectorsPlugin } from './index';
 
 const source = `8f4e/v1
@@ -29,50 +30,21 @@ afterEach(() => {
 });
 
 async function setup(text = source) {
-	const project = parseProjectSource(text);
-	const compiled = await compileProject(project);
-	const { minPages, maxPages } = compiled.memoryImportLimits;
-	const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
-	const { instance } = await WebAssembly.instantiate(new Uint8Array(compiled.codeBuffer), { host: { memory } });
-	(instance.exports.initDefaults as CallableFunction)();
-	const memoryViews: MemoryViews = {
-		int8: new Int8Array(memory.buffer),
-		uint8: new Uint8Array(memory.buffer),
-		int16: new Int16Array(memory.buffer),
-		uint16: new Uint16Array(memory.buffer),
-		int32: new Int32Array(memory.buffer),
-		float32: new Float32Array(memory.buffer),
-		float64: new Float64Array(memory.buffer),
-	};
-	const events = createEvents();
-	const store = initState(events, { callbacks: { getWordFromMemory: address => memoryViews.int32[address] } });
-	setGridSize(store.getState(), events, TEST_GRID_SIZE);
-	const renderRegistry = createEditorRenderRegistry();
+	const { project, compiled, memoryViews } = await compileTestProgram(text);
+	const fixture = createPluginTestHarness({ getWordFromMemory: address => memoryViews.int32[address] });
+	const { state, events, renderRegistry } = fixture;
+	cleanups.push(fixture.dispose);
 	const registerRenderLayer = vi.spyOn(renderRegistry, 'registerRenderLayer');
-	const dispose = connectorsPlugin.setup({
-		store,
-		events,
-		menus: store.menus,
-		layout: store.layout,
-		loading: store.loading,
-		renderRegistry,
-	});
-	const state = store.getState();
+	fixture.install(connectorsPlugin);
 	events.dispatch('loadProject', { project });
-	store.set('compiler.result', { ...compiled, inputRevision: state.compilerInputRevision });
+	fixture.publishCompileResult(compiled, state.compilerInputRevision);
 
 	const connectorPositions = (codeBlock: EditorCodeBlock) => {
-		const drawFill = vi.fn();
-		renderRegistry.drawCodeBlock({
-			draw: { drawFill, drawSprite: vi.fn() } as unknown as DrawContext,
-			state,
-			codeBlock,
-			memoryViews,
-		});
-		return drawFill.mock.calls.map(([x, y]) => ({ x, y }));
+		const draw = createDrawContextMock();
+		renderRegistry.drawCodeBlock({ draw, state, codeBlock, memoryViews });
+		return draw.drawFill.mock.calls.map(([x, y]) => ({ x, y }));
 	};
-	cleanups.push(store.dispose, dispose);
-	return { store, state, events, renderRegistry, memoryViews, registerRenderLayer, connectorPositions };
+	return { ...fixture, memoryViews, registerRenderLayer, connectorPositions };
 }
 
 describe('connectors plugin', () => {
@@ -102,28 +74,23 @@ describe('connectors plugin', () => {
 	});
 
 	it('reads the relocated memory declaration after accepting compiler metadata', async () => {
-		const { store, state, renderRegistry, memoryViews } = await setup();
+		const { state, renderRegistry, memoryViews, publishCompileResult } = await setup();
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'source')!;
 		const original = state.compiler.result.memoryPlan.modules.source.memory.output;
-		const compiled = await compileProject(parseProjectSource(source), { startingMemoryAllocationUnitAddress: 16 });
+		const { compiled, inputRevision } = await compileCurrentProject(state, { startingMemoryAllocationUnitAddress: 16 });
 		const relocated = compiled.memoryPlan.modules.source.memory.output;
 		expect(relocated.allocationUnitAddress).not.toBe(original.allocationUnitAddress);
 		memoryViews.float32[original.allocationUnitAddress] = -1;
 		memoryViews.float32[relocated.allocationUnitAddress] = 1;
 
 		const markerColor = () => {
-			const drawSprite = vi.fn();
-			renderRegistry.drawCodeBlock({
-				draw: { drawFill: vi.fn(), drawSprite } as unknown as DrawContext,
-				state,
-				codeBlock: block,
-				memoryViews,
-			});
-			return drawSprite.mock.calls.find(([, , glyph]) => glyph === 42)?.[3];
+			const draw = createDrawContextMock();
+			renderRegistry.drawCodeBlock({ draw, state, codeBlock: block, memoryViews });
+			return draw.drawSprite.mock.calls.find(([, , glyph]) => glyph === 42)?.[3];
 		};
 
 		expect(markerColor()).toBe(PALETTE_INDICES.primaryDark3);
-		store.set('compiler.result', { ...compiled, inputRevision: state.compilerInputRevision });
+		publishCompileResult(compiled, inputRevision);
 		expect(markerColor()).toBe(PALETTE_INDICES.negativeBase);
 	});
 

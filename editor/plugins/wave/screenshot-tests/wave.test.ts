@@ -1,13 +1,13 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import type { PaletteConfig } from '@8f4e/editor-palette';
-import initState from '@8f4e/editor-state';
-import initView, { createEditorRenderRegistry, type MemoryViews } from '@8f4e/web-ui';
+import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
+import initView, { type MemoryViews } from '@8f4e/web-ui';
 import { Engine } from 'glugglugglug';
-import { expect, test } from 'vitest';
-import { createEvents } from '../src/__tests__/events';
+import { expect, onTestFinished, test } from 'vitest';
 import { wavePlugin } from '../src/index';
 
-type WaveMemory = Awaited<ReturnType<typeof compileProject>>['memoryPlan']['modules'][string]['memory'];
+type WaveMemory = Awaited<
+	ReturnType<typeof setupCompiledBlockTest>
+>['compiled']['memoryPlan']['modules'][string]['memory'];
 
 async function drawWaveFixture(
 	source: string,
@@ -19,47 +19,14 @@ async function drawWaveFixture(
 	canvas.height = 512;
 	canvas.style.background = '#000';
 	document.body.append(canvas);
-	const project = parseProjectSource(`8f4e/v1
-entry main
-module audio
-; @pos 4 3
-${source}
-moduleEnd
-entryEnd`);
-	const compiled = await compileProject(project);
-	const events = createEvents();
-	const store = initState(events, {
-		callbacks: {},
-	});
-	store.set('editorMode', 'edit');
-	const renderRegistry = createEditorRenderRegistry();
-	const disposePlugin = wavePlugin.setup({
-		store,
-		events,
-		menus: store.menus,
-		layout: store.layout,
-		loading: store.loading,
-		renderRegistry,
-	});
-	const state = store.getState();
+	onTestFinished(() => canvas.remove());
+	const { store, events, state, renderRegistry, compiled, memoryViews } = await setupCompiledBlockTest(
+		['module audio', '; @pos 4 3', ...source.split('\n'), 'moduleEnd'],
+		{ blockName: 'audio', plugin: wavePlugin }
+	);
 	state.viewport.width = canvas.width;
 	state.viewport.height = canvas.height;
-	events.dispatch('loadProject', { project });
-	store.set('compiler.result', { ...compiled, inputRevision: state.compilerInputRevision });
-	store.set('editorMode', 'edit');
-	const codeBlock = state.project.activeLevel.blocks.find(block => block.name === 'audio')!;
-	store.set('project.activeLevel.blocks', [codeBlock]);
 	store.set('editorConfig.color', colors);
-	const buffer = new ArrayBuffer(65536);
-	const memoryViews: MemoryViews = {
-		int8: new Int8Array(buffer),
-		uint8: new Uint8Array(buffer),
-		int16: new Int16Array(buffer),
-		uint16: new Uint16Array(buffer),
-		int32: new Int32Array(buffer),
-		float32: new Float32Array(buffer),
-		float64: new Float64Array(buffer),
-	};
 	initialize(memoryViews, compiled.memoryPlan.modules.audio.memory);
 
 	const renderer = await initView(store, events, new Engine(canvas), memoryViews, {
@@ -72,9 +39,6 @@ entryEnd`);
 		await expect(canvas).toMatchScreenshot();
 	} finally {
 		renderer.destroy();
-		disposePlugin();
-		store.dispose();
-		canvas.remove();
 	}
 }
 

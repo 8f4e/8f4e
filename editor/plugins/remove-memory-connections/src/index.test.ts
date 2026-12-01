@@ -1,58 +1,28 @@
 import { parseProjectSource } from '@8f4e/compiler';
-import initState, { setGridSize } from '@8f4e/editor-state';
-import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import { createEditorRenderRegistry } from '@8f4e/web-ui';
-import { afterEach, describe, expect, it } from 'vitest';
-import { createEvents } from './__tests__/events';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { removeMemoryConnectionsPlugin } from './index';
-
-const cleanups: Array<() => void> = [];
 
 function setup(
 	code = ['module target', 'float value &other:output', 'moduleEnd'],
 	installed = true,
 	mode: 'edit' | 'view' = 'edit'
 ) {
-	const events = createEvents();
-
-	const store = initState(events, {
-		callbacks: {},
-	});
-	setGridSize(store.getState(), events, TEST_GRID_SIZE);
+	const { store, state, events, dispatchAsync, install, dispose } = createPluginTestHarness();
+	onTestFinished(dispose);
 	events.dispatch(mode === 'edit' ? 'enterEditMode' : 'exitToViewMode');
-	const disposePlugin = installed
-		? removeMemoryConnectionsPlugin.setup({
-				store,
-				events,
-				menus: store.menus,
-				layout: store.layout,
-				loading: store.loading,
-				renderRegistry: createEditorRenderRegistry(),
-			})
-		: () => {};
-	cleanups.push(() => {
-		disposePlugin();
-		store.dispose();
-	});
+	const disposePlugin = installed ? install(removeMemoryConnectionsPlugin) : () => {};
 	events.dispatch('loadProject', {
 		project: parseProjectSource(
 			`8f4e/v1\nconstants env\n; @pos 120 60\nconstantsEnd\nentry main\n${code.join('\n')}\nentryEnd`
 		),
 	});
 	events.dispatch(mode === 'edit' ? 'enterEditMode' : 'exitToViewMode');
-	const state = store.getState();
 	const block = state.project.rootLevel.blocks.find(candidate => candidate.name === 'target')!;
 
-	const openMenu = async () => {
-		events.dispatch('contextmenu', { x: block.x + 8, y: block.y + 8 });
-		await Promise.resolve();
-	};
+	const openMenu = () => dispatchAsync('contextmenu', { x: block.x + 8, y: block.y + 8 });
 	return { store, state, events, block, disposePlugin, openMenu };
 }
-
-afterEach(() => {
-	while (cleanups.length) cleanups.pop()!();
-});
 
 describe('remove memory connections plugin', () => {
 	it('publishes the edited source before advancing compilation, and ignores repeated removal', () => {

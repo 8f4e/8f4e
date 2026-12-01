@@ -1,8 +1,7 @@
-import { EventEmitter } from 'node:events';
-import initState, { EMPTY_DEFAULT_PROJECT } from '@8f4e/editor-state';
-import type { EventDispatcher } from '@8f4e/editor-state-types';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { EMPTY_DEFAULT_PROJECT } from '@8f4e/editor-state';
 import { FONT_NAMES, type Font } from '@8f4e/sprite-generator';
-import { createEditorRenderRegistry, getAppearanceFont, registerWebUiConfig } from '@8f4e/web-ui';
+import { getAppearanceFont } from '@8f4e/web-ui';
 import { afterEach } from 'vitest';
 import { createFontPreviewPlugin } from '../index';
 
@@ -20,28 +19,10 @@ export function project(font = FONT_NAMES[0]) {
 
 export function setup(defaultFont?: Font) {
 	const inputTarget = new EventTarget() as HTMLElement;
-	const emitter = new EventEmitter();
-	const events: EventDispatcher = {
-		on: (name, callback, options) => {
-			if (options?.capture) emitter.prependListener(name, callback);
-			else emitter.on(name, callback);
-		},
-		off: emitter.off.bind(emitter),
-		dispatch: emitter.emit.bind(emitter),
-	};
-	const store = initState(events, { callbacks: {} });
-	registerWebUiConfig(store);
+	const { store, state, events, renderRegistry, install, dispose } = createPluginTestHarness({}, { gridSize: null });
+	cleanups.push(dispose);
 	events.dispatch('loadProject', { project: project() });
-	const renderRegistry = createEditorRenderRegistry();
-	const disposePlugin = createFontPreviewPlugin({ inputTarget, defaultFont }).setup({
-		store,
-		events,
-		renderRegistry,
-		menus: store.menus,
-		layout: store.layout,
-		loading: store.loading,
-	});
-	cleanups.push(store.dispose, disposePlugin);
+	const disposePlugin = install(createFontPreviewPlugin({ inputTarget, defaultFont }));
 	const key = (key: string, options: KeyboardEventInit = {}, prevented = false) => {
 		const event = Object.assign(new Event('keydown', { cancelable: true }), { key, ...options });
 		if (prevented) event.preventDefault();
@@ -49,10 +30,10 @@ export function setup(defaultFont?: Font) {
 		return event;
 	};
 	return {
-		state: store.getState(),
+		state,
 		store,
 		events,
-		font: () => getAppearanceFont(store.getState(), defaultFont),
+		font: () => getAppearanceFont(state, defaultFont),
 		drawCanvasOverlays: renderRegistry.drawCanvasOverlays,
 		key,
 		disposePlugin,

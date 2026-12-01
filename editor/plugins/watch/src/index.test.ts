@@ -1,5 +1,5 @@
 import { getVisualLineWidth } from '@8f4e/editor-state';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { exposedSource } from './__tests__/exposed-source';
 import { setup } from './__tests__/setup';
 import { createWatchPlugin } from './index';
@@ -172,9 +172,9 @@ describe('watch plugin', () => {
 				);
 			};
 			expectValue('7');
-			test.run();
+			test.runCycle();
 			expectValue('12');
-			test.run();
+			test.runCycle();
 			expectValue('13');
 			expect(test.state.project.activeLevel.selectedBlock).toBe(selected);
 			expect(test.state.projectChange.revision).toBe(revision);
@@ -198,7 +198,7 @@ describe('watch plugin', () => {
 			'store',
 			'moduleEnd',
 		]);
-		test.run();
+		test.runCycle();
 		test.render();
 		expect(test.draw.drawNumericText).toHaveBeenCalledExactlyOnceWith(
 			expect.any(Number),
@@ -225,7 +225,7 @@ describe('watch plugin', () => {
 			'02',
 			expect.any(Number)
 		);
-		test.run();
+		test.runCycle();
 		test.render();
 		expect(test.draw.drawNumericText).toHaveBeenCalledExactlyOnceWith(
 			expect.any(Number),
@@ -286,7 +286,8 @@ describe('watch plugin', () => {
 	});
 	it('honors a changing host motion preference', async () => {
 		let reduced = false;
-		vi.spyOn(performance, 'now').mockReturnValue(1100);
+		const now = vi.spyOn(performance, 'now').mockReturnValue(1100);
+		onTestFinished(() => void now.mockRestore());
 		const test = await setup(createWatchPlugin({ prefersReducedMotion: () => reduced }), source);
 		test.render();
 		expect(vi.mocked(test.draw.drawSprite).mock.calls[0][4]).toBeGreaterThan(test.state.viewport.vGrid);
@@ -306,7 +307,7 @@ describe('watch plugin', () => {
 		first.update(source);
 		first.render();
 		expect(first.draw.drawNumericText).toHaveBeenCalled();
-		first.dispose();
+		first.uninstall();
 		first.render();
 		second.render();
 		expect(first.draw.drawNumericText).not.toHaveBeenCalled();

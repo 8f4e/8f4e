@@ -1,67 +1,29 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import initState, { displayRowToGridRow, getCodeBlockGridWidth, setGridSize } from '@8f4e/editor-state';
-import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
+import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
+import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
+import { displayRowToGridRow, getCodeBlockGridWidth } from '@8f4e/editor-state';
 import type { MemoryWriter } from '@8f4e/editor-state-types';
-import { createEditorRenderRegistry, type MemoryViews, textToGlyphIds } from '@8f4e/web-ui';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createEvents } from './__tests__/events';
-import { createDrawContextMock } from './__tests__/rendering';
+import { textToGlyphIds } from '@8f4e/web-ui';
+import { describe, expect, it, vi } from 'vitest';
 import { createPianoPlugin } from './index';
 
-const cleanups: Array<() => void> = [];
 const source = ['module controls', 'int[] notes 4', 'int count 0', '; @piano &notes &count 48', 'moduleEnd'];
 
 async function setup(code = source, installed = true, name = 'controls') {
-	const project = parseProjectSource(['8f4e/v1', 'entry main', ...code, 'entryEnd'].join('\n'));
-	const compiled = await compileProject(project);
-	const buffer = new ArrayBuffer(65536);
-	const memoryViews: MemoryViews = {
-		int8: new Int8Array(buffer),
-		uint8: new Uint8Array(buffer),
-		int16: new Int16Array(buffer),
-		uint16: new Uint16Array(buffer),
-		int32: new Int32Array(buffer),
-		float32: new Float32Array(buffer),
-		float64: new Float64Array(buffer),
-	};
-	const events = createEvents();
-	const write = vi.fn<MemoryWriter>(({ byteAddress, valueType }, value) => {
-		const view = memoryViews[valueType];
-		view[byteAddress / view.BYTES_PER_ELEMENT] = value;
+	const write = vi.fn<MemoryWriter>();
+	const fixture = await setupCompiledBlockTest(code, {
+		blockName: name,
+		plugin: installed
+			? ({ memoryViews }) => {
+					write.mockImplementation(({ byteAddress, valueType }, value) => {
+						const view = memoryViews[valueType];
+						view[byteAddress / view.BYTES_PER_ELEMENT] = value;
+					});
+					return createPianoPlugin({ writeMemory: write });
+				}
+			: undefined,
 	});
-	const store = initState(events, {
-		callbacks: {
-			getWordFromMemory: address => memoryViews.int32[address],
-		},
-	});
-	setGridSize(store.getState(), events, TEST_GRID_SIZE);
-	const renderRegistry = createEditorRenderRegistry();
-	const dispose = installed
-		? createPianoPlugin({ writeMemory: write }).setup({
-				store,
-				events,
-				menus: store.menus,
-				layout: store.layout,
-				loading: store.loading,
-				renderRegistry,
-			})
-		: () => {};
-	cleanups.push(() => {
-		dispose();
-		store.dispose();
-	});
-	const state = store.getState();
-	events.dispatch('loadProject', { project });
-	store.set('compiler.result', { ...compiled, inputRevision: state.compilerInputRevision });
-	events.dispatch('enterEditMode');
-	const codeBlock = state.project.activeLevel.blocks.find(block => block.name === name)!;
-	const draw = createDrawContextMock();
-	const render = () => {
-		vi.mocked(draw.drawFill).mockClear();
-		vi.mocked(draw.drawGlyphs).mockClear();
-		renderRegistry.drawCodeBlock({ draw, state, codeBlock, memoryViews });
-	};
+	const { block: codeBlock, state, events, dispatchAsync } = fixture;
 	const point = (key = 0, sourceLineIndex = 3) => {
 		const row = codeBlock.displayModel.sourceLineIndexToDisplayRow[sourceLineIndex]!;
 		return {
@@ -86,34 +48,21 @@ async function setup(code = source, installed = true, name = 'controls') {
 	const click = (key = 0, line = 3) => clickAt(point(key, line));
 	const initialRevision = state.compilerInputRevision;
 	const menuItems = async () => {
-		events.dispatch('openSubMenu', { menu: 'codeBlockMenu', payload: { codeBlock } });
-		await Promise.resolve();
-		await Promise.resolve();
+		await dispatchAsync('openSubMenu', { menu: 'codeBlockMenu', payload: { codeBlock } });
 		return state.contextMenu.items.filter(item => item.title === 'Save piano values to code');
 	};
 	return {
+		...fixture,
 		initialRevision,
-		store,
-		state,
-		events,
 		codeBlock,
-		compiled,
-		memoryViews,
-		draw,
-		render,
 		write,
 		point,
 		press,
 		click,
 		clickAt,
 		menuItems,
-		dispose,
 	};
 }
-
-afterEach(() => {
-	while (cleanups.length) cleanups.pop()!();
-});
 
 describe('piano plugin', () => {
 	it('draws and responds to pointer input below @hide only while the block is expanded', async () => {
@@ -147,13 +96,10 @@ describe('piano plugin', () => {
 	});
 	it('rebinds drawing and interaction after compilation relocates memory without changing layout', async () => {
 		const test = await setup();
-		const replacement = await compileProject(
-			parseProjectSource(['8f4e/v1', 'entry main', ...source, 'entryEnd'].join('\n')),
-			{
-				cache: test.compiled.cache,
-				startingMemoryAllocationUnitAddress: 32,
-			}
-		);
+		const { compiled: replacement, inputRevision } = await compileCurrentProject(test.state, {
+			cache: test.compiled.cache,
+			startingMemoryAllocationUnitAddress: 32,
+		});
 		const layoutsChanged = vi.fn();
 		test.events.on('codeBlockLayoutsChanged', layoutsChanged);
 		const previous = test.compiled.memoryPlan.modules.controls.memory;
@@ -161,7 +107,7 @@ describe('piano plugin', () => {
 		expect(memory.notes.allocationUnitAddress).not.toBe(previous.notes.allocationUnitAddress);
 		expect(memory.count.allocationUnitAddress).not.toBe(previous.count.allocationUnitAddress);
 
-		test.store.set('compiler.result', { ...replacement, inputRevision: test.state.compilerInputRevision });
+		test.publishCompileResult(replacement, inputRevision);
 		expect(layoutsChanged).not.toHaveBeenCalled();
 		test.press(2);
 		expect(test.memoryViews.int32[memory.notes.allocationUnitAddress]).toBe(50);
@@ -458,7 +404,7 @@ describe('piano plugin', () => {
 	});
 	it('unregisters drawing, interaction, menu actions, and layout contributions on disposal', async () => {
 		const test = await setup();
-		test.dispose();
+		test.uninstall();
 		test.render();
 		test.press(2);
 		test.events.dispatch('savePianoValuesToCode', { codeBlock: test.codeBlock });

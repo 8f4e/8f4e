@@ -6,7 +6,7 @@ describe('code-block copy and paste', () => {
 		const test = setup();
 		const block = test.state.project.activeLevel.blocks.find(block => block.name === 'same')!;
 		test.store.set('editorMode', 'view');
-		await test.events.dispatchAsync('copyCodeBlock', { codeBlock: block });
+		await test.dispatchAsync('copyCodeBlock', { codeBlock: block });
 		expect(test.writeClipboardText).toHaveBeenCalledExactlyOnceWith(block.code.join('\n'));
 	});
 	it('pastes plain source at the requested position without changing names, groups or references', async () => {
@@ -70,7 +70,7 @@ describe('code-block copy and paste', () => {
 		];
 		await test.paste(JSON.stringify(sources));
 		const owner = test.state.project.activeLevel.blocks.filter(block => block.childLevel)[0];
-		await test.events.dispatchAsync('copyCodeBlock', { codeBlock: owner });
+		await test.dispatchAsync('copyCodeBlock', { codeBlock: owner });
 		const copied = test.writeClipboardText.mock.calls[0][0];
 		await test.paste(copied, 160, 128);
 		const again = test.state.project.activeLevel.blocks.filter(block => block.childLevel)[1];
@@ -110,12 +110,12 @@ describe('code-block copy and paste', () => {
 		expect((await test.openMenu()).some(item => item.action === 'pasteCodeBlocks')).toBe(false);
 		await test.paste('module ignored\nmoduleEnd');
 		expect(test.readClipboardText).not.toHaveBeenCalled();
-		test.dispose();
+		test.uninstall();
 		test.store.set('editorMode', 'edit');
 		expect((await test.openMenu()).some(item => item.action === 'pasteCodeBlocks')).toBe(false);
 		expect((await test.openMenu(block)).some(item => item.action === 'copyCodeBlock')).toBe(false);
 		await test.paste('module ignored\nmoduleEnd');
-		await test.events.dispatchAsync('copyCodeBlock', { codeBlock: block });
+		await test.dispatchAsync('copyCodeBlock', { codeBlock: block });
 		expect(test.readClipboardText).not.toHaveBeenCalled();
 		expect(test.writeClipboardText).not.toHaveBeenCalled();
 	});

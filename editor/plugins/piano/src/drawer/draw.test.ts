@@ -1,28 +1,11 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
+import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
 import { createMockMemoryDeclarationSource } from '@8f4e/editor-state-testing';
 import type { PlannedMemoryDeclaration } from '@8f4e/language-spec';
-import type { DrawContext as Engine, MemoryViews } from '@8f4e/web-ui';
 import { textToGlyphIds } from '@8f4e/web-ui';
 import { describe, expect, it, vi } from 'vitest';
-import { createDrawContextMock } from '../__tests__/rendering';
 import type { PianoKeyboard } from '../types';
 import { drawPianoKeyboards } from './draw';
-
-function createMemoryViews({ int32 = [] }: { int32?: number[] } = {}): MemoryViews {
-	return {
-		int8: new Int8Array(0),
-		int16: new Int16Array(0),
-		int32: new Int32Array(int32),
-		uint8: new Uint8Array(0),
-		uint16: new Uint16Array(0),
-		float32: new Float32Array(0),
-		float64: new Float64Array(0),
-	};
-}
-
-function createMockEngine(): Engine {
-	return createDrawContextMock();
-}
 
 function createMockMemory(overrides: Partial<PlannedMemoryDeclaration> = {}): PlannedMemoryDeclaration {
 	return {
@@ -102,10 +85,10 @@ describe('drawPianoKeyboards', () => {
 	const pressedOverlay = textToGlyphIds('▓▓');
 
 	it('draws piano keys as fill-color rectangles', () => {
-		const engine = createMockEngine();
+		const engine = createDrawContextMock();
 		const keyboards = [createPianoKeyboard()];
 
-		drawPianoKeyboards(engine, keyboards, createMemoryViews({ int32: [0, 2, 0, 0, 48, 49] }));
+		drawPianoKeyboards(engine, keyboards, createTestMemoryViews({ int32: new Int32Array([0, 2, 0, 0, 48, 49]) }));
 
 		const drawSprite = vi.mocked(engine.drawFill);
 		const drawGlyphs = (engine as unknown as { drawGlyphs: ReturnType<typeof vi.fn> }).drawGlyphs;
@@ -129,10 +112,10 @@ describe('drawPianoKeyboards', () => {
 	});
 
 	it('does not draw pressed overlays when runtime memory has no pressed count', () => {
-		const engine = createMockEngine();
+		const engine = createDrawContextMock();
 		const keyboards = [createPianoKeyboard()];
 
-		drawPianoKeyboards(engine, keyboards, createMemoryViews({ int32: [0, 0, 0, 0, 0, 0] }));
+		drawPianoKeyboards(engine, keyboards, createTestMemoryViews({ int32: new Int32Array(6) }));
 
 		const drawSprite = vi.mocked(engine.drawFill);
 		const drawGlyphs = (engine as unknown as { drawGlyphs: ReturnType<typeof vi.fn> }).drawGlyphs;
@@ -147,10 +130,10 @@ describe('drawPianoKeyboards', () => {
 	});
 
 	it('draws duplicate runtime notes directly without normalizing pressed keys', () => {
-		const engine = createMockEngine();
+		const engine = createDrawContextMock();
 		const keyboards = [createPianoKeyboard()];
 
-		drawPianoKeyboards(engine, keyboards, createMemoryViews({ int32: [0, 2, 0, 0, 48, 48] }));
+		drawPianoKeyboards(engine, keyboards, createTestMemoryViews({ int32: new Int32Array([0, 2, 0, 0, 48, 48]) }));
 
 		const drawGlyphs = (engine as unknown as { drawGlyphs: ReturnType<typeof vi.fn> }).drawGlyphs;
 		const overlayCalls = drawGlyphs.mock.calls.filter(call => call[2][0] === pressedOverlay[0]);
