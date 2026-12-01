@@ -18,7 +18,8 @@ It preserves quoted strings and escape sequences and stops at an unquoted commen
 instruction names or argument shapes; use `parseLine` when a validated AST line is needed.
 
 `parseDirectiveLineRecords(line)` recognizes standalone and trailing directive comments, including multiple
-`@name` directives in one comment. It excludes full-line function documentation from directive parsing.
+`@name` directives in one comment. The result includes `records` and the offset of the first unquoted semicolon
+(`commentStart`, or `-1` when there is no comment). It excludes full-line function documentation from directive parsing.
 Project parsing and editor source handling share these lexical records; their callers own directive meaning
 and any multi-line argument handling.
 

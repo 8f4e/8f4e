@@ -30,7 +30,7 @@ type ScopeContext =
 type ExpandedSourcePosition = { nextLineNumber: number };
 
 function hasDisabledDirective(code: readonly string[]): boolean {
-	return code.some(line => parseDirectiveLineRecords(line).some(directive => directive.name === 'disabled'));
+	return code.some(line => parseDirectiveLineRecords(line).records.some(directive => directive.name === 'disabled'));
 }
 
 function addBlock(

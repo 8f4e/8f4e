@@ -1,4 +1,5 @@
-import { parseDirectiveLineRecords, serializeDirectiveComments } from '../directiveRecords';
+import { parseDirectiveLineRecords } from '@8f4e/tokenizer';
+import { serializeDirectiveComments } from '../directiveRecords';
 
 /**
  * Updates the arguments of all existing directive lines in code.
@@ -21,7 +22,7 @@ import { parseDirectiveLineRecords, serializeDirectiveComments } from '../direct
  */
 export function updateDirectiveArgs(code: string[], name: string, updater: (args: string[]) => string[]): string[] {
 	return code.map(line => {
-		const directives = parseDirectiveLineRecords(line);
+		const { commentStart, records: directives } = parseDirectiveLineRecords(line);
 		if (directives.length === 0 || directives.every(directive => directive.name !== name)) {
 			return line;
 		}
@@ -29,6 +30,6 @@ export function updateDirectiveArgs(code: string[], name: string, updater: (args
 		const serialized = serializeDirectiveComments(
 			directives.map(directive => (directive.name === name ? { name, args: updater(directive.args) } : directive))
 		)!;
-		return directives[0].isTrailing ? line.slice(0, line.indexOf(';')) + serialized : serialized;
+		return directives[0].isTrailing ? line.slice(0, commentStart) + serialized : serialized;
 	});
 }

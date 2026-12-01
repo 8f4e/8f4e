@@ -1,6 +1,8 @@
 import { parseFunctionDocumentationTagLine } from './parseFunctionDocumentation';
+import { findInstructionCommentStart } from './parseLine';
 
 type ParsedDirectiveLineRecord = { name: string; args: string[]; isTrailing: boolean };
+type ParsedDirectiveLine = { commentStart: number; records: ParsedDirectiveLineRecord[] };
 
 function parseDirectiveCommentSegment(segment: string, isTrailing: boolean): ParsedDirectiveLineRecord[] {
 	const trimmed = segment.trim();
@@ -43,18 +45,20 @@ function parseDirectiveCommentSegment(segment: string, isTrailing: boolean): Par
 	return directives;
 }
 
-/** Scans standalone or trailing directive comments, leaving directive interpretation to the caller. */
-export function parseDirectiveLineRecords(line: string): ParsedDirectiveLineRecord[] {
-	if (/^\s*;/.test(line)) {
-		// Function documentation is not an editor directive; its prose may itself contain @-prefixed words.
-		if (parseFunctionDocumentationTagLine(line)) return [];
-		return parseDirectiveCommentSegment(line.replace(/^\s*;\s*/, ''), false);
-	}
-
-	const commentStart = line.indexOf(';');
+/** Returns directive records and the first unquoted semicolon's offset, or -1 if there is no comment. */
+export function parseDirectiveLineRecords(line: string): ParsedDirectiveLine {
+	const commentStart = findInstructionCommentStart(line);
 	if (commentStart === -1) {
-		return [];
+		return { commentStart, records: [] };
 	}
 
-	return parseDirectiveCommentSegment(line.slice(commentStart + 1), true);
+	const isTrailing = !/^\s*;/.test(line);
+	// Function documentation may contain @-prefixed words.
+	if (!isTrailing && parseFunctionDocumentationTagLine(line)) {
+		return { commentStart, records: [] };
+	}
+	return {
+		commentStart,
+		records: parseDirectiveCommentSegment(line.slice(commentStart + 1), isTrailing),
+	};
 }
