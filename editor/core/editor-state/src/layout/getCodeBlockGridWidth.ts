@@ -17,13 +17,20 @@ export default function getCodeBlockGridWidth(
 ): number {
 	// Calculate line number column width
 	const lineNumberColumnWidth = code.length.toString().length;
+	// Every zero-based row number fits the gutter, so the prefix is a fixed width.
+	const prefixWidth = lineNumberColumnWidth + 1;
 
-	// Prepare code with line numbers (matching project logic)
-	const codeWithLineNumbers = code.map((line, index) => {
-		const prefix = `${index}`.padStart(lineNumberColumnWidth, '0') + ' ';
-		return prefix.length + getVisualLineWidth(line, tabStopsByLine[index] || []);
-	});
+	// Keep a running maximum over each row's visual width plus the prefix.
+	// Avoids building a per-row array and spreading it into Math.max, which
+	// throws a RangeError (argument limit) for very tall blocks.
+	let longestLine = 0;
+	for (let index = 0; index < code.length; index++) {
+		const lineWidth = prefixWidth + getVisualLineWidth(code[index], tabStopsByLine[index] || []);
+		if (lineWidth > longestLine) {
+			longestLine = lineWidth;
+		}
+	}
 
 	// Calculate width: max(minGridWidth, longestLine + 4 padding)
-	return Math.max(minGridWidth, Math.max(...codeWithLineNumbers, 0) + 4);
+	return Math.max(minGridWidth, longestLine + 4);
 }
