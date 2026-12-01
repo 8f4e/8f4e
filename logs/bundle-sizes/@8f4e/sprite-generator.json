@@ -1573,5 +1573,20 @@
 			"gzip": 950,
 			"brotli": 796
 		}
+	},
+	{
+		"schemaVersion": 1,
+		"recordedAt": "2026-12-01T10:52:36.513Z",
+		"commit": "07c98f5874768d46af056a5bc6376b5f076a0192",
+		"branch": "",
+		"releaseTag": "@8f4e/sprite-generator@3.2.3",
+		"packageName": "@8f4e/sprite-generator",
+		"projectName": "@8f4e/sprite-generator",
+		"version": "3.2.3",
+		"bytes": {
+			"raw": 2175,
+			"gzip": 950,
+			"brotli": 796
+		}
 	}
 ]
