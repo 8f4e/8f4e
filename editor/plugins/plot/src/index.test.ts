@@ -1,5 +1,5 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
+import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
 import { describe, expect, it, vi } from 'vitest';
 import { exposedSource } from './__tests__/exposed-source';
@@ -70,14 +70,10 @@ describe('plot plugin', () => {
 		const test = await setup(source);
 		const layoutChanged = vi.fn();
 		test.events.on('codeBlockLayoutsChanged', layoutChanged);
-		const inputRevision = test.state.compilerInputRevision;
-		const replacement = await compileProject(
-			parseProjectSource(['8f4e/v1', 'entry main', ...source, 'entryEnd'].join('\n')),
-			{
-				cache: test.compiled.cache,
-				startingMemoryAllocationUnitAddress: 16,
-			}
-		);
+		const { compiled: replacement, inputRevision } = await compileCurrentProject(test.state, {
+			cache: test.compiled.cache,
+			startingMemoryAllocationUnitAddress: 16,
+		});
 		const samples = replacement.memoryPlan.modules.audio.memory.samples;
 		expect(samples.byteAddress).not.toBe(test.compiled.memoryPlan.modules.audio.memory.samples.byteAddress);
 		test.memoryViews.int8.fill(3, samples.byteAddress, samples.byteAddress + 4);

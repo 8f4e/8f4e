@@ -1,5 +1,5 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
+import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
 import { displayRowToGridRow, setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
@@ -82,11 +82,10 @@ describe('slider plugin', () => {
 		});
 		update.mockClear();
 
-		const inputRevision = test.state.compilerInputRevision;
-		const replacement = await compileProject(
-			parseProjectSource(['8f4e/v1', 'entry main', ...source, 'entryEnd'].join('\n')),
-			{ cache: test.compiled.cache, startingMemoryAllocationUnitAddress: 32 }
-		);
+		const { compiled: replacement, inputRevision } = await compileCurrentProject(test.state, {
+			cache: test.compiled.cache,
+			startingMemoryAllocationUnitAddress: 32,
+		});
 		const address = replacement.memoryPlan.modules.controls.memory.gain.allocationUnitAddress;
 		expect(address).not.toBe(test.compiled.memoryPlan.modules.controls.memory.gain.allocationUnitAddress);
 		test.publishCompileResult(replacement, inputRevision);

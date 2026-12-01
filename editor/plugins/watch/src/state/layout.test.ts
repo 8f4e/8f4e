@@ -1,4 +1,4 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
+import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import { describe, expect, it, vi } from 'vitest';
 import { setup } from '../__tests__/setup';
 import { createWatchPlugin } from '../index';
@@ -78,9 +78,7 @@ describe('prepared watch rendering', () => {
 			return vi.mocked(test.draw.drawNumericText).mock.calls.map(call => call[2]);
 		};
 		expect(values()).toEqual(['4', '4']);
-		const project = parseProjectSource(['8f4e/v1', 'entry main', ...source, 'entryEnd'].join('\n'));
-		const inputRevision = test.state.compilerInputRevision;
-		const replacement = await compileProject(project, {
+		const { compiled: replacement, inputRevision } = await compileCurrentProject(test.state, {
 			cache: test.compiled.cache,
 			startingMemoryAllocationUnitAddress: 16,
 		});

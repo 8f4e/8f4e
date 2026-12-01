@@ -1,5 +1,4 @@
-import { compileProject } from '@8f4e/compiler';
-import { serializeProjectLevel } from '@8f4e/editor-state';
+import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import { textToGlyphIds } from '@8f4e/web-ui';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { setup } from './__tests__/setup';
@@ -100,11 +99,10 @@ describe('stack plugin', () => {
 		);
 
 		test.update(test.block.code.map(line => line.replace('push 3', 'push 9')));
-		const inputRevision = test.state.compilerInputRevision;
-		const recompiled = await compileProject(serializeProjectLevel(test.state.project.rootLevel), {
+		const { compiled, inputRevision } = await compileCurrentProject(test.state, {
 			includeStackAnalysis: true,
 		});
-		test.publishCompileResult(recompiled, inputRevision);
+		test.publishCompileResult(compiled, inputRevision);
 		test.render();
 		expect(test.draw.drawGlyphs).toHaveBeenCalledWith(
 			expect.any(Number),

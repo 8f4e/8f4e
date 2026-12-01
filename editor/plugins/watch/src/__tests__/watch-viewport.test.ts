@@ -67,7 +67,7 @@ test('dereferenced watch follows runtime pointer changes without selection', asy
 		await expect(`${ascii.toText()}\n`).toMatchFileSnapshot(
 			'./__snapshots__/dereferenced-watch-before-execution.viewport.snap'
 		);
-		test.run();
+		test.runCycle();
 		renderer.renderFrame();
 		await expect(`${ascii.toText()}\n`).toMatchFileSnapshot(
 			'./__snapshots__/dereferenced-watch-after-execution.viewport.snap'

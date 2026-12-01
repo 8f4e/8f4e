@@ -28,7 +28,6 @@
     "@8f4e/config": "*",
     "@8f4e/editor-plugin-testing": "*",
     "vitest": "4.1.12",
-    "@8f4e/compiler": "*",
     "@8f4e/sprite-generator": "*"
   },
   "nx": {

@@ -1,5 +1,5 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import { createDrawContextMock } from '@8f4e/editor-plugin-testing/drawing';
 import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -159,8 +159,7 @@ entryEnd`);
 			const originalAddress = compiled.memoryPlan.modules[moduleId].memory[memoryId].byteAddress;
 			memory.float32[originalAddress / 4] = 1.5;
 			expect(renderValues()).toEqual([String(originalAddress), '1.5000']);
-			const inputRevision = store.getState().compilerInputRevision;
-			const next = await compileProject(parseProjectSource(namedSource(declaration)), {
+			const { compiled: next, inputRevision } = await compileCurrentProject(store.getState(), {
 				cache: compiled.cache,
 				startingMemoryAllocationUnitAddress: 16,
 			});

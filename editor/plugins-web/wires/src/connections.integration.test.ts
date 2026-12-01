@@ -1,7 +1,8 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
+import { parseProjectSource } from '@8f4e/compiler';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
-import { applyCodeBlockSourceEdits, deleteCodeBlocks, serializeProjectLevel, setGridSize } from '@8f4e/editor-state';
+import { applyCodeBlockSourceEdits, deleteCodeBlocks, setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { EditorCodeBlock } from '@8f4e/editor-state-types';
 import type { FrameBlockPositions } from '@8f4e/web-ui';
@@ -234,10 +235,9 @@ entryEnd`);
 		applyCodeBlockSourceEdits(store, [
 			{ codeBlock: block, code: [...block.code.slice(0, 2), 'float _padding 0', ...block.code.slice(2)] },
 		]);
-		const inputRevision = state.compilerInputRevision;
-		const result = await compileProject(serializeProjectLevel(state.project.rootLevel));
-		publishCompileResult(result, inputRevision);
-		const { source: compiledSource, sink } = result.memoryPlan.modules;
+		const { compiled, inputRevision } = await compileCurrentProject(state);
+		publishCompileResult(compiled, inputRevision);
+		const { source: compiledSource, sink } = compiled.memoryPlan.modules;
 		const outputAddress = compiledSource.memory.output.byteAddress;
 		expect(outputAddress).not.toBe(previousAddress);
 		memoryViews.int32[sink.memory.input.allocationUnitAddress] = previousAddress;
@@ -249,12 +249,11 @@ entryEnd`);
 
 	it('uses compiler metadata accepted before the grid is available once layout settles', async () => {
 		const { state, events, memoryViews, readConnections, publishCompileResult } = await setup(source, false);
-		const inputRevision = state.compilerInputRevision;
-		const result = await compileProject(serializeProjectLevel(state.project.rootLevel), {
+		const { compiled, inputRevision } = await compileCurrentProject(state, {
 			startingMemoryAllocationUnitAddress: 16,
 		});
-		publishCompileResult(result, inputRevision);
-		const { source: compiledSource, sink } = result.memoryPlan.modules;
+		publishCompileResult(compiled, inputRevision);
+		const { source: compiledSource, sink } = compiled.memoryPlan.modules;
 		memoryViews.int32[sink.memory.input.allocationUnitAddress] = compiledSource.memory.output.byteAddress;
 		expect(readConnections()).toHaveLength(0);
 

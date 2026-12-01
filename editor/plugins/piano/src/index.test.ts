@@ -1,5 +1,5 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
+import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
 import { displayRowToGridRow, getCodeBlockGridWidth } from '@8f4e/editor-state';
 import type { MemoryWriter } from '@8f4e/editor-state-types';
@@ -96,14 +96,10 @@ describe('piano plugin', () => {
 	});
 	it('rebinds drawing and interaction after compilation relocates memory without changing layout', async () => {
 		const test = await setup();
-		const inputRevision = test.state.compilerInputRevision;
-		const replacement = await compileProject(
-			parseProjectSource(['8f4e/v1', 'entry main', ...source, 'entryEnd'].join('\n')),
-			{
-				cache: test.compiled.cache,
-				startingMemoryAllocationUnitAddress: 32,
-			}
-		);
+		const { compiled: replacement, inputRevision } = await compileCurrentProject(test.state, {
+			cache: test.compiled.cache,
+			startingMemoryAllocationUnitAddress: 32,
+		});
 		const layoutsChanged = vi.fn();
 		test.events.on('codeBlockLayoutsChanged', layoutsChanged);
 		const previous = test.compiled.memoryPlan.modules.controls.memory;

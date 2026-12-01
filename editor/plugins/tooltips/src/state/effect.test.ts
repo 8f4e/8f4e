@@ -1,7 +1,8 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
-import { applyCodeBlockSourceEdits, serializeProjectLevel, setGridSize } from '@8f4e/editor-state';
+import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
+import { applyCodeBlockSourceEdits, setGridSize } from '@8f4e/editor-state';
 import {
 	createMockCodeBlock,
 	createMockEventDispatcher,
@@ -139,8 +140,7 @@ functionEnd float`);
 		]);
 		expect(tooltip.getState().text).not.toContain('Float transformation.');
 		expect(tooltip.getState().text[0]).toBe('call (args... -- returns...)');
-		const inputRevision = state.compilerInputRevision;
-		const recompiled = await compileProject(serializeProjectLevel(state.project.rootLevel), {
+		const { compiled: recompiled, inputRevision } = await compileCurrentProject(state, {
 			cache: compiled.cache,
 			includeStackAnalysis: true,
 		});
@@ -735,8 +735,7 @@ functionEnd int`;
 		applyCodeBlockSourceEdits(store, [
 			{ codeBlock: identity, code: identity.code.map(line => line.replace('value', 'input')) },
 		]);
-		const inputRevision = state.compilerInputRevision;
-		const updated = await compileProject(serializeProjectLevel(state.project.rootLevel), {
+		const { compiled: updated, inputRevision } = await compileCurrentProject(state, {
 			includeStackAnalysis: true,
 		});
 		publishCompileResult(updated, inputRevision);
@@ -804,8 +803,7 @@ entryEnd`);
 		applyCodeBlockSourceEdits(store, [
 			{ codeBlock: inactive!, code: inactive!.code.map(line => (line === '; @pos 12 0' ? '; @pos 50 0' : line)) },
 		]);
-		const inputRevision = state.compilerInputRevision;
-		const updated = await compileProject(serializeProjectLevel(state.project.rootLevel), {
+		const { compiled: updated, inputRevision } = await compileCurrentProject(state, {
 			includeStackAnalysis: true,
 		});
 		publishCompileResult(updated, inputRevision);

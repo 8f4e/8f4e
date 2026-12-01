@@ -1,5 +1,5 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
+import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
 import { describe, expect, it, vi } from 'vitest';
 import { exposedSource } from './__tests__/exposed-source';
@@ -125,13 +125,9 @@ describe('meter plugin', () => {
 
 		const layoutChanged = vi.fn();
 		test.events.on('codeBlockLayoutsChanged', layoutChanged);
-		const inputRevision = test.state.compilerInputRevision;
-		const replacement = await compileProject(
-			parseProjectSource(['8f4e/v1', 'entry main', ...renamed, 'entryEnd'].join('\n')),
-			{
-				cache: test.compiled.cache,
-			}
-		);
+		const { compiled: replacement, inputRevision } = await compileCurrentProject(test.state, {
+			cache: test.compiled.cache,
+		});
 		test.memoryViews.float32[replacement.memoryPlan.modules.audio.memory.renamed.allocationUnitAddress] = 0.5;
 		test.publishCompileResult(replacement, inputRevision);
 		test.render();

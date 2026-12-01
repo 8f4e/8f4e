@@ -1,10 +1,9 @@
-import { compileProject } from '@8f4e/compiler';
 import { createMemoryViewManager } from '@8f4e/editor-core';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { createDrawContextMock } from '@8f4e/editor-plugin-testing/drawing';
 import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
-import { applyCodeBlockSourceEdits, serializeProjectLevel } from '@8f4e/editor-state';
+import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
 import { onTestFinished, vi } from 'vitest';
 import { createScopePlugin } from '../index';
 
@@ -23,12 +22,6 @@ export async function setup(
 	events.dispatch('loadProject', { project });
 	const initialCompilation = { compiled, inputRevision: state.compilerInputRevision };
 	events.dispatch('enterEditMode');
-	const compileCurrent = async (options?: { startingMemoryAllocationUnitAddress?: number }) => {
-		const inputRevision = state.compilerInputRevision;
-		const project = serializeProjectLevel(state.project.rootLevel);
-		const compiled = await compileProject(project, options);
-		return { compiled, inputRevision };
-	};
 	const acceptCompilation = ({ compiled, inputRevision }: typeof initialCompilation) => {
 		harness.publishCompileResult(compiled, inputRevision);
 		store.set('compiler.isCompiling', false);
@@ -54,7 +47,6 @@ export async function setup(
 		memoryViews,
 		compiled,
 		initialCompilation,
-		compileCurrent,
 		getMemory,
 		uninstall,
 		acceptCompilation,

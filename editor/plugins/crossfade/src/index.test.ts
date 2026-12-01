@@ -1,5 +1,5 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import type { EditorPlugin } from '@8f4e/editor-core';
+import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import { describe, expect, it, vi } from 'vitest';
 import { exposedSource } from './__tests__/exposed-source';
 import { setup } from './__tests__/setup';
@@ -9,14 +9,10 @@ const source = ['module audio', 'float dry 0.25', 'float wet 0.75', '; @crossfad
 describe('crossfade plugin', () => {
 	it('rebinds controls after compilation relocates memory without changing layout', async () => {
 		const test = await setup(createCrossfadePlugin, source);
-		const inputRevision = test.state.compilerInputRevision;
-		const replacement = await compileProject(
-			parseProjectSource(['8f4e/v1', 'entry main', ...source, 'entryEnd'].join('\n')),
-			{
-				cache: test.compiled.cache,
-				startingMemoryAllocationUnitAddress: 32,
-			}
-		);
+		const { compiled: replacement, inputRevision } = await compileCurrentProject(test.state, {
+			cache: test.compiled.cache,
+			startingMemoryAllocationUnitAddress: 32,
+		});
 		const layoutsChanged = vi.fn();
 		test.events.on('codeBlockLayoutsChanged', layoutsChanged);
 		const previous = test.compiled.memoryPlan.modules.audio.memory;

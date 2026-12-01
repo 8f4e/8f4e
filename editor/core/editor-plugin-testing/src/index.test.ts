@@ -2,7 +2,7 @@ import type { EditorPlugin } from '@8f4e/editor-core';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { compileTestProject } from './compile';
+import { compileCurrentProject, compileTestProject } from './compile';
 import { createPluginTestHarness } from './index';
 import { setupCompiledBlockTest } from './program';
 
@@ -135,6 +135,20 @@ it('publishes the compiled input revision even if the source has since changed',
 	expect(harness.state.compilerInputRevision).toBeGreaterThan(inputRevision);
 	harness.publishCompileResult(compiled, inputRevision);
 	expect(harness.state.compiler.result.inputRevision).toBe(inputRevision);
+});
+
+it('keeps the loaded source snapshot and its revision paired while compilation is pending', async () => {
+	const fixture = await setupCompiledBlockTest(source, { blockName: 'voice' });
+	const inputRevision = fixture.state.compilerInputRevision;
+	const pending = compileCurrentProject(fixture.state, { startingMemoryAllocationUnitAddress: 16 });
+	fixture.update(['module voice', 'int replacement 8', 'moduleEnd']);
+
+	const { compiled, inputRevision: compiledRevision } = await pending;
+	const { memory } = compiled.memoryPlan.modules.voice;
+	expect(compiledRevision).toBe(inputRevision);
+	expect(fixture.state.compilerInputRevision).toBeGreaterThan(compiledRevision);
+	expect(memory.sample.allocationUnitAddress).toBe(16);
+	expect(memory.replacement).toBeUndefined();
 });
 
 it('uses the supplied cleanup hook to dispose the fixture', async () => {

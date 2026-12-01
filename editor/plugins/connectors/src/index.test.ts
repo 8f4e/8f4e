@@ -1,6 +1,6 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import { createDrawContextMock } from '@8f4e/editor-plugin-testing/drawing';
 import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
 import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
@@ -77,8 +77,7 @@ describe('connectors plugin', () => {
 		const { state, renderRegistry, memoryViews, publishCompileResult } = await setup();
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'source')!;
 		const original = state.compiler.result.memoryPlan.modules.source.memory.output;
-		const inputRevision = state.compilerInputRevision;
-		const compiled = await compileProject(parseProjectSource(source), { startingMemoryAllocationUnitAddress: 16 });
+		const { compiled, inputRevision } = await compileCurrentProject(state, { startingMemoryAllocationUnitAddress: 16 });
 		const relocated = compiled.memoryPlan.modules.source.memory.output;
 		expect(relocated.allocationUnitAddress).not.toBe(original.allocationUnitAddress);
 		memoryViews.float32[original.allocationUnitAddress] = -1;

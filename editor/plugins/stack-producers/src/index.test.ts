@@ -1,9 +1,8 @@
-import { compileProject } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
-import { compileTestProject } from '@8f4e/editor-plugin-testing/compile';
+import { compileCurrentProject, compileTestProject } from '@8f4e/editor-plugin-testing/compile';
 import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
-import { applyCodeBlockSourceEdits, serializeProjectLevel } from '@8f4e/editor-state';
+import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
 import { expect, it, onTestFinished } from 'vitest';
 import { stackProducersPlugin } from './index';
 
@@ -93,11 +92,10 @@ it('clears outdated producer rows after edits, including when installed after an
 	test.reinstall();
 	test.select(6);
 	expect(test.drawBackground()).toEqual([]);
-	const inputRevision = test.state.compilerInputRevision;
-	const updated = await compileProject(serializeProjectLevel(test.state.project.rootLevel), {
+	const { compiled, inputRevision } = await compileCurrentProject(test.state, {
 		includeStackAnalysis: true,
 	});
-	test.publishCompileResult(updated, inputRevision);
+	test.publishCompileResult(compiled, inputRevision);
 	expect(test.drawBackground().map(([, y]) => y)).toEqual([64, 80]);
 });
 

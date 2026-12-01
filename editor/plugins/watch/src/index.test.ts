@@ -172,9 +172,9 @@ describe('watch plugin', () => {
 				);
 			};
 			expectValue('7');
-			test.run();
+			test.runCycle();
 			expectValue('12');
-			test.run();
+			test.runCycle();
 			expectValue('13');
 			expect(test.state.project.activeLevel.selectedBlock).toBe(selected);
 			expect(test.state.projectChange.revision).toBe(revision);
@@ -198,7 +198,7 @@ describe('watch plugin', () => {
 			'store',
 			'moduleEnd',
 		]);
-		test.run();
+		test.runCycle();
 		test.render();
 		expect(test.draw.drawNumericText).toHaveBeenCalledExactlyOnceWith(
 			expect.any(Number),
@@ -225,7 +225,7 @@ describe('watch plugin', () => {
 			'02',
 			expect.any(Number)
 		);
-		test.run();
+		test.runCycle();
 		test.render();
 		expect(test.draw.drawNumericText).toHaveBeenCalledExactlyOnceWith(
 			expect.any(Number),

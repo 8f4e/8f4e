@@ -27,9 +27,10 @@ pass `onTestFinished: context.onTestFinished` from the test context so cleanup b
 
 Use `compileTestProject()` from `@8f4e/editor-plugin-testing/compile` when a test needs compiler metadata but no
 Wasm instance. Use `compileTestProgram()` from `/program` when a test needs initialized memory but wants to control
-when a project loads or a plugin is installed. Neither helper publishes a result. When using
-`harness.publishCompileResult(result, inputRevision)`, pass the revision associated with that result; capture it
-before starting an asynchronous compile of the loaded source.
+when a project loads or a plugin is installed. For recompiling loaded source, `/compile` exposes
+`compileCurrentProject(harness.state, options)`, which snapshots the project and revision together and accepts the
+normal compiler options. None of these helpers publishes a result. Pass the matching revision to
+`harness.publishCompileResult(compiled, inputRevision)` when the test accepts it.
 
 Pass `{ gridSize: null }` as the second harness argument to leave the grid pending, and use `dispatchAsync()` for
 events with awaited listeners. Register `harness.dispose` with `onTestFinished` or call it in a `finally` block.

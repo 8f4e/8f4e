@@ -1,6 +1,7 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
+import { parseProjectSource } from '@8f4e/compiler';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
-import { applyCodeBlockSourceEdits, serializeProjectLevel } from '@8f4e/editor-state';
+import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
+import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBinaryAssetsPlugin } from './index';
 
@@ -32,8 +33,7 @@ async function setup({ source = SOURCE, installed = true, withMemory = true, com
 	events.dispatch('loadProject', { project });
 	events.dispatch('enterEditMode');
 	if (compile) {
-		const inputRevision = state.compilerInputRevision;
-		const compiled = await compileProject(serializeProjectLevel(state.project.rootLevel));
+		const { compiled, inputRevision } = await compileCurrentProject(state);
 		publishCompileResult(compiled, inputRevision);
 	}
 	const env = () => state.project.rootLevel.blocks.find(block => block.name === 'env')!;
@@ -439,8 +439,7 @@ describe('binary assets plugin', () => {
 		const test = await setup({ compile: false });
 		await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6'));
 		expect(test.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
-		const inputRevision = test.state.compilerInputRevision;
-		const compiled = await compileProject(serializeProjectLevel(test.state.project.rootLevel));
+		const { compiled, inputRevision } = await compileCurrentProject(test.state);
 		test.publishCompileResult(compiled, inputRevision);
 		expect(test.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
 		const target = compiled.memoryPlan.modules.player.memory.buffer;
@@ -450,8 +449,7 @@ describe('binary assets plugin', () => {
 		applyCodeBlockSourceEdits(test.store, [
 			{ codeBlock: player, code: [player.code[0], 'int padding 0', ...player.code.slice(1)] },
 		]);
-		const nextInputRevision = test.state.compilerInputRevision;
-		const recompiled = await compileProject(serializeProjectLevel(test.state.project.rootLevel));
+		const { compiled: recompiled, inputRevision: nextInputRevision } = await compileCurrentProject(test.state);
 		const nextTarget = recompiled.memoryPlan.modules.player.memory.buffer;
 		expect(nextTarget.byteAddress).not.toBe(target.byteAddress);
 		const nextMemory = new Uint8Array(65536);
