@@ -142,15 +142,6 @@ export const compilerSourceBlockInstructionPairs = compilerBlockInstructionPairs
 	];
 }) as CompilerSourceBlockInstructionPair[];
 
-export const compilerSourceBlockInstructionByType = Object.fromEntries(
-	compilerSourceBlockInstructionPairs.map(pair => [pair.type, pair])
-) as {
-	readonly [Type in CompilerSourceBlockType]: Extract<
-		(typeof compilerSourceBlockInstructionPairs)[number],
-		{ type: Type }
-	>;
-};
-
 const documentOnlyBlockInstructionPairs = [
 	{ type: 'note', start: 'note', end: 'noteEnd' },
 	{ type: 'includes', start: 'includes', end: 'includesEnd' },

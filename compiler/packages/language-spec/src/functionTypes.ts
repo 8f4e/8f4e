@@ -31,17 +31,6 @@ export const FUNCTION_TYPE_IDENTIFIERS = [
 export const MAX_FUNCTION_PARAMETERS = 16;
 export const MAX_FUNCTION_RETURN_VALUES = 8;
 
-const pointerFunctionValueTypes: ReadonlySet<string> = new Set(POINTER_FUNCTION_TYPE_IDENTIFIERS);
-const functionValueTypes: ReadonlySet<string> = new Set(FUNCTION_TYPE_IDENTIFIERS);
-
-export function isFunctionValueType(type: string): type is FunctionValueType {
-	return functionValueTypes.has(type);
-}
-
-export function isPointerFunctionValueType(type: FunctionValueType): type is PointerFunctionValueType {
-	return pointerFunctionValueTypes.has(type);
-}
-
 function getPointerParts(type: PointerFunctionValueType) {
 	const pointerDepth = type.endsWith('**') ? 2 : 1;
 	const baseType = type.replace(/\*+$/, '') as PointerFunctionPointeeBaseType;
