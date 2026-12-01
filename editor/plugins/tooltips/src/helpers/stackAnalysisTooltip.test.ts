@@ -1,7 +1,7 @@
 import type { CompiledStackAnalysisLine } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
 
-import { getStackAnalysisTooltipContent, getStackAnalysisTooltipText } from './stackAnalysisTooltip';
+import { getStackAnalysisTooltipContent } from './stackAnalysisTooltip';
 
 describe('stack analysis tooltip text', () => {
 	it('keeps unrelated stack values unmarked when an operand is inline', () => {
@@ -9,7 +9,7 @@ describe('stack analysis tooltip text', () => {
 		const left = { kind: 'value', valueType: 'int', knownValue: 1 } as const;
 		const result = { kind: 'value', valueType: 'int', knownValue: 3 } as const;
 		expect(
-			getStackAnalysisTooltipText({
+			getStackAnalysisTooltipContent({
 				lineNumber: 3,
 				instruction: 'add',
 				consumedOperandProducerLines: [2],
@@ -19,7 +19,7 @@ describe('stack analysis tooltip text', () => {
 					producedStackItems: [result],
 					stackAfter: [untouched, result],
 				},
-			})
+			}).text
 		).toEqual(['before [int=99, -int=1]', 'after: [int=99, +int=3]']);
 	});
 
@@ -46,7 +46,7 @@ describe('stack analysis tooltip text', () => {
 			},
 		};
 
-		expect(getStackAnalysisTooltipText(stackAnalysisLine)).toEqual([
+		expect(getStackAnalysisTooltipContent(stackAnalysisLine).text).toEqual([
 			'before [int=0, -int=1, -int=2]',
 			'after: [int=0, +int]',
 		]);
@@ -76,7 +76,7 @@ describe('stack analysis tooltip text', () => {
 			},
 		};
 
-		expect(getStackAnalysisTooltipText(stackAnalysisLine)).toEqual([
+		expect(getStackAnalysisTooltipContent(stackAnalysisLine).text).toEqual([
 			'before []',
 			`after: [+float=3.2, +float64=${Math.PI}]`,
 		]);
@@ -108,7 +108,7 @@ describe('stack analysis tooltip text', () => {
 			},
 		};
 
-		expect(getStackAnalysisTooltipText(stackAnalysisLine)).toEqual([
+		expect(getStackAnalysisTooltipContent(stackAnalysisLine).text).toEqual([
 			'before: [',
 			'  int,',
 			'  int=1234,',

@@ -1,4 +1,4 @@
-import { getValueByTokens } from './getValueByPath.js';
+import { getValueByTokens } from './getValueByTokens.js';
 import { tokenizeSelector } from './tokenizeSelector.js';
 
 import type { Path, PathValue, Subscription } from './types';

@@ -207,10 +207,3 @@ export function getStackAnalysisTooltipContent(
 		highlightTargets: [...beforeContent.highlightTargets, ...afterContent.highlightTargets],
 	};
 }
-
-/**
- * Builds before/after stack tooltip lines from compiler stack analysis.
- */
-export function getStackAnalysisTooltipText(stackAnalysisLine: CompiledStackAnalysisLine | undefined): string[] {
-	return getStackAnalysisTooltipContent(stackAnalysisLine).text;
-}
