@@ -89,8 +89,9 @@ Hosts may also provide a custom `Storage` implementation or an
 `initialProjectUrl`; interpreting page URLs remains the host's responsibility.
 
 PWA hosts can pass `pwaUpdates: navigator.serviceWorker` to load the independent `pwa-updates` plugin after
-the first render. It shows a dialog when a new version starts downloading and offers **Reload** when it is ready.
-First installation is silent. The host retains service-worker registration, caching, and controller-change reloads.
+the first render. It contributes a loading indicator during update downloads and opens a dialog with **Reload**
+once the update is ready. First installation is silent. The host retains service-worker registration, caching,
+and controller-change reloads.
 
 The mount promise resolves after project source preparation, then font-atlas loading using the prepared project's
 configuration or the default, layout, and the first render. Compilation and asset loading continue independently.

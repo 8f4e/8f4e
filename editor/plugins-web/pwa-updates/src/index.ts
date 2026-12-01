@@ -1,8 +1,7 @@
-import type { EditorPlugin } from '@8f4e/editor-core';
+import type { EditorPlugin, LoadingIndicatorHandle } from '@8f4e/editor-core';
 
-const DIALOG_ID = 'pwa-update';
+const UPDATE_ID = 'pwa-update';
 const SHOW_UPDATE = 'showPwaUpdate';
-const POSTPONE_UPDATE = 'postponePwaUpdate';
 const APPLY_UPDATE = 'applyPwaUpdate';
 
 /** Observe the page-owned service worker without registering or activating it on startup. */
@@ -13,46 +12,56 @@ export function createPwaUpdatesPlugin({
 }): EditorPlugin {
 	return {
 		id: 'pwa-updates',
-		setup: ({ events, menus }) => {
+		setup: ({ events, loading, menus }) => {
 			let disposed = false;
 			let registration: ServiceWorkerRegistration | undefined;
 			let installing: ServiceWorker | null = null;
+			let download: { worker: ServiceWorker; indicator: LoadingIndicatorHandle } | undefined;
 			let announced: ServiceWorker | null = null;
-			let ready = false;
-			let postponed = false;
-			let applying = false;
 			const showUpdate = () => {
-				if (!announced) return;
-				postponed = false;
-				const later = { title: 'Later', action: POSTPONE_UPDATE };
+				if (!registration?.waiting) return;
 				events.dispatch('addDialog', {
-					id: DIALOG_ID,
+					id: UPDATE_ID,
 					title: 'Update available',
-					text: ready
-						? 'An update is ready. Reload to update all open 8f4e windows.'
-						: 'Downloading the update. Choose Later to keep working.',
-					buttons: ready ? [{ title: 'Reload', action: APPLY_UPDATE }, later] : [later],
+					text: 'An update is ready. Reload to update all open 8f4e windows.',
+					buttons: [{ title: 'Reload', action: APPLY_UPDATE }, { title: 'Later' }],
 				});
 			};
-			const postponeUpdate = () => {
-				postponed = true;
+			const trackDownload = (worker: ServiceWorker | null) => {
+				if (worker === (download?.worker ?? null)) return;
+				if (download) {
+					const { worker: previous, indicator } = download;
+					if (
+						previous.state === 'installed' ||
+						previous === registration?.waiting ||
+						previous === registration?.active
+					) {
+						indicator.done();
+					} else if (previous === installing && previous.state === 'redundant') {
+						indicator.fail();
+					} else {
+						indicator.cancel();
+					}
+				}
+				download = worker
+					? { worker, indicator: loading.add({ id: UPDATE_ID, message: 'Downloading editor update...' }) }
+					: undefined;
 			};
 			const notifyUpdate = () => {
-				const waiting = registration?.waiting;
-				const worker = waiting ?? (registration?.active && installing?.state === 'installing' ? installing : null);
-				if (worker === announced && ready === Boolean(waiting)) return;
-				if (worker !== announced) {
-					postponed = false;
-					applying = false;
-				}
-				announced = worker;
-				ready = Boolean(waiting);
-				if (!worker) {
-					events.dispatch('removeDialog', { id: DIALOG_ID });
-				} else if (!postponed) {
+				const waiting = registration?.waiting ?? null;
+				const downloading = installing?.state === 'installing' ? installing : null;
+				trackDownload(downloading);
+				if (waiting === announced) return;
+				announced?.removeEventListener('statechange', onWaitingStateChange);
+				announced = waiting;
+				if (waiting) {
+					waiting.addEventListener('statechange', onWaitingStateChange);
 					showUpdate();
+				} else {
+					events.dispatch('removeDialog', { id: UPDATE_ID });
 				}
 			};
+			const onWaitingStateChange = () => notifyUpdate();
 			const watchInstallation = () => {
 				installing?.removeEventListener('statechange', notifyUpdate);
 				installing = registration?.installing ?? null;
@@ -60,18 +69,12 @@ export function createPwaUpdatesPlugin({
 				notifyUpdate();
 			};
 			const applyUpdate = () => {
-				const waiting = registration?.waiting;
-				if (!waiting || applying) return;
-				applying = true;
-				waiting.postMessage({ type: 'SKIP_WAITING' });
+				registration?.waiting?.postMessage({ type: 'SKIP_WAITING' });
 			};
 			const removeMenu = menus.registerItem('mainMenu', () =>
-				announced
-					? { title: ready ? 'Reload to update' : 'Update status', action: SHOW_UPDATE, close: true }
-					: undefined
+				registration?.waiting ? { title: 'Reload to update', action: SHOW_UPDATE, close: true } : undefined
 			);
 			events.on(SHOW_UPDATE, showUpdate);
-			events.on(POSTPONE_UPDATE, postponeUpdate);
 			events.on(APPLY_UPDATE, applyUpdate);
 			void serviceWorker.ready.then(readyRegistration => {
 				if (disposed) return;
@@ -83,11 +86,13 @@ export function createPwaUpdatesPlugin({
 				disposed = true;
 				registration?.removeEventListener('updatefound', watchInstallation);
 				installing?.removeEventListener('statechange', notifyUpdate);
+				announced?.removeEventListener('statechange', onWaitingStateChange);
+				download?.indicator.cancel();
+				download = undefined;
 				events.off(SHOW_UPDATE, showUpdate);
-				events.off(POSTPONE_UPDATE, postponeUpdate);
 				events.off(APPLY_UPDATE, applyUpdate);
 				removeMenu();
-				events.dispatch('removeDialog', { id: DIALOG_ID });
+				events.dispatch('removeDialog', { id: UPDATE_ID });
 			};
 		},
 	};
