@@ -78,6 +78,7 @@ export function createMockCodeBlock(options: Partial<EditorCodeBlock> & { cursor
 			lines: [],
 			instructionLineBySourceLine: [],
 			parsedMemoryLineBySourceLine: [],
+			directiveLines: [],
 		},
 		tabStopsByLine: code.map(() => []),
 		displayModel,

@@ -57,6 +57,7 @@ Typical structure:
 directives/
   directiveRecords.ts
   parseBlockDirectives.ts
+  parseDirectiveLineRecords.ts
   block/
     positionDirective.ts
     positionDirective.test.ts
@@ -70,6 +71,8 @@ directives/
 ```
 
 Core prepares block metadata in `editor/core/editor-state/src/project/blocks/refreshSourceMetadata.ts`.
+It uses the tokenizer's quote-aware comment boundary to prepare directive records and cache comment and marker
+positions for syntax highlighting. Layout and rendering reuse those positions rather than scanning comments again.
 Keep directive interpretation with the owning feature. Shared source rewriting primitives belong in `directives/editing/`.
 
 Optional directive interpretation belongs in editor plugin packages. Generic parsing remains in core. Plugins can
@@ -84,8 +87,8 @@ Plugins can consume cached records from their project-change or layout subscript
 
 ## Directive and Layout Flow
 
-1. Core parses source into cached records when preparing or changing source and derives core-owned block flags,
-   folding, position, and tab stops from those records.
+1. Core parses source into cached records when preparing or changing source and derives folding, position, and tab
+   stops from those records.
 2. Core calculates dimensions, display rows, source-line gaps, and cursor coordinates using the retained facts,
    current selection, and independent layout requests. It does not reparse source.
 3. Layout subscribers receive the calculated block and current state. A plugin can read directives or other inputs,

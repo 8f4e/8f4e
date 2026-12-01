@@ -3,6 +3,7 @@ import {
 	isOrdinaryCommentLine,
 	matchEditorDirectives,
 	parseDirectiveRecords,
+	prepareEditorDirectives,
 	serializeDirectiveComments,
 } from './directiveRecords';
 
@@ -48,6 +49,37 @@ describe('parseDirectiveRecords', () => {
 		expect(parseDirectiveRecords(['push "a; @hide" ; @watch'])).toEqual([
 			{ name: 'watch', args: [], sourceLineIndex: 0, isTrailing: true },
 		]);
+	});
+});
+
+describe('prepareEditorDirectives', () => {
+	it('keeps highlighting spans for real comments without interpreting prose or documentation as directives', () => {
+		const quoted = 'push "a; @hide" ; @watch value @hide';
+		const prose = '; See @watch, and;@hide';
+		const docs = '; @doc See @watch';
+		const continuation = '; - @watch';
+		const { directiveLines, records } = prepareEditorDirectives(['push "a; @hide"', quoted, prose, docs, continuation]);
+
+		expect(directiveLines).toEqual([
+			{ commentStart: -1, directiveMarkerPositions: [] },
+			{
+				commentStart: quoted.lastIndexOf(';'),
+				directiveMarkerPositions: [quoted.indexOf('@watch'), quoted.lastIndexOf('@hide')],
+			},
+			{ commentStart: 0, directiveMarkerPositions: [prose.indexOf('@watch'), prose.indexOf('@hide')] },
+			{ commentStart: 0, directiveMarkerPositions: [docs.indexOf('@doc'), docs.indexOf('@watch')] },
+			{ commentStart: 0, directiveMarkerPositions: [continuation.indexOf('@watch')] },
+		]);
+		expect(records).toEqual([
+			{ name: 'watch', args: ['value'], isTrailing: true, sourceLineIndex: 1 },
+			{ name: 'hide', args: [], isTrailing: true, sourceLineIndex: 1 },
+		]);
+	});
+
+	it('does not interpret punctuation attached to a directive name', () => {
+		const { directiveLines, records } = prepareEditorDirectives(['; @watch, value']);
+		expect(directiveLines[0].directiveMarkerPositions).toEqual([2]);
+		expect(records).toEqual([]);
 	});
 });
 

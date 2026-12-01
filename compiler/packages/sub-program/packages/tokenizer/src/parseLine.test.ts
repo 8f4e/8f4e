@@ -1,9 +1,22 @@
 import type { CompilerASTLine } from '@8f4e/language-spec';
 import { ArgumentType, isSemanticInstructionLine } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
-import { parseLine } from './parseLine';
+import { findInstructionCommentStart, parseLine } from './parseLine';
 import { classifyIdentifier } from './syntax/parseArgument';
 import { SyntaxErrorCode, SyntaxIssue } from './syntax/syntaxError';
+
+describe('findInstructionCommentStart', () => {
+	it.each([
+		{ line: '  ; comment', offset: 2 },
+		{ line: 'push 1 ; comment', offset: 7 },
+		{ line: 'push "a;b" ; comment', offset: 11 },
+		{ line: String.raw`push "a\";b" ; comment`, offset: 13 },
+		{ line: 'push "a;b"', offset: -1 },
+		{ line: 'push "unfinished; comment', offset: -1 },
+	])('locates the comment boundary in $line', ({ line, offset }) => {
+		expect(findInstructionCommentStart(line)).toBe(offset);
+	});
+});
 
 describe('parseLine', () => {
 	const fixtures: [number, string, CompilerASTLine][] = [

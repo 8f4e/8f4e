@@ -14,7 +14,7 @@ export default function deriveCodeBlockCodeCells(block: EditorCodeBlock): Array<
 			.map(character => character.charCodeAt(0))
 			.concat(expandLineToCells(text, tabStopsByLine[sourceLineIndex]));
 	});
-	const rawColors = highlightSyntax(block.code, block.blockType, {
+	const rawColors = highlightSyntax(block.code, block.blockType, block.sourcePreparation.directiveLines, {
 		fontInstruction: PALETTE_INDICES.primaryBase,
 		fontCode: PALETTE_INDICES.inkBase,
 		fontCodeComment: PALETTE_INDICES.tertiaryBase,

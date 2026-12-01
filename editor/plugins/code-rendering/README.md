@@ -26,7 +26,8 @@ outside the frame loop. Highlights cycle through three surface shades by nesting
 The plugin removes its listener, drawer, and cached data when disposed.
 It needs no browser resources.
 
-Core owns source/display row mappings, block dimensions, gaps, tab geometry, cursor placement, and hit testing.
+Core owns source/display row mappings, prepared comment offsets and directive markers, block dimensions, gaps,
+tab geometry, cursor placement, and hit testing. Code and note highlighting reuse the prepared source facts.
 Web-ui owns the generic packed sprite-cell format and drawing primitives. Block drawers run in registration order;
 later installations draw above this plugin. There are no separate block drawing phases.
 

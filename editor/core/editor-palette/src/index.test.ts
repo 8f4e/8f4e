@@ -143,7 +143,6 @@ describe('editor palette', () => {
 			'surfaceRaised1',
 			'surfaceRaised2',
 			'surfaceRaised3',
-			'surfaceSubdued',
 			'surfaceOverlay',
 			'accentSurface',
 			'darkSurface',
@@ -154,7 +153,7 @@ describe('editor palette', () => {
 			expect(palette.rgba[token][3]).toBeLessThan(1);
 		}
 		expect(palette.rgba.mutedBase[3]).toBe(0.3);
-		expect(palette.rgba.inkFaint[3]).toBe(0.3);
+		expect(palette.rgba.mutedSoft[3]).toBe(0.3);
 		expect(palette.colors.onDarkAccent).toBe(palette.colors.primaryBase);
 		expect(palette.colors.primaryStrong).toBe(palette.colors.primaryBase);
 		expect(palette.rgba.surfaceBase).toEqual([1, 1, 1, 0.2]);
@@ -178,7 +177,6 @@ describe('editor palette', () => {
 			contrast(rgb(composite(color, background)), rgb(background));
 		expect(visibleContrast(rgba.inkStrong)).toBeGreaterThanOrEqual(visibleContrast(rgba.inkBase));
 		expect(visibleContrast(rgba.mutedSoft)).toBeLessThan(visibleContrast(rgba.mutedBase));
-		expect(visibleContrast(rgba.mutedSoft)).toBeGreaterThanOrEqual(visibleContrast(rgba.inkFaint));
 		expect(rgba.mutedSoft[3]).toBe(0.7);
 	});
 

@@ -1,3 +1,4 @@
+import { prepareEditorDirectives } from '@8f4e/editor-state';
 import type { SyntaxFonts } from '../types';
 
 export const syntaxFonts: SyntaxFonts<string> = {
@@ -9,3 +10,5 @@ export const syntaxFonts: SyntaxFonts<string> = {
 	fontBinaryOne: 'one',
 	fontBasePrefix: 'prefix',
 };
+
+export const directiveLinesFor = (code: string[]) => prepareEditorDirectives(code).directiveLines;

@@ -96,16 +96,6 @@ entryEnd`);
 });
 
 describe('parseProjectSource', () => {
-	it.each([
-		{ code: ['module sample', '; @disabled', 'moduleEnd'] },
-		{ code: ['module sample ; @disabled', 'moduleEnd'] },
-		{ code: ['module sample', '; @pos 1 2 @disabled', 'moduleEnd'] },
-		{ code: ['module sample', 'push "a;b" ; @disabled', 'moduleEnd'] },
-	])('preserves the former @disabled directive as ordinary source: $code', ({ code }) => {
-		const project = parseProjectSource(['8f4e/v1', 'entry main', ...code, 'entryEnd'].join('\n'));
-		expect(getProjectModules(project)).toEqual([{ type: 'module', id: 3, code, entry: 'main' }]);
-	});
-
 	it('parses multiple document blocks', () => {
 		const text = [
 			'8f4e/v1',

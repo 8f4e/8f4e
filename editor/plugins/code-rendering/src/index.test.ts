@@ -123,10 +123,11 @@ it('draws existing blocks when installed after loading and reuses prepared cells
 	expect(test.render()[0]).toBe(first[0]);
 });
 
-it('colors named note headers after loading a project', () => {
+it('colors named note headers and quote-aware directives after loading a project', () => {
 	const test = setup();
+	const directive = 'Example: "; @pos 1 2" ; @favorite';
 	test.events.dispatch('loadProject', {
-		project: { ...EMPTY_DEFAULT_PROJECT, notes: [{ id: 0, code: ['note named', 'Plain text', 'noteEnd'] }] },
+		project: { ...EMPTY_DEFAULT_PROJECT, notes: [{ id: 0, code: ['note named', directive, 'noteEnd'] }] },
 	});
 	const block = test.state.project.activeLevel.blocks.find(block => block.blockType === 'note')!;
 	const rows = test.render(block);
@@ -134,6 +135,25 @@ it('colors named note headers after loading a project', () => {
 	expect(rows[0][prefix]! >>> 16).toBe(PALETTE_INDICES.primaryBase);
 	expect(rows[0][prefix + 5]! >>> 16).toBe(PALETTE_INDICES.inkBase);
 	expect(rows[1][prefix]! >>> 16).toBe(PALETTE_INDICES.tertiaryBase);
+	expect(rows[1][prefix + directive.indexOf('@pos')]! >>> 16).toBe(PALETTE_INDICES.tertiaryBase);
+	expect(rows[1][prefix + directive.indexOf('@favorite')]! >>> 16).toBe(PALETTE_INDICES.inkBase);
+});
+
+it('refreshes quote-aware directive highlighting after a source edit', () => {
+	const initial = 'push 1 ; @watch value';
+	const updated = 'push "example; @watch value" ; @favorite';
+	const test = setup(['module audio', initial, 'moduleEnd']);
+	const prefix = test.block.lineNumberColumnWidth + 1;
+	const initialRow = test.render()[1];
+	expect(initialRow[prefix + initial.indexOf('@watch')]! >>> 16).toBe(PALETTE_INDICES.inkBase);
+	expect(initialRow[prefix + initial.indexOf('@watch') + 1]! >>> 16).toBe(PALETTE_INDICES.tertiaryBase);
+
+	applyCodeBlockSourceEdits(test.store, [{ codeBlock: test.block, code: ['module audio', updated, 'moduleEnd'] }]);
+	const updatedRow = test.render()[1];
+	expect(updatedRow[prefix + updated.indexOf('@watch') + 1]! >>> 16).toBe(PALETTE_INDICES.inkBase);
+	expect(updatedRow[prefix + updated.lastIndexOf(';')]! >>> 16).toBe(PALETTE_INDICES.tertiaryBase);
+	expect(updatedRow[prefix + updated.indexOf('@favorite')]! >>> 16).toBe(PALETTE_INDICES.inkBase);
+	expect(updatedRow[prefix + updated.indexOf('@favorite') + 1]! >>> 16).toBe(PALETTE_INDICES.tertiaryBase);
 });
 
 it('refreshes text and reserved rows after source edits and late layout contributions', () => {

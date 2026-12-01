@@ -1,5 +1,6 @@
-import type { ParsedDirectiveRecord } from '@8f4e/editor-state-types';
-import { parseDirectiveLineRecords, parseFunctionDocumentationTagLine } from '@8f4e/tokenizer';
+import type { EditorDirectiveLinePresentation, ParsedDirectiveRecord } from '@8f4e/editor-state-types';
+import { parseFunctionDocumentationTagLine } from '@8f4e/tokenizer';
+import { parseDirectiveLineRecords } from './parseDirectiveLineRecords';
 
 export interface DirectiveComment {
 	name: string;
@@ -26,7 +27,10 @@ export function isOrdinaryCommentLine(line: string): boolean {
 	);
 }
 
-export function parseDirectiveRecords(code: string[]): ParsedDirectiveRecord[] {
+export function parseDirectiveRecords(
+	code: string[],
+	directiveLines?: EditorDirectiveLinePresentation[]
+): ParsedDirectiveRecord[] {
 	const records: ParsedDirectiveRecord[] = [];
 	let previousRecord: ParsedDirectiveRecord | undefined;
 
@@ -37,10 +41,17 @@ export function parseDirectiveRecords(code: string[]): ParsedDirectiveRecord[] {
 			if (previousRecord && continuationArgs.length > 0) {
 				previousRecord.args.push(...continuationArgs);
 			}
-			continue;
+			if (!directiveLines) continue;
 		}
 
-		const lineRecords = parseDirectiveLineRecords(line).records.map(parsed => ({
+		const directiveMarkerPositions: number[] | undefined = directiveLines ? [] : undefined;
+		const { commentStart, records: parsedLineRecords } = parseDirectiveLineRecords(line, directiveMarkerPositions);
+		if (directiveLines && directiveMarkerPositions) {
+			directiveLines.push({ commentStart, directiveMarkerPositions });
+		}
+		if (continuationArgs) continue;
+
+		const lineRecords = parsedLineRecords.map(parsed => ({
 			name: parsed.name,
 			args: parsed.args,
 			sourceLineIndex,
@@ -57,6 +68,15 @@ export function parseDirectiveRecords(code: string[]): ParsedDirectiveRecord[] {
 	}
 
 	return records;
+}
+
+/** Prepares directive records and one set of highlighting positions per physical source line. */
+export function prepareEditorDirectives(code: string[]): {
+	records: ParsedDirectiveRecord[];
+	directiveLines: readonly EditorDirectiveLinePresentation[];
+} {
+	const directiveLines: EditorDirectiveLinePresentation[] = [];
+	return { records: parseDirectiveRecords(code, directiveLines), directiveLines };
 }
 
 export function serializeDirectiveComments(directives: DirectiveComment[]): string | undefined {

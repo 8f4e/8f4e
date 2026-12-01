@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { syntaxFonts } from './__tests__/testUtils';
+import { directiveLinesFor, syntaxFonts } from './__tests__/testUtils';
 import highlightSyntax8f4e from './highlightSyntax8f4e';
+
+const highlight = (code: string[]) => highlightSyntax8f4e(code, directiveLinesFor(code), syntaxFonts);
 
 describe('highlightSyntax8f4e', () => {
 	it('highlights instructions, binary literals, comments, and editor directives', () => {
 		const line = 'push 0b10 ; @watch value';
-		const [colors] = highlightSyntax8f4e([line], syntaxFonts);
+		const [colors] = highlight([line]);
 
 		expect(colors[0]).toBe('instruction');
 		expect(colors[4]).toBe('code');
@@ -18,7 +20,7 @@ describe('highlightSyntax8f4e', () => {
 	});
 
 	it('does not highlight instructions or numbers inside comments', () => {
-		const [colors] = highlightSyntax8f4e(['; push 0b10'], syntaxFonts);
+		const [colors] = highlight(['; push 0b10']);
 
 		expect(colors[0]).toBe('comment');
 		expect(colors.slice(1)).toEqual(new Array(colors.length - 1).fill(undefined));
@@ -26,7 +28,7 @@ describe('highlightSyntax8f4e', () => {
 
 	it('ignores semicolons and directive markers in strings and highlights a real trailing directive', () => {
 		const line = 'push "a; @label" ; @watch value';
-		const [colors] = highlightSyntax8f4e([line], syntaxFonts);
+		const [colors] = highlight([line]);
 
 		expect(colors[line.indexOf(';')]).toBeUndefined();
 		expect(colors[line.indexOf('@label')]).toBeUndefined();
@@ -37,14 +39,14 @@ describe('highlightSyntax8f4e', () => {
 
 	it('does not highlight directive markers in an unfinished string', () => {
 		const line = 'push "a; @label';
-		const [colors] = highlightSyntax8f4e([line], syntaxFonts);
+		const [colors] = highlight([line]);
 
 		expect(colors[line.indexOf(';')]).toBeUndefined();
 		expect(colors[line.indexOf('@label')]).toBeUndefined();
 	});
 
 	it('highlights project group instructions', () => {
-		const colors = highlightSyntax8f4e(['group audio', 'expose level &voice:level', 'groupEnd'], syntaxFonts);
+		const colors = highlight(['group audio', 'expose level &voice:level', 'groupEnd']);
 
 		expect(colors.map(line => line[0])).toEqual(['instruction', 'instruction', 'instruction']);
 	});

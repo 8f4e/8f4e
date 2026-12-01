@@ -1,5 +1,5 @@
+import type { EditorDirectiveLinePresentation } from '@8f4e/editor-state-types';
 import { knownInstructionNameSet } from '@8f4e/language-spec';
-import { parseDirectiveLineRecords } from '@8f4e/tokenizer';
 import highlightEditorDirective from './highlightEditorDirective';
 import type { SyntaxFonts, SyntaxHighlighting } from './types';
 
@@ -14,11 +14,15 @@ const instructionRegExp = new RegExp(
 		')(?=\\s|$)'
 );
 
-export default function highlightSyntax8f4e<T>(code: string[], fonts: SyntaxFonts<T>): SyntaxHighlighting<T> {
-	return code.map(line => {
-		const { commentStart: semicolonIndex } = parseDirectiveLineRecords(line);
+export default function highlightSyntax8f4e<T>(
+	code: readonly string[],
+	directiveLines: readonly EditorDirectiveLinePresentation[],
+	fonts: SyntaxFonts<T>
+): SyntaxHighlighting<T> {
+	return code.map((line, sourceLineIndex) => {
+		const { commentStart, directiveMarkerPositions } = directiveLines[sourceLineIndex];
 		const hashCommentMatch = /^\s*#/.exec(line);
-		const commentIndex = hashCommentMatch ? hashCommentMatch[0].length - 1 : semicolonIndex;
+		const commentIndex = hashCommentMatch ? hashCommentMatch[0].length - 1 : commentStart;
 		const instructionMatch = instructionRegExp.exec(line);
 		const colors = new Array<T | undefined>(line.length).fill(undefined);
 		const isBeforeComment = (index: number) => commentIndex === -1 || index < commentIndex;
@@ -60,7 +64,7 @@ export default function highlightSyntax8f4e<T>(code: string[], fonts: SyntaxFont
 			colors[match.index + 2] = fonts.fontNumbers;
 		}
 
-		highlightEditorDirective(line, semicolonIndex, colors, fonts.fontCode, fonts.fontCodeComment);
+		highlightEditorDirective(directiveMarkerPositions, colors, fonts.fontCode, fonts.fontCodeComment);
 		return colors;
 	});
 }

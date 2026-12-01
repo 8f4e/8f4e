@@ -1,5 +1,5 @@
-import { parseDirectiveLineRecords } from '@8f4e/tokenizer';
 import { serializeDirectiveComments } from '../directiveRecords';
+import { parseDirectiveLineRecords } from '../parseDirectiveLineRecords';
 
 /**
  * Removes every matching directive, preserving source and other directives on the same line.

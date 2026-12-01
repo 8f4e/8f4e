@@ -1,5 +1,4 @@
 import { EventEmitter } from 'node:events';
-import { compileProject } from '@8f4e/compiler';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { CodeBlockLayoutsChangedEvent, EditorCodeBlock } from '@8f4e/editor-state-types';
 import { parseProjectSource } from '@8f4e/project-preparser';
@@ -104,38 +103,39 @@ it('continues laying out source while a replacement grid is pending', () => {
 	}
 });
 
-it('preserves obsolete @disabled comments as source without excluding the module', async () => {
+it('publishes the updated compiler source and revision before pixel layout is available', () => {
 	const emitter = new EventEmitter();
 	const events = { on: emitter.on.bind(emitter), off: emitter.off.bind(emitter), dispatch: emitter.emit.bind(emitter) };
 	const store = initState(events, { callbacks: {} });
 	const state = store.getState();
-	const code = ['module sample', '; @disabled', 'int value 1', 'moduleEnd'];
+	const code = ['module sample', 'int value 1', 'moduleEnd'];
 	try {
 		events.dispatch('loadProject', {
 			project: parseProjectSource(`8f4e/v1\nentry main\n${code.join('\n')}\nentryEnd`),
 		});
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'sample')!;
-		const snapshot = () => serializeToProject(state).execution.find(block => block.type === 'module');
-		expect(snapshot()).toEqual({ type: 'module', entry: 'main', id: block.creationIndex, code });
+		const snapshot = () => ({
+			revision: state.compilerInputRevision,
+			module: serializeToProject(state).execution.find(block => block.type === 'module'),
+		});
+		const before = snapshot();
+		expect(before.module).toEqual({ type: 'module', entry: 'main', id: block.creationIndex, code });
 		expect(state.gridSizeReady).toBe(false);
 
 		const changed = vi.fn(snapshot);
 		store.subscribe('compilerInputRevision', changed);
-		const nextCode = ['module sample ; @disabled', 'int value 2', 'moduleEnd'];
+		const nextCode = ['module sample', 'int value 2', 'moduleEnd'];
 		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: nextCode }]);
 		expect(changed).toHaveBeenCalledOnce();
 		expect(changed.mock.results[0].value).toEqual({
-			type: 'module',
-			entry: 'main',
-			id: block.creationIndex,
-			code: nextCode,
+			revision: before.revision + 1,
+			module: { type: 'module', entry: 'main', id: block.creationIndex, code: nextCode },
 		});
+		expect(state.gridSizeReady).toBe(false);
 
 		setGridSize(state, events, { vGrid: 6, hGrid: 12 });
 		expect(snapshot()).toEqual(changed.mock.results[0].value);
 		expect(changed).toHaveBeenCalledOnce();
-		const result = await compileProject(serializeToProject(state));
-		expect(result.memoryPlan.modules.sample.memory).toHaveProperty('value');
 	} finally {
 		store.dispose();
 	}

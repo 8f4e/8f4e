@@ -17,11 +17,8 @@ in other modules, and local pointees.
 It preserves quoted strings and escape sequences and stops at an unquoted comment delimiter. It does not validate
 instruction names or argument shapes; use `parseLine` when a validated AST line is needed.
 
-`parseDirectiveLineRecords(line)` recognizes standalone and trailing directive comments, including multiple
-`@name` directives in one comment. The result includes `records` and the offset of the first unquoted semicolon
-(`commentStart`, or `-1` when there is no comment). It excludes full-line function documentation from directive parsing.
-Project parsing and editor source handling share these lexical records; their callers own directive meaning
-and any multi-line argument handling.
+`findInstructionCommentStart(line)` returns the first unquoted semicolon's offset, or `-1` if there is no comment.
+Source-editing tools can use the same quote and escape rules as the tokenizer without parsing an instruction.
 
 Public syntax validation helpers return `{ ok: true, value }` or `{ ok: false, issue }`. The issue contains a syntax code,
 message and a source-relative line when available. Source-owning callers construct diagnostics from that failure
