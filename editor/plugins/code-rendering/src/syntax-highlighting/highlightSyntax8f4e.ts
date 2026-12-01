@@ -1,3 +1,4 @@
+import type { EditorDirectiveLinePresentation } from '@8f4e/editor-state-types';
 import { knownInstructionNameSet } from '@8f4e/language-spec';
 import highlightEditorDirective from './highlightEditorDirective';
 import type { SyntaxFonts, SyntaxHighlighting } from './types';
@@ -13,22 +14,18 @@ const instructionRegExp = new RegExp(
 		')(?=\\s|$)'
 );
 
-export default function highlightSyntax8f4e<T>(code: string[], fonts: SyntaxFonts<T>): SyntaxHighlighting<T> {
-	return code.map(line => {
-		const semicolonIndex = line.indexOf(';');
+export default function highlightSyntax8f4e<T>(
+	code: readonly string[],
+	directiveLines: readonly EditorDirectiveLinePresentation[],
+	fonts: SyntaxFonts<T>
+): SyntaxHighlighting<T> {
+	return code.map((line, sourceLineIndex) => {
+		const { commentStart, directiveMarkerPositions } = directiveLines[sourceLineIndex];
 		const hashCommentMatch = /^\s*#/.exec(line);
-		const hashCommentIndex = hashCommentMatch ? hashCommentMatch[0].length - 1 : -1;
-		const commentIndex =
-			semicolonIndex === -1
-				? hashCommentIndex === -1
-					? undefined
-					: hashCommentIndex
-				: hashCommentIndex === -1
-					? semicolonIndex
-					: Math.min(semicolonIndex, hashCommentIndex);
+		const commentIndex = hashCommentMatch ? hashCommentMatch[0].length - 1 : commentStart;
 		const instructionMatch = instructionRegExp.exec(line);
 		const colors = new Array<T | undefined>(line.length).fill(undefined);
-		const isBeforeComment = (index: number) => commentIndex === undefined || index < commentIndex;
+		const isBeforeComment = (index: number) => commentIndex === -1 || index < commentIndex;
 		const defaultColorAt = (index: number) =>
 			line[index] === '\t' || commentIndex === index ? fonts.fontCodeComment : fonts.fontCode;
 
@@ -36,7 +33,7 @@ export default function highlightSyntax8f4e<T>(code: string[], fonts: SyntaxFont
 			colors[instructionMatch.index] = fonts.fontInstruction;
 			colors[instructionMatch.index + instructionMatch[0].length] = fonts.fontCode;
 		}
-		if (commentIndex !== undefined) colors[commentIndex] = fonts.fontCodeComment;
+		if (commentIndex !== -1) colors[commentIndex] = fonts.fontCodeComment;
 
 		for (let index = 0; index < line.length; index += 1) {
 			if (line[index] === '\t') {
@@ -67,7 +64,7 @@ export default function highlightSyntax8f4e<T>(code: string[], fonts: SyntaxFont
 			colors[match.index + 2] = fonts.fontNumbers;
 		}
 
-		highlightEditorDirective(line, colors, fonts.fontCode, fonts.fontCodeComment);
+		highlightEditorDirective(directiveMarkerPositions, colors, fonts.fontCode, fonts.fontCodeComment);
 		return colors;
 	});
 }

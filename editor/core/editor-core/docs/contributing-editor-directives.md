@@ -57,6 +57,7 @@ Typical structure:
 directives/
   directiveRecords.ts
   parseBlockDirectives.ts
+  parseDirectiveLineRecords.ts
   block/
     positionDirective.ts
     positionDirective.test.ts
@@ -70,6 +71,8 @@ directives/
 ```
 
 Core prepares block metadata in `editor/core/editor-state/src/project/blocks/refreshSourceMetadata.ts`.
+It uses the tokenizer's quote-aware comment boundary to prepare directive records and cache comment and marker
+positions for syntax highlighting. Layout and rendering reuse those positions rather than scanning comments again.
 Keep directive interpretation with the owning feature. Shared source rewriting primitives belong in `directives/editing/`.
 
 Optional directive interpretation belongs in editor plugin packages. Generic parsing remains in core. Plugins can
@@ -84,8 +87,8 @@ Plugins can consume cached records from their project-change or layout subscript
 
 ## Directive and Layout Flow
 
-1. Core parses source into cached records when preparing or changing source and derives core-owned block flags,
-   folding, position, and tab stops from those records.
+1. Core parses source into cached records when preparing or changing source and derives folding, position, and tab
+   stops from those records.
 2. Core calculates dimensions, display rows, source-line gaps, and cursor coordinates using the retained facts,
    current selection, and independent layout requests. It does not reparse source.
 3. Layout subscribers receive the calculated block and current state. A plugin can read directives or other inputs,
@@ -122,8 +125,8 @@ Ensures exactly one directive line with the given name exists, placed after the 
 // Insert or update ; @pos 10 20
 code = upsertDirective(code, 'pos', ['10', '20']);
 
-// Insert ; @disabled (no args)
-code = upsertDirective(code, 'disabled');
+// Insert ; @hide (no args)
+code = upsertDirective(code, 'hide');
 ```
 
 ### `updateDirectiveArgs(code, name, updater)`
@@ -151,7 +154,7 @@ text are exempt. Empty and unchanged batches are no-ops.
 
 `ParsedDirectiveRecord` and `EditorCodeBlock` are defined in `editor/core/editor-state-types/src/features/code-blocks/types.ts`.
 
-Core stores source-owned facts on `EditorCodeBlock`, including `disabled` and `hideAfterSourceLineIndex`.
+Core stores source-owned facts on `EditorCodeBlock`, including `hideAfterSourceLineIndex`.
 The display model, containing visible rows and their mappings to source lines, is built separately during layout.
 Layout types live separately in
 `editor-state-types/src/features/code-blocks/layout.ts`: `CodeBlockLayoutContribution`, `EditorLayoutContribution`,
@@ -221,10 +224,8 @@ If a directive needs more context than a single line, keep that extra derivation
 
 ## Core-Owned Source Facts
 
-Core derives required block metadata directly from cached records during source preparation, including:
-
-- `disabled`
-- display transforms such as `@hide`
+Core derives required block metadata, such as the folding location for `@hide`, directly from cached records during
+source preparation.
 
 Layout uses the retained folding location and current selection to prepare display rows. Plugin-owned display
 features use the independent layout service and their own prepared drawing data.

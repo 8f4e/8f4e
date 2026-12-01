@@ -45,13 +45,11 @@ export function resolveMaterials(
 		surfaceRaised1: () => raisedSurface(bases, theme, 0),
 		surfaceRaised2: () => raisedSurface(bases, theme, 1),
 		surfaceRaised3: () => raisedSurface(bases, theme, 2),
-		surfaceSubdued: () => (isLightOverlay ? [...rgb(bases.surface), bases.surface[3] * 0.5] : values.surfaceDark1),
 		surfaceOverlay: () => (isLightOverlay ? [...rgb(bases.surface), 0.4] : values.surfaceRaised2),
 		accentSurface: () => (isLightOverlay ? [...rgb(bases.secondary), 0.7] : values.detailDark1),
 		inkStrong: () => (isDark ? values.inkLight2 : values.inkDark1),
 		mutedSoft: () => mix(muted, background, isDark ? 0.2 : 0.45, muted[3]),
 		secondarySoft: () => (isDark ? values.secondaryDark1 : values.secondaryLight1),
-		inkFaint: () => mix(muted, background, 0.45, muted[3]),
 		secondaryReadable: () => readableSecondary(background, shades),
 		primarySoft: () =>
 			isLightOverlay ? [...rgb(bases.secondary), 0.3] : mix(background, primary, isDark ? 0.4 : 0.12, 1),

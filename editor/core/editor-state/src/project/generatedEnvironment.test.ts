@@ -38,7 +38,6 @@ entry main
 group child
 entry main
 module demo
-; @disabled
 moduleEnd
 entryEnd
 groupEnd
@@ -57,7 +56,7 @@ entryEnd`);
 		expect(onProjectChange.mock.results[0].value).toEqual(source);
 		expect(onCompilerInput.mock.results[0].value).toEqual(source);
 		const nested = state.project.rootLevel.blocks.find(block => block.childLevel)!.childLevel!.blocks[0];
-		expect(nested.disabled).toBe(true);
+		expect(nested.name).toBe('demo');
 		expect(env().creationIndex).toBeGreaterThan(nested.creationIndex);
 	});
 
@@ -67,7 +66,6 @@ entryEnd`);
 		const project = parseProjectSource(`8f4e/v1
 constants env
 ; @pos 12 -7
-; @disabled
 const OBSOLETE 1
 constantsEnd
 entry main
@@ -81,14 +79,11 @@ entryEnd`);
 		events.dispatch('loadProject', { project });
 
 		expect(project.constants[0].code).toEqual(previousCode);
-		expect(project.constants[0].disabled).toBe(true);
 		const source = serializeToProject(state);
 		expect(source.constants).toHaveLength(1);
 		expect(source.constants[0]).toMatchObject({ id: env().creationIndex, code: env().code });
-		expect(source.constants[0]).not.toHaveProperty('disabled');
 		expect(env()).toMatchObject({ gridX: 0, gridY: 0, readOnly: true });
 		expect(env().creationIndex).toBeGreaterThan(getProjectModules(source)[0].id);
-		expect(env().disabled).toBe(false);
 		expect(env().code).toContain('const PROVIDED 123');
 		expect(env().code).not.toContain('const OBSOLETE 1');
 		expect(getProjectModules(source)[0].code[0]).toBe('module demo');

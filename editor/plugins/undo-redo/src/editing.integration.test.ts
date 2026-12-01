@@ -340,29 +340,27 @@ describe('undo and redo of public source edits through plugin events', () => {
 		expect(serializeToProject(state)).toEqual(changedProject);
 	});
 
-	it('keeps @disabled flags consistent through public edits and skips unchanged batches', () => {
+	it('publishes compiler source through public edits and skips unchanged batches', () => {
 		const { editing, state, events, compilationChanged } = setup();
 		compilationChanged.mockImplementation(() => serializeToProject(state));
-		const disabledCode = ['module flag', '; @disabled', 'moduleEnd'];
-		const enabledCode = ['module flag', 'moduleEnd'];
+		const initialCode = ['module checks', 'int value 1', 'moduleEnd'];
+		const updatedCode = ['module checks', 'int value 2', 'moduleEnd'];
 		const inserted = editing.applyEdits({
 			expectedRevision: editing.getRevision(),
-			edits: [{ type: 'insert', code: disabledCode }],
+			edits: [{ type: 'insert', code: initialCode }],
 		});
 		const blockId = inserted.createdBlockIds[0];
-		const expectCompilerInput = (code: string[], disabled: boolean) => {
+		const expectCompilerInput = (code: string[]) => {
 			const block = state.project.activeLevel.blocks.find(block => getEditorBlockId(block) === blockId)!;
-			expect(block).toMatchObject({ code, disabled });
+			expect(block.code).toEqual(code);
 			const project = serializeToProject(state);
 			const module = project.execution.find(entry => entry.id === block.creationIndex);
 			expect(module).toMatchObject({ code });
-			if (disabled) expect(module).toHaveProperty('disabled', true);
-			else expect(module).not.toHaveProperty('disabled');
 			expect(compilationChanged).toHaveBeenCalledOnce();
 			expect(compilationChanged.mock.results[0].value).toEqual(project);
 			compilationChanged.mockClear();
 		};
-		expectCompilerInput(disabledCode, true);
+		expectCompilerInput(initialCode);
 
 		const before = serializeToProject(state);
 		const beforeEdit = vi.fn();
@@ -373,7 +371,7 @@ describe('undo and redo of public source edits through plugin events', () => {
 		const directives = block.parsedDirectives;
 		const unchanged = editing.applyEdits({
 			expectedRevision: inserted.revision,
-			edits: [{ type: 'update', blockId, code: [...disabledCode] }],
+			edits: [{ type: 'update', blockId, code: [...initialCode] }],
 		});
 		expect(unchanged.revision).toBe(inserted.revision);
 		expect(state.projectChange.revision).toBe(projectRevision);
@@ -383,20 +381,15 @@ describe('undo and redo of public source edits through plugin events', () => {
 		expect(compilationChanged).not.toHaveBeenCalled();
 		expect(block.parsedDirectives).toBe(directives);
 
-		for (const [code, disabled] of [
-			[enabledCode, false],
-			[disabledCode, true],
-		] as const) {
-			editing.applyEdits({
-				expectedRevision: editing.getRevision(),
-				edits: [{ type: 'update', blockId, code }],
-			});
-			expectCompilerInput(code, disabled);
-		}
+		editing.applyEdits({
+			expectedRevision: editing.getRevision(),
+			edits: [{ type: 'update', blockId, code: updatedCode }],
+		});
+		expectCompilerInput(updatedCode);
 		events.dispatch('undo');
-		expectCompilerInput(enabledCode, false);
+		expectCompilerInput(initialCode);
 		events.dispatch('redo');
-		expectCompilerInput(disabledCode, true);
+		expectCompilerInput(updatedCode);
 	});
 
 	it('updates valid positions and retains the last position when @pos is removed, including undo and redo', () => {

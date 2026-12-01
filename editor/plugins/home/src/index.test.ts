@@ -88,7 +88,7 @@ describe('home viewport navigation', () => {
 		expect(test.state.project.activeLevel.selectedBlock).toBeUndefined();
 	});
 
-	it('uses the first valid home block even if disabled, and its last valid alignment', () => {
+	it('uses the first valid home block and its last valid alignment', () => {
 		const test = setup();
 		test.load(`note invalid
 ; @home diagonal
@@ -96,7 +96,7 @@ describe('home viewport navigation', () => {
 noteEnd
 note first
 ; @pos 100 200
-; @disabled @home right
+; @home right
 ; @home left
 ; @home invalid
 noteEnd
@@ -104,7 +104,6 @@ note later
 ; @pos 300 400
 ; @home top
 noteEnd`);
-		expect(test.block('first').disabled).toBe(true);
 		expect(test.resolveInitial()).toEqual(test.expectedPosition('first', 'left'));
 		Object.assign(test.state.viewport, { x: 128, y: 256 });
 		const changed = vi.fn();

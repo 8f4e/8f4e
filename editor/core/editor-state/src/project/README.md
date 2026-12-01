@@ -64,12 +64,11 @@ The project and its related editor-state domains handle specific aspects:
 - `../layout/trackBlockLayout.ts` - Visual properties and cursor geometry
 
 New block templates, random names, Delete, and their menu contributions belong to `editor-plugin-block-authoring`.
-The `toggle-disabled` plugin owns the Enable/Disable action; `log-block-info` owns console inspection.
-Core still interprets the authored `@disabled` directive.
+The `log-block-info` plugin owns console inspection.
 Core retains insertion/removal helpers, entry assignment, identity allocation, folding, layout, and authored snapshot
 capture and restoration. The undo-redo plugin owns edit history and its policy.
 
-Source changes use `blocks/refreshSourceMetadata.ts` to parse directives, derive core-owned block flags and folding,
+Source changes use `blocks/refreshSourceMetadata.ts` to parse directives, derive folding,
 and update block type and valid grid coordinates. The project transaction service owns synchronous mutation
 transactions and coordinates source normalization, global configuration, generated environment source and layout.
 Source facts and compiler inputs settle without
@@ -148,8 +147,8 @@ It reads `state.assertionResults` and current block layout through the generic d
 contains no marker rectangles.
 
 Test-runtime publishes the first failed invocation of each source assertion as a raw error under
-`codeErrors.test-runtime`, including expected and received values. It excludes included/unowned sites and disabled
-blocks, and clears its errors when execution restarts. Error-messages displays those errors independently of the
+`codeErrors.test-runtime`, including expected and received values. It excludes included or unowned sites and clears
+its errors when execution restarts. Error-messages displays those errors independently of the
 marker plugin through the same contribution path as other source errors.
 
 ## Integration Points

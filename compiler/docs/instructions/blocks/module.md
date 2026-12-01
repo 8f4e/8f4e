@@ -15,7 +15,7 @@ moduleEnd
 
 Modules are the primary unit of code organization in 8f4e. Each module:
 
-- Has a name scoped to its project or group; the last enabled definition with that name wins
+- Has a name scoped to its project or group; the last definition with that name wins
 - Can contain memory declarations, constants, and executable code
 - Has its own namespace that can be imported by other modules using `use`
 
@@ -46,7 +46,7 @@ entryEnd
 
 ## Module overrides
 
-When multiple modules have the same name in one project or group, the last enabled definition replaces the entire earlier module. Earlier definitions contribute no executable code, memory, or constants. The selected module executes once at its own position, in its own entry.
+When multiple modules have the same name in one project or group, the last definition replaces the entire earlier module. Earlier definitions contribute no executable code, memory, or constants. The selected module executes once at its own position, in its own entry, unless it uses [`#skipExecution`](../../directives.md#skipexecution). Skipping execution preserves the selected definition and its memory.
 
 ```8f4e
 8f4e/v1
@@ -65,13 +65,13 @@ moduleEnd
 entryEnd
 ```
 
-Selection follows declaration order across all entries in the same scope. The editor serializes blocks from left to right, then top to bottom, so moving a module to the right makes it take precedence. A disabled definition does not hide earlier enabled definitions.
+Selection follows declaration order across all entries in the same scope. The editor serializes blocks from left to right, then top to bottom, so moving a module to the right makes it take precedence.
 
 All memory references and `use` imports resolve against the selected module. Declarations from earlier versions are not merged; references to memory or constants absent from the selected version are errors. Modules in different groups remain independent even when they share a name.
 
 The editor preserves live memory across implementation switches when the program's module set and memory layout remain unchanged. Changed defaults are applied without resetting other values; changing only the generated code size does not reset memory.
 
-Every enabled definition is syntax-checked. Only selected definitions proceed to semantic resolution and compilation.
+Every definition is syntax-checked. Only selected definitions proceed to semantic resolution and compilation.
 
 ## moduleEnd
 

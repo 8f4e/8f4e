@@ -49,12 +49,6 @@ moduleEnd
 entryEnd
 groupEnd
 
-module skipped
-; @disabled
-push 0
-assert
-moduleEnd
-
 module voiceB
 int& input &oscillator:output
 int output

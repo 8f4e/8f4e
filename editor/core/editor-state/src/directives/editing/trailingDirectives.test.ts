@@ -5,8 +5,8 @@ import { upsertDirective } from './upsertDirective';
 
 describe('editing trailing directives', () => {
 	it('does not remove text that only looks like a directive inside a string', () => {
-		const code = ['push "a; @disabled label"'];
-		expect(removeDirective(code, 'disabled')).toEqual(code);
+		const code = ['push "a; @hide label"'];
+		expect(removeDirective(code, 'hide')).toEqual(code);
 	});
 
 	it('updates and removes real directives after a quoted semicolon', () => {

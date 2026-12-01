@@ -5,7 +5,7 @@ import { compileProject, parseProjectSource } from '../src';
 import { createMemory, getExportedFunction, instantiateFixtureProgramSource } from './testUtils';
 
 describe('function override metadata', () => {
-	test('updates the winner when declarations move or become disabled with a reused cache', async () => {
+	test('updates the winner when declarations move or are removed with a reused cache', async () => {
 		const project = parseProjectSource(`8f4e/v1
 function selected
 #export
@@ -32,7 +32,7 @@ functionEnd int
 		expect(await selectedValue()).toBe(2);
 		project.functions.reverse();
 		expect(await selectedValue()).toBe(1);
-		project.functions[1].disabled = true;
+		project.functions.pop();
 		expect(await selectedValue()).toBe(2);
 	});
 

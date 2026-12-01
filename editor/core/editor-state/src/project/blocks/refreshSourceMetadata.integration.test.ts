@@ -103,50 +103,43 @@ it('continues laying out source while a replacement grid is pending', () => {
 	}
 });
 
-it.each([true, false])(
-	'settles @disabled before the compiler revision with no grid (initially disabled: %s)',
-	initiallyDisabled => {
-		const emitter = new EventEmitter();
-		const events = {
-			on: emitter.on.bind(emitter),
-			off: emitter.off.bind(emitter),
-			dispatch: emitter.emit.bind(emitter),
-		};
-		const store = initState(events, { callbacks: {} });
-		const state = store.getState();
-		const code = (disabled: boolean) => ['module sample', ...(disabled ? ['; @disabled'] : []), 'moduleEnd'];
-		const snapshot = () => ({ revision: state.compilerInputRevision, project: serializeToProject(state) });
-		const changed = vi.fn<(value: ReturnType<typeof snapshot>) => void>();
-		try {
-			events.dispatch('loadProject', {
-				project: parseProjectSource(`8f4e/v1\nentry main\n${code(initiallyDisabled).join('\n')}\nentryEnd`),
-			});
-			const block = state.project.activeLevel.blocks.find(block => block.name === 'sample')!;
-			expect(block.disabled).toBe(initiallyDisabled);
-			expect(state.gridSizeReady).toBe(false);
-			const previousRevision = state.compilerInputRevision;
-			store.subscribe('compilerInputRevision', () => changed(snapshot()));
+it('publishes the updated compiler source and revision before pixel layout is available', () => {
+	const emitter = new EventEmitter();
+	const events = { on: emitter.on.bind(emitter), off: emitter.off.bind(emitter), dispatch: emitter.emit.bind(emitter) };
+	const store = initState(events, { callbacks: {} });
+	const state = store.getState();
+	const code = ['module sample', 'int value 1', 'moduleEnd'];
+	try {
+		events.dispatch('loadProject', {
+			project: parseProjectSource(`8f4e/v1\nentry main\n${code.join('\n')}\nentryEnd`),
+		});
+		const block = state.project.activeLevel.blocks.find(block => block.name === 'sample')!;
+		const snapshot = () => ({
+			revision: state.compilerInputRevision,
+			module: serializeToProject(state).execution.find(block => block.type === 'module'),
+		});
+		const before = snapshot();
+		expect(before.module).toEqual({ type: 'module', entry: 'main', id: block.creationIndex, code });
+		expect(state.gridSizeReady).toBe(false);
 
-			const nextCode = code(!initiallyDisabled);
-			applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: nextCode }]);
-			expect(changed).toHaveBeenCalledOnce();
-			expect(block.disabled).toBe(!initiallyDisabled);
-			expect(state.gridSizeReady).toBe(false);
-			const settled = changed.mock.calls[0][0];
-			expect(settled.revision).toBe(previousRevision + 1);
-			const compilerModule = settled.project.execution.find(block => block.type === 'module')!;
-			expect(compilerModule.code).toEqual(nextCode);
-			expect(compilerModule.disabled).toBe(initiallyDisabled ? undefined : true);
-			expect(snapshot()).toEqual(settled);
+		const changed = vi.fn(snapshot);
+		store.subscribe('compilerInputRevision', changed);
+		const nextCode = ['module sample', 'int value 2', 'moduleEnd'];
+		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: nextCode }]);
+		expect(changed).toHaveBeenCalledOnce();
+		expect(changed.mock.results[0].value).toEqual({
+			revision: before.revision + 1,
+			module: { type: 'module', entry: 'main', id: block.creationIndex, code: nextCode },
+		});
+		expect(state.gridSizeReady).toBe(false);
 
-			setGridSize(state, events, { vGrid: 6, hGrid: 12 });
-			expect(snapshot()).toEqual(settled);
-			expect(changed).toHaveBeenCalledOnce();
-		} finally {
-			store.dispose();
-		}
+		setGridSize(state, events, { vGrid: 6, hGrid: 12 });
+		expect(snapshot()).toEqual(changed.mock.results[0].value);
+		expect(changed).toHaveBeenCalledOnce();
+	} finally {
+		store.dispose();
 	}
-);
+});
 
 it('refreshes source directive facts on edits and reuses them for layout changes', () => {
 	const emitter = new EventEmitter();
@@ -167,25 +160,21 @@ moduleEnd
 entryEnd`),
 		});
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'sample')!;
-		expect(block.disabled).toBe(false);
 		expect(block.hideAfterSourceLineIndex).toBeUndefined();
 		const initialDirectives = block.parsedDirectives;
 
-		const code = ['module sample', '; @disabled @hide', '; hidden content', 'moduleEnd'];
+		const code = ['module sample', '; @watch @hide', '; hidden content', 'moduleEnd'];
 		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code }]);
 		expect(block.parsedDirectives).not.toBe(initialDirectives);
 		const directives = block.parsedDirectives;
 		expect(state.gridSizeReady).toBe(false);
 		expect(block).toMatchObject({
-			disabled: true,
 			hideAfterSourceLineIndex: 1,
 			height: 0,
 		});
 		expect(
 			serializeToProject(state).execution.find(block => block.type === 'module' && block.code[0] === code[0])
-		).toMatchObject({
-			disabled: true,
-		});
+		).toMatchObject({ code });
 		setGridSize(state, events, { vGrid: 6, hGrid: 12 });
 		expect(block.displayModel.lines.map(line => line.text)).toEqual([code[0], code[1], '...']);
 		expect(block.height).toBe(3 * state.viewport.hGrid);
@@ -205,14 +194,13 @@ entryEnd`),
 		contribution.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 0, heightInRows: 2 }] });
 		expect(block.height).toBe(5 * state.viewport.hGrid);
 		expect(block.gaps.get(0)?.size).toBe(2);
-		expect(block.disabled).toBe(true);
 		expect(block.parsedDirectives).toBe(directives);
 		expect(block.hideAfterSourceLineIndex).toBe(1);
 
 		const updatedCode = [
 			'module sample',
 			'; visible content',
-			'; @disabled @hide',
+			'; @watch @hide',
 			'; edited hidden content',
 			'moduleEnd',
 		];

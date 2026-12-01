@@ -172,12 +172,10 @@ function appendUnit(
 			sourceIdentity: { projectGroupPath: projectPath, codeBlockId },
 		};
 	};
-	const constants = project.constants.filter(block => !block.disabled);
-	const functions = project.functions.filter(block => !block.disabled);
 	const includedFunctions = includedFunctionsByProjectPath.get(projectPath) ?? [];
 
 	program.ast.constants.push(
-		...constants.map((constantsBlock, index) =>
+		...project.constants.map((constantsBlock, index) =>
 			qualify(
 				compileSourceToAST<ValidatedConstantsAST>(
 					createCompilerSource(constantsBlock, projectPath, `constants:${index}`),
@@ -194,7 +192,7 @@ function appendUnit(
 			);
 			return qualify(renameIncludedFunction(ast, func.bindings), ast.name);
 		}),
-		...functions.map((func, index) =>
+		...project.functions.map((func, index) =>
 			qualify(
 				compileSourceToAST<ValidatedFunctionAST>(
 					createCompilerSource(func, projectPath, `function:${index}`),
@@ -205,7 +203,7 @@ function appendUnit(
 	);
 
 	const selectedModules = selectModuleDefinitions(project.execution, projectPath, program.cache);
-	// Only names whose last enabled declaration is a group can forward a child exposure.
+	// Only names whose last declaration is a group can forward a child exposure.
 	const groupTargets = new Set<string>();
 	for (const block of project.execution) {
 		if (block.type === 'group') {

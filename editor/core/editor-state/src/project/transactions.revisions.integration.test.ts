@@ -114,20 +114,18 @@ describe('project and compiler input revisions', () => {
 		expectChanges(1);
 	});
 
-	it('advance after adding, disabling, enabling and deleting, but not for repeated deletion', () => {
+	it('advance after adding, changing execution source and deleting, but not for repeated deletion', () => {
 		const { store, block, load, expectChanges } = setup();
 		load();
 		const main = block('main');
 		insertCodeBlock(store, { x: 100, y: 100, code: ['module added', 'moduleEnd'] });
 		expectChanges(1);
-		const enabledSource = [...main.code];
+		const originalSource = [...main.code];
 		applyCodeBlockSourceEdits(store, [
-			{ codeBlock: main, code: ['module main', '; @disabled', ...enabledSource.slice(1)] },
+			{ codeBlock: main, code: ['module main', '#skipExecution', ...originalSource.slice(1)] },
 		]);
-		expect(main.disabled).toBe(true);
 		expectChanges(2);
-		applyCodeBlockSourceEdits(store, [{ codeBlock: main, code: enabledSource }]);
-		expect(main.disabled).toBe(false);
+		applyCodeBlockSourceEdits(store, [{ codeBlock: main, code: originalSource }]);
 		expectChanges(3);
 		deleteCodeBlocks(store, [main]);
 		expectChanges(4);

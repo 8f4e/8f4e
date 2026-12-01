@@ -28,9 +28,9 @@ moduleEnd
 - Multiple prologue `#skipExecution` directives in the same module are idempotent (same effect)
 
 **Use Cases:**
-- Temporarily disable a module during development without removing it
+- Temporarily stop a module from running during development without removing it
 - Create dormant modules that provide memory/data but don't execute
-- Selectively enable/disable module execution for testing or debugging
+- Selectively skip module execution for testing or debugging
 
 **Errors:**
 - Using `#skipExecution` outside of a module block (e.g., in `constants` or `function` blocks) will result in a `COMPILER_DIRECTIVE_INVALID_CONTEXT` error
@@ -50,16 +50,16 @@ add
 store
 moduleEnd
 
-; Disabled module - memory is initialized but cycle code doesn't run
-module disabledModule
+; Skipped module - memory is initialized but cycle code doesn't run
+module skippedModule
 #skipExecution
 int data 42
 moduleEnd
 
-; Another module can still reference the disabled module's memory
+; Another module can still reference the skipped module's memory
 module consumer
-use disabledModule
-push disabledModule:data
+use skippedModule
+push skippedModule:data
 load
 ; ... use the value ...
 moduleEnd
@@ -67,8 +67,8 @@ moduleEnd
 
 In this example:
 - `activeModule` executes every cycle, incrementing its value
-- `disabledModule` does not execute, but its memory is initialized with `data = 42`
-- `consumer` can access `disabledModule:data` even though `disabledModule` doesn't execute
+- `skippedModule` does not execute, but its memory is initialized with `data = 42`
+- `consumer` can access `skippedModule:data` even though `skippedModule` doesn't execute
 
 ## Function-Scoped Directives
 

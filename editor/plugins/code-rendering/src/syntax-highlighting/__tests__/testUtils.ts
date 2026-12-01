@@ -1,3 +1,4 @@
+import type { EditorDirectiveLinePresentation } from '@8f4e/editor-state-types';
 import type { SyntaxFonts } from '../types';
 
 export const syntaxFonts: SyntaxFonts<string> = {
@@ -9,3 +10,5 @@ export const syntaxFonts: SyntaxFonts<string> = {
 	fontBinaryOne: 'one',
 	fontBasePrefix: 'prefix',
 };
+
+export const noDirectiveLine: EditorDirectiveLinePresentation = { commentStart: -1, directiveMarkerPositions: [] };

@@ -101,7 +101,7 @@ float level LEVEL ; 0.5
 moduleEnd
 ```
 
-The last block in source order takes precedence. The editor serializes blocks from left to right, then top to bottom, so moving a preset block to the right makes its matching values win. Disabled blocks do not contribute.
+The last block in source order takes precedence. The editor serializes blocks from left to right, then top to bottom, so moving a preset block to the right makes its matching values win.
 
 Imports receive the fully merged namespace regardless of where the importing block is declared. A later block can reference constants from earlier blocks of the same namespace without `use`. Expressions are evaluated at their declaration: redefining a constant does not change values previously derived from it.
 

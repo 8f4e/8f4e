@@ -7,7 +7,7 @@ import {
 } from '@8f4e/language-spec';
 import { parseLine, prepareSourceLines } from '@8f4e/tokenizer';
 import parsePositionDirective from '../../directives/block/positionDirective';
-import { parseBlockDirectives } from '../../directives/parseBlockDirectives';
+import { prepareEditorDirectives } from '../../directives/directiveRecords';
 import { clampSourcePosition } from '../../layout/text-geometry/clampSourcePosition';
 import { getTabStopsByLine } from '../../layout/text-geometry/tabLayout';
 import { updateProjectGroupMemoryExposureDeclarations } from '../../memory/projectGroupMemoryExposures';
@@ -16,7 +16,10 @@ import { updateProjectLevelPath } from '../tree';
 import getCodeBlockNameFromSource from './getCodeBlockNameFromSource';
 import getCodeBlockTypeFromSource from './getCodeBlockTypeFromSource';
 
-function prepareBlockSource(code: string[]): CodeBlockSourcePreparation {
+function prepareBlockSource(
+	code: string[],
+	directiveLines: CodeBlockSourcePreparation['directiveLines']
+): CodeBlockSourcePreparation {
 	const prepared = prepareSourceLines(code);
 	const parsedMemoryLineByInstructionLine = new Map<number, CompilerASTLine>();
 	for (const sourceLine of prepared.lines) {
@@ -28,6 +31,7 @@ function prepareBlockSource(code: string[]): CodeBlockSourcePreparation {
 
 	return {
 		...prepared,
+		directiveLines,
 		parsedMemoryLineBySourceLine: prepared.instructionLineBySourceLine.map(instructionLineNumber =>
 			instructionLineNumber === undefined ? undefined : parsedMemoryLineByInstructionLine.get(instructionLineNumber)
 		),
@@ -43,12 +47,12 @@ export function rememberEntry(project: ProjectLevel, block: EditorCodeBlock): vo
 
 /** Refresh source-owned metadata without clearing the last valid position during incomplete edits. */
 export function refreshBlockSourceMetadata(block: EditorCodeBlock): void {
-	block.sourcePreparation = prepareBlockSource(block.code);
+	const { records, directiveLines } = prepareEditorDirectives(block.code);
+	block.sourcePreparation = prepareBlockSource(block.code, directiveLines);
 	const [row, col] = clampSourcePosition(block.code, block.cursor.row, block.cursor.col);
 	block.cursor.row = row;
 	block.cursor.col = col;
-	block.parsedDirectives = parseBlockDirectives(block.code);
-	block.disabled = block.parsedDirectives.some(directive => directive.name === 'disabled');
+	block.parsedDirectives = records;
 	block.hideAfterSourceLineIndex = block.parsedDirectives.find(
 		directive => directive.name === 'hide' && directive.args.length === 0
 	)?.sourceLineIndex;

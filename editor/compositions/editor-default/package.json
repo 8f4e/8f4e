@@ -83,7 +83,6 @@
     "@8f4e/editor-plugin-switch": "*",
     "@8f4e/editor-plugin-test-runtime": "*",
     "@8f4e/editor-plugin-texture-runtime": "*",
-    "@8f4e/editor-plugin-toggle-disabled": "*",
     "@8f4e/editor-plugin-toggle-skip-execution": "*",
     "@8f4e/editor-plugin-tooltips": "*",
     "@8f4e/editor-plugin-touch-input": "*",

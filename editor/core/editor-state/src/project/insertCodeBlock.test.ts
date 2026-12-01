@@ -27,7 +27,7 @@ it('returns the created block after entry assignment, source preparation and lay
 	}
 });
 
-it('settles @disabled through the source-update path before publishing insertion', () => {
+it('settles @hide and publishes the full compiler source on insertion', () => {
 	const emitter = new EventEmitter();
 	const events = {
 		on: emitter.on.bind(emitter),
@@ -45,12 +45,12 @@ it('settles @disabled through the source-update path before publishing insertion
 		const block = insertCodeBlock(store, {
 			x: 80,
 			y: 64,
-			code: ['module inserted', '; @disabled', 'moduleEnd'],
+			code: ['module inserted', '; @hide', 'int value 1', 'moduleEnd'],
 		})!;
-		expect(block.disabled).toBe(true);
+		expect(block.hideAfterSourceLineIndex).toBe(2);
 		expect(changed).toHaveBeenCalledOnce();
 		const module = changed.mock.results[0].value.execution.find(entry => entry.id === block.creationIndex);
-		expect(module).toMatchObject({ disabled: true, code: block.code });
+		expect(module).toMatchObject({ code: block.code });
 	} finally {
 		store.dispose();
 	}

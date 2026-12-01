@@ -4,7 +4,7 @@ import { Engine } from 'glugglugglug';
 import { expect, test } from 'vitest';
 import { codeRenderingPlugin } from '../src/index';
 
-test('renders code, notes, tabs, disabled blocks, folds, and contributed gaps', async () => {
+test('renders code, notes, tabs, folds, and contributed gaps', async () => {
 	const canvas = document.createElement('canvas');
 	canvas.width = 960;
 	canvas.height = 480;
@@ -62,7 +62,7 @@ test('renders code, notes, tabs, disabled blocks, folds, and contributed gaps', 
 							type: 'module',
 							entry: 'main',
 							id: 1,
-							code: ['module disabled', '; @pos 52 3', '; @disabled', 'push 1', 'drop', 'moduleEnd'],
+							code: ['module quoted', '; @pos 52 3', 'push "a; @label" ; @watch', 'drop', 'moduleEnd'],
 						},
 						{
 							type: 'module',
@@ -94,7 +94,7 @@ test('renders code, notes, tabs, disabled blocks, folds, and contributed gaps', 
 		const group = editor.state.project.rootLevel.blocks.find(block => block.name === 'fixture')!;
 		editor.navigation.openGroup(getEditorBlockId(group));
 		editor.renderFrame();
-		await expect(canvas).toMatchScreenshot();
+		await expect(canvas).toMatchScreenshot('code-rendering');
 	} finally {
 		editor.dispose();
 		canvas.remove();

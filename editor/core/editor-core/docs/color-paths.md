@@ -74,7 +74,7 @@ use the visible, composited surface, so translucent white panels over a dark can
 
 - `canvasDetail1/2` retain the canvas hue while adding visible detail.
 - `surfaceRaised1/2/3` are subtle surfaces tinted with muted foreground; saturated surfaces retain their own hue.
-- `mutedBase` is the configured subdued foreground; `mutedSoft` and `inkFaint` blend it toward the surface.
+- `mutedBase` is the configured subdued foreground; `mutedSoft` blends it toward the surface.
 - `inkStrong` increases foreground contrast for labels; `secondarySoft` softens numeric prefixes in light and dark themes.
 - Syntax highlighting uses the authored `primaryBase`, `secondaryBase`, and `tertiaryBase` unchanged.
 - `secondaryReadable` chooses a shade with at least 4.5:1 contrast on the composited base surface.
@@ -90,8 +90,8 @@ use the visible, composited surface, so translucent white panels over a dark can
 - `scrim`, `darkOverlaySoft`, `primaryOverlay`, and `transparent` supply predefined RGBA overlays.
 
 Light translucent surfaces retain layered materials: `surfaceRaised1/2/3` use half, three-quarters, and full base
-surface alpha; `surfaceSubdued` uses half alpha, and `surfaceOverlay` uses 40% alpha. Floating surfaces stay light
-and translucent with dark text, while dark surfaces retain the canvas hue and base surface alpha.
+surface alpha, and `surfaceOverlay` uses 40% alpha. Floating surfaces stay light and translucent with dark text,
+while dark surfaces retain the canvas hue and base surface alpha.
 `accentSurface` uses a translucent secondary accent for these overlays and `detailDark1` for opaque themes. Canvas detail
 and the scrim use light translucent overlays. This keeps pale overlays over colored canvases distinct from opaque
 light and dark themes.
@@ -107,7 +107,7 @@ these indices directly: `draw.drawFill(x, y, PALETTE_INDICES.primaryDark2, width
 Prepare static text with `textToGlyphIds()` outside drawing; formatted live numbers use the trusted ASCII-only
 `drawNumericText()` path without validation or Unicode mapping.
 Local visual choices belong to drawers rather than theme configuration. Controls use `accentSurface` fills and
-`lightBase` handles with `darkBase` labels; disabled panels use `surfaceSubdued`. Equal resolved colors keep separate indices
+`lightBase` handles with `darkBase` labels. Equal resolved colors keep separate indices
 so a theme change can make them diverge without rebuilding projections.
 
 Connector icons are composed at runtime: a `surfaceOverlay` fill sits behind input brackets in `primaryBase` or output
@@ -128,7 +128,7 @@ The vertex shader reads the selected color from a uniform buffer; the sprite fra
 and zero-alpha palette colors, then emits the prepared palette color directly. Atlas bytes must be 0 or 255;
 atlas installation validates this once. Translucent colors use
 premultiplied-alpha blending.
-The buffer reserves 256 colors (4 KiB), with 196 active entries using 3,136 bytes from a 784-byte RGBA8 input.
+The buffer reserves 256 colors (4 KiB), with 194 active entries using 3,104 bytes from a 776-byte RGBA8 input.
 Sprite instances retain the 20-byte position/size/uint16-shape/uint16-palette layout.
 
 The dotted-background, wires and texture-runtime plugins own their rendering passes and GPU resources. Web-ui

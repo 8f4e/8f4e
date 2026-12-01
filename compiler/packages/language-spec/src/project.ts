@@ -111,7 +111,6 @@ export function getProjectGroupPathFromModuleId(moduleId: ProjectModuleId): Proj
 export interface ProjectBlock {
 	id: ProjectBlockId;
 	code: string[];
-	disabled?: boolean;
 }
 
 /** Ordered executable block with required entry membership. */

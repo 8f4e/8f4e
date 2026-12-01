@@ -26,9 +26,7 @@ export const codeRenderingPlugin: EditorPlugin = {
 		const unregisterDrawer = renderRegistry.registerCodeBlockDrawer(context => {
 			const { draw, state, codeBlock } = context;
 			const rendering = renderingByBlock.get(codeBlock)!;
-			if (!codeBlock.disabled) {
-				for (const { x, y, width, height, color } of rendering.highlights) draw.drawFill(x, y, color, width, height);
-			}
+			for (const { x, y, width, height, color } of rendering.highlights) draw.drawFill(x, y, color, width, height);
 			renderRegistry.drawCodeBlockTextBackgrounds(context);
 			if (state.project.activeLevel.selectedBlock === codeBlock) {
 				draw.drawFill(0, codeBlock.cursor.y, PALETTE_INDICES.primarySoft, codeBlock.width, state.viewport.hGrid);

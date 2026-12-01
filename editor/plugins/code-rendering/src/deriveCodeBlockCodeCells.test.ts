@@ -5,16 +5,19 @@ import { createSpriteCell } from '@8f4e/web-ui';
 import type { SpriteId } from 'glugglugglug';
 import { describe, expect, it } from 'vitest';
 import deriveCodeBlockCodeCells from './deriveCodeBlockCodeCells';
+import { noDirectiveLine } from './syntax-highlighting/__tests__/testUtils';
 
 const cell = (id: number, color: number) => createSpriteCell(id as SpriteId, color);
 
 function createSource(code: string[], overrides: Partial<EditorCodeBlock> = {}): EditorCodeBlock {
-	return createMockCodeBlock({
+	const block = createMockCodeBlock({
 		code,
 		blockType: 'module',
 		lineNumberColumnWidth: code.length.toString().length,
 		...overrides,
 	});
+	block.sourcePreparation = { ...block.sourcePreparation, directiveLines: code.map(() => noDirectiveLine) };
+	return block;
 }
 
 describe('deriveCodeBlockCodeCells', () => {

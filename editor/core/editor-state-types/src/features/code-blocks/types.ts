@@ -41,10 +41,19 @@ export interface MemoryWriteTarget {
 
 export type MemoryWriter = (target: MemoryWriteTarget, value: number) => void;
 
+/** Raw source columns used to highlight a line's comment and its @ markers. */
+export interface EditorDirectiveLinePresentation {
+	/** First unquoted semicolon, or -1 when there is no comment. */
+	readonly commentStart: number;
+	readonly directiveMarkerPositions: readonly number[];
+}
+
 export interface CodeBlockSourcePreparation {
 	lines: Array<{ line: string; lineNumber: number }>;
 	instructionLineBySourceLine: Array<number | undefined>;
 	parsedMemoryLineBySourceLine: Array<CompilerASTLine | undefined>;
+	/** Comment and directive marker positions, indexed by zero-based raw source line. */
+	directiveLines: readonly EditorDirectiveLinePresentation[];
 }
 
 /**
@@ -72,7 +81,7 @@ export interface EditorCodeBlock {
 	width: number;
 	height: number;
 	code: string[];
-	/** Logical source lines and physical-row ownership, refreshed once whenever source changes. */
+	/** Logical source lines, physical-row ownership, and directive positions, refreshed whenever source changes. */
 	sourcePreparation: CodeBlockSourcePreparation;
 	/** Editor-owned source that can be inspected but not edited, moved, or deleted. */
 	readonly readOnly?: boolean;
@@ -126,11 +135,6 @@ export interface EditorCodeBlock {
 	childLevel?: ProjectLevel;
 	/** Current source declarations prepared for a project group, separate from accepted compiler targets. */
 	projectMemoryExposures?: readonly ProjectMemoryExposure[];
-	/**
-	 * When true, the block is excluded from compilation and rendered with a transparent background.
-	 * Defaults to false.
-	 */
-	disabled: boolean;
 	/**
 	 * Parsed directive records derived from this block's code lines during the central update pass.
 	 * Covers editor directives (`; @name`).

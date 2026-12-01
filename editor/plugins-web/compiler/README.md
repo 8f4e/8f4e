@@ -44,7 +44,7 @@ The plugin subscribes to the revision, debounces changes, and serializes the lat
 projects. The default delay is 500ms; projects can set `; @config recompileDebounceDelay 120`. The plugin registers
 its optimization and debounce schemas together through `store.registerConfigSchemas` and releases them on disposal.
 The debounce setting accepts integers greater than or equal to zero. Compilation always requests stack analysis and
-enables assertions when the root project declares a `test` entry or an enabled function exported as `test`.
+enables assertions when the root project declares a `test` entry or a function exported as `test`.
 Group entries named `test` remain local; groups placed inside the root test entry run their own `main` as part of that test.
 
 Each active compilation contributes `{ id: 'compiler', message: 'Compiling...' }` through `loading.add` after

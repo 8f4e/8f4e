@@ -3,7 +3,7 @@
 note
 ; @config testRuntime.enabled true
 
-The last enabled definition of each resolved parameter signature wins.
+The last definition of each resolved parameter signature wins.
 Other overloads and functions in other groups remain independent.
 noteEnd
 
@@ -31,12 +31,6 @@ push input
 castToFloat
 add 2.5
 functionEnd float
-
-function convert
-; @disabled
-param int value
-call missingDisabledFunction
-functionEnd int
 
 function selected
 #export obsolete

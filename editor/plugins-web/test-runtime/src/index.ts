@@ -20,13 +20,9 @@ export function createTestRuntimePlugin({
 			const state = store.getState();
 			let worker: Worker | undefined;
 			let runLoading: LoadingIndicatorHandle | undefined;
-			let assertions: TestAssertionResult[] = [];
-			const publishErrors = () =>
-				store.set('codeErrors.test-runtime', assertionErrors(assertions, state.project.rootLevel));
-
 			function publish(result: TestRunResult | { status: 'idle' | 'running' }) {
 				const completed = result.status === 'passed' || result.status === 'failed';
-				assertions = completed ? result.assertions : [];
+				const assertions: TestAssertionResult[] = completed ? result.assertions : [];
 				store.set(
 					'info.testRuntime',
 					completed
@@ -41,7 +37,7 @@ export function createTestRuntimePlugin({
 					'assertionResults',
 					assertions.map(({ site, passed }) => ({ site, passed }))
 				);
-				publishErrors();
+				store.set('codeErrors.test-runtime', assertionErrors(assertions));
 			}
 
 			function stopWorker() {
@@ -103,14 +99,12 @@ export function createTestRuntimePlugin({
 			});
 			store.subscribe('compiler.isCompiling', syncCompilation);
 			store.subscribe('editorConfig.testRuntime', syncCompilation);
-			store.subscribe('compilerInputRevision', publishErrors);
 
 			syncCompilation();
 
 			return () => {
 				store.unsubscribe('compiler.isCompiling', syncCompilation);
 				store.unsubscribe('editorConfig.testRuntime', syncCompilation);
-				store.unsubscribe('compilerInputRevision', publishErrors);
 				stopWorker();
 				publish({ status: 'idle' });
 				const errors = { ...state.codeErrors };

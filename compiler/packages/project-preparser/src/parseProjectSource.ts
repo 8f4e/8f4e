@@ -6,7 +6,7 @@ import {
 	documentBlockInstructionPairs,
 	projectInstructions,
 } from '@8f4e/language-spec';
-import { classifyProjectScopeLine, parseDirectiveLineRecords, SyntaxErrorCode } from '@8f4e/tokenizer';
+import { classifyProjectScopeLine, SyntaxErrorCode } from '@8f4e/tokenizer';
 import { FORMAT_HEADER } from './delimiters';
 import { getEntryName } from './projectLines';
 import { parseProjectMemoryExposureLine } from './projectMemoryExposure';
@@ -29,10 +29,6 @@ type ScopeContext =
 /** Block ids remain unique expanded-source positions; source spans keep original document rows for errors. */
 type ExpandedSourcePosition = { nextLineNumber: number };
 
-function hasDisabledDirective(code: readonly string[]): boolean {
-	return code.some(line => parseDirectiveLineRecords(line).records.some(directive => directive.name === 'disabled'));
-}
-
 function addBlock(
 	target: ProjectObjectModel,
 	node: SourceBlock,
@@ -43,11 +39,7 @@ function addBlock(
 ): void {
 	const code = sourceLines([node]);
 	position.nextLineNumber += code.length - 2;
-	const block: ProjectBlock = {
-		id,
-		code,
-		...(hasDisabledDirective(code) ? { disabled: true } : {}),
-	};
+	const block: ProjectBlock = { id, code };
 	if (type === 'module') {
 		if (!entry)
 			throw syntaxErrorAt(

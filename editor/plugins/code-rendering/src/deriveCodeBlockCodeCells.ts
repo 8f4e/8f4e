@@ -14,7 +14,7 @@ export default function deriveCodeBlockCodeCells(block: EditorCodeBlock): Array<
 			.map(character => character.charCodeAt(0))
 			.concat(expandLineToCells(text, tabStopsByLine[sourceLineIndex]));
 	});
-	const rawColors = highlightSyntax(block.code, block.blockType, {
+	const rawColors = highlightSyntax(block.code, block.blockType, block.sourcePreparation.directiveLines, {
 		fontInstruction: PALETTE_INDICES.primaryBase,
 		fontCode: PALETTE_INDICES.inkBase,
 		fontCodeComment: PALETTE_INDICES.tertiaryBase,
@@ -43,12 +43,7 @@ export default function deriveCodeBlockCodeCells(block: EditorCodeBlock): Array<
 		}
 		return lineColors;
 	});
-	const codeCells = resolveCodeCells(
-		characters,
-		colors,
-		PALETTE_INDICES.inkBase,
-		block.disabled ? PALETTE_INDICES.inkFaint : undefined
-	);
+	const codeCells = resolveCodeCells(characters, colors, PALETTE_INDICES.inkBase);
 	for (const [row, gap] of [...block.gaps].sort(([left], [right]) => right - left)) {
 		codeCells.splice(row + 1, 0, ...Array.from({ length: gap.size }, () => []));
 	}

@@ -90,13 +90,12 @@ describe('compilation scheduling and publication', () => {
 		);
 	});
 
-	it.each([false, true])('enables assertions for a test module with disabled=%s', async disabled => {
+	it('enables assertions for a test module', async () => {
 		mockState.project.rootLevel.entries.push('test');
 		mockState.project.rootLevel.blocks.push(
 			createMockCodeBlock({
 				blockType: 'module',
 				entry: 'test',
-				disabled,
 				code: ['module checks', 'push 1', 'assert', 'moduleEnd'],
 			})
 		);

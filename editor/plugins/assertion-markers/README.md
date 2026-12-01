@@ -6,7 +6,7 @@ to draw executed assertions over their source line numbers. Passed sites use `po
 
 The drawer reads `state.assertionResults` and current block layout directly. It matches sites by physical block ID,
 project path, and block type, and uses the source-to-display row mapping and gaps for positioning. Included source,
-hidden lines, disabled blocks, and compiling projects have no markers. The plugin owns no core widget fields or
+hidden lines, and compiling projects have no markers. The plugin owns no core widget fields or
 subscriptions; disposal unregisters its drawer.
 
 Test-runtime publishes assertion results and raw errors to core state. `editor-plugin-error-messages` owns inline

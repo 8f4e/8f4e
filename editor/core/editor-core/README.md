@@ -111,7 +111,7 @@ Register menu items with `menus.registerItem('codeBlockMenu', provider)`. Provid
 `{ state, codeBlock }` when the menu opens, and return a `ContextMenuItem` or `undefined` to omit it. The target block
 can differ from the selection. Contributions appear in registration order after built-in group navigation actions. The item uses the
 existing event dispatcher through its `action` and `payload`. Registration returns an unregister function.
-Enable/Disable and Log block info are contributed by the `toggle-disabled` and `log-block-info` plugins.
+Log block info is contributed by the `log-block-info` plugin.
 Menu items stay raw in `state.contextMenu`: `open`, requested world anchor `x`/`y`, `items`, and `menuStack`.
 `@8f4e/editor-plugin-context-menu` owns decorated labels, geometry, and hovered rows privately. Core forwards
 `contextMenuPointerMove` and completed `contextMenuPointerDown` events while blocking input below an open menu.
@@ -139,7 +139,7 @@ Coordinates are viewport pixels. Core applies entry assignment, grid positioning
 Newly inserted blocks already carry their source-derived type; core keeps it current as source changes.
 
 Core parses directives when preparing or changing block source and derives core-owned source facts such as
-`@disabled`, `@hide`, `@pos`, and `@tab`. Layout uses those facts and the current selection to build display rows.
+`@hide`, `@pos`, and `@tab`. Layout uses those facts and the current selection to build display rows.
 Plugins interpret their own directives using `matchEditorDirectives(codeBlock.parsedDirectives, definitions)` from
 `@8f4e/editor-state` and keep feature-specific state private. Core updates these records when source changes and retains
 unknown directives for plugins installed later. Matching normalizes aliases and preserves source context, including
@@ -201,7 +201,7 @@ the translation before drawing and visibility checks; original block positions a
 Only the latest registration is active, and its disposer removes it without restoring a previous effect.
 
 Install `@8f4e/editor-plugin-code-block-background` before code rendering. It owns the
-normal, disabled, and dragged base surfaces and corner markers, including their selected colors. Code rendering
+base surfaces and corner markers, including their dragged and selected colors. Code rendering
 draws nested highlights, the selected-line fill, and text in that order. Other plugins add their drawers after these.
 For offscreen blocks, `renderRegistry.registerOffscreenCodeBlockDrawer((draw, renderedBlock, viewport) => ...)` replaces a single
 callback in the same traversal. A `FrameBlockPosition` contains the original `codeBlock` reference and its presentation

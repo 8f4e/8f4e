@@ -4,7 +4,7 @@ import { Engine } from 'glugglugglug';
 import { expect, test } from 'vitest';
 import { codeRenderingPlugin } from '../src/index';
 
-test('renders nested block highlights below selection and text with disabled and folded blocks', async () => {
+test('renders nested block highlights below selection and text with a folded block', async () => {
 	const canvas = document.createElement('canvas');
 	canvas.width = 960;
 	canvas.height = 480;
@@ -47,14 +47,8 @@ test('renders nested block highlights below selection and text with disabled and
 						{
 							type: 'module',
 							entry: 'main',
-							id: 1,
-							code: ['module disabled', '; @pos 44 3', '; @disabled', 'if', 'push 1', 'ifEnd', 'moduleEnd'],
-						},
-						{
-							type: 'module',
-							entry: 'main',
 							id: 2,
-							code: ['module folded', '; @pos 44 15', 'if', 'push 1', '; @hide', 'push 2', 'ifEnd', 'moduleEnd'],
+							code: ['module folded', '; @pos 44 3', 'if', 'push 1', '; @hide', 'push 2', 'ifEnd', 'moduleEnd'],
 						},
 					],
 				},

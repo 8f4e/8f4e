@@ -1,4 +1,4 @@
-import { createFunctionId, getProjectModules, isMemoryDeclarationLine } from '@8f4e/language-spec';
+import { createFunctionId, isMemoryDeclarationLine } from '@8f4e/language-spec';
 import { describe, expect, test } from 'vitest';
 
 import { compileProject, parseProjectSource } from '../src';
@@ -170,7 +170,7 @@ constantsEnd
 		expect(cachedMemoryDeclaration?.arguments[1]).toEqual(expect.objectContaining({ value: 'SIZE' }));
 	});
 
-	test('re-resolves overrides after reordering constants blocks with a cached consumer', async () => {
+	test('re-resolves overrides after reordering and removing constants blocks with a cached consumer', async () => {
 		const project = parseProjectSource(`8f4e/v1
 constants preset
 const SIZE 2
@@ -202,15 +202,15 @@ entryEnd`);
 		).toBe(7);
 		expect(first.memoryPlan.modules.consumer!.memory.buffer!.numberOfElements).toBe(4);
 
-		project.constants[1]!.disabled = true;
-		const disabled = await compileProject(project, { cache: reordered.cache });
-		expect(disabled.memoryPlan.modules.consumer!.memory.buffer!.numberOfElements).toBe(4);
-		expect(
-			disabled.memoryDefaultsByModuleId.consumer![disabled.memoryPlan.modules.consumer.memory.kept.id]!.value
-		).toBe(9);
+		project.constants.pop();
+		const removed = await compileProject(project, { cache: reordered.cache });
+		expect(removed.memoryPlan.modules.consumer!.memory.buffer!.numberOfElements).toBe(4);
+		expect(removed.memoryDefaultsByModuleId.consumer![removed.memoryPlan.modules.consumer.memory.kept.id]!.value).toBe(
+			9
+		);
 	});
 
-	test('selects module replacements after reordering and disabling definitions with a cached consumer', async () => {
+	test('selects module replacements after reordering and removing definitions with a cached consumer', async () => {
 		const project = parseProjectSource(`8f4e/v1
 entry main
 module voice
@@ -250,10 +250,10 @@ entryEnd`);
 		).toBe(reordered.memoryPlan.modules.voice!.memory.value!.byteAddress);
 		expect(first.memoryDefaultsByModuleId.voice![first.memoryPlan.modules.voice.memory.value.id]!.value).toBe(22);
 
-		getProjectModules(project)[2]!.disabled = true;
-		const disabled = await compileProject(project, { cache: reordered.cache });
-		expect(disabled.compiledModules.voice!.ast.projectBlockId).toBe(project.execution[0]!.id);
-		expect(disabled.memoryPlan.modules.consumer!.memory.buffer!.numberOfElements).toBe(4);
-		expect(disabled.memoryDefaultsByModuleId.voice![disabled.memoryPlan.modules.voice.memory.value.id]!.value).toBe(22);
+		project.execution.pop();
+		const removed = await compileProject(project, { cache: reordered.cache });
+		expect(removed.compiledModules.voice!.ast.projectBlockId).toBe(project.execution[0]!.id);
+		expect(removed.memoryPlan.modules.consumer!.memory.buffer!.numberOfElements).toBe(4);
+		expect(removed.memoryDefaultsByModuleId.voice![removed.memoryPlan.modules.voice.memory.value.id]!.value).toBe(22);
 	});
 });

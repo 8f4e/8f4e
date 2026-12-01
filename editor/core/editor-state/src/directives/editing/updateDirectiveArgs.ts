@@ -1,5 +1,5 @@
-import { parseDirectiveLineRecords } from '@8f4e/tokenizer';
 import { serializeDirectiveComments } from '../directiveRecords';
+import { parseDirectiveLineRecords } from '../parseDirectiveLineRecords';
 
 /**
  * Updates the arguments of all existing directive lines in code.

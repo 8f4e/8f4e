@@ -3,7 +3,7 @@ import type { EditorCodeBlock, State } from '@8f4e/editor-state-types';
 import type { AssertionSite } from '@8f4e/language-spec';
 
 export default function deriveAssertionMarkers(codeBlock: EditorCodeBlock, state: State) {
-	if (state.compiler.isCompiling || codeBlock.disabled) return [];
+	if (state.compiler.isCompiling) return [];
 
 	const sites = new Map<number, { site: AssertionSite; passed: boolean }>();
 	for (const assertion of state.assertionResults) {

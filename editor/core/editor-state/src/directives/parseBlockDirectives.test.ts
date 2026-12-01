@@ -25,8 +25,8 @@ describe('parseBlockDirectives', () => {
 	});
 
 	it('should parse directives with no arguments', () => {
-		expect(parseBlockDirectives(['; @disabled'])).toEqual([
-			{ name: 'disabled', args: [], sourceLineIndex: 0, isTrailing: false },
+		expect(parseBlockDirectives(['; @hide'])).toEqual([
+			{ name: 'hide', args: [], sourceLineIndex: 0, isTrailing: false },
 		]);
 	});
 
@@ -63,10 +63,10 @@ describe('parseBlockDirectives', () => {
 	});
 
 	it('should parse multiple directives from a block', () => {
-		const code = ['; @pos 0 0', '; @disabled', '; @testDirective'];
+		const code = ['; @pos 0 0', '; @hide', '; @testDirective'];
 		expect(parseBlockDirectives(code)).toEqual([
 			{ name: 'pos', args: ['0', '0'], sourceLineIndex: 0, isTrailing: false },
-			{ name: 'disabled', args: [], sourceLineIndex: 1, isTrailing: false },
+			{ name: 'hide', args: [], sourceLineIndex: 1, isTrailing: false },
 			{
 				name: 'testDirective',
 				args: [],

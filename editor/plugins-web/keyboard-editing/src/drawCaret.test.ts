@@ -24,15 +24,12 @@ function setup(state: State, block: EditorCodeBlock) {
 }
 
 describe('editing caret presentation', () => {
-	it.each([
-		[false, PALETTE_INDICES.inkBase],
-		[true, PALETTE_INDICES.inkFaint],
-	] as const)('prepares horizontal placement on installation with disabled=%s', (disabled, color) => {
-		const block = createMockCodeBlock({ code: ['module test', 'push 1'], disabled, cursor: { row: 1, col: 2, y: 48 } });
+	it('prepares horizontal placement on installation', () => {
+		const block = createMockCodeBlock({ code: ['module test', 'push 1'], cursor: { row: 1, col: 2, y: 48 } });
 		const state = createMockState({ editorMode: 'edit', project: { activeLevel: { selectedBlock: block } } });
 		const { draw, context, presentation } = setup(state, block);
 		presentation.drawCaret(context);
-		expect(draw.drawGlyphs).toHaveBeenCalledWith(40, 48, textToGlyphIds('_'), color);
+		expect(draw.drawGlyphs).toHaveBeenCalledWith(40, 48, textToGlyphIds('_'), PALETTE_INDICES.inkBase);
 	});
 
 	it('updates prepared placement for source, cursor, gutter, and grid changes after layout', () => {

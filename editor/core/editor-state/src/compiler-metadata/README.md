@@ -6,8 +6,8 @@ Core has no compilation callback or built-in compilation effect.
 
 ## Input changes
 
-`state.compilerInputRevision` advances after source edits, block creation/deletion/paste, execution or disabled-state
-toggles, regenerated environment constants, saved control defaults, memory connection removal, and project loading.
+`state.compilerInputRevision` advances after source edits, block creation/deletion/paste, regenerated environment
+constants, saved control defaults, memory connection removal, and project loading.
 Dragging advances it once on drop when saving changed position directives, even when block order is preserved.
 This also covers constants precedence, execution order inside nested project groups, and which config directive wins.
 Group operations and multi-block paste advance it once after updating their inputs. The revision is monotonic across

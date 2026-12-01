@@ -21,6 +21,7 @@ You can also chain multiple directives in one comment line:
 When directives are chained, parsing starts a new directive at the next `@name` token. Every directive supports
 both comment positions. Argument rules belong to each feature; declaration-based argument inference is described
 where supported, such as `@watch` and `@meter`.
+Semicolons inside quoted strings do not start a comment.
 
 Examples:
 
@@ -47,6 +48,10 @@ Memory-related arguments use distinct forms:
 - `elementCount` - a positive integer, an integer `memoryId`, or `count(memoryId)`.
 
 These directives are editor metadata only. They are not compiler instructions and should be ignored by the compiler.
+
+Older projects may contain `; @disabled`. It no longer excludes a block from compilation. Remove the block if it
+must be excluded, or use the compiler's [`#skipExecution`](../../../../compiler/docs/directives.md#skipexecution) to
+skip a module's execution while retaining its memory.
 
 ## Group Memory References
 
@@ -705,42 +710,6 @@ Notes:
 - If multiple valid `@hide` directives exist, the first one wins.
 - Works with all block types (modules, functions, configs, constants, notes).
 
-### `@disabled`
-
-Mark a code block as disabled to exclude it from compilation.
-
-```txt
-; @disabled
-```
-
-When a code block contains this directive, it is excluded from compilation and rendered with a transparent background. This is useful for temporarily disabling modules, functions, or other blocks without deleting them.
-
-**Behavior:**
-
-- **Project Load**: Disabled state is parsed from `@disabled` directive. Blocks without the directive are enabled by default.
-- **Context Menu**: In the default editor, use "Disable <blockLabel>" or "Enable <blockLabel>" to toggle the directive. These menu items are provided by the optional toggle-disabled plugin.
-- **Compilation**: Disabled blocks are filtered out before compilation, so they don't affect the compiled program.
-- **Rendering**: Disabled blocks appear with a transparent/dimmed background in the editor.
-
-**Format:**
-The canonical format is exactly: `; @disabled`
-
-Example:
-
-```txt
-module debugOscillator
-; @disabled
-; @pos 10 20
-output debugOut 1
-moduleEnd
-```
-
-**Important:**
-
-- The `@disabled` directive is the source of truth for disabled state in saved projects.
-- You can manually add or remove the directive to enable/disable blocks.
-- Works with all block types (modules, functions, configs, constants, notes).
-
 ### `@pos`
 
 Define the grid position of a code block in the editor.
@@ -859,7 +828,7 @@ When you copy a group (using "Copy group" in the context menu), all blocks in th
 ```json
 [
 	{
-		"code": ["module foo", "; @disabled", "; @pos 5 10", "moduleEnd"],
+		"code": ["module foo", "; @pos 5 10", "moduleEnd"],
 		"gridCoordinates": { "x": 0, "y": 0 }
 	},
 	{
@@ -874,11 +843,10 @@ When you copy a group (using "Copy group" in the context menu), all blocks in th
 - `gridCoordinates` are **relative offsets** used only for paste positioning (not for project storage)
 - Coordinates are relative to the copied anchor block (the selected block becomes `{x: 0, y: 0}`)
 - When pasted, final position = paste location + relative offset, then `@pos` is updated in code
-- Disabled state is stored in code via `@disabled` directive, not as a separate field
 - Blocks are ordered by their creation index for deterministic ordering
 - No envelope metadata (`type`, `version`, etc.) is added to the payload
 
-**Note:** The clipboard format uses `gridCoordinates` for paste mechanics only. In saved projects, both position and disabled state are stored in directives within code (`@pos` and `@disabled`), not as separate fields.
+**Note:** The clipboard format uses `gridCoordinates` for paste mechanics only. Saved projects store position in the `@pos` directive, not as a separate field.
 
 **Paste Behavior:**
 

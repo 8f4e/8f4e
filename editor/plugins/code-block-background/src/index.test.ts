@@ -22,17 +22,11 @@ function setup() {
 	return { codeBlock, state, render, drawFill, drawGlyphs, dispose };
 }
 
-it.each([
-	['normal', false, false, PALETTE_INDICES.surfaceBase],
-	['disabled', true, false, PALETTE_INDICES.surfaceSubdued],
-	['dragged', false, true, PALETTE_INDICES.surfaceBase],
-	['dragged disabled', true, true, PALETTE_INDICES.surfaceSubdued],
-] as const)('draws the %s block surface', (_name, disabled, dragged, color) => {
+it.each([false, true])('draws the block surface (dragged=%s)', dragged => {
 	const test = setup();
-	test.codeBlock.disabled = disabled;
 	if (dragged) test.state.project.draggedCodeBlock = test.codeBlock;
 	test.render();
-	expect(test.drawFill).toHaveBeenCalledExactlyOnceWith(0, 0, color, 96, 64);
+	expect(test.drawFill).toHaveBeenCalledExactlyOnceWith(0, 0, PALETTE_INDICES.surfaceBase, 96, 64);
 	test.dispose();
 });
 
@@ -63,21 +57,20 @@ it('keeps the selected header aligned with current dimensions and removes it on 
 	test.render();
 	test.codeBlock.width = 128;
 	test.codeBlock.height = 80;
-	test.codeBlock.disabled = true;
 	test.state.viewport.vGrid = 8;
 	test.state.viewport.hGrid = 16;
 	test.drawFill.mockClear();
 	test.drawGlyphs.mockClear();
 	test.render();
 	expect(test.drawFill.mock.calls).toEqual([
-		[0, 0, PALETTE_INDICES.surfaceSubdued, 128, 80],
+		[0, 0, PALETTE_INDICES.surfaceBase, 128, 80],
 		[0, 0, PALETTE_INDICES.secondaryAlpha30, 128, 16],
 	]);
 	test.state.project.activeLevel.selectedBlock = createMockCodeBlock();
 	test.drawFill.mockClear();
 	test.drawGlyphs.mockClear();
 	test.render();
-	expect(test.drawFill).toHaveBeenCalledExactlyOnceWith(0, 0, PALETTE_INDICES.surfaceSubdued, 128, 80);
+	expect(test.drawFill).toHaveBeenCalledExactlyOnceWith(0, 0, PALETTE_INDICES.surfaceBase, 128, 80);
 	expect(test.drawGlyphs).toHaveBeenCalledTimes(4);
 	expect(test.drawGlyphs.mock.calls.every(call => call[3] === PALETTE_INDICES.inkBase)).toBe(true);
 	test.dispose();
@@ -88,9 +81,8 @@ it('uses current dimensions and state and unregisters its drawing on disposal', 
 	test.render();
 	test.codeBlock.width = 128;
 	test.codeBlock.height = 80;
-	test.codeBlock.disabled = true;
 	test.render();
-	expect(test.drawFill).toHaveBeenLastCalledWith(0, 0, PALETTE_INDICES.surfaceSubdued, 128, 80);
+	expect(test.drawFill).toHaveBeenLastCalledWith(0, 0, PALETTE_INDICES.surfaceBase, 128, 80);
 	test.dispose();
 	test.drawFill.mockClear();
 	test.drawGlyphs.mockClear();

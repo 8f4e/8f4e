@@ -271,14 +271,11 @@ function getPublicNames(functions: IncludeFunction[]): Set<string> {
 }
 
 function collectProjectIncludeDeclarations(
-	includeBlocks: readonly Pick<ProjectBlock, 'code' | 'id' | 'disabled'>[],
+	includeBlocks: readonly ProjectBlock[],
 	projectGroupPath: string
 ): Map<string, ProjectIncludeDeclaration[]> {
 	const declarationsByIncludeId = new Map<string, ProjectIncludeDeclaration[]>();
 	for (const block of includeBlocks) {
-		if (block.disabled) {
-			continue;
-		}
 		const blockDeclarations = collectIncludeDeclarations(block.code, lineNumber => ({
 			kind: 'block',
 			projectBlockId: block.id,
@@ -322,7 +319,7 @@ function bindIncludeSelection(
 }
 
 export async function resolveProjectIncludesAsync(
-	includeBlocks: readonly Pick<ProjectBlock, 'code' | 'id' | 'disabled'>[],
+	includeBlocks: readonly ProjectBlock[],
 	resolveInclude: ProjectIncludeResolver,
 	projectGroupPath = ''
 ): Promise<ProjectResolvedFunctionSource[]> {

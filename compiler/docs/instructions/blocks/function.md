@@ -94,7 +94,7 @@ call convert
 Overload resolution is an exact match against the stack operand types. Return types do not distinguish overloads, and scalar types are not implicitly converted.
 
 Overload sets must use the same positive arity. A zero-parameter function name can only have one selected implementation.
-When definitions in the same project or group share a name and parameter types, the last enabled definition wins, even
+When definitions in the same project or group share a name and parameter types, the last definition wins, even
 when parameter names or return types differ. Other parameter signatures remain available as overloads.
 
 Pointer overloads require pointer type metadata. Known addresses such as `push &samples` carry their pointee type, but raw integer addresses are treated as integers.
@@ -104,8 +104,8 @@ Overloaded functions cannot be exported directly. Use a uniquely named wrapper f
 ### Function overrides
 
 Selection follows function declaration order within each project or group. The editor serializes blocks from left to right,
-then top to bottom, so moving a matching definition to the right makes it take precedence. Disabled definitions do not hide
-earlier enabled definitions. Functions in different groups remain independent.
+then top to bottom, so moving a matching definition to the right makes it take precedence. Functions in different groups
+remain independent.
 
 ```8f4e
 function offset
@@ -124,7 +124,7 @@ functionEnd int
 ```
 
 Only the selected implementation contributes a body, import, or export. Calls from modules and other functions resolve
-against it regardless of where the caller is declared. Every enabled definition is syntax-checked, and its parameter
+against it regardless of where the caller is declared. Every definition is syntax-checked, and its parameter
 signature is resolved before selection. Replaced bodies do not undergo further semantic
 checks or compilation.
 

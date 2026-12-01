@@ -20,9 +20,9 @@ entry once per successful compilation. It publishes `status`, `assertionCount`, 
 superseded workers and clears assertion markers on disable, recompilation, and disposal.
 
 Failed source assertions become raw `CodeError` records in `state.codeErrors['test-runtime']`, one per failed site,
-with formatted expected/received details. Failure text is stored only in this error collection. Included source and
-disabled blocks produce no inline error contribution. Source input changes refresh this list; restart clears it and
-disposal removes it. `editor-plugin-error-messages` owns message wrapping, layout, and drawing.
+with formatted expected/received details. Failure text is stored only in this error collection. Included or unowned
+source produces no inline error contribution. Restart clears the list and disposal removes it.
+`editor-plugin-error-messages` owns message wrapping, layout, and drawing.
 
 Validate with `npx nx run @8f4e/editor-plugin-test-runtime:build|test|typecheck`.
 

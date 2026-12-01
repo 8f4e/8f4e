@@ -8,8 +8,7 @@ export const codeBlockBackgroundPlugin: EditorPlugin = {
 	id: 'code-block-background',
 	setup: ({ renderRegistry }) =>
 		renderRegistry.registerCodeBlockDrawer(({ draw, state, codeBlock }) => {
-			const color = codeBlock.disabled ? PALETTE_INDICES.surfaceSubdued : PALETTE_INDICES.surfaceBase;
-			draw.drawFill(0, 0, color, codeBlock.width, codeBlock.height);
+			draw.drawFill(0, 0, PALETTE_INDICES.surfaceBase, codeBlock.width, codeBlock.height);
 			const selected = state.project.activeLevel.selectedBlock === codeBlock;
 			const cornerColor = selected ? PALETTE_INDICES.secondaryBase : PALETTE_INDICES.inkBase;
 			const { vGrid, hGrid } = state.viewport;

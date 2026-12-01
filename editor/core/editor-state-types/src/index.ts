@@ -10,6 +10,7 @@ import type { ProjectEditOptions } from './features/code-blocks/projectTransacti
 import type {
 	CodeBlockType,
 	EditorCodeBlock,
+	EditorDirectiveLinePresentation,
 	EditorProjectState,
 	EntryBounds,
 	MemoryIdentifier,
@@ -72,6 +73,7 @@ export type {
 	DialogButton,
 	DialogContent,
 	EditorCodeBlock,
+	EditorDirectiveLinePresentation,
 	EditorProjectState,
 	EntryBounds,
 	EventDispatcher,

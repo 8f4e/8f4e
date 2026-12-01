@@ -3,14 +3,12 @@
  * name and arguments retain the surrounding comment style.
  */
 export default function highlightEditorDirective<T>(
-	line: string,
+	markerPositions: readonly number[],
 	colors: Array<T | undefined>,
 	code: T,
 	comment: T
 ): void {
-	for (const directiveMatch of line.matchAll(/(?:;|\s)@(?=\w+)/g)) {
-		const directiveStart = directiveMatch.index + 1;
-
+	for (const directiveStart of markerPositions) {
 		colors[directiveStart] = code;
 		colors[directiveStart + 1] = comment;
 	}
