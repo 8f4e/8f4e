@@ -129,13 +129,6 @@ export const FONT_CATALOG = {
 		height: 12,
 		load: () => import('../generated/pixelcode6x12.ts'),
 	},
-	eaglespcgaalt38x8: {
-		name: 'EagleSpCGA Alt3 8x8',
-		credits: 'VileR / Oldschool PC Font Pack\nCC BY-SA 4.0',
-		width: 8,
-		height: 8,
-		load: () => import('../generated/eaglespcgaalt38x8.ts'),
-	},
 	sergamon8x16: {
 		name: 'Sergamon 8x16',
 		credits: 'Sergamon Contributors\nSIL OFL 1.1',
@@ -157,33 +150,12 @@ export const FONT_CATALOG = {
 		height: 6,
 		load: () => import('../generated/tomthumb4x6.ts'),
 	},
-	notjammonoprophet8x8: {
-		name: 'Not Jam Mono Prophet 8',
-		credits: 'Not Jam\nCC0 1.0',
-		width: 8,
-		height: 8,
-		load: () => import('../generated/notjammonoprophet8x8.ts'),
-	},
-	notjammonocrooked8x8: {
-		name: 'Not Jam Mono Crooked 8',
-		credits: 'Not Jam\nCC0 1.0',
-		width: 8,
-		height: 8,
-		load: () => import('../generated/notjammonocrooked8x8.ts'),
-	},
 	kirsch6x16: {
 		name: 'Kirsch 6x16',
 		credits: 'Kirsch Project Authors\nSIL OFL 1.1',
 		width: 6,
 		height: 16,
 		load: () => import('../generated/kirsch6x16.ts'),
-	},
-	unsciifantasy8x8: {
-		name: 'Unscii Fantasy 8x8',
-		credits: 'Viznut\nPublic domain',
-		width: 8,
-		height: 8,
-		load: () => import('../generated/unsciifantasy8x8.ts'),
 	},
 } as const;
 
