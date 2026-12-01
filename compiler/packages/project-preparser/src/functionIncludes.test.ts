@@ -221,23 +221,6 @@ describe('include export selections', () => {
 		}
 	);
 
-	it('skips disabled include blocks', async () => {
-		const functions = await resolveProjectIncludesAsync(
-			[
-				{ ...includeBlock('include std/missing helper alias'), disabled: true },
-				includeBlock('include std/test second'),
-			],
-			includeId => (includeId === 'std/test' ? selectableSource : undefined)
-		);
-		expect(functions.map(func => func.bindings.functionName)).toEqual([
-			'__8f4e_std_test__unselected__first',
-			'__8f4e_std_test__unselected__first',
-			'second',
-			'__8f4e_std_test__nonexported__helper',
-			'__8f4e_std_test__nonexported__helper',
-		]);
-	});
-
 	it('rewrites recursive source-name and export-alias calls to one identity', async () => {
 		const functions = await resolveProjectIncludesAsync([includeBlock('include std/test publicName localName')], () =>
 			['function sourceName', '#export publicName', 'call sourceName', 'call publicName', 'functionEnd'].join('\n')

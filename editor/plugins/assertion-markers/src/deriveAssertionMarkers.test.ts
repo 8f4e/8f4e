@@ -112,13 +112,10 @@ describe('assertion marker derivation', () => {
 		expect(deriveAssertionMarkers(block, state)).toHaveLength(2);
 	});
 
-	it('returns no markers without results, for disabled blocks, or during recompilation', () => {
+	it('returns no markers without results or during recompilation', () => {
 		const { block, state } = setup();
 		expect(deriveAssertionMarkers(block, state)).toEqual([]);
 		state.assertionResults = [invocation(site())];
-		block.disabled = true;
-		expect(deriveAssertionMarkers(block, state)).toEqual([]);
-		block.disabled = false;
 		state.compiler.isCompiling = true;
 		expect(deriveAssertionMarkers(block, state)).toEqual([]);
 	});

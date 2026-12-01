@@ -50,7 +50,7 @@ entryEnd
 groupEnd
 
 module skipped
-; @disabled
+#skipExecution
 push 0
 assert
 moduleEnd

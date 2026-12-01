@@ -127,11 +127,6 @@ export interface EditorCodeBlock {
 	/** Current source declarations prepared for a project group, separate from accepted compiler targets. */
 	projectMemoryExposures?: readonly ProjectMemoryExposure[];
 	/**
-	 * When true, the block is excluded from compilation and rendered with a transparent background.
-	 * Defaults to false.
-	 */
-	disabled: boolean;
-	/**
 	 * Parsed directive records derived from this block's code lines during the central update pass.
 	 * Covers editor directives (`; @name`).
 	 * Populated once per update; consumers should prefer these over rescanning raw code lines.

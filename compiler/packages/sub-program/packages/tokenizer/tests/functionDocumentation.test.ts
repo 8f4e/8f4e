@@ -61,7 +61,7 @@ describe('function documentation', () => {
 				'; - Current parameter description.',
 				'; @param value',
 				'; @returns',
-				'; @disabled',
+				'; @hide',
 				'; - Not return documentation.',
 				'param int value',
 				'functionEnd',

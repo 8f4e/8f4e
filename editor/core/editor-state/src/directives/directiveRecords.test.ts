@@ -7,7 +7,7 @@ import {
 } from './directiveRecords';
 
 describe('parseDirectiveRecords', () => {
-	it.each(['; @doc Use @pos for placement.', '; @param value A value marked @watch.', '; @returns @disabled'])(
+	it.each(['; @doc Use @pos for placement.', '; @param value A value marked @watch.', '; @returns @hide'])(
 		'keeps documentation prose out of editor directives: %s',
 		line => {
 			expect(parseDirectiveRecords([line])).toEqual([]);
@@ -22,14 +22,14 @@ describe('parseDirectiveRecords', () => {
 	});
 
 	it.each([
-		{ line: '; @disabled', isTrailing: false },
-		{ line: '; @pos 1 2 @disabled', isTrailing: false },
-		{ line: 'module sample ; @disabled', isTrailing: true },
-		{ line: 'int value 1 ; @watch @disabled', isTrailing: true },
-	])('retains source context for disabled directives: $line', ({ line, isTrailing }) => {
-		expect(parseDirectiveRecords(['module sample', line]).filter(record => record.name === 'disabled')).toEqual([
+		{ line: '; @hide', isTrailing: false },
+		{ line: '; @pos 1 2 @hide', isTrailing: false },
+		{ line: 'module sample ; @hide', isTrailing: true },
+		{ line: 'int value 1 ; @watch @hide', isTrailing: true },
+	])('retains source context for directives: $line', ({ line, isTrailing }) => {
+		expect(parseDirectiveRecords(['module sample', line]).filter(record => record.name === 'hide')).toEqual([
 			{
-				name: 'disabled',
+				name: 'hide',
 				args: [],
 				isTrailing,
 				sourceLineIndex: 1,
@@ -37,12 +37,18 @@ describe('parseDirectiveRecords', () => {
 		]);
 	});
 
-	it.each(['; mention @disabled in prose', 'int value 1 ; mention @disabled in prose'])(
-		'leaves prose containing a disabled tag untouched: %s',
+	it.each(['; mention @hide in prose', 'int value 1 ; mention @hide in prose', 'push "a; @hide label"'])(
+		'ignores directive-like text in prose or quoted source: %s',
 		line => {
 			expect(parseDirectiveRecords([line])).toEqual([]);
 		}
 	);
+
+	it('reads trailing directives after the first unquoted semicolon', () => {
+		expect(parseDirectiveRecords(['push "a; @hide" ; @watch'])).toEqual([
+			{ name: 'watch', args: [], sourceLineIndex: 0, isTrailing: true },
+		]);
+	});
 });
 
 describe('serializeDirectiveComments', () => {

@@ -21,6 +21,15 @@ describe('highlightSyntaxNote', () => {
 		expect(result[1][0]).toBe('comment');
 		expect(result[2][2]).toBe('instruction');
 	});
+
+	it('does not highlight quoted directive examples as real note directives', () => {
+		const line = 'Example: "; @pos 10 20"';
+		const [, colors] = highlightSyntaxNote(['note', line, 'noteEnd'], syntaxFonts);
+
+		expect(colors[0]).toBe('comment');
+		expect(colors[line.indexOf('@pos')]).toBeUndefined();
+	});
+
 	it.each(['note named', '  note named', '\tnote named'])('colors the keyword and label separately in %s', opener => {
 		const start = opener.indexOf('note');
 		const result = highlightSyntaxNote([opener, 'note inside the body', 'noteEnd'], syntaxFonts);

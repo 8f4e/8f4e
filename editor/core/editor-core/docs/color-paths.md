@@ -107,7 +107,7 @@ these indices directly: `draw.drawFill(x, y, PALETTE_INDICES.primaryDark2, width
 Prepare static text with `textToGlyphIds()` outside drawing; formatted live numbers use the trusted ASCII-only
 `drawNumericText()` path without validation or Unicode mapping.
 Local visual choices belong to drawers rather than theme configuration. Controls use `accentSurface` fills and
-`lightBase` handles with `darkBase` labels; disabled panels use `surfaceSubdued`. Equal resolved colors keep separate indices
+`lightBase` handles with `darkBase` labels. Equal resolved colors keep separate indices
 so a theme change can make them diverge without rebuilding projections.
 
 Connector icons are composed at runtime: a `surfaceOverlay` fill sits behind input brackets in `primaryBase` or output

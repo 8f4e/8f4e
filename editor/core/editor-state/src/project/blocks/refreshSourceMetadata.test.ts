@@ -42,17 +42,15 @@ function matched(block: EditorCodeBlock) {
 }
 
 describe('source-owned block directive facts', () => {
-	it('derives @disabled and @hide from chained and trailing directives', () => {
+	it('derives @hide from a chained trailing directive', () => {
 		const block = createEditorCodeBlock({
-			code: ['module audio', 'int value 0 ; @disabled @hide', '; hidden', 'moduleEnd'],
+			code: ['module audio', 'int value 0 ; @watch @hide', '; hidden', 'moduleEnd'],
 		});
 		refreshBlockSourceMetadata(block);
-		expect(block.disabled).toBe(true);
 		expect(block.hideAfterSourceLineIndex).toBe(1);
 
 		block.code = ['module audio', '; @future', 'moduleEnd'];
 		refreshBlockSourceMetadata(block);
-		expect(block.disabled).toBe(false);
 		expect(block.hideAfterSourceLineIndex).toBeUndefined();
 	});
 

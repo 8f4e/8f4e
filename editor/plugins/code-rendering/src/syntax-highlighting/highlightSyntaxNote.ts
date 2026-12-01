@@ -1,3 +1,4 @@
+import { parseDirectiveLineRecords } from '@8f4e/tokenizer';
 import highlightEditorDirective from './highlightEditorDirective';
 import type { SyntaxFonts, SyntaxHighlighting } from './types';
 
@@ -12,7 +13,8 @@ export default function highlightSyntaxNote<T>(code: string[], fonts: SyntaxFont
 			return colors;
 		}
 		if (line.length > 0) colors[0] = fonts.fontCodeComment;
-		highlightEditorDirective(line, colors, fonts.fontCode, fonts.fontCodeComment);
+		const { commentStart } = parseDirectiveLineRecords(line);
+		highlightEditorDirective(line, commentStart, colors, fonts.fontCode, fonts.fontCodeComment);
 		return colors;
 	});
 }

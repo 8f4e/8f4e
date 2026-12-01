@@ -14,12 +14,11 @@ export type TestProgram = Pick<CompileResult, 'codeBuffer' | 'assertionSites'>;
 export type TestRunInput = TestProgram &
 	({ memory: WebAssembly.Memory } | ({ memory?: undefined } & Pick<CompileResult, 'memoryImportLimits'>));
 
-/** Detects an enabled test entry or a root function exported as `test`. */
+/** Detects a declared test entry or a root function exported as `test`. */
 export function hasTestEntry(project: ProjectObjectModel): boolean {
 	return (
 		project.entries.includes('test') ||
 		project.functions.some(block => {
-			if (block.disabled) return false;
 			const [openingLine, ...body] = block.code.map(line => line.split(';')[0].trim());
 			return body.some(line => line === '#export test' || (openingLine === 'function test' && line === '#export'));
 		})

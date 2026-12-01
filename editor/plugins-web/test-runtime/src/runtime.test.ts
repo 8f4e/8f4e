@@ -100,14 +100,6 @@ describe('TestRuntime lifecycle', () => {
 				message: 'Assertion failed: expected nonzero, received 0',
 			},
 		]);
-		const block = createMockCodeBlock({ creationIndex: 7, disabled: true });
-		state.project.rootLevel.blocks = [block];
-		store.set('compilerInputRevision', state.compilerInputRevision + 1);
-		expect(state.codeErrors['test-runtime']).toEqual([]);
-		expect(state.assertionResults).toHaveLength(1);
-		block.disabled = false;
-		store.set('compilerInputRevision', state.compilerInputRevision + 1);
-		expect(state.codeErrors['test-runtime']).toHaveLength(1);
 		store.set('compiler.isCompiling', true);
 		expect(state.assertionResults).toEqual([]);
 		expect(state.codeErrors['test-runtime']).toEqual([]);

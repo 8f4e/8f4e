@@ -24,12 +24,7 @@ export default function createCaretPresentation({
 	};
 	const drawCaret: CodeBlockDrawer = ({ draw, codeBlock }) => {
 		if (state.editorMode !== 'edit' || state.project.activeLevel.selectedBlock !== codeBlock) return;
-		draw.drawGlyphs(
-			x,
-			codeBlock.cursor.y,
-			CARET,
-			codeBlock.disabled ? PALETTE_INDICES.inkFaint : PALETTE_INDICES.inkBase
-		);
+		draw.drawGlyphs(x, codeBlock.cursor.y, CARET, PALETTE_INDICES.inkBase);
 	};
 
 	const onLayoutsChanged = ({ level, codeBlocks }: CodeBlockLayoutsChangedEvent) => {

@@ -88,7 +88,7 @@ describe('removeDirective', () => {
 	});
 
 	it('preserves preceding trailing directives on a block declaration', () => {
-		expect(removeDirective(['module test ; @pos 2 3 @disabled', 'moduleEnd'], 'disabled')).toEqual([
+		expect(removeDirective(['module test ; @pos 2 3 @hide', 'moduleEnd'], 'hide')).toEqual([
 			'module test ; @pos 2 3',
 			'moduleEnd',
 		]);

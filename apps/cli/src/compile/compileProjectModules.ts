@@ -28,8 +28,8 @@ interface CompileProjectModulesResult extends RuntimeMemoryInfo {
 
 function hasCompilableProgramBlocks(project: ProjectObjectModel): boolean {
 	return (
-		project.execution.some(block => (block.type === 'group' ? hasCompilableProgramBlocks(block) : !block.disabled)) ||
-		project.constants.some(block => !block.disabled)
+		project.execution.some(block => block.type === 'module' || hasCompilableProgramBlocks(block)) ||
+		project.constants.length > 0
 	);
 }
 

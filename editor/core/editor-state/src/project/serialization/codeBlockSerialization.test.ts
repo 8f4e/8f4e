@@ -48,18 +48,16 @@ describe('serializeCodeBlocks', () => {
 		expect(result[1].gridCoordinates).toEqual({ x: -5, y: -2 });
 	});
 
-	it('preserves directives and empty lines in source without copying derived disabled state', () => {
+	it('preserves directives and empty lines in source', () => {
 		const anchor = createMockCodeBlock({
-			code: ['module test', '', '; @disabled', '; comment', '', 'moduleEnd'],
+			code: ['module test', '', '; @hide', '; comment', '', 'moduleEnd'],
 			gridX: 0,
 			gridY: 0,
-			disabled: true,
 		});
 
 		const result = serializeCodeBlocks([anchor], anchor);
 
 		expect(result[0].code).toEqual(anchor.code);
-		expect(result[0]).not.toHaveProperty('disabled');
 	});
 
 	it('serializes project-group contents recursively', () => {

@@ -7,7 +7,7 @@ describe('highlightEditorDirective', () => {
 		const colors = new Array(line.length).fill(undefined);
 		colors[0] = 'comment';
 
-		highlightEditorDirective(line, colors, 'code', 'comment');
+		highlightEditorDirective(line, 0, colors, 'code', 'comment');
 
 		expect(colors[0]).toBe('comment');
 		expect(colors[2]).toBe('code');
@@ -19,7 +19,7 @@ describe('highlightEditorDirective', () => {
 		const colors = new Array(line.length).fill(undefined);
 		colors[7] = 'comment';
 
-		highlightEditorDirective(line, colors, 'code', 'comment');
+		highlightEditorDirective(line, 7, colors, 'code', 'comment');
 
 		expect(colors[9]).toBe('code');
 		expect(colors[10]).toBe('comment');

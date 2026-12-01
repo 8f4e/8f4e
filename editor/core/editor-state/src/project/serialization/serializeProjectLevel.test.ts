@@ -78,24 +78,6 @@ describe('serializeProjectLevel', () => {
 		expect(result.unknown.map(block => block.code[0])).toEqual(['line 3', 'line 2', 'line 1']);
 	});
 
-	it('stores explicit disabled state when a block is disabled', () => {
-		const blocks: EditorCodeBlock[] = [createMockCodeBlock({ name: 'disabled', code: ['code'], disabled: true })];
-
-		const result = serializeProjectLevel({ path: '', entries: [], blocks: blocks });
-
-		expect(result.unknown[0].disabled).toBe(true);
-		expect(result.unknown[0].code).toEqual(['code']);
-	});
-
-	it('does not include disabled field when block is not disabled', () => {
-		const blocks: EditorCodeBlock[] = [createMockCodeBlock({ name: 'enabled', code: ['code'], disabled: false })];
-
-		const result = serializeProjectLevel({ path: '', entries: [], blocks: blocks });
-
-		expect(result.unknown[0]).not.toHaveProperty('disabled');
-		expect(result.unknown[0].code).toEqual(['code']);
-	});
-
 	it('includes all notes regardless of their names in the exported project', () => {
 		const blocks: EditorCodeBlock[] = [
 			createMockCodeBlock({
@@ -307,8 +289,7 @@ describe('serializeProjectLevel', () => {
 			creationIndex: 2,
 			gridX: 0,
 			gridY: 0,
-			disabled: true,
-			code: ['module second', '; @disabled', 'moduleEnd'],
+			code: ['module second', '; @hide', 'moduleEnd'],
 		});
 		const group = createMockCodeBlock({
 			name: 'voice',

@@ -6,7 +6,7 @@ import { Engine } from 'glugglugglug';
 import { expect, test } from 'vitest';
 import { codeBlockBackgroundPlugin } from '../src/index';
 
-test('draws normal, disabled, dragged, and selected block backgrounds below registered fixture text', async () => {
+test('draws normal, dragged, and selected block backgrounds below registered fixture text', async () => {
 	const canvas = document.createElement('canvas');
 	canvas.width = 720;
 	canvas.height = 384;
@@ -26,12 +26,6 @@ test('draws normal, disabled, dragged, and selected block backgrounds below regi
 					exposures: [],
 					execution: [
 						{ type: 'module', id: 1, entry: 'main', code: ['module normal', '; @pos 3 3', 'int value 1', 'moduleEnd'] },
-						{
-							type: 'module',
-							id: 2,
-							entry: 'main',
-							code: ['module disabled', '; @pos 45 3', '; @disabled', 'moduleEnd'],
-						},
 						{
 							type: 'module',
 							id: 3,

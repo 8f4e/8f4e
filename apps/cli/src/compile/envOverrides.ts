@@ -9,7 +9,6 @@ const declaration = new RegExp(String.raw`^([ \t]*const${argumentGap})([^\s;]+)(
 export function applyEnvOverrides(project: ProjectObjectModel, overrides: ReadonlyMap<string, string>): void {
 	const remaining = new Set(overrides.keys());
 	for (const block of project.constants) {
-		if (block.disabled) continue;
 		const source = block.code.join('\n');
 		if (!envHeader.test(source)) continue;
 

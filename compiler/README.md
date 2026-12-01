@@ -142,7 +142,7 @@ copy constants or inject declarations into block ASTs.
 
 Groups publish memory to their enclosing project with `expose <name> &<child>:<memory>`. The target can be a memory
 item on a direct module or a public exposure on a direct child group. If a module and child group share the target
-name, the last enabled declaration in the group's execution order wins. The selected declaration must provide the
+name, the last declaration in the group's execution order wins. The selected declaration must provide the
 requested memory item or public exposure.
 
 Exposures are symbolic aliases. References such as `&audio:level` resolve to the original backing declaration and

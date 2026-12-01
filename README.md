@@ -99,7 +99,6 @@ The 8f4e project is organized as an Nx monorepo with the following project hiera
 │   │   ├── <a href="./editor/plugins/stack-connections/README.md">stack-connections</a> (Stack operand links beside the code block)
 │   │   ├── <a href="./editor/plugins/stack-producers/README.md">stack-producers</a> (Highlights immediate stack operand producer lines)
 │   │   ├── <a href="./editor/plugins/switch">switch</a> (Memory toggle controls)
-│   │   ├── <a href="./editor/plugins/toggle-disabled">toggle-disabled</a> (Code-block enable/disable actions)
 │   │   ├── <a href="./editor/plugins/toggle-skip-execution">toggle-skip-execution</a> (Single-module execution toggling)
 │   │   ├── <a href="./editor/plugins/tooltips">tooltips</a> (Selected-line tooltips)
 │   │   ├── <a href="./editor/plugins/undo-redo">undo-redo</a> (Project editing history)

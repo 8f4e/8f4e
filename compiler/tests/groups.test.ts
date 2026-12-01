@@ -202,6 +202,7 @@ entryEnd`);
 			'rootA',
 			'synth/voiceA',
 			'synth/oscillator/tick',
+			'synth/skipped',
 			'synth/voiceB',
 			'rootB',
 			'tail/last',

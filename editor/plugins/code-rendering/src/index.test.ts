@@ -111,16 +111,6 @@ it('clips folded block highlights and restores them when selected for editing', 
 	expect(test.drawFills.mock.calls[0]?.[4]).toBe(32);
 });
 
-it('suppresses disabled highlights and restores them after enabling the block', () => {
-	const code = ['module audio', '; @disabled', 'if', 'push 1', 'ifEnd', 'moduleEnd'];
-	const test = setup(code);
-	test.render();
-	expect(test.drawFills).not.toHaveBeenCalled();
-	applyCodeBlockSourceEdits(test.store, [{ codeBlock: test.block, code: code.filter(line => line !== '; @disabled') }]);
-	test.render();
-	expect(test.drawFills).toHaveBeenCalledOnce();
-});
-
 it('draws existing blocks when installed after loading and reuses prepared cells between frames', () => {
 	const test = setup();
 	const first = test.render();
@@ -225,15 +215,14 @@ it('does not inspect a block whose source replacement has not completed', () => 
 	}
 });
 
-it('refreshes disabled colors and folded placeholder rows from completed layouts', () => {
+it('refreshes folded placeholder rows from completed layouts', () => {
 	const test = setup();
 	applyCodeBlockSourceEdits(test.store, [
-		{ codeBlock: test.block, code: ['module audio', '; @disabled', '; @hide', 'int value 1', 'moduleEnd'] },
+		{ codeBlock: test.block, code: ['module audio', '; @hide', 'int value 1', 'moduleEnd'] },
 	]);
 	const rows = test.render();
-	expect(test.block.displayModel.lines.at(-1)).toEqual({ sourceLineIndex: 2, text: '...', isPlaceholder: true });
+	expect(test.block.displayModel.lines.at(-1)).toEqual({ sourceLineIndex: 1, text: '...', isPlaceholder: true });
 	expect(rows).toHaveLength(test.block.displayModel.lines.length);
-	for (const cell of rows.flat()) if (cell !== null) expect(cell >>> 16).toBe(PALETTE_INDICES.inkFaint);
 });
 
 it('refreshes visible text when entering and leaving project groups', () => {

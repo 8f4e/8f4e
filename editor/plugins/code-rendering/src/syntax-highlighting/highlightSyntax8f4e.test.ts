@@ -24,6 +24,25 @@ describe('highlightSyntax8f4e', () => {
 		expect(colors.slice(1)).toEqual(new Array(colors.length - 1).fill(undefined));
 	});
 
+	it('ignores semicolons and directive markers in strings and highlights a real trailing directive', () => {
+		const line = 'push "a; @label" ; @watch value';
+		const [colors] = highlightSyntax8f4e([line], syntaxFonts);
+
+		expect(colors[line.indexOf(';')]).toBeUndefined();
+		expect(colors[line.indexOf('@label')]).toBeUndefined();
+		expect(colors[line.lastIndexOf(';')]).toBe('comment');
+		expect(colors[line.indexOf('@watch')]).toBe('code');
+		expect(colors[line.indexOf('@watch') + 1]).toBe('comment');
+	});
+
+	it('does not highlight directive markers in an unfinished string', () => {
+		const line = 'push "a; @label';
+		const [colors] = highlightSyntax8f4e([line], syntaxFonts);
+
+		expect(colors[line.indexOf(';')]).toBeUndefined();
+		expect(colors[line.indexOf('@label')]).toBeUndefined();
+	});
+
 	it('highlights project group instructions', () => {
 		const colors = highlightSyntax8f4e(['group audio', 'expose level &voice:level', 'groupEnd'], syntaxFonts);
 

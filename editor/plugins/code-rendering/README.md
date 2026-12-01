@@ -1,7 +1,7 @@
 # Code rendering plugin
 
 `@8f4e/editor-plugin-code-rendering` draws source text inside code blocks, including notes, syntax highlighting,
-line numbers, nested block backgrounds, expanded tabs, folded placeholders, disabled colors, and rows reserved by
+line numbers, nested block backgrounds, expanded tabs, folded placeholders, and rows reserved by
 layout contributions.
 Install it before the first render so source text is visible immediately.
 
@@ -22,8 +22,8 @@ It registers one `renderRegistry.registerCodeBlockDrawer` callback, drawing nest
 the selected-line fill, and cached text in that order. Feature plugins register backgrounds with
 `renderRegistry.registerCodeBlockTextBackgroundDrawer`; code rendering invokes them through
 `renderRegistry.drawCodeBlockTextBackgrounds` inside its own drawer, so late installations still draw below text. Hosts register their base block background before this plugin. Block parsing, highlighting, palette-index resolution, and glyph resolution happen
-outside the frame loop. Highlights cycle through three surface shades by nesting depth, clip at folded content, and
-are suppressed for disabled blocks. The plugin removes its listener, drawer, and cached data when disposed.
+outside the frame loop. Highlights cycle through three surface shades by nesting depth and clip at folded content.
+The plugin removes its listener, drawer, and cached data when disposed.
 It needs no browser resources.
 
 Core owns source/display row mappings, block dimensions, gaps, tab geometry, cursor placement, and hit testing.

@@ -27,7 +27,6 @@ export default function serializeProjectLevel(level: ProjectLevel): ProjectObjec
 		const block: ProjectBlock = {
 			id: codeBlock.creationIndex,
 			code: [...codeBlock.code],
-			...(codeBlock.disabled ? { disabled: true } : {}),
 		};
 
 		if (codeBlock.blockType === 'module') {

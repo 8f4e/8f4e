@@ -19,7 +19,7 @@ instruction and do not produce a highlight on that same instruction.
 
 Each installation owns its prepared rows. Selection, accepted compiler metadata, compiler input revisions, and
 settled block layouts refresh those rows outside the frame loop. Source/display mappings and contributed gaps
-supply their positions. Missing or outdated compilation results, disabled blocks, and disabled line selection
+supply their positions. Missing or outdated compilation results and disabled line selection
 suppress the highlights. The shared editor-state `getCurrentCompiledLineForCodeBlock` accessor checks the accepted
 input revision and owning source block, then uses compiler line numbers directly. Highlights resume when the
 current revision is compiled. The plugin observes accepted results and settled layouts; core publishes a settled

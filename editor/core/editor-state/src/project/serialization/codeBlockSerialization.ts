@@ -3,7 +3,6 @@ import type { EditorCodeBlock } from '@8f4e/editor-state-types';
 /**
  * Represents a code block in the portable source batch.
  * This is a simplified representation with only the essential data needed for serialization.
- * Disabled state is stored within the code array via the ; @disabled directive.
  */
 export interface SerializedCodeBlock {
 	code: string[];

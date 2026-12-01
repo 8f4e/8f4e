@@ -1,6 +1,6 @@
 # Code block background
 
-`codeBlockBackgroundPlugin` draws normal and disabled code-block base rectangles and corner markers
+`codeBlockBackgroundPlugin` draws code-block base rectangles and corner markers
 through `renderRegistry.registerCodeBlockDrawer`. Blocks keep their background color while being dragged. Selected blocks
 use the secondary color for their `+` markers and a translucent secondary-color fill behind their first row, independent
 of the selected-line highlight drawn by code rendering. Coordinates and dimensions come from the shared block/grid

@@ -9,7 +9,7 @@ import { removeDirective } from './removeDirective';
  * - Idempotent: calling with same arguments produces same result
  *
  * @param code - Array of code lines
- * @param name - Directive name (e.g., 'pos', 'disabled')
+ * @param name - Directive name (e.g., 'pos', 'hide')
  * @param args - Optional arguments for the directive
  * @returns New code array with canonical directive
  *

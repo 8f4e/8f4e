@@ -58,10 +58,6 @@ describe('assertion markers plugin', () => {
 			},
 			() => {
 				state.compiler.isCompiling = false;
-				codeBlock.disabled = true;
-			},
-			() => {
-				codeBlock.disabled = false;
 				state.assertionResults = [];
 			},
 		]) {

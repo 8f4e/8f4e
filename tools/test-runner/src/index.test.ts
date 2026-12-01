@@ -1,4 +1,3 @@
-import { getProjectModules } from '@8f4e/language-spec';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { describe, expect, it } from 'vitest';
 import { hasTestEntry } from './index';
@@ -43,20 +42,17 @@ functionEnd`)
 		).toBe(true);
 	});
 
-	it('preserves declared test entries even when their modules are disabled', () => {
-		const project = parseProjectSource(`8f4e/v1
+	it('recognizes an empty declared test entry', () => {
+		expect(
+			hasTestEntry(
+				parseProjectSource(`8f4e/v1
 entry test
-module disabledTest
-moduleEnd
-entryEnd
-function test
-#export
-functionEnd`);
-		getProjectModules(project)[0].disabled = true;
-		project.functions[0].disabled = true;
-		expect(hasTestEntry(project)).toBe(true);
-		project.entries = [];
-		expect(hasTestEntry(project)).toBe(false);
+entryEnd`)
+			)
+		).toBe(true);
+	});
+
+	it('ignores unexported and nested test functions', () => {
 		expect(
 			hasTestEntry(
 				parseProjectSource(`8f4e/v1

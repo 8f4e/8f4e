@@ -122,8 +122,8 @@ Ensures exactly one directive line with the given name exists, placed after the 
 // Insert or update ; @pos 10 20
 code = upsertDirective(code, 'pos', ['10', '20']);
 
-// Insert ; @disabled (no args)
-code = upsertDirective(code, 'disabled');
+// Insert ; @hide (no args)
+code = upsertDirective(code, 'hide');
 ```
 
 ### `updateDirectiveArgs(code, name, updater)`
@@ -151,7 +151,7 @@ text are exempt. Empty and unchanged batches are no-ops.
 
 `ParsedDirectiveRecord` and `EditorCodeBlock` are defined in `editor/core/editor-state-types/src/features/code-blocks/types.ts`.
 
-Core stores source-owned facts on `EditorCodeBlock`, including `disabled` and `hideAfterSourceLineIndex`.
+Core stores source-owned facts on `EditorCodeBlock`, including `hideAfterSourceLineIndex`.
 The display model, containing visible rows and their mappings to source lines, is built separately during layout.
 Layout types live separately in
 `editor-state-types/src/features/code-blocks/layout.ts`: `CodeBlockLayoutContribution`, `EditorLayoutContribution`,
@@ -221,10 +221,8 @@ If a directive needs more context than a single line, keep that extra derivation
 
 ## Core-Owned Source Facts
 
-Core derives required block metadata directly from cached records during source preparation, including:
-
-- `disabled`
-- display transforms such as `@hide`
+Core derives required block metadata, such as the folding location for `@hide`, directly from cached records during
+source preparation.
 
 Layout uses the retained folding location and current selection to prepare display rows. Plugin-owned display
 features use the independent layout service and their own prepared drawing data.

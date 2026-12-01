@@ -48,7 +48,6 @@ export function refreshBlockSourceMetadata(block: EditorCodeBlock): void {
 	block.cursor.row = row;
 	block.cursor.col = col;
 	block.parsedDirectives = parseBlockDirectives(block.code);
-	block.disabled = block.parsedDirectives.some(directive => directive.name === 'disabled');
 	block.hideAfterSourceLineIndex = block.parsedDirectives.find(
 		directive => directive.name === 'hide' && directive.args.length === 0
 	)?.sourceLineIndex;

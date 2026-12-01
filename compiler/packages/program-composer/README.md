@@ -8,10 +8,10 @@ Composition validates each group's editable wrapper with the preparser's flat-bl
 declaration keywords and source rows to parse their operands. The wrapper's template clause is syntax-checked but
 never resolved during composition; its child project is already expanded.
 
-Within each project or group, the last enabled module with a given name replaces earlier definitions across all entries.
-The composer syntax-checks enabled module blocks, then includes only the selected definitions in the AST and entry steps.
+Within each project or group, the last module with a given name replaces earlier definitions across all entries.
+The composer syntax-checks all module blocks, then includes only the selected definitions in the AST and entry steps.
 Each selected module retains its own entry and declaration position; earlier definitions contribute no memory, constants,
-or executable code. Disabling a replacement restores the preceding enabled definition.
+or executable code. Removing a replacement restores the preceding definition.
 Every composed module AST carries a required numeric `projectBlockId` identifying its original source block.
 
 Group names form canonical encoded paths. The root project keeps unqualified symbols, while nested symbols use readable
