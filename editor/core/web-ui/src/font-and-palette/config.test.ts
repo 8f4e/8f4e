@@ -52,6 +52,16 @@ describe('web-ui configuration', () => {
 		expect(state.codeErrors['editor-directives']).toEqual([]);
 	});
 
+	it.each(['eaglespcgaalt38x8', 'notjammonoprophet8x8', 'notjammonocrooked8x8', 'unsciifantasy8x8'])(
+		'falls back to the default when project source names removed font %s',
+		font => {
+			const state = load(`font ${font}`);
+			expect(state.editorConfig.font).toBeUndefined();
+			expect(getAppearanceFont(state)).toBe(DEFAULT_FONT);
+			expect(state.codeErrors['editor-directives'][0]?.message).toContain(`@config font: invalid value '${font}'`);
+		}
+	);
+
 	it('uses schema diagnostics for unsupported fonts and misspelled paths', () => {
 		const state = load('font terminus8x16bld', 'color.fill.waveform #fff', 'color.primar #fff');
 		expect(state.codeErrors['editor-directives'].map(error => error.message)).toEqual([

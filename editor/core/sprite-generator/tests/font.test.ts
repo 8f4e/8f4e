@@ -79,10 +79,7 @@ describe('R8 font atlases', () => {
 	});
 	it.each([
 		['tomthumb4x6', 149],
-		['notjammonoprophet8x8', 148],
-		['notjammonocrooked8x8', 164],
 		['kirsch6x16', 253],
-		['unsciifantasy8x8', 249],
 	] as const)('preserves the printable ASCII and CP437 coverage of %s', async (font, populatedGlyphCount) => {
 		const { default: glyphs } = await import(`../src/fonts/${font}/ascii.ts`);
 		const { width, height } = FONT_CATALOG[font];

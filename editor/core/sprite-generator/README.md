@@ -64,14 +64,14 @@ node tools/import-bdf.mjs DepartureMono14-Regular.bdf departuremono7x14
 The font origins, download versions, checksums, and licenses are recorded in
 [Third-Party Fonts](../editor-core/THIRD_PARTY_FONTS.md). Missing CP437 glyphs in these fonts remain blank.
 
-Additional font imports use the same BDF pipeline. The optional bitmap-SFNT export requires Python's `monobit`
-and `fontTools` packages and selects the source's Unicode cmap explicitly:
+The optional `python3 tools/bitmap-sfnt-to-bdf.py <font.otb> <output.bdf>` command converts a bitmap SFNT font to
+BDF. It requires Python's `monobit` and `fontTools` packages and selects the source's Unicode cmap explicitly.
+
+Additional font imports use the same BDF pipeline:
 
 ```sh
 python3 tools/import-pixel-outline.py PixelCode.otf pixelcode6x12.bdf --units-per-pixel 112 --width 6 --height 12 --ascent 10
 node tools/import-bdf.mjs pixelcode6x12.bdf pixelcode6x12
-python3 tools/bitmap-sfnt-to-bdf.py Bm437_EagleSpCGA_Alt3.otb eagle.bdf
-node tools/import-bdf.mjs eagle.bdf eaglespcgaalt38x8
 node tools/sergamon-to-bdf.mjs /path/to/sergamon-v2.2.3 sergamon.bdf
 node tools/import-bdf.mjs sergamon.bdf sergamon8x16
 sed 's/^FONTBOUNDINGBOX 6 12 -1 -2$/FONTBOUNDINGBOX 5 11 0 -2/' scientifica-11.bdf > scientifica5x11.bdf
@@ -81,22 +81,15 @@ node tools/import-bdf.mjs scientifica5x11.bdf scientifica5x11
 The Scientifica normalization retains its five-pixel advance and eleven-pixel line height; all imported CP437
 glyph pixels fit those bounds. The BDF importer accepts trailing whitespace emitted by bitmap exporters.
 
-Tom Thumb and the two Not Jam fonts have global bounding boxes narrower than their character advances.
-Expand the boxes to the advance before importing. Kirsch instead uses a larger glyph bounding box that
-allows overhang; normalize it to its native 6×16 cell, clipping only pixels outside that cell. Unscii Fantasy
-can be converted from its upstream HEX bitmap file using the Unscii project's converter:
+Tom Thumb's global bounding box is narrower than its character advance. Expand the box to the advance before
+importing. Kirsch instead uses a larger glyph bounding box that allows overhang; normalize it to its native
+6×16 cell, clipping only pixels outside that cell:
 
 ```sh
 sed 's/^FONTBOUNDINGBOX 3 6 0 -1$/FONTBOUNDINGBOX 4 6 0 -1/' tom-thumb.bdf > tomthumb4x6.bdf
 node tools/import-bdf.mjs tomthumb4x6.bdf tomthumb4x6
-sed 's/^FONTBOUNDINGBOX 7 8 0 0$/FONTBOUNDINGBOX 8 8 0 0/' Not-Jam-Mono-Prophet-8-8px.bdf > notjammonoprophet8x8.bdf
-node tools/import-bdf.mjs notjammonoprophet8x8.bdf notjammonoprophet8x8
-sed 's/^FONTBOUNDINGBOX 7 8 0 0$/FONTBOUNDINGBOX 8 8 0 0/' Not-Jam-Mono-Crooked-8-8px.bdf > notjammonocrooked8x8.bdf
-node tools/import-bdf.mjs notjammonocrooked8x8.bdf notjammonocrooked8x8
 sed 's/^FONTBOUNDINGBOX 12 17 -3 -5$/FONTBOUNDINGBOX 6 16 0 -4/' kirsch.bdf > kirsch6x16.bdf
 node tools/import-bdf.mjs kirsch6x16.bdf kirsch6x16
-perl /path/to/unscii/hex2bdf.pl --rows 8 --font Unscii --variant Fantasy --copyright 'Public domain (Viznut)' unscii-8-fantasy.hex > unscii-8-fantasy.bdf
-node tools/import-bdf.mjs unscii-8-fantasy.bdf unsciifantasy8x8
 ```
 
 Code text preparation and syntax palette selection belong to `@8f4e/editor-plugin-code-rendering`. Web-ui owns the

@@ -68,19 +68,13 @@ The bundled glyphs are converted from the upstream 6×10 BDF font.
 ## Oldschool PC fonts
 
 - Upstream project: [VileR's Ultimate Oldschool PC Font Pack v2.2](https://int10h.org/oldschool-pc-fonts/)
-- Local converted fonts: `ibmvga8x16`, `olivettithin8x16`, `eaglespcgaalt38x8`
-- Source bitmaps: `Bm437_IBM_VGA_8x16.otb`, `Bm437_OlivettiThin_8x16.otb`, `Bm437_EagleSpCGA_Alt3.otb`
+- Local converted fonts: `ibmvga8x16`, `olivettithin8x16`
+- Source bitmaps: `Bm437_IBM_VGA_8x16.otb`, `Bm437_OlivettiThin_8x16.otb`
 - License: Creative Commons Attribution-ShareAlike 4.0 International
 - Local license text: `editor/core/editor-core/licenses/oldschool-pc-CC-BY-SA-4.0.txt`
 
 The CP437 glyphs are converted derivatives of VileR's bitmap reproductions. Existing printable ASCII designs are
 retained. Redistributions must preserve attribution and follow the upstream license.
-
-EagleSpCGA Alt3 uses the pack's original 8×8 bitmap strike. Its source SHA-256 is
-`27a6a80f72b0e541c655cd7085f255c258a0a7b655203afebd994bdc7ff8989f`.
-`tools/bitmap-sfnt-to-bdf.py` exports that strike with its Unicode cmap explicitly, preserving character identities
-despite the source also containing a Macintosh cmap. The converted pixels were compared against the independent
-Windows `.FON` strike from the same release.
 
 ## Star Trek 25th Anniversary
 
@@ -175,20 +169,6 @@ Scientifica credits [romeovs's Creep](https://github.com/romeovs/creep) for most
 The global BDF bounding box is expanded from three to four pixels wide to retain the four-pixel advance,
 with five pixels above the baseline and one below. Existing glyph pixels are unchanged.
 
-## Not Jam Mono Prophet and Mono Crooked
-
-- Upstream: [Not Jam Mono Prophet 8](https://not-jam.itch.io/not-jam-mono-prophet-8) and [Not Jam Mono Crooked 8](https://not-jam.itch.io/not-jam-mono-crooked-8)
-- Local converted fonts: `notjammonoprophet8x8`, `notjammonocrooked8x8`
-- Source: FontPixel's BDF conversions of the 8-pixel TTFs, at commit `b9fb9cec467b828d07a6bf711f9980237f036fe9`:
-  - [`Not-Jam-Mono-Prophet-8-8px.bdf`](https://github.com/fontpixel/fontpixel.com/blob/b9fb9cec467b828d07a6bf711f9980237f036fe9/fonts/not-jam-mono-prophet/Not-Jam-Mono-Prophet-8-8px.bdf), SHA-256 `6e86829b1d825e5884172f843449460d424ea7e76d04197b09faffe57ea4390d`
-  - [`Not-Jam-Mono-Crooked-8-8px.bdf`](https://github.com/fontpixel/fontpixel.com/blob/b9fb9cec467b828d07a6bf711f9980237f036fe9/fonts/not-jam-mono-crooked/Not-Jam-Mono-Crooked-8-8px.bdf), SHA-256 `5708fd190e249086e519f969ce1d473fa2a11813065d9b3e723835bcd46ca903`
-- License: CC0 1.0 Universal
-- Local license: `editor/core/editor-core/licenses/not-jam-CC0-1.0.txt`
-
-The BDFs retain the native eight-pixel design grid. Their seven-pixel global glyph bounding boxes are
-expanded to match the eight-pixel advances; the line height remains eight pixels. Missing CP437 glyphs,
-including most box-drawing and interface symbols, are blank.
-
 ## Kirsch
 
 - Upstream: [The kirsch Project Authors](https://github.com/molarmanful/kirsch)
@@ -201,18 +181,6 @@ including most box-drawing and interface symbols, are blank.
 The BDF's global bounding box is normalized to its six-pixel advance and sixteen-pixel line height
 (ascent twelve, descent four). Printable ASCII fits without clipping. The fixed-cell import clips pixels that
 extend beyond the cell in 52 extended CP437 glyphs, including box-drawing characters.
-
-## Unscii Fantasy
-
-- Upstream: [Viznut's Unscii](https://viznut.fi/unscii/)
-- Local converted font: `unsciifantasy8x8`
-- Source: [`unscii-8-fantasy.hex`](https://github.com/viznut/unscii/blob/257b4dfeb50651510fe8b9cf4f151a148a4490e4/fontfiles/unscii-8-fantasy.hex), commit `257b4dfeb50651510fe8b9cf4f151a148a4490e4`
-- Source SHA-256: `7fbda7ebec089ac10ba9b8888b8ca1cad97e0e84788cb7d2b4fbd5bff1d20cc4`
-- License: Public domain (or CC0, per the upstream README)
-- Local notice: `editor/core/editor-core/licenses/unscii-public-domain.txt`
-
-The upstream HEX-to-BDF converter retains the eight-pixel square bitmap strikes before the CP437 import.
-The GPL-licensed `unscii-16-full` variant is not used.
 
 ## CP437 conversion sources
 
