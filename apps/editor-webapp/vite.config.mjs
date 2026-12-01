@@ -12,9 +12,6 @@ export default defineConfig(() => {
 		root: 'src',
 		plugins: [
 			VitePWA({
-				strategies: 'injectManifest',
-				srcDir: '.',
-				filename: 'sw.ts',
 				injectRegister: false,
 				registerType: 'prompt',
 				manifest: {
@@ -33,11 +30,15 @@ export default defineConfig(() => {
 						{ src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
 					],
 				},
-				injectManifest: {
-					rollupFormat: 'iife', // Keep /sw.js compatible with the page's classic worker registration.
+				workbox: {
 					// Download lazy chunks without importing them. Include workers, worklets, fonts, and source collections.
 					globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm,woff,woff2,webmanifest}'],
 					globIgnores: ['404.html'],
+					navigateFallback: 'index.html',
+					navigateFallbackAllowlist: [/^\/(?:index\.html)?(?:\?.*)?$/],
+					cleanupOutdatedCaches: true,
+					clientsClaim: true,
+					skipWaiting: false,
 				},
 			}),
 			viteStaticCopy({

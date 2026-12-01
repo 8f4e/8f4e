@@ -50,7 +50,7 @@ export function createPwaUpdatesPlugin({
 			};
 			const notifyUpdate = () => {
 				const waiting = registration?.waiting ?? null;
-				const downloading = registration?.active && installing?.state === 'installing' ? installing : null;
+				const downloading = installing?.state === 'installing' ? installing : null;
 				trackDownload(downloading);
 				if (waiting === announced) return;
 				announced?.removeEventListener('statechange', onWaitingStateChange);

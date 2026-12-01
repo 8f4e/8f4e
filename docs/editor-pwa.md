@@ -31,7 +31,7 @@ the app is backgrounded or the screen is locked.
 
 The editor checks for a new version when it opens online and downloads updates automatically in the background.
 The loading indicator at the bottom left shows the download without interrupting your work. The editor reuses
-unchanged files from the offline cache and downloads up to four files at a time.
+unchanged files from the offline cache and downloads changed files one at a time.
 
 Once the update is fully cached, the **Update available** dialog offers **Reload** to update all open editor
 windows. Choose **Later** to keep working and reopen the dialog from the main menu with **Reload to update**.

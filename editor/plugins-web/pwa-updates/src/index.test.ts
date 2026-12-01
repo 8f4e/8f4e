@@ -54,12 +54,21 @@ it('keeps the initial installation silent', async () => {
 	const worker = new Worker();
 	registration.active = null;
 	registration.installing = worker;
-	const test = setup(registration);
+	let resolveReady!: (registration: Registration) => void;
+	const ready = new Promise<Registration>(resolve => {
+		resolveReady = resolve;
+	});
+	const test = setup(registration, ready);
 	await Promise.resolve();
+	registration.dispatchEvent(new Event('updatefound'));
 	expect(test.dialogs()).toEqual([]);
 	expect(test.menu()).toBeUndefined();
+	expect(test.addLoading).not.toHaveBeenCalled();
 	registration.installing = null;
 	registration.active = worker;
+	worker.state = 'activating';
+	resolveReady(registration);
+	await Promise.resolve();
 	worker.state = 'activated';
 	worker.dispatchEvent(new Event('statechange'));
 	test.dispatch('applyPwaUpdate');

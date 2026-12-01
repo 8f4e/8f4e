@@ -1,6 +1,5 @@
-import { once } from 'node:events';
+import { createHash } from 'node:crypto';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
 import type { DefaultEditorInstance } from '@8f4e/editor-default';
 import type { WebMcpTool } from '@8f4e/editor-webmcp';
 import { expect, type Page, test } from '@playwright/test';
@@ -126,7 +125,7 @@ test('installs a complete offline cache and cold-starts with lazy plugins and a 
 	await offlinePage.screenshot({ path: '.playwright-results/offline-editor.png' });
 });
 
-test('downloads an update in parallel and preserves the saved project and binary cache on reload', async ({
+test('downloads an update in the background and preserves the saved project and binary cache on reload', async ({
 	context,
 	page,
 }) => {
@@ -140,42 +139,42 @@ test('downloads an update in parallel and preserves the saved project and binary
 		await binaryCache.put('/sample.bin', new Response(new Uint8Array([1, 2, 3])));
 	});
 	const worker = await readFile('dist/sw.js', 'utf8');
+	const manifestPath = '/manifest.webmanifest';
+	const unchangedIconPath = '/icons/icon-192.png';
+	const updatedDescription = 'Editor from the updated offline cache';
+	const updatedManifest = JSON.stringify({
+		...JSON.parse(await readFile(`dist${manifestPath}`, 'utf8')),
+		description: updatedDescription,
+	});
+	const revision = createHash('md5').update(updatedManifest).digest('hex');
+	// The PWA plugin can include its manifest through both a glob and an explicit entry.
+	const updatedWorker = worker.replaceAll(
+		/\{[^{}]*\burl["']?\s*:\s*["']manifest\.webmanifest["'][^{}]*\}/g,
+		JSON.stringify({ url: manifestPath.slice(1), revision })
+	);
+	expect(updatedWorker).not.toBe(worker);
 	let releaseDownloads!: () => void;
 	const downloadsMayFinish = new Promise<void>(resolve => {
 		releaseDownloads = resolve;
 	});
-	let activeDownloads = 0;
-	let maxActiveDownloads = 0;
-	const requestedAssets = new Set<string>();
-	const assetServer = createServer(async (request, response) => {
-		requestedAssets.add(request.url!);
-		activeDownloads++;
-		maxActiveDownloads = Math.max(maxActiveDownloads, activeDownloads);
-		response.writeHead(200, {
-			'Access-Control-Allow-Origin': '*',
-			'Content-Type': 'text/plain',
-			'Cross-Origin-Resource-Policy': 'cross-origin',
-		});
-		response.flushHeaders();
+	let manifestRequests = 0;
+	let unchangedIconRequests = 0;
+	const updateAssets = /\/(?:manifest\.webmanifest|icons\/icon-192\.png)(?:\?.*)?$/;
+	await context.route(updateAssets, async route => {
+		const request = route.request();
+		if (!request.serviceWorker()) return route.continue();
+		if (new URL(request.url()).pathname === unchangedIconPath) {
+			unchangedIconRequests++;
+			return route.abort();
+		}
+		manifestRequests++;
 		await downloadsMayFinish;
-		activeDownloads--;
-		response.end('update asset');
+		await route.fulfill({ contentType: 'application/manifest+json', body: updatedManifest });
 	});
 	try {
-		assetServer.listen(0, '127.0.0.1');
-		await once(assetServer, 'listening');
-		const address = assetServer.address();
-		if (!address || typeof address === 'string') throw new Error('Expected the update asset server to have a port');
-		const assetPaths = Array.from({ length: 8 }, (_, index) => `/pwa-update-test/${index}.txt`);
-		const assetUrls = assetPaths.map(path => `http://127.0.0.1:${address.port}${path}`);
-		const updatedWorker = worker.replace(/\{[^{}]*\burl["']?\s*:\s*["']index\.html["'][^{}]*\}/, entry =>
-			[...assetUrls.map(url => JSON.stringify({ url, revision: null })), entry].join(',')
-		);
-		expect(updatedWorker).not.toBe(worker);
 		await writeFile('dist/sw.js', updatedWorker);
 		await page.reload();
-		// None of the new files can finish yet, so a serial installer would get stuck on the first one.
-		await expect.poll(() => activeDownloads).toBeGreaterThanOrEqual(2);
+		await expect.poll(() => manifestRequests).toBe(1);
 		await expect
 			.poll(() => page.evaluate(() => window.state.loadingIndicators.find(indicator => indicator.id === 'pwa-update')))
 			.toMatchObject({ message: 'Downloading editor update...', status: 'loading' });
@@ -202,14 +201,9 @@ test('downloads an update in parallel and preserves the saved project and binary
 		await expect
 			.poll(() => page.evaluate(() => window.state.loadingIndicators.find(indicator => indicator.id === 'pwa-update')))
 			.toMatchObject({ status: 'done' });
-		expect(maxActiveDownloads).toBeLessThanOrEqual(4);
-		expect(requestedAssets).toEqual(new Set(assetPaths));
-		expect(
-			await page.evaluate(
-				async urls => (await Promise.all(urls.map(url => caches.match(url)))).every(response => response?.ok),
-				assetUrls
-			)
-		).toBe(true);
+		expect(manifestRequests).toBe(1);
+		// The unchanged icon is still available from the previous precache, without a network request.
+		expect(unchangedIconRequests).toBe(0);
 		if (test.info().project.name === 'chromium') {
 			const { width, height } = page.viewportSize()!;
 			await expect(page).toHaveScreenshot('update-ready-dialog.png', {
@@ -245,14 +239,30 @@ test('downloads an update in parallel and preserves the saved project and binary
 				return Array.from(new Uint8Array(await response!.arrayBuffer()));
 			})
 		).toEqual([1, 2, 3]);
+		await context.unroute(updateAssets);
+		await context.setOffline(true);
+		await Promise.all([page.close(), otherPage.close()]);
+		const offlinePage = await context.newPage();
+		expect((await offlinePage.goto('/?offline-update=1'))?.fromServiceWorker()).toBe(true);
+		await waitForEditor(offlinePage);
+		expect(await call(offlinePage, 'get_project')).toContain('module savedBeforeUpdate');
+		const [manifest, icon, description] = await Promise.all([
+			offlinePage.waitForResponse(response => new URL(response.url()).pathname === manifestPath),
+			offlinePage.waitForResponse(response => new URL(response.url()).pathname === unchangedIconPath),
+			offlinePage.evaluate(
+				async ([manifestPath, iconPath]) => {
+					const [manifest] = await Promise.all([fetch(manifestPath), fetch(iconPath)]);
+					return (await manifest.json()).description;
+				},
+				[manifestPath, unchangedIconPath]
+			),
+		]);
+		expect(manifest.fromServiceWorker()).toBe(true);
+		expect(description).toBe(updatedDescription);
+		expect(icon.fromServiceWorker()).toBe(true);
+		expect(icon.ok()).toBe(true);
 	} finally {
 		releaseDownloads();
-		await Promise.all([
-			writeFile('dist/sw.js', worker),
-			new Promise<void>(resolve => {
-				assetServer.close(() => resolve());
-				assetServer.closeAllConnections();
-			}),
-		]);
+		await writeFile('dist/sw.js', worker);
 	}
 });
