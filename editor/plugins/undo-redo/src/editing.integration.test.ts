@@ -537,7 +537,11 @@ describe('undo and redo of public source edits through plugin events', () => {
 
 	it('keeps independent views for duplicate sibling groups copied through the editor', () => {
 		const { editing, events, navigation, state, store, group: original } = setupGroup('voice');
-		const [copy] = insertCodeBlocks(store, { x: 240, y: 80, blocks: serializeCodeBlocks([original], original) });
+		const [copy] = insertCodeBlocks(store, {
+			x: 240,
+			y: 80,
+			blocks: serializeCodeBlocks([original], original, state.project.longDirectiveArguments),
+		});
 		const owner = (id: number) => state.project.rootLevel.blocks.find(block => block.creationIndex === id)!;
 		expect(original.childLevel!.path).toBe(copy.childLevel!.path);
 		navigation.openGroup(getEditorBlockId(original));

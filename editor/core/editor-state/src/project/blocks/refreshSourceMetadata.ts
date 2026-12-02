@@ -46,8 +46,8 @@ export function rememberEntry(project: ProjectLevel, block: EditorCodeBlock): vo
 }
 
 /** Refresh source-owned metadata without clearing the last valid position during incomplete edits. */
-export function refreshBlockSourceMetadata(block: EditorCodeBlock): void {
-	const { records, directiveLines } = prepareRuntimeDirectives(block.code);
+export function refreshBlockSourceMetadata(block: EditorCodeBlock, longArguments?: ReadonlyMap<string, string>): void {
+	const { records, directiveLines } = prepareRuntimeDirectives(block.code, longArguments);
 	block.sourcePreparation = prepareBlockSource(block.code, directiveLines);
 	const [row, col] = clampSourcePosition(block.code, block.cursor.row, block.cursor.col);
 	block.cursor.row = row;
@@ -79,10 +79,14 @@ export function refreshBlockSourceMetadata(block: EditorCodeBlock): void {
 }
 
 /** Prepare newly attached source trees and remember their execution entries. */
-export function prepareProjectSourceMetadata(project: ProjectLevel, blocks: readonly EditorCodeBlock[]): void {
+export function prepareProjectSourceMetadata(
+	project: ProjectLevel,
+	blocks: readonly EditorCodeBlock[],
+	longArguments: ReadonlyMap<string, string>
+): void {
 	for (const block of blocks) {
-		refreshBlockSourceMetadata(block);
+		refreshBlockSourceMetadata(block, longArguments);
 		rememberEntry(project, block);
-		if (block.childLevel) prepareProjectSourceMetadata(block.childLevel, block.childLevel.blocks);
+		if (block.childLevel) prepareProjectSourceMetadata(block.childLevel, block.childLevel.blocks, longArguments);
 	}
 }

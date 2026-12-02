@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { expandLongDirectiveArguments, LongDirectiveArguments } from './longDirectiveArguments';
+
+const atLimit = 'a'.repeat(64);
+const long = 'a'.repeat(65);
+const other = 'b'.repeat(100);
+
+describe('long directive arguments', () => {
+	it('extracts only individual editor directive arguments longer than 64 characters and preserves source formatting', () => {
+		const bucket = new LongDirectiveArguments();
+		const source = [
+			`; - ${long}`, // orphan continuation
+			`; @unknown ${atLimit}\t${long}  @other ${other}  `,
+			`  ; -   ${long}\t${other} `,
+			`push "${other}; @unknown ${long}" ; @unknown ${long}`,
+			`; comment @unknown ${long}`,
+			`; @doc ${long}`,
+			`; - ${long}`, // documentation continuation
+			`#compilerDirective ${long}`,
+			`push "${long}"`,
+		];
+		const compact = bucket.compact(source);
+		expect(compact).toEqual([
+			source[0],
+			`; @unknown ${atLimit}\t[long:0]  @other [long:1]  `,
+			'  ; -   [long:0]\t[long:1] ',
+			`push "${other}; @unknown ${long}" ; @unknown [long:0]`,
+			...source.slice(4),
+		]);
+		expect(bucket.values).toEqual(
+			new Map([
+				['[long:0]', long],
+				['[long:1]', other],
+			])
+		);
+		expect(expandLongDirectiveArguments(compact, bucket.values)).toEqual(source);
+		expect(bucket.compact(compact)).toBe(compact);
+	});
+
+	it('expands only complete, valid reference arguments and never allocates a reserved missing label', () => {
+		const bucket = new LongDirectiveArguments();
+		const source = [`; @unknown ${long} [long:0]`, '; - [long:4]', '; comment [long:1]', 'push "[long:1]"'];
+		bucket.reserveMissingReferences(source);
+		const compact = bucket.compact(source);
+		expect(compact).toEqual(['; @unknown [long:1] [long:0]', ...source.slice(1)]);
+		expect(expandLongDirectiveArguments(compact, bucket.values)).toEqual(source);
+		expect(expandLongDirectiveArguments(['; @unknown x[long:1] [long:1]x'], bucket.values)).toEqual([
+			'; @unknown x[long:1] [long:1]x',
+		]);
+	});
+});

@@ -9,6 +9,30 @@ describe('code-block copy and paste', () => {
 		await test.dispatchAsync('copyCodeBlock', { codeBlock: block });
 		expect(test.writeClipboardText).toHaveBeenCalledExactlyOnceWith(block.code.join('\n'));
 	});
+	it('copies original directive arguments so a different project can paste them without the old bucket', async () => {
+		const test = setup();
+		const argument = 'a'.repeat(200);
+		await test.paste(['module data', `; @future ${argument}`, 'moduleEnd'].join('\n'));
+		const block = test.state.project.activeLevel.blocks.find(block => block.name === 'data')!;
+		expect(block.code.join('\n')).not.toContain(argument);
+		await test.dispatchAsync('copyCodeBlock', { codeBlock: block });
+		const text = test.writeClipboardText.mock.calls[0][0];
+		expect(text).toContain(argument);
+		test.store.projectTransactions.load({
+			entries: ['main'],
+			execution: [],
+			notes: [],
+			functions: [],
+			constants: [],
+			includes: [],
+			unknown: [],
+		});
+		expect(test.state.project.longDirectiveArguments.size).toBe(0);
+		test.store.set('editorMode', 'edit');
+		await test.paste(text);
+		const pasted = test.state.project.activeLevel.blocks.find(block => block.name === 'data')!;
+		expect(pasted.parsedDirectives.find(directive => directive.name === 'future')?.args).toEqual([argument]);
+	});
 	it('pastes plain source at the requested position without changing names, groups or references', async () => {
 		const test = setup();
 		const source = ['module same', '; @pos 2 3', '; @group audio', 'push &same:value', 'moduleEnd'];

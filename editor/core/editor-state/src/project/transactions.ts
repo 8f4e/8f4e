@@ -17,6 +17,7 @@ import { createChildProjectGroupPath, type ProjectObjectModel, ROOT_PROJECT_GROU
 import type { StateManager } from '@8f4e/state-manager';
 import { isOrdinaryCommentLine } from '../directives/directiveRecords';
 import resolveProjectDirectives from '../directives/global/resolveProjectDirectives';
+import { LongDirectiveArguments } from '../directives/longDirectiveArguments';
 import type { LayoutCoordinator } from '../layout/blockLayoutCoordinator';
 import {
 	cancelPendingProjectViewport,
@@ -120,10 +121,16 @@ export function createProjectTransactionService(
 ): ProjectTransactionService & { refreshConfig: () => void } {
 	const state = store.getState();
 	const projectState = state.project;
+	let longArguments = new LongDirectiveArguments();
+	projectState.longDirectiveArguments = longArguments.values;
 	let projectLoaded = false;
 	let active = false;
 	let configPending = false;
 	let environmentPending = false;
+	const reserveSourceReferences = (source: ProjectSourceBlock): void => {
+		longArguments.reserveMissingReferences(source.code);
+		for (const child of source.childLevel?.blocks ?? []) reserveSourceReferences(child);
+	};
 
 	const collectChanges = (mutation: Mutation) => {
 		let compilation = mutation.collections.size > 0;
@@ -262,7 +269,7 @@ export function createProjectTransactionService(
 	};
 
 	const createBlock = (source: ProjectSourceBlock, project: ProjectLevel): EditorCodeBlock => {
-		const code = [...source.code];
+		const code = longArguments.compact([...source.code]);
 		const name = getCodeBlockNameFromSource(code);
 		const block = createEditorCodeBlock({
 			code,
@@ -334,7 +341,14 @@ export function createProjectTransactionService(
 				candidates.delete(block);
 				continue;
 			}
-			if (update.code && sameSource(update.code, block.code)) delete update.code;
+			if (update.code) longArguments.reserveMissingReferences(update.code);
+		}
+		for (const { source } of inserts) reserveSourceReferences(source);
+		for (const [block, update] of candidates) {
+			if (update.code) {
+				update.code = longArguments.compact(update.code);
+				if (sameSource(update.code, block.code)) delete update.code;
+			}
 			if (update.code === undefined && !supportsExecutionEntry(block)) delete update.entry;
 			if (update.entry === block.entry) delete update.entry;
 			if (update.code === undefined && update.entry === undefined) candidates.delete(block);
@@ -360,7 +374,7 @@ export function createProjectTransactionService(
 				let groupScopesChanged = removedLevels.size > 0;
 				for (const block of editedBlocks) {
 					const previousPath = block.childLevel?.path;
-					refreshBlockSourceMetadata(block);
+					refreshBlockSourceMetadata(block, longArguments.values);
 					if (block.childLevel && block.childLevel.path !== previousPath) groupScopesChanged = true;
 				}
 				for (const [block, update] of candidates) {
@@ -393,7 +407,7 @@ export function createProjectTransactionService(
 				}
 				if (mutation.collections.size > 0) membership.reset(projectState.rootLevel);
 				for (const [level, blocks] of insertedByLevel) {
-					prepareProjectSourceMetadata(level, blocks);
+					prepareProjectSourceMetadata(level, blocks, longArguments.values);
 					// A hidden project's usable positions are still derived from authored grid coordinates.
 					for (const block of blocks.flatMap(block => [
 						block,
@@ -425,11 +439,21 @@ export function createProjectTransactionService(
 	const install = (kind: RestoreKind, snapshot: EditorProjectSnapshot): void => {
 		finishMutation(
 			mutation => {
-				if (kind === 'replace') events.dispatch('projectWillReplace');
+				if (kind === 'replace') {
+					events.dispatch('projectWillReplace');
+					longArguments = new LongDirectiveArguments();
+					projectState.longDirectiveArguments = longArguments.values;
+				}
+				for (const source of snapshot.rootLevel.blocks) reserveSourceReferences(source);
 				const sameProject = kind !== 'replace';
 				if (sameProject) rememberCurrentProjectViewport(state);
 				cancelPendingProjectViewport(state);
-				const reconstructed = reconstructProject(snapshot, state.viewport, sameProject ? projectState : undefined);
+				const reconstructed = reconstructProject(
+					snapshot,
+					state.viewport,
+					longArguments,
+					sameProject ? projectState : undefined
+				);
 				const { rootLevel, activeLevel, nextCodeBlockCreationIndex } = reconstructed;
 				projectState.nextCodeBlockCreationIndex = nextCodeBlockCreationIndex;
 				projectLoaded = true;

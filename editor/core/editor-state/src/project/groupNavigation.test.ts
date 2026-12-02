@@ -176,7 +176,7 @@ entryEnd`),
 			const [copy] = insertCodeBlocks(store, {
 				x: 160,
 				y: 128,
-				blocks: serializeCodeBlocks([original], original),
+				blocks: serializeCodeBlocks([original], original, state.project.longDirectiveArguments),
 			});
 			const originalChild = original.childLevel!.blocks.find(block => block.name === 'voices')!;
 			const copiedChild = copy.childLevel!.blocks.find(block => block.name === 'voices')!;

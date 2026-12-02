@@ -242,7 +242,7 @@ test('inserts into the active pasted group even when its source path matches the
 	const groups = () => state.project.rootLevel.blocks.filter(block => block.name === 'audio');
 	const [original] = groups();
 	vi.spyOn(navigator.clipboard, 'readText').mockResolvedValue(
-		JSON.stringify(serializeCodeBlocks([original], original))
+		JSON.stringify(serializeCodeBlocks([original], original, state.project.longDirectiveArguments))
 	);
 	const menuPosition = { x: 400, y: 16 };
 	await expect

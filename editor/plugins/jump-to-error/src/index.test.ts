@@ -158,7 +158,11 @@ entryEnd`),
 	const root = test.state.project.rootLevel;
 	const audio = root.blocks.find(block => block.name === 'audio')!;
 	test.events.dispatch('enterEditMode');
-	const [copy] = insertCodeBlocks(test.store, { x: 240, y: 128, blocks: serializeCodeBlocks([audio], audio) });
+	const [copy] = insertCodeBlocks(test.store, {
+		x: 240,
+		y: 128,
+		blocks: serializeCodeBlocks([audio], audio, test.state.project.longDirectiveArguments),
+	});
 	expect(copy.childLevel!.path).toBe(audio.childLevel!.path);
 	const nested = audio.childLevel!.blocks.find(block => block.name === 'nested')!;
 	const child = nested.childLevel!.blocks[0];

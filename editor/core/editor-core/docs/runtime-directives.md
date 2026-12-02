@@ -50,6 +50,11 @@ Memory-related arguments use distinct forms:
 
 Runtime directives are not compiler instructions. The compiler ignores them; hosts interpret the directives they support.
 
+In the editor, an individual runtime directive argument longer than 64 characters is displayed as an editable
+`[long:n]` reference. This also applies to arguments on directive continuation lines (`; - ...`). The editor retains
+the original text and restores it when saving a project or copying a block. Ordinary comments, documentation and
+language strings are unaffected. A reference with no matching value produces an editor diagnostic.
+
 ## Group Memory References
 
 Memory-based editor features and input/output connectors share memory-target resolution. A directive on a group block

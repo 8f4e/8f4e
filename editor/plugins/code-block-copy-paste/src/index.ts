@@ -1,5 +1,10 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
-import { insertCodeBlocks, type SerializedCodeBlock, serializeCodeBlocks } from '@8f4e/editor-state';
+import {
+	expandLongDirectiveArguments,
+	insertCodeBlocks,
+	type SerializedCodeBlock,
+	serializeCodeBlocks,
+} from '@8f4e/editor-state';
 import type { EditorCodeBlock } from '@8f4e/editor-state-types';
 
 function parseBlockSources(text: string): SerializedCodeBlock[] | undefined {
@@ -24,8 +29,8 @@ export function createCodeBlockCopyPastePlugin({
 			const state = store.getState();
 			const onCopy = async ({ codeBlock }: { codeBlock: EditorCodeBlock }) => {
 				const text = codeBlock.childLevel
-					? JSON.stringify(serializeCodeBlocks([codeBlock], codeBlock))
-					: codeBlock.code.join('\n');
+					? JSON.stringify(serializeCodeBlocks([codeBlock], codeBlock, state.project.longDirectiveArguments))
+					: expandLongDirectiveArguments(codeBlock.code, state.project.longDirectiveArguments).join('\n');
 				await writeClipboardText(text);
 			};
 			const onPaste = async ({ x, y }: { x: number; y: number }) => {

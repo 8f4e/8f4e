@@ -24,7 +24,7 @@ export function registerGroupActions(
 	const onCopy = async ({ codeBlock }: BlockAction) => {
 		const blocks = members(codeBlock).sort((a, b) => a.creationIndex - b.creationIndex);
 		if (blocks.length === 0) return;
-		const text = JSON.stringify(serializeCodeBlocks(blocks, codeBlock));
+		const text = JSON.stringify(serializeCodeBlocks(blocks, codeBlock, state.project.longDirectiveArguments));
 		await writeClipboardText(text);
 	};
 	const onDelete = ({ codeBlock }: BlockAction) => {

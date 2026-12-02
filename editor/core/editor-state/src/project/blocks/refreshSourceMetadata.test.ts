@@ -111,7 +111,11 @@ it('retains distinct block identities and updates the child path when renaming a
 		'8f4e/v1\nentry main\ngroup voice\nentry main\nmodule oscillator\nmoduleEnd\nentryEnd\ngroupEnd\nentryEnd'
 	);
 	const original = state.project.rootLevel.blocks.find(block => block.name === 'voice')!;
-	const [copy] = insertCodeBlocks(store, { x: 240, y: 128, blocks: serializeCodeBlocks([original], original) });
+	const [copy] = insertCodeBlocks(store, {
+		x: 240,
+		y: 128,
+		blocks: serializeCodeBlocks([original], original, state.project.longDirectiveArguments),
+	});
 	const groups = () => getProjectGroups(serializeProjectLevel(state.project.rootLevel));
 	expect(copy.creationIndex).not.toBe(original.creationIndex);
 	expect(groups()).toMatchObject([

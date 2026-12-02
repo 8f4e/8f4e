@@ -16,6 +16,7 @@ export {
 	updateDirectiveArgs,
 	upsertDirective,
 } from './directives/editing/index';
+export { expandLongDirectiveArguments } from './directives/longDirectiveArguments';
 export { parseBlockDirectives } from './directives/parseBlockDirectives';
 export {
 	isMemoryAddress,

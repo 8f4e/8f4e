@@ -17,7 +17,7 @@ describe('serializeCodeBlocks', () => {
 			gridY: 24,
 		});
 
-		const result = serializeCodeBlocks([anchor, block2], anchor);
+		const result = serializeCodeBlocks([anchor, block2], anchor, new Map());
 
 		expect(result).toHaveLength(2);
 		expect(result[0]).toEqual({
@@ -43,7 +43,7 @@ describe('serializeCodeBlocks', () => {
 			gridY: 8,
 		});
 
-		const result = serializeCodeBlocks([anchor, block2], anchor);
+		const result = serializeCodeBlocks([anchor, block2], anchor, new Map());
 
 		expect(result[1].gridCoordinates).toEqual({ x: -5, y: -2 });
 	});
@@ -55,7 +55,7 @@ describe('serializeCodeBlocks', () => {
 			gridY: 0,
 		});
 
-		const result = serializeCodeBlocks([anchor], anchor);
+		const result = serializeCodeBlocks([anchor], anchor, new Map());
 
 		expect(result[0].code).toEqual(anchor.code);
 	});
@@ -83,7 +83,7 @@ describe('serializeCodeBlocks', () => {
 		});
 
 		group.childLevel!.viewport = { x: 256, y: -128 };
-		const result = serializeCodeBlocks([group], group);
+		const result = serializeCodeBlocks([group], group, new Map());
 
 		expect(result).toEqual([
 			{

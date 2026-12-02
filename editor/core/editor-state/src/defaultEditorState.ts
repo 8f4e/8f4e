@@ -22,6 +22,7 @@ export default function createDefaultEditorState(featureFlags: FeatureFlagsConfi
 		},
 		project: {
 			rootLevel,
+			longDirectiveArguments: new Map<string, string>(),
 			activeLevel: rootLevel,
 			entryBounds: [],
 			nextCodeBlockCreationIndex: 0,
