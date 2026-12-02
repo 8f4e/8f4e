@@ -110,13 +110,13 @@ export function createProjectFilesPlugin({ inputTarget }: { inputTarget: HTMLEle
 			};
 			const onSave = () => save(false);
 			const unregisterExport = registerExportActions(context, inputTarget, () => save(true), 'saveProject');
-			events.on('loadProject', resetDestination);
+			events.on('projectWillReplace', resetDestination);
 			events.on('importProject', onImport);
 			events.on('saveProject', onSave);
 			return () => {
 				disposed = true;
 				resetDestination();
-				events.off('loadProject', resetDestination);
+				events.off('projectWillReplace', resetDestination);
 				events.off('importProject', onImport);
 				events.off('saveProject', onSave);
 				unregisterOpen();

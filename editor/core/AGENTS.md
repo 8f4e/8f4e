@@ -32,8 +32,6 @@
 - Publish `state.projectChange` once after a completed edit, history action or project replacement, after derived
   state settles. Navigation and no-ops leave the revision alone. Share this revision across history, editing and
   persistence, with a separate compiler-input revision. Editing works without the history plugin installed.
-  Emit `projectWillReplace` once from the replacement transaction before publishing the replacement tree or derived
-  state, not for ordinary edits or history restoration. Keep `loadProject` as the replacement request.
 - Preserve local entry tables, including empty entries, across loading, history, clipboard and serialization.
   Keep remembered viewport and selection in memory. Authored editor snapshots retain draft facts. Reconcile
   remembered views by owning block identity within each parent, not compiler-facing paths;

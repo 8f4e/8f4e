@@ -104,6 +104,7 @@ export function createBinaryAssetsPlugin({
 			}
 
 			function onProjectWillReplace() {
+				// Replacement config and download completions must not write through the outgoing memory layout.
 				waitingForProjectCompile = true;
 				resolvedLayout = undefined;
 				appliedMemoryLayoutSignature = undefined;

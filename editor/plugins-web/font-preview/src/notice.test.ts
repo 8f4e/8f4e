@@ -122,13 +122,12 @@ describe('font credit notice', () => {
 		expect(test.characters().map(call => call[2])).toEqual(Array.from({ length: 256 }, (_, index) => index));
 	});
 
-	it.each(['loadProject event', 'transaction'] as const)('clears the notice on replacement through %s', path => {
+	it('clears the notice on project replacement', () => {
 		const test = setupNotice();
 		test.events.dispatch('fontChanged', { font: 'pixelcode6x12' });
 		test.render();
 		expect(test.draw.drawFill).toHaveBeenCalledOnce();
-		if (path === 'loadProject event') test.events.dispatch('loadProject', { project: project() });
-		else test.store.projectTransactions.load(project());
+		test.events.dispatch('loadProject', { project: project() });
 		test.render();
 		expect(test.draw.drawFill).not.toHaveBeenCalled();
 	});

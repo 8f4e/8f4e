@@ -116,6 +116,18 @@ it('centers the error source line with reserved rows above it and preserves sour
 	expect(release.stopPropagation).toBe(true);
 });
 
+it('releases a claimed overlay press before publishing a replacement project', () => {
+	const test = setup();
+	test.addError();
+	expect(test.press().stopPropagation).toBe(true);
+	const release = { stopPropagation: false } as InternalPointerEvent;
+	const onReplacement = vi.fn(() => test.events.dispatch('pointerup', release));
+	test.store.subscribe('project.rootLevel', onReplacement);
+	test.events.dispatch('loadProject', { project: EMPTY_DEFAULT_PROJECT });
+	expect(onReplacement).toHaveBeenCalledOnce();
+	expect(release.stopPropagation).toBe(false);
+});
+
 it('ignores outside presses, non-primary presses, and stale errors', () => {
 	const test = setup();
 	test.addError();

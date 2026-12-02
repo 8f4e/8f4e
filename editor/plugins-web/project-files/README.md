@@ -19,7 +19,7 @@ The first Save without an association chooses a destination. Later saves reuse t
 write permission when necessary. Export Project always chooses a destination and adopts it for later saves.
 Cancellation and failed reads or writes preserve the previous association.
 
-The plugin keeps its handle private to each installation and clears it on `loadProject` and disposal; undo and
+The plugin keeps its handle private to each installation and clears it on `projectWillReplace` and disposal; undo and
 redo retain it. Pickers and permission requests start in the user gesture. Writes run in command order and
 overlapping saves reuse a pending destination. Accepted writes retain their captured source and destination
 after project replacement or disposal, but cannot associate an old destination with a replacement project.
