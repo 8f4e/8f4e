@@ -7,14 +7,24 @@ export interface DirectiveComment {
 	args: string[];
 }
 
-function parseDirectiveContinuationArgs(line: string): string[] | undefined {
+function parseDirectiveContinuationArgs(
+	line: string,
+	visitArgument?: (argument: string, column: number) => void
+): string[] | undefined {
 	const continuationMatch = line.match(/^\s*;\s*-(?:\s+(.*))?$/);
 	if (!continuationMatch) {
 		return undefined;
 	}
 
-	const argsSegment = continuationMatch[1]?.trim();
-	return argsSegment ? argsSegment.split(/\s+/) : [];
+	const argsSegment = continuationMatch[1] ?? '';
+	if (!visitArgument) {
+		const trimmed = argsSegment.trim();
+		return trimmed ? trimmed.split(/\s+/) : [];
+	}
+	return Array.from(argsSegment.matchAll(/\S+/g), ({ 0: argument, index }) => {
+		visitArgument(argument, line.length - argsSegment.length + index);
+		return argument;
+	});
 }
 
 /** Ordinary comment text excludes documentation, directives and their continuation syntax. */
@@ -28,15 +38,18 @@ export function isOrdinaryCommentLine(line: string): boolean {
 }
 
 export function parseDirectiveRecords(
-	code: string[],
-	directiveLines?: RuntimeDirectiveLinePresentation[]
+	code: readonly string[],
+	directiveLines?: RuntimeDirectiveLinePresentation[],
+	visitArgument?: (argument: string, row: number, column: number) => void
 ): ParsedDirectiveRecord[] {
 	const records: ParsedDirectiveRecord[] = [];
 	let previousRecord: ParsedDirectiveRecord | undefined;
 
 	for (let sourceLineIndex = 0; sourceLineIndex < code.length; sourceLineIndex++) {
 		const line = code[sourceLineIndex];
-		const continuationArgs = parseDirectiveContinuationArgs(line);
+		const visitLineArgument =
+			visitArgument && ((argument: string, column: number) => visitArgument(argument, sourceLineIndex, column));
+		const continuationArgs = parseDirectiveContinuationArgs(line, previousRecord ? visitLineArgument : undefined);
 		if (continuationArgs) {
 			if (previousRecord && continuationArgs.length > 0) {
 				previousRecord.args.push(...continuationArgs);
@@ -45,7 +58,11 @@ export function parseDirectiveRecords(
 		}
 
 		const directiveMarkerPositions: number[] | undefined = directiveLines ? [] : undefined;
-		const { commentStart, records: parsedLineRecords } = parseDirectiveLineRecords(line, directiveMarkerPositions);
+		const { commentStart, records: parsedLineRecords } = parseDirectiveLineRecords(
+			line,
+			directiveMarkerPositions,
+			continuationArgs ? undefined : visitLineArgument
+		);
 		if (directiveLines && directiveMarkerPositions) {
 			directiveLines.push({ commentStart, directiveMarkerPositions });
 		}
@@ -71,12 +88,23 @@ export function parseDirectiveRecords(
 }
 
 /** Prepares directive records and one set of highlighting positions per physical source line. */
-export function prepareRuntimeDirectives(code: string[]): {
+export function prepareRuntimeDirectives(
+	code: string[],
+	longArguments?: ReadonlyMap<string, string>
+): {
 	records: ParsedDirectiveRecord[];
 	directiveLines: readonly RuntimeDirectiveLinePresentation[];
 } {
 	const directiveLines: RuntimeDirectiveLinePresentation[] = [];
-	return { records: parseDirectiveRecords(code, directiveLines), directiveLines };
+	const records = parseDirectiveRecords(code, directiveLines);
+	if (longArguments?.size) {
+		for (const { args } of records) {
+			for (let index = 0; index < args.length; index++) {
+				args[index] = longArguments.get(args[index]) ?? args[index];
+			}
+		}
+	}
+	return { records, directiveLines };
 }
 
 export function serializeDirectiveComments(directives: DirectiveComment[]): string | undefined {

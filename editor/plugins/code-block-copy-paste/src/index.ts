@@ -23,9 +23,8 @@ export function createCodeBlockCopyPastePlugin({
 		setup: ({ store, events, menus }) => {
 			const state = store.getState();
 			const onCopy = async ({ codeBlock }: { codeBlock: EditorCodeBlock }) => {
-				const text = codeBlock.childLevel
-					? JSON.stringify(serializeCodeBlocks([codeBlock], codeBlock))
-					: codeBlock.code.join('\n');
+				const blocks = serializeCodeBlocks([codeBlock], codeBlock, state.project.longDirectiveArguments);
+				const text = codeBlock.childLevel ? JSON.stringify(blocks) : blocks[0].code.join('\n');
 				await writeClipboardText(text);
 			};
 			const onPaste = async ({ x, y }: { x: number; y: number }) => {

@@ -121,4 +121,29 @@ describe('source edit compilation invalidation', () => {
 		await vi.advanceTimersByTimeAsync(1000);
 		expect(worker.postedMessages).toHaveLength(1);
 	});
+
+	it('sends only compact directive references to the compiler worker on load and subsequent recompilation', async () => {
+		const argument = 'a'.repeat(4096);
+		const { store, worker, block } = await setup([`; @future ${argument}`, 'push 1']);
+		const directive = block.code[1];
+		expect(directive).toMatch(/^; @future \[long:\d+\]$/);
+		expect(block.parsedDirectives[0].args).toEqual([argument]);
+		expect(JSON.stringify(worker.postedMessages[0])).not.toContain(argument);
+		expect(JSON.stringify(worker.postedMessages[0])).toContain(directive);
+		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: ['module test', directive, 'push 2', 'moduleEnd'] }]);
+		await vi.advanceTimersByTimeAsync(500);
+		expect(worker.postedMessages).toHaveLength(2);
+		expect(JSON.stringify(worker.postedMessages[1])).toContain(directive);
+		expect(JSON.stringify(worker.postedMessages[1])).not.toContain(argument);
+	});
+
+	it('forwards newly authored long arguments as ordinary source until project reload', async () => {
+		const argument = 'a'.repeat(100);
+		const { store, worker, block } = await setup(['; @future short', 'push 1']);
+		const directive = `; @future ${argument}`;
+		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: ['module test', directive, 'push 1', 'moduleEnd'] }]);
+		await vi.advanceTimersByTimeAsync(500);
+		expect(worker.postedMessages).toHaveLength(2);
+		expect(JSON.stringify(worker.postedMessages[1])).toContain(directive);
+	});
 });

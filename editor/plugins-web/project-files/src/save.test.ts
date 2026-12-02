@@ -24,6 +24,23 @@ describe('project file saving', () => {
 		expect(test.browserWindow.showSaveFilePicker).toHaveBeenCalledTimes(2);
 		expect(await test.handle.writable.write.mock.calls[1][0].text()).toContain('int value 1');
 	});
+	it('writes original long directive arguments rather than editor-local labels', async () => {
+		const test = setup();
+		const argument = 'abcd'.repeat(1024);
+		test.store.projectTransactions.load(
+			parseProjectSource(`8f4e/v1\nentry main\nmodule test\n; @future ${argument}\nmoduleEnd\nentryEnd`)
+		);
+		const block = test.state.project.rootLevel.blocks.find(block => block.name === 'test')!;
+		expect(block.code[1]).toMatch(/^; @future \[long:\d+\]$/);
+		await test.dispatchAsync('saveProject');
+		const saved = await test.handle.writable.write.mock.calls[0][0].text();
+		expect(saved).toContain(`; @future ${argument}`);
+		expect(saved).not.toContain('[long:');
+		test.store.projectTransactions.load(parseProjectSource(saved));
+		expect(test.state.project.rootLevel.blocks.find(block => block.name === 'test')?.parsedDirectives[0].args).toEqual([
+			argument,
+		]);
+	});
 	it('adopts the exported destination for later saves', async () => {
 		const test = setup();
 		await test.dispatchAsync('importProject');

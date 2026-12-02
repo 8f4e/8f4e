@@ -65,7 +65,7 @@ export interface CodeBlockSourcePreparation {
 export interface ParsedDirectiveRecord {
 	/** Directive name (the word immediately after @). */
 	name: string;
-	/** Whitespace-split arguments after the name */
+	/** Whitespace-split arguments after the name; valid long-argument references are resolved in live editor records. */
 	args: string[];
 	/** Zero-based raw line index within the code block */
 	sourceLineIndex: number;
@@ -167,6 +167,8 @@ export interface ProjectLevel {
 export type EditorProjectState = {
 	/** Recursive project-tree root. */
 	rootLevel: ProjectLevel;
+	/** Original directive arguments indexed by their editable `[long:n]` labels, retained until project replacement. */
+	longDirectiveArguments: ReadonlyMap<string, string>;
 	/** Direct reference to the project level currently open in the editor. */
 	activeLevel: ProjectLevel;
 	/** Padded bounds of entries containing modules or project groups in the current level. */

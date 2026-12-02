@@ -14,7 +14,7 @@ Shared conversion from live editor blocks to the canonical project model.
 
 ### Project Object Serialization (`serializeToProject`)
 
-`serializeToProject` creates the compiler-owned `ProjectObjectModel` used for session saving and live compilation.
+`serializeToProject` creates the compiler-owned `ProjectObjectModel` used for session saving and project-file export.
 It is not the editor's history snapshot or the exported `.8f4e` file format.
 
 Each known editor block is placed directly into the model's `execution`, `functions`, `constants`,
@@ -28,6 +28,12 @@ project files, regardless of their names.
 settled `ProjectLevel`, keeping its blocks and authoritative entry definitions together, including empty entries. Every source
 array is copied, including group wrappers and nested blocks. Callers can retain or edit the
 returned model without changing live editor state, and later live edits leave previously returned models unchanged.
+
+Project loading replaces long runtime directive arguments with compact `[long:n]` labels. Newly authored values remain
+inline until the next load. `serializeProjectLevel(level)` keeps live source as-is for compiler input.
+`serializeToProject(state)` supplies the project-owned argument bucket and expands valid labels back into source,
+as does `serializeCodeBlocks` for portable clipboard data. History preserves authored source exactly, including labels
+and inline values; referenced values remain available until the project is replaced.
 
 Object fields are emitted in a fixed order. Blocks are ordered by grid X, grid Y, and creation index within each
 project slice, recursively through nested groups. Equivalent live data therefore produces identical JSON regardless

@@ -1,4 +1,5 @@
 import type { EditorCodeBlock } from '@8f4e/editor-state-types';
+import { expandLongDirectiveArguments } from '../../directives/longDirectiveArguments';
 
 /**
  * Represents a code block in the portable source batch.
@@ -11,9 +12,13 @@ export interface SerializedCodeBlock {
 	childLevel?: { entries: string[]; blocks: SerializedCodeBlock[] };
 }
 
-function createSerializedCodeBlock(block: EditorCodeBlock, origin: { x: number; y: number }): SerializedCodeBlock {
+function createSerializedCodeBlock(
+	block: EditorCodeBlock,
+	origin: { x: number; y: number },
+	longArguments: ReadonlyMap<string, string>
+): SerializedCodeBlock {
 	return {
-		code: [...block.code],
+		code: expandLongDirectiveArguments(block.code, longArguments),
 		gridCoordinates: {
 			x: block.gridX - origin.x,
 			y: block.gridY - origin.y,
@@ -22,7 +27,7 @@ function createSerializedCodeBlock(block: EditorCodeBlock, origin: { x: number; 
 		childLevel: block.childLevel
 			? {
 					entries: [...block.childLevel.entries],
-					blocks: block.childLevel.blocks.map(child => createSerializedCodeBlock(child, { x: 0, y: 0 })),
+					blocks: block.childLevel.blocks.map(child => createSerializedCodeBlock(child, { x: 0, y: 0 }, longArguments)),
 				}
 			: undefined,
 	};
@@ -34,11 +39,15 @@ function createSerializedCodeBlock(block: EditorCodeBlock, origin: { x: number; 
  *
  * @param codeBlocks - Array of code blocks to copy from the same rendered project slice
  * @param anchorBlock - The block to use as the reference point (0,0)
+ * @param longArguments - The project-owned argument bucket, used to restore original arguments
  * @returns Detached block sources with their relative positions
  */
 export function serializeCodeBlocks(
 	codeBlocks: EditorCodeBlock[],
-	anchorBlock: EditorCodeBlock
+	anchorBlock: EditorCodeBlock,
+	longArguments: ReadonlyMap<string, string>
 ): SerializedCodeBlock[] {
-	return codeBlocks.map(block => createSerializedCodeBlock(block, { x: anchorBlock.gridX, y: anchorBlock.gridY }));
+	return codeBlocks.map(block =>
+		createSerializedCodeBlock(block, { x: anchorBlock.gridX, y: anchorBlock.gridY }, longArguments)
+	);
 }

@@ -359,7 +359,11 @@ describe('public editor editing handle', () => {
 
 	it('inserts into a copied group by owning block handle while omitted ownership targets the root', () => {
 		const { editing, navigation, state, store, group: original } = setupGroup('voice');
-		const [copy] = insertCodeBlocks(store, { x: 240, y: 80, blocks: serializeCodeBlocks([original], original) });
+		const [copy] = insertCodeBlocks(store, {
+			x: 240,
+			y: 80,
+			blocks: serializeCodeBlocks([original], original, state.project.longDirectiveArguments),
+		});
 		expect(original.childLevel!.path).toBe(copy.childLevel!.path);
 		navigation.openGroup(getEditorBlockId(copy));
 		const result = editing.applyEdits({

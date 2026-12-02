@@ -42,7 +42,6 @@ import { reconstructProject } from './reconstruction';
 import { captureProjectSnapshot, snapshotFromProjectModel } from './snapshots';
 import { walkProjectBlocks, walkProjectLevels } from './tree';
 
-type RestoreKind = 'replace' | 'restore';
 const generatedChange = { kind: 'generated' } as const satisfies ProjectChangeDetails;
 
 /** A structural plan conflict detected before beginning a mutation. */
@@ -360,7 +359,7 @@ export function createProjectTransactionService(
 				let groupScopesChanged = removedLevels.size > 0;
 				for (const block of editedBlocks) {
 					const previousPath = block.childLevel?.path;
-					refreshBlockSourceMetadata(block);
+					refreshBlockSourceMetadata(block, projectState.longDirectiveArguments);
 					if (block.childLevel && block.childLevel.path !== previousPath) groupScopesChanged = true;
 				}
 				for (const [block, update] of candidates) {
@@ -393,7 +392,7 @@ export function createProjectTransactionService(
 				}
 				if (mutation.collections.size > 0) membership.reset(projectState.rootLevel);
 				for (const [level, blocks] of insertedByLevel) {
-					prepareProjectSourceMetadata(level, blocks);
+					prepareProjectSourceMetadata(level, blocks, projectState.longDirectiveArguments);
 					// A hidden project's usable positions are still derived from authored grid coordinates.
 					for (const block of blocks.flatMap(block => [
 						block,
@@ -422,14 +421,23 @@ export function createProjectTransactionService(
 		);
 	};
 
-	const install = (kind: RestoreKind, snapshot: EditorProjectSnapshot): void => {
+	const install = (snapshot: EditorProjectSnapshot, replacementArguments?: ReadonlyMap<string, string>): void => {
+		const kind = replacementArguments === undefined ? 'restore' : 'replace';
 		finishMutation(
 			mutation => {
-				if (kind === 'replace') events.dispatch('projectWillReplace');
+				if (replacementArguments !== undefined) {
+					events.dispatch('projectWillReplace');
+					projectState.longDirectiveArguments = replacementArguments;
+				}
 				const sameProject = kind !== 'replace';
 				if (sameProject) rememberCurrentProjectViewport(state);
 				cancelPendingProjectViewport(state);
-				const reconstructed = reconstructProject(snapshot, state.viewport, sameProject ? projectState : undefined);
+				const reconstructed = reconstructProject(
+					snapshot,
+					state.viewport,
+					projectState.longDirectiveArguments,
+					sameProject ? projectState : undefined
+				);
 				const { rootLevel, activeLevel, nextCodeBlockCreationIndex } = reconstructed;
 				projectState.nextCodeBlockCreationIndex = nextCodeBlockCreationIndex;
 				projectLoaded = true;
@@ -446,9 +454,12 @@ export function createProjectTransactionService(
 			{ kind }
 		);
 	};
-	const load = (project: ProjectObjectModel): void => install('replace', snapshotFromProjectModel(project));
+	const load = (project: ProjectObjectModel): void => {
+		const { snapshot, longDirectiveArguments } = snapshotFromProjectModel(project);
+		install(snapshot, longDirectiveArguments);
+	};
 	const capture = () => captureProjectSnapshot(projectState);
-	const restore = (snapshot: EditorProjectSnapshot): void => install('restore', snapshot);
+	const restore = (snapshot: EditorProjectSnapshot): void => install(snapshot);
 
 	const refreshConfig = () => {
 		if (active) {

@@ -179,6 +179,7 @@ export function createMockState(overrides: StateOverrides = {}): State {
 		callbacks: {},
 		project: {
 			rootLevel,
+			longDirectiveArguments: new Map<string, string>(),
 			activeLevel,
 			entryBounds: [],
 			nextCodeBlockCreationIndex: 0,

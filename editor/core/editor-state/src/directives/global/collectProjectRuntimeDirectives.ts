@@ -1,5 +1,6 @@
 import type { CodeError, EditorCodeBlock, EditorConfigEntry, EditorMode } from '@8f4e/editor-state-types';
 import { createProjectModuleId, type ProjectGroupPath } from '@8f4e/language-spec';
+import { isLongDirectiveArgumentReference } from '../longDirectiveArguments';
 
 export interface RuntimeDirectiveSource {
 	block: Pick<EditorCodeBlock, 'parsedDirectives' | 'projectPath' | 'creationIndex' | 'name' | 'blockType'>;
@@ -16,6 +17,15 @@ export function collectProjectRuntimeDirectives(sources: RuntimeDirectiveSource[
 	for (const { block, groupPath } of sources) {
 		for (const { name, args, sourceLineIndex } of block.parsedDirectives) {
 			const codeBlockId = block.creationIndex;
+			const missingReference = args.find(isLongDirectiveArgumentReference);
+			if (missingReference !== undefined) {
+				errors.push({
+					lineNumber: sourceLineIndex,
+					message: `Unknown directive argument ${missingReference}`,
+					codeBlockId,
+				});
+				continue;
+			}
 			if (name === 'config') {
 				if (args.length !== 2) {
 					errors.push({

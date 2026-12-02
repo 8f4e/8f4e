@@ -16,6 +16,7 @@ import { walkProjectLevels } from './tree';
 export function reconstructProject(
 	snapshot: EditorProjectSnapshot,
 	viewport: Pick<Viewport, 'vGrid' | 'hGrid'>,
+	longArguments: ReadonlyMap<string, string>,
 	previous?: EditorProjectState
 ) {
 	let activeLevel: ProjectLevel | undefined;
@@ -58,7 +59,7 @@ export function reconstructProject(
 		return project;
 	};
 	const rootLevel = createProjectLevel(snapshot.rootLevel, previous?.rootLevel);
-	prepareProjectSourceMetadata(rootLevel, rootLevel.blocks);
+	prepareProjectSourceMetadata(rootLevel, rootLevel.blocks, longArguments);
 	for (const level of walkProjectLevels(rootLevel)) {
 		for (const block of level.blocks) {
 			block.x = block.gridX * viewport.vGrid;

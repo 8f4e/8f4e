@@ -13,6 +13,7 @@ import {
 	type ProjectObjectModel,
 	ROOT_PROJECT_GROUP_PATH,
 } from '@8f4e/language-spec';
+import { LongDirectiveArguments } from '../directives/longDirectiveArguments';
 import compareCodeBlocksByPosition from './blocks/compareCodeBlocksByPosition';
 import getCodeBlockNameFromSource from './blocks/getCodeBlockNameFromSource';
 import { isEnvironmentSource, isGeneratedEnvironmentBlock } from './generatedEnvironment';
@@ -52,14 +53,35 @@ export function sameProjectSnapshot(a: EditorProjectSnapshot, b: EditorProjectSn
 	return JSON.stringify(a.rootLevel) === JSON.stringify(b.rootLevel);
 }
 
-/** Translate a loaded compiler project into authored editor source, discarding env blocks in every scope. */
-export function snapshotFromProjectModel(project: ProjectObjectModel): EditorProjectSnapshot {
+function authoredNonExecutionBlocks(level: ProjectObjectModel): ProjectBlock[] {
+	return [
+		...level.functions,
+		...level.constants.filter(block => !isEnvironmentSource(block.code)),
+		...level.includes,
+		...level.notes,
+		...level.unknown,
+	];
+}
+
+/** Prepare incoming project source and its argument bucket, discarding env blocks in every scope. */
+export function snapshotFromProjectModel(project: ProjectObjectModel): {
+	snapshot: EditorProjectSnapshot;
+	longDirectiveArguments: ReadonlyMap<string, string>;
+} {
+	const longArguments = new LongDirectiveArguments();
+	const reserveLevel = (level: ProjectObjectModel): void => {
+		for (const block of [...authoredNonExecutionBlocks(level), ...level.execution]) {
+			longArguments.reserveMissingReferences(block.code);
+		}
+		for (const block of level.execution) if (block.type === 'group') reserveLevel(block);
+	};
+	reserveLevel(project);
 	let nextCodeBlockCreationIndex = 0;
 	const createBlock = (block: ProjectBlock): EditorBlockSnapshot => {
 		nextCodeBlockCreationIndex = Math.max(nextCodeBlockCreationIndex, block.id + 1);
 		return {
 			creationIndex: block.id,
-			code: [...block.code],
+			code: longArguments.compact(block.code),
 			gridX: 0,
 			gridY: 0,
 		};
@@ -76,16 +98,9 @@ export function snapshotFromProjectModel(project: ProjectObjectModel): EditorPro
 		return {
 			path,
 			entries: [...level.entries],
-			blocks: [
-				...level.functions.map(createBlock),
-				...level.constants.filter(block => !isEnvironmentSource(block.code)).map(createBlock),
-				...level.includes.map(createBlock),
-				...level.notes.map(createBlock),
-				...level.unknown.map(createBlock),
-				...execution,
-			],
+			blocks: [...authoredNonExecutionBlocks(level).map(createBlock), ...execution],
 		};
 	};
 	const rootLevel = createLevel(project, ROOT_PROJECT_GROUP_PATH);
-	return { rootLevel, nextCodeBlockCreationIndex };
+	return { snapshot: { rootLevel, nextCodeBlockCreationIndex }, longDirectiveArguments: longArguments.values };
 }

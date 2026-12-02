@@ -81,6 +81,12 @@ Core keeps these records current when source changes, including directives whose
 The matcher selects names, normalizes aliases, and preserves source order, duplicates, and source context
 (`sourceLineIndex` and `isTrailing`). It does not scan source or interpret feature arguments.
 
+Live records resolve long argument references automatically, so plugins receive the original strings even when the
+editable `code` contains only a `[long:n]` reference. `state.project.longDirectiveArguments` exposes the project-local,
+read-only lookup for features that need to resolve the actual source token. To change a long value, submit replacement
+source with the new argument through the normal project transaction path. New values remain inline until project
+loading creates a fresh reference bucket. Existing values remain available to history until the project is replaced.
+
 Use `parseBlockDirectives(code)` for source that has not entered the editor, such as incoming modules, clipboard
 batches, or the lazy loader's whole-project snapshot. Live-block consumers must reuse `parsedDirectives`.
 Plugins can consume cached records from their project-change or layout subscriptions.

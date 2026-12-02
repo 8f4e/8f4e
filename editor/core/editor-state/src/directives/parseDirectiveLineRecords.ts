@@ -5,7 +5,8 @@ type DirectiveLineRecord = { name: string; args: string[]; isTrailing: boolean }
 /** Parses directives and optionally collects the @ markers used to color comment text. */
 export function parseDirectiveLineRecords(
 	line: string,
-	directiveMarkerPositions?: number[]
+	directiveMarkerPositions?: number[],
+	visitArgument?: (argument: string, column: number) => void
 ): { commentStart: number; records: DirectiveLineRecord[] } {
 	const commentStart = findInstructionCommentStart(line);
 	const records: DirectiveLineRecord[] = [];
@@ -33,6 +34,7 @@ export function parseDirectiveLineRecords(
 			records.push(current);
 		} else if (current) {
 			current.args.push(token);
+			visitArgument?.(token, commentStart + 1 + index);
 		} else {
 			parseRecords = false;
 		}

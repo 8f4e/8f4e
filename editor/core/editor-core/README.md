@@ -316,9 +316,9 @@ handle after source preparation and layout settle, or `undefined` if no block is
 source names, references, group membership, and nested entry tables. It returns only the created blocks in input order.
 Both insertion helpers ignore writes in view mode or attempts to create the reserved root `constants env` block.
 Only `@pos` is rewritten for placement. Callers can use the returned blocks' settled
-geometry to position subsequent insertions. `serializeCodeBlocks(blocks, anchor)` returns detached `SerializedCodeBlock`
-sources with relative coordinates and recursively owned project slices. These helpers contain no browser or clipboard
-format handling.
+geometry to position subsequent insertions. `serializeCodeBlocks(blocks, anchor, state.project.longDirectiveArguments)`
+returns detached `SerializedCodeBlock` sources with relative coordinates, recursively owned project slices and original
+long directive arguments. These helpers contain no browser or clipboard format handling.
 
 The switch and button plugins own their directives, memory resolution, interaction, and drawing. Each keeps widget
 data in a per-instance WeakMap. Buttons write their on value while pressed and their off value on release.
@@ -388,7 +388,9 @@ independently of the export and persistence plugins.
 Project-model serialization lives under `project/serialization`; filename configuration belongs to
 `editor-config`. The project-files package owns its private `.8f4e` text formatter.
 `serializeToProject(state)` and `serializeProjectLevel(level)` return detached models with independent source arrays
-throughout nested groups. Their fixed field order and grid/creation ordering support direct JSON comparison of canonical models.
+throughout nested groups. The former restores long directive arguments for portable source, while the latter keeps the
+live source labels for compiler input. Their fixed field order and grid/creation ordering support direct JSON comparison
+of canonical models.
 
 ## Project changes
 

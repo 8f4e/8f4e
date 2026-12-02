@@ -74,6 +74,11 @@ Help, documentation, and examples are bundled with `@8f4e/editor-webmcp`. Hosts 
 
 Each project read contains exactly one level. At the root it includes the `8f4e/v1` header and entry wrappers; inside a group it includes that group's wrapper, local entry sections, and immediate blocks. Child group declarations retain their directives, exposure lines, and empty entry sections, with descendants hidden. These inspection views support unfinished source without export validation.
 
+Loaded editor runtime directive arguments longer than 64 characters appear in `get_project` and `get_block` as
+project-local `[long:n]` labels. Treat these labels as opaque and retain them when editing unrelated source.
+`patch_block` matches the same visible source, including labels; the bridge does not expand or expose their original values.
+New arguments authored inline remain visible until the next project load. Explicit access to referenced values is not yet available.
+
 All block-targeting tools use the same `{ type, name }` selector, such as `{ type: 'note', name: 'colors' }` for `note colors` or `{ type: 'module', name: 'oscillator' }` for `module oscillator`. Names come from source declarations. For an unnamed block use an empty name. Selectors resolve only within the currently expanded group or root. Multiple matches return `ambiguous_block` without applying edits; name blocks uniquely in source before targeting one. Tools do not accept or return editor block identifiers.
 
 The bridge manages source revisions for its lifetime; no tool accepts `expectedRevision`. Before the first write, fetch source with `get_project` or `get_block`. A successful source fetch records its exact revision internally. Each successful edit advances the baseline to the revision returned by the editor, so consecutive writes need no intervening read. Revisions are opaque tokens; a completed edit batch publishes one change, and a no-op keeps the revision unchanged.
