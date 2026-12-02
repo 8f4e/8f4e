@@ -1,25 +1,18 @@
-import { createMockCodeBlock, createMockMemoryDeclarationSource, createMockState } from '@8f4e/editor-state-testing';
-import type { EditorCodeBlock, State } from '@8f4e/editor-state-types';
+import { setupSourceBlocksTest } from '@8f4e/editor-plugin-testing/program';
+import { createMockMemoryDeclarationSource } from '@8f4e/editor-state-testing';
 import { describe, expect, it } from 'vitest';
 import type { PianoKeyboard } from '../types';
 import { getPianoDefaultEdits } from './saveDefaults';
-
-function createProjectState(blocks: EditorCodeBlock[], read: State['callbacks']['getWordFromMemory']): State {
-	const state = createMockState();
-	state.project.rootLevel.blocks = blocks;
-	state.project.activeLevel.blocks = blocks;
-	state.callbacks.getWordFromMemory = read;
-	return state;
-}
 
 function createRawMemoryReader(values: Record<number, number>) {
 	return (allocationUnitAddress: number) => values[allocationUnitAddress] ?? 0;
 }
 
 function createPianoCodeBlock(
-	code = ['module synth', 'int[] notes 4 48', 'int count 1', '; @piano &notes &count 48', 'moduleEnd']
+	code = ['module synth', 'int[] notes 4 48', 'int count 1', '; @piano &notes &count 48', 'moduleEnd'],
+	...additionalCode: string[][]
 ) {
-	const codeBlock = createMockCodeBlock({ name: 'synth', blockType: 'module', code });
+	const { state, block: codeBlock, blocks } = setupSourceBlocksTest(code, ...additionalCode);
 	const keyboards = [
 		{
 			pressedKeysListModuleId: 'synth',
@@ -42,12 +35,12 @@ function createPianoCodeBlock(
 			},
 		} as PianoKeyboard,
 	];
-	return { codeBlock, keyboards };
+	return { state, codeBlock, blocks, keyboards };
 }
 
 describe('save piano default values to code', () => {
 	it('preserves two unchanged notes using byte-sized compiler metadata', () => {
-		const { codeBlock, keyboards } = createPianoCodeBlock([
+		const { state, codeBlock, keyboards } = createPianoCodeBlock([
 			'module synth',
 			'int[] notes 2 2 3',
 			'int count 2',
@@ -63,13 +56,13 @@ describe('save piano default values to code', () => {
 			[8, 19],
 		]);
 
-		const state = createProjectState([codeBlock], address => memory.get(address) ?? 0);
+		state.callbacks.getWordFromMemory = address => memory.get(address) ?? 0;
 		expect(getPianoDefaultEdits(state, keyboards)).toEqual([]);
 		expect(codeBlock.code[1]).toBe('int[] notes 2 2 3');
 	});
 
 	it('saves the active runtime notes and count while preserving array size expressions and comments', () => {
-		const { codeBlock, keyboards } = createPianoCodeBlock([
+		const { state, codeBlock, keyboards } = createPianoCodeBlock([
 			'module synth',
 			'  int[] notes CAPACITY 48 49 ; chord',
 			'int count 2 ; active notes',
@@ -78,16 +71,13 @@ describe('save piano default values to code', () => {
 			'moduleEnd',
 		]);
 		const original = [...codeBlock.code];
-		const state = createProjectState(
-			[codeBlock],
-			createRawMemoryReader({
-				4: 36,
-				5: 52,
-				6: 84,
-				7: 99,
-				8: 3,
-			})
-		);
+		state.callbacks.getWordFromMemory = createRawMemoryReader({
+			4: 36,
+			5: 52,
+			6: 84,
+			7: 99,
+			8: 3,
+		});
 
 		expect(getPianoDefaultEdits(state, keyboards)).toEqual([
 			{
@@ -106,8 +96,8 @@ describe('save piano default values to code', () => {
 	});
 
 	it('clears array defaults when no notes are pressed', () => {
-		const { codeBlock, keyboards } = createPianoCodeBlock();
-		const state = createProjectState([codeBlock], () => 0);
+		const { state, codeBlock, keyboards } = createPianoCodeBlock();
+		state.callbacks.getWordFromMemory = () => 0;
 		expect(getPianoDefaultEdits(state, keyboards)).toEqual([
 			{ codeBlock, code: ['module synth', 'int[] notes 4', 'int count 0', '; @piano &notes &count 48', 'moduleEnd'] },
 		]);
@@ -121,8 +111,8 @@ describe('save piano default values to code', () => {
 			7: 54,
 			8: 100,
 		});
-		const { codeBlock, keyboards } = createPianoCodeBlock();
-		const state = createProjectState([codeBlock], reader);
+		const { state, codeBlock, keyboards } = createPianoCodeBlock();
+		state.callbacks.getWordFromMemory = reader;
 		expect(getPianoDefaultEdits(state, keyboards)).toEqual([
 			{
 				codeBlock,
@@ -132,46 +122,41 @@ describe('save piano default values to code', () => {
 	});
 
 	it('does nothing when defaults already match runtime memory', () => {
-		const { codeBlock, keyboards } = createPianoCodeBlock();
-		const state = createProjectState(
-			[codeBlock],
-			createRawMemoryReader({
-				4: 48,
-				8: 1,
-			})
-		);
+		const { state, keyboards } = createPianoCodeBlock();
+		state.callbacks.getWordFromMemory = createRawMemoryReader({
+			4: 48,
+			8: 1,
+		});
 		expect(getPianoDefaultEdits(state, keyboards)).toEqual([]);
 	});
 
 	it('skips both defaults when a matching declaration is missing', () => {
-		const { codeBlock, keyboards } = createPianoCodeBlock([
+		const { state, keyboards } = createPianoCodeBlock([
 			'module synth',
 			'int[] other 4',
 			'int count 1',
 			'; @piano &notes &count 48',
 			'moduleEnd',
 		]);
-		const state = createProjectState([codeBlock], () => 0);
+		state.callbacks.getWordFromMemory = () => 0;
 		expect(getPianoDefaultEdits(state, keyboards)).toEqual([]);
 	});
 
 	it('edits the canonical owner when local declarations have the same names', () => {
-		const { codeBlock, keyboards } = createPianoCodeBlock([
-			'module synth',
-			'int[] notes 4 48',
-			'int count 1',
-			'; @piano &other:notes &other:count 48',
-			'moduleEnd',
-		]);
+		const {
+			state,
+			codeBlock,
+			keyboards,
+			blocks: [, owner],
+		} = createPianoCodeBlock(
+			['module synth', 'int[] notes 4 48', 'int count 1', '; @piano &other:notes &other:count 48', 'moduleEnd'],
+			['module other', 'int[] notes 4 60', 'int count 1', 'moduleEnd']
+		);
 		keyboards[0].pressedKeysListModuleId = 'other';
 		keyboards[0].pressedKeyCountModuleId = 'other';
-		const owner = createMockCodeBlock({
-			blockType: 'module',
-			code: ['module other', 'int[] notes 4 60', 'int count 1', 'moduleEnd'],
-		});
 		const originalSource = [...codeBlock.code];
 		const originalOwner = [...owner.code];
-		const state = createProjectState([codeBlock, owner], () => 0);
+		state.callbacks.getWordFromMemory = () => 0;
 		const edits = getPianoDefaultEdits(state, keyboards);
 		expect(edits).toEqual([{ codeBlock: owner, code: ['module other', 'int[] notes 4', 'int count 0', 'moduleEnd'] }]);
 		expect(edits[0].codeBlock).toBe(owner);
@@ -180,14 +165,14 @@ describe('save piano default values to code', () => {
 	});
 
 	it('allows references explicitly qualified with the current module', () => {
-		const { codeBlock, keyboards } = createPianoCodeBlock([
+		const { state, codeBlock, keyboards } = createPianoCodeBlock([
 			'module synth',
 			'int[] notes 4 48',
 			'int count 1',
 			'; @piano &synth:notes &synth:count 48',
 			'moduleEnd',
 		]);
-		const state = createProjectState([codeBlock], () => 0);
+		state.callbacks.getWordFromMemory = () => 0;
 		expect(getPianoDefaultEdits(state, keyboards)).toEqual([
 			{
 				codeBlock,
@@ -197,8 +182,7 @@ describe('save piano default values to code', () => {
 	});
 
 	it('skips saving when runtime memory cannot be read', () => {
-		const { codeBlock, keyboards } = createPianoCodeBlock();
-		const state = createProjectState([codeBlock], undefined);
+		const { state, keyboards } = createPianoCodeBlock();
 		expect(getPianoDefaultEdits(state, keyboards)).toEqual([]);
 	});
 });

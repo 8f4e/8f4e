@@ -33,6 +33,17 @@ export async function compileTestProgram(source: readonly string[] | string): Pr
 	return { ...fixture, memory, memoryViews, runCycle: () => main() };
 }
 
+/** Insert test blocks through the editor's source preparation without compiling their source. */
+export function setupSourceBlocksTest(code: string[], ...additionalCode: string[][]) {
+	const { state, store, dispose } = createPluginTestHarness();
+	onTestFinished(dispose);
+	const targetLevel = state.project.rootLevel;
+	const { insertedBlocks } = store.projectTransactions.apply({
+		inserts: [code, ...additionalCode].map(code => ({ targetLevel, source: { code } })),
+	});
+	return { state, block: insertedBlocks[0], blocks: insertedBlocks };
+}
+
 interface CompiledBlockTestOptions {
 	blockName: string;
 	plugin?: EditorPlugin | ((fixture: Omit<CompiledTestProgram, 'project'>) => EditorPlugin);
