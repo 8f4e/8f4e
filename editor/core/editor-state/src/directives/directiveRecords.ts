@@ -98,10 +98,17 @@ export function prepareRuntimeDirectives(
 	const directiveLines: RuntimeDirectiveLinePresentation[] = [];
 	const records = parseDirectiveRecords(code, directiveLines);
 	if (longArguments?.size) {
-		for (const { args } of records) {
+		for (const record of records) {
+			const { args } = record;
+			let references: (string | undefined)[] | undefined;
 			for (let index = 0; index < args.length; index++) {
-				args[index] = longArguments.get(args[index]) ?? args[index];
+				const value = longArguments.get(args[index]);
+				if (value === undefined) continue;
+				references ??= Array<string | undefined>(args.length).fill(undefined);
+				references[index] = args[index];
+				args[index] = value;
 			}
+			if (references) record.longArgumentReferences = references;
 		}
 	}
 	return { records, directiveLines };

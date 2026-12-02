@@ -395,7 +395,7 @@ of canonical models.
 ## Project changes
 
 API revisions, history, and session persistence share `state.projectChange`, a record containing a monotonic
-`revision` and an operation `kind` (`edit`, `generated`, `replace` or `restore`). Authored edits also carry a history policy.
+`revision` and an operation `kind` (`edit`, `generated`, `longArgument`, `replace` or `restore`). Authored source edits also carry a history policy.
 The public `editor.editing.getRevision()` token combines that revision with its editor-handle identity.
 Reading a revision does not serialize the project. Loads invalidate existing tokens even
 when the new source is identical, and undo/redo advance the revision when restoring earlier content.
@@ -409,10 +409,13 @@ adapt viewport coordinates to authored positions, and `deleteCodeBlocks(store, b
 Both `projectTransactions.apply(plan, options)` and `applyCodeBlockSourceEdits(store, edits, options)` accept a history policy:
 `debounced` (default) or `checkpoint`. Changes confined to the generated managed environment publish a `generated`
 change without affecting history; authored changes in the same transaction still follow the requested policy.
+Plugins can use `projectTransactions.createLongDirectiveArgument(value)` to allocate a compact reference for a source
+edit, and `projectTransactions.setLongDirectiveArgument(reference, value)` to replace its payload without changing the source.
+Payload updates publish a `longArgument` change without recording the old value in history.
 
 The service prepares source metadata, settles configuration and
 synchronous generated source, refreshes available layout, and publishes the final change. Only actual changes to
-the settled source, entries or membership advance revisions. Changes confined to existing ordinary comment text at
+the settled source, entries, membership or retained directive argument values advance revisions. Changes confined to existing ordinary comment text at
 the same line positions leave compiler inputs unchanged. Source mutations and derived environment changes belonging
 to one transaction publish once through `projectChange`. New contributions made during completion notifications settle
 in a follow-up transaction; callers cannot start new source edits inside another transaction.

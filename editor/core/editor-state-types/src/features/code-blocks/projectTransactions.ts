@@ -38,6 +38,10 @@ export interface ProjectEditOptions {
 /** Synchronous project mutation and settlement. Callers own edit-mode policy; the compiler validates the source. */
 export interface ProjectTransactions {
 	apply(plan: ProjectEditPlan, options?: ProjectEditOptions): ProjectEditResult;
+	/** Allocate an independent project-local reference for a single directive argument token. Attach it through apply. */
+	createLongDirectiveArgument(value: string): string;
+	/** Replace an existing reference's value outside undo/redo history. Returns false for an unknown or unchanged value. */
+	setLongDirectiveArgument(reference: string, value: string): boolean;
 	/** Capture detached authored source and retained draft facts, without generated source or view state. */
 	capture(): EditorProjectSnapshot;
 	/** Restore a snapshot of this project through the ordinary mutation and settlement path. */

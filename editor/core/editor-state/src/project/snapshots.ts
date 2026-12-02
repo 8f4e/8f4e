@@ -66,12 +66,12 @@ function authoredNonExecutionBlocks(level: ProjectObjectModel): ProjectBlock[] {
 /** Prepare incoming project source and its argument bucket, discarding env blocks in every scope. */
 export function snapshotFromProjectModel(project: ProjectObjectModel): {
 	snapshot: EditorProjectSnapshot;
-	longDirectiveArguments: ReadonlyMap<string, string>;
+	longDirectiveArguments: LongDirectiveArguments;
 } {
 	const longArguments = new LongDirectiveArguments();
 	const reserveLevel = (level: ProjectObjectModel): void => {
 		for (const block of [...authoredNonExecutionBlocks(level), ...level.execution]) {
-			longArguments.reserveMissingReferences(block.code);
+			longArguments.reserveSourceReferences(block.code);
 		}
 		for (const block of level.execution) if (block.type === 'group') reserveLevel(block);
 	};
@@ -102,5 +102,5 @@ export function snapshotFromProjectModel(project: ProjectObjectModel): {
 		};
 	};
 	const rootLevel = createLevel(project, ROOT_PROJECT_GROUP_PATH);
-	return { snapshot: { rootLevel, nextCodeBlockCreationIndex }, longDirectiveArguments: longArguments.values };
+	return { snapshot: { rootLevel, nextCodeBlockCreationIndex }, longDirectiveArguments: longArguments };
 }

@@ -17,6 +17,7 @@ import { createChildProjectGroupPath, type ProjectObjectModel, ROOT_PROJECT_GROU
 import type { StateManager } from '@8f4e/state-manager';
 import { isOrdinaryCommentLine } from '../directives/directiveRecords';
 import resolveProjectDirectives from '../directives/global/resolveProjectDirectives';
+import { LongDirectiveArguments } from '../directives/longDirectiveArguments';
 import type { LayoutCoordinator } from '../layout/blockLayoutCoordinator';
 import {
 	cancelPendingProjectViewport,
@@ -69,6 +70,7 @@ interface Mutation {
 	before: Map<EditorCodeBlock, SourceBefore>;
 	insertedBlocks: EditorCodeBlock[];
 	collections: Set<ProjectLevel>;
+	longArgumentChanged?: boolean;
 	placeProject?: ProjectLevel;
 }
 
@@ -119,6 +121,8 @@ export function createProjectTransactionService(
 ): ProjectTransactionService & { refreshConfig: () => void } {
 	const state = store.getState();
 	const projectState = state.project;
+	let longArguments = new LongDirectiveArguments();
+	projectState.longDirectiveArguments = longArguments.values;
 	let projectLoaded = false;
 	let active = false;
 	let configPending = false;
@@ -126,7 +130,7 @@ export function createProjectTransactionService(
 
 	const collectChanges = (mutation: Mutation) => {
 		let compilation = mutation.collections.size > 0;
-		let changed = compilation;
+		let changed = compilation || mutation.longArgumentChanged === true;
 		for (const [block, before] of mutation.before) {
 			if (!sameSource(before.code, block.code)) {
 				changed = true;
@@ -360,6 +364,7 @@ export function createProjectTransactionService(
 				for (const block of editedBlocks) {
 					const previousPath = block.childLevel?.path;
 					refreshBlockSourceMetadata(block, projectState.longDirectiveArguments);
+					longArguments.reserveMissingReferences(block.parsedDirectives);
 					if (block.childLevel && block.childLevel.path !== previousPath) groupScopesChanged = true;
 				}
 				for (const [block, update] of candidates) {
@@ -398,6 +403,7 @@ export function createProjectTransactionService(
 						block,
 						...(block.childLevel ? [...walkProjectBlocks(block.childLevel)] : []),
 					])) {
+						longArguments.reserveMissingReferences(block.parsedDirectives);
 						block.x = block.gridX * state.viewport.vGrid;
 						block.y = block.gridY * state.viewport.hGrid;
 					}
@@ -421,13 +427,35 @@ export function createProjectTransactionService(
 		);
 	};
 
-	const install = (snapshot: EditorProjectSnapshot, replacementArguments?: ReadonlyMap<string, string>): void => {
+	const createLongDirectiveArgument = (value: string): string => {
+		if (active) throw new Error('Cannot start a project edit during another project edit');
+		return longArguments.create(value);
+	};
+
+	const setLongDirectiveArgument = (reference: string, value: string): boolean => {
+		return finishMutation(
+			mutation => {
+				if (!longArguments.set(reference, value)) return;
+				mutation.longArgumentChanged = true;
+				const affected = [...walkProjectBlocks(projectState.rootLevel)].filter(block =>
+					block.parsedDirectives.some(directive => directive.longArgumentReferences?.includes(reference))
+				);
+				for (const block of affected) refreshBlockSourceMetadata(block, projectState.longDirectiveArguments);
+				configPending = true;
+				coordinator.refreshBlocks(affected);
+			},
+			{ kind: 'longArgument' }
+		).changed;
+	};
+
+	const install = (snapshot: EditorProjectSnapshot, replacementArguments?: LongDirectiveArguments): void => {
 		const kind = replacementArguments === undefined ? 'restore' : 'replace';
 		finishMutation(
 			mutation => {
 				if (replacementArguments !== undefined) {
 					events.dispatch('projectWillReplace');
-					projectState.longDirectiveArguments = replacementArguments;
+					longArguments = replacementArguments;
+					projectState.longDirectiveArguments = longArguments.values;
 				}
 				const sameProject = kind !== 'replace';
 				if (sameProject) rememberCurrentProjectViewport(state);
@@ -481,5 +509,5 @@ export function createProjectTransactionService(
 			environmentPending = true;
 		}, generatedChange);
 	});
-	return { apply, load, capture, restore, refreshConfig };
+	return { apply, load, capture, restore, createLongDirectiveArgument, setLongDirectiveArgument, refreshConfig };
 }

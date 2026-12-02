@@ -134,6 +134,26 @@ describe('session persistence plugin', () => {
 		expect(result.revision).toBe(revision);
 	});
 
+	it('autosaves a replaced long directive argument without changing the editable source', () => {
+		const test = setup();
+		test.boot();
+		const first = 'a'.repeat(100);
+		const second = 'b'.repeat(100);
+		test.events.dispatch('loadProject', {
+			project: parseProjectSource(`8f4e/v1\nnote asset\n; @future ${first}\nnoteEnd`),
+		});
+		const block = test.state.project.rootLevel.blocks.find(block => block.name === 'asset')!;
+		const reference = block.parsedDirectives[0].longArgumentReferences![0]!;
+		const source = [...block.code];
+		test.storage.setItem.mockClear();
+		test.store.projectTransactions.setLongDirectiveArgument(reference, second);
+		expect(block.code).toEqual(source);
+		expect(test.storage.setItem).toHaveBeenCalledOnce();
+		expect(JSON.parse(test.storage.getItem('session')!).notes[0].code).toContain(`; @future ${second}`);
+		test.store.projectTransactions.setLongDirectiveArgument(reference, second);
+		expect(test.storage.setItem).toHaveBeenCalledOnce();
+	});
+
 	it('autosaves generated environment changes, ignores writes to read-only source and saves restored source', () => {
 		const test = setup();
 		test.boot();

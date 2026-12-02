@@ -18,6 +18,7 @@ persistence. It contains a monotonic `revision`, a `kind` describing the operati
 | `edit`, `history: 'debounced'`  | Completed source or metadata mutation | Clear redo immediately and debounce one undo step for one second    |
 | `edit`, `history: 'checkpoint'` | Validated API edit batch              | Record one immediate undo step after committing pending human edits |
 | `generated`                     | Only generated source changed         | Leave history and its baseline entirely untouched                   |
+| `longArgument`                  | Referenced directive value changed    | Leave history and its baseline entirely untouched                   |
 | `restore`                       | Undo or redo snapshot                 | Rebase the current snapshot and retain the remaining stacks         |
 | `replace`                       | Opening or creating a project         | Cancel pending edits and clear both stacks                          |
 
@@ -29,6 +30,8 @@ Source edit callers choose debounced history or an immediate checkpoint. Managed
 the `generated` kind, leaving the history baseline, pending typing timer, and redo stack unchanged. Generated source
 is excluded from authored snapshots even when it settles in the same batch as a recorded edit. Generated changes
 still publish revisions, settle layout and compile as needed, and participate in persistence.
+Long directive argument value updates similarly remain outside history: snapshots retain labels and restoration
+resolves them against the current project-local values rather than recording additional payload versions.
 
 The editing handle creates its opaque revision token from its instance identity and this shared revision. It keeps
 no separate content fingerprint or revision subscriptions. A load invalidates old tokens even when the newly opened
