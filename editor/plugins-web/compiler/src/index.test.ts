@@ -190,13 +190,13 @@ describe('compiler plugin', () => {
 		await vi.advanceTimersByTimeAsync(0);
 		const previousResult = test.store.getState().compiler.result;
 		expect(previousResult.memoryGeneration).toBe(1);
+		expect(test.store.getState().info.compiler?.memoryReinitialized).toBe(true);
 
 		test.store.set('compilerInputRevision', test.store.getState().compilerInputRevision + 1);
 		await vi.advanceTimersByTimeAsync(500);
 		test.store.set('compilerInputRevision', test.store.getState().compilerInputRevision + 1);
 		const newMemory = new WebAssembly.Memory({ initial: 1 });
 		const superseded = createSuccessMessage(new Uint8Array([2]), newMemory, 1, { memoryGeneration: 2 });
-		superseded.payload.memoryAction = { action: 'recreated', reason: { kind: 'memory-structure-changed' } };
 		test.worker.emitMessage(superseded);
 		await vi.advanceTimersByTimeAsync(0);
 		expect(test.store.getState().compiler.result).toBe(previousResult);
@@ -211,6 +211,7 @@ describe('compiler plugin', () => {
 		});
 		expect(test.compiler.getMemory()).toBe(newMemory);
 		expect(test.accepted).toHaveBeenCalledTimes(2);
+		expect(test.store.getState().info.compiler?.memoryReinitialized).toBe(true);
 		expect(test.store.getState().compiler.isCompiling).toBe(false);
 	});
 

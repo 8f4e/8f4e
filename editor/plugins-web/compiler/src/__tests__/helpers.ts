@@ -56,7 +56,6 @@ export function createSuccessMessage(
 			requiredMemoryBytes: 0,
 			allocatedMemoryBytes: 65536,
 			astCacheStats: { hits: 0, misses: 0 },
-			memoryAction: { action: 'reused' },
 			compiledFunctions: {},
 		},
 	};

@@ -553,14 +553,31 @@ describe('binary assets plugin', () => {
 		expect(fetchMock).toHaveBeenCalledOnce();
 	});
 
-	it('reapplies a destination that disappeared and returned in the same generation', async () => {
-		const test = await setup();
+	it('reapplies an exposed destination that disappeared and returned in the same generation', async () => {
+		const source = SOURCE.replace('player:buffer', 'audio:publicBuffer').replace(
+			'module player\nint[] buffer 4\nmoduleEnd',
+			'group audio\nexpose publicBuffer &player:buffer\nentry main\nmodule player\nint[] buffer 4\nmoduleEnd\nentryEnd\ngroupEnd'
+		);
+		const test = await setup({ source });
 		await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6'));
-		const memoryPlan = test.state.compiler.result.memoryPlan;
-		const target = memoryPlan.modules.player.memory.buffer;
+		const target = test.state.compiler.result.memoryPlan.modules['audio/player'].memory.buffer;
+		expect(test.memory[target.byteAddress]).toBe(1);
 		test.memory[target.byteAddress] = 42;
-		test.store.set('compiler.result.memoryPlan', { ...memoryPlan, modules: { preview: memoryPlan.modules.preview } });
-		test.store.set('compiler.result.memoryPlan', memoryPlan);
+		const group = test.state.project.rootLevel.blocks.find(block => block.name === 'audio')!;
+		const originalCode = [...group.code];
+		applyCodeBlockSourceEdits(test.store, [
+			{ codeBlock: group, code: originalCode.filter(line => !line.startsWith('expose publicBuffer')) },
+		]);
+		const removed = await compileCurrentProject(test.state);
+		expect(removed.compiled.projectMemoryExposuresByGroupPath.audio).toBeUndefined();
+		expect(removed.compiled.memoryPlan.modules['audio/player'].memory.buffer.byteAddress).toBe(target.byteAddress);
+		test.publishCompileResult(removed.compiled, removed.inputRevision, { memoryGeneration: 1 });
+		expect(test.memory[target.byteAddress]).toBe(42);
+
+		applyCodeBlockSourceEdits(test.store, [{ codeBlock: group, code: originalCode }]);
+		const restored = await compileCurrentProject(test.state);
+		expect(restored.compiled.memoryPlan.modules['audio/player'].memory.buffer.byteAddress).toBe(target.byteAddress);
+		test.publishCompileResult(restored.compiled, restored.inputRevision, { memoryGeneration: 1 });
 		expect(test.memory[target.byteAddress]).toBe(1);
 		expect(fetchMock).toHaveBeenCalledOnce();
 	});

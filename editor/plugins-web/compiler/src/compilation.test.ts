@@ -265,7 +265,6 @@ describe('compilation scheduling and publication', () => {
 			requiredMemoryBytes: 0,
 			allocatedMemoryBytes: 65536,
 			astCacheStats: { hits: 4, misses: 2 },
-			memoryAction: { action: 'reused' },
 		});
 
 		await triggerCompile();
@@ -294,8 +293,12 @@ describe('compilation scheduling and publication', () => {
 			memoryUsagePercent: 0,
 			astCacheHits: 4,
 			astCacheMisses: 2,
-			memoryReinitialized: false,
+			memoryReinitialized: true,
 		});
+
+		store.set('compilerInputRevision', mockState.compilerInputRevision + 1);
+		await vi.advanceTimersByTimeAsync(500);
+		expect(mockState.info.compiler?.memoryReinitialized).toBe(false);
 
 		const acceptedStats = { ...mockState.info.compiler };
 		mockCompileCode.mockRejectedValue(new Error('Worker unavailable'));
@@ -387,7 +390,6 @@ describe('compilation scheduling and publication', () => {
 			requiredMemoryBytes: 0,
 			allocatedMemoryBytes: 65536,
 			astCacheStats: { hits: 0, misses: 0 },
-			memoryAction: { action: 'reused' },
 		});
 		const includesBlock = createMockCodeBlock({
 			name: 'includes',

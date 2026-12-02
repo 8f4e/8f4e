@@ -53,9 +53,9 @@ The plugin updates its live artifact handles and emits `compilationSucceeded` wi
 before publishing metadata and runtime readiness. Core consumes that event to refresh memory views; bytecode stays
 on the compiler getter. The input revision and all compiler metadata are published atomically
 in one `state.compiler.result` replacement while `isCompiling` remains true. After metadata subscribers finish, `compiler.isCompiling` becomes false to resume runtimes.
-The worker's `memoryAction` distinguishes recreated and reused memory for one attempt. The published memory generation
-also identifies allocations replaced during superseded attempts. The binary-assets plugin restores all retained
-assets when that generation or the resolved destination layout changes, before runtimes resume.
+The published memory generation identifies the allocation, including one created during a superseded attempt.
+The editor reports whether memory was recreated by comparing consecutive accepted generations. The binary-assets
+plugin restores all retained assets when that generation or the resolved destination layout changes, before runtimes resume.
 Editor state stores no binary asset metadata.
 
 Runtime environment constants arrive as source through `envConstantContributions`; the generic env-block renderer

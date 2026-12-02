@@ -1,51 +1,33 @@
-import type { MemoryDefaults, MemoryLayoutPlan } from '@8f4e/language-spec';
-import compareObject from './compareObject';
-import type { MemoryValueChange } from './memoryTypes';
+import type { CompileResult, MemoryDefaultValue, PlannedMemoryDeclaration } from '@8f4e/language-spec';
 
-export interface ProgramMemoryDefaults {
-	memoryPlan: MemoryLayoutPlan;
-	memoryDefaultsByModuleId: Record<string, MemoryDefaults>;
+export type ProgramMemoryDefaults = Pick<CompileResult, 'memoryPlan' | 'memoryDefaultsByModuleId'>;
+
+type MemoryValueChange = {
+	declaration: PlannedMemoryDeclaration;
+	value: MemoryDefaultValue;
+};
+
+function areDefaultValuesEqual(current: MemoryDefaultValue, previous: MemoryDefaultValue): boolean {
+	if (typeof current === 'number' || typeof previous === 'number') {
+		return current === previous;
+	}
+
+	const keys = Object.keys(current);
+	return keys.length === Object.keys(previous).length && keys.every(key => current[key] === previous[key]);
 }
 
 export default function getMemoryValueChanges(
 	current: ProgramMemoryDefaults,
-	previous: ProgramMemoryDefaults | undefined
+	previous: ProgramMemoryDefaults
 ): MemoryValueChange[] {
 	const changes: MemoryValueChange[] = [];
 
-	if (!previous) {
-		return [];
-	}
-
-	for (const [id, plannedModule] of Object.entries(current.memoryPlan.modules)) {
-		for (const memory of plannedModule.declarations) {
-			const memoryDefault = current.memoryDefaultsByModuleId[id]![memory.id]!;
-			const previousMemoryDefault = previous.memoryDefaultsByModuleId[id]![memory.id]!;
-			const defaultValue = memoryDefault.value;
-			const previousDefaultValue = previousMemoryDefault.value;
-
-			if (typeof defaultValue === 'object' && typeof previousDefaultValue === 'object') {
-				if (!compareObject(defaultValue, previousDefaultValue)) {
-					changes.push({
-						allocationUnitCount: memory.allocationUnitCount,
-						allocationUnitAddress: memory.allocationUnitAddress,
-						value: defaultValue,
-						isInteger: memory.isInteger,
-						isFloat64: memory.isFloat64,
-						elementWordSize: memory.elementWordSize,
-					});
-				}
-			} else {
-				if (previousDefaultValue !== defaultValue) {
-					changes.push({
-						allocationUnitCount: memory.allocationUnitCount,
-						allocationUnitAddress: memory.allocationUnitAddress,
-						value: defaultValue,
-						isInteger: memory.isInteger,
-						isFloat64: memory.isFloat64,
-						elementWordSize: memory.elementWordSize,
-					});
-				}
+	for (const module of current.memoryPlan.moduleList) {
+		for (const declaration of module.declarations) {
+			const value = current.memoryDefaultsByModuleId[module.id]![declaration.id]!.value;
+			const previousValue = previous.memoryDefaultsByModuleId[module.id]![declaration.id]!.value;
+			if (!areDefaultValuesEqual(value, previousValue)) {
+				changes.push({ declaration, value });
 			}
 		}
 	}

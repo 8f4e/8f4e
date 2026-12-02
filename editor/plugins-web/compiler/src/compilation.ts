@@ -90,7 +90,7 @@ export default function installCompilation(
 				result.allocatedMemoryBytes === 0
 					? 0
 					: Math.round((result.requiredMemoryBytes / result.allocatedMemoryBytes) * 100);
-			const memoryReinitialized = result.memoryAction.action === 'recreated';
+			const memoryReinitialized = result.memoryGeneration !== state.compiler.result.memoryGeneration;
 
 			// Publish rendering artifacts before metadata subscriptions or runtimes can react.
 			events.dispatch('compilationSucceeded', { memoryRef: result.memoryRef });
