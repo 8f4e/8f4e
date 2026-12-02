@@ -10,8 +10,8 @@ import type {
 	ConstLine,
 	ModuleEndLine,
 	ModuleLine,
-	ProjectConstantNamespacePassLine,
 	ProjectConstantNamespaceScope,
+	ProjectPassLine,
 	PushLine,
 	UseLine,
 	ValidatedConstantsAST,
@@ -100,12 +100,13 @@ function constLine(lineNumber: number, name: string, value: ConstLine['arguments
 	};
 }
 
-function passLine(lineNumber: number, name: string, alias?: string): ProjectConstantNamespacePassLine {
+function passLine(lineNumber: number, name: string, alias = name): ProjectPassLine {
 	return {
 		diagnosticSource: { kind: 'document' },
 		lineNumber,
 		instruction: 'pass',
-		arguments: alias === undefined ? [id(name, 'constant')] : [id(name, 'constant'), id(alias, 'constant')],
+		parentName: name,
+		localName: alias,
 	};
 }
 

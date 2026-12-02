@@ -47,19 +47,20 @@ export type ProjectGroupPath = string;
 /** Canonical module identity shared by compiler results and project actors. */
 export type ProjectModuleId = string;
 
-/** Explicit name forwarding from an immediate parent project scope, with an optional local alias. */
-export interface ProjectConstantNamespacePassLine {
+/** Explicit name forwarding from an immediate parent project scope. The local name defaults to the parent name. */
+export interface ProjectPassLine {
 	readonly diagnosticSource: import('./diagnostics').DiagnosticSource;
 	lineNumber: number;
 	instruction: 'pass';
-	arguments: [ArgumentIdentifier, ArgumentIdentifier?];
+	readonly parentName: string;
+	readonly localName: string;
 }
 
 /** Ordered namespace passes and their canonical parent relationship. */
 export interface ProjectConstantNamespaceScope {
 	groupPath: ProjectGroupPath;
 	parentGroupPath: ProjectGroupPath;
-	passes: ProjectConstantNamespacePassLine[];
+	passes: ProjectPassLine[];
 }
 
 /** A default for group-local exposed scalar memory, using a number or immediate-parent memory address. */

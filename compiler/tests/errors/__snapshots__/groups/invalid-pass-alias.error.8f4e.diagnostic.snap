@@ -1,0 +1,13 @@
+{
+  "code": 1,
+  "domain": "syntax",
+  "instruction": "pass",
+  "kind": "source",
+  "location": {
+    "kind": "block",
+    "lineNumber": 1,
+    "projectBlockId": 6,
+    "projectGroupPath": "",
+  },
+  "message": "Alias name "PARENT_HELPER" uses a naming pattern reserved for constants.",
+}

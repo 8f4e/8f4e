@@ -10,11 +10,11 @@ import {
 	type FunctionLine,
 	type IncludedFunctionBindings,
 	IncludeErrorCode,
-	type ProjectConstantNamespacePassLine,
 	type ProjectGroupPath,
 	type ProjectMemoryExposure,
 	type ProjectMemoryInitializerLine,
 	type ProjectObjectModel,
+	type ProjectPassLine,
 	ROOT_PROJECT_GROUP_PATH,
 	type ValidatedAST,
 	type ValidatedConstantsAST,
@@ -22,8 +22,8 @@ import {
 } from '@8f4e/language-spec';
 import { validateProjectCodeBlock } from '@8f4e/project-preparser';
 import {
-	parseProjectConstantNamespacePassLine,
 	parseProjectMemoryInitializerLine,
+	parseProjectPassLine,
 	parseSourceBlock,
 	type SourceBlockParser,
 } from '@8f4e/tokenizer';
@@ -42,7 +42,7 @@ function appendGroupDeclarations(
 	diagnosticSource: BlockDiagnosticSource,
 	program: ComposedProgram
 ): void {
-	const passes: ProjectConstantNamespacePassLine[] = [];
+	const passes: ProjectPassLine[] = [];
 	const initializers: ProjectMemoryInitializerLine[] = [];
 	const declarations = validateProjectCodeBlock(code, { diagnosticSource, expectedOpener: 'group' });
 	for (const { instruction, lineNumber } of declarations) {
@@ -50,7 +50,7 @@ function appendGroupDeclarations(
 		const sourceLine = code[lineNumber];
 		const result =
 			instruction === 'pass'
-				? parseProjectConstantNamespacePassLine(sourceLine, lineNumber)
+				? parseProjectPassLine(sourceLine, lineNumber)
 				: parseProjectMemoryInitializerLine(sourceLine, lineNumber);
 		if (!result.ok)
 			throw syntaxErrorAt(result.issue.code, result.issue.message, diagnosticSource, {

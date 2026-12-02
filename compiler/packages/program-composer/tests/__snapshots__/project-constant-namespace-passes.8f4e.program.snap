@@ -416,14 +416,6 @@
       "parentGroupPath": "",
       "passes": [
         {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "env",
-            },
-          ],
           "diagnosticSource": {
             "kind": "block",
             "projectBlockId": 13,
@@ -431,6 +423,8 @@
           },
           "instruction": "pass",
           "lineNumber": 1,
+          "localName": "env",
+          "parentName": "env",
         },
       ],
     },
@@ -439,14 +433,6 @@
       "parentGroupPath": "child",
       "passes": [
         {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "env",
-            },
-          ],
           "diagnosticSource": {
             "kind": "block",
             "projectBlockId": 22,
@@ -454,6 +440,8 @@
           },
           "instruction": "pass",
           "lineNumber": 1,
+          "localName": "env",
+          "parentName": "env",
         },
       ],
     },

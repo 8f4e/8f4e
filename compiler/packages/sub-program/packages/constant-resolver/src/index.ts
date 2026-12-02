@@ -8,8 +8,8 @@ import type {
 	ConstantResolutionBlockFacts,
 	ConstantResolutionLineFacts,
 	ConstLine,
-	ProjectConstantNamespacePassLine,
 	ProjectConstantNamespaceScope,
+	ProjectPassLine,
 	ValidatedConstantsAST,
 	ValidatedFunctionAST,
 	ValidatedModuleAST,
@@ -61,11 +61,7 @@ export const ConstantResolverErrorCode = {
 
 export type ConstantResolverErrorCodeValue = (typeof ConstantResolverErrorCode)[keyof typeof ConstantResolverErrorCode];
 
-function constantError(
-	code: ConstantResolverErrorCodeValue,
-	detail: string,
-	line: CompilerASTLine | ProjectConstantNamespacePassLine
-) {
+function constantError(code: ConstantResolverErrorCodeValue, detail: string, line: CompilerASTLine | ProjectPassLine) {
 	return getError(ErrorCode.CONSTANT_RESOLUTION_FAILED, line, { details: { reason: `${detail} (${code})` } });
 }
 
@@ -341,14 +337,13 @@ function buildProjectNamespaceAliases(
 	externalNamespaces: ConstantNamespaceMap
 ): ConstantNamespaceAliases {
 	const aliases = new Map<string, string>();
-	const passLinesByAlias = new Map<string, ProjectConstantNamespacePassLine>();
+	const passLinesByAlias = new Map<string, ProjectPassLine>();
 	const astNamespaceIds = new Set(asts.map(ast => ast.id));
 	const constantNamespaceIds = new Set(asts.filter(ast => ast.type === 'constants').map(ast => ast.id));
 
 	for (const scope of scopes) {
 		for (const line of scope.passes) {
-			const name = line.arguments[0].value;
-			const alias = createProjectModuleId(scope.groupPath, line.arguments[1]?.value ?? name);
+			const alias = createProjectModuleId(scope.groupPath, line.localName);
 			if (aliases.has(alias) || astNamespaceIds.has(alias) || Object.hasOwn(externalNamespaces, alias)) {
 				throw constantError(
 					ConstantResolverErrorCode.DUPLICATE_NAMESPACE,
@@ -357,7 +352,7 @@ function buildProjectNamespaceAliases(
 				);
 			}
 
-			const target = createProjectModuleId(scope.parentGroupPath, name);
+			const target = createProjectModuleId(scope.parentGroupPath, line.parentName);
 			aliases.set(alias, target);
 			passLinesByAlias.set(alias, line);
 		}
@@ -369,7 +364,7 @@ function buildProjectNamespaceAliases(
 			const line = passLinesByAlias.get(alias)!;
 			throw constantError(
 				ConstantResolverErrorCode.UNRESOLVED_PASSED_NAMESPACE,
-				`Passed name ${line.arguments[0].value} is undefined in the parent project scope`,
+				`Passed name ${line.parentName} is undefined in the parent project scope`,
 				line
 			);
 		}

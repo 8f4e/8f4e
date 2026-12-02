@@ -35,10 +35,9 @@ export function resolveFunctionPasses(program: ComposedProgram): void {
 	// Composition records scopes before their children, so forwarded names can be passed again.
 	const namespaceScopes = program.projectConstantNamespaceScopes.flatMap(scope => {
 		const passes = scope.passes.filter(line => {
-			const name = line.arguments[0].value;
-			const localName = line.arguments[1]?.value ?? name;
+			const { parentName, localName } = line;
 			const local = createProjectModuleId(scope.groupPath, localName);
-			const parent = createProjectModuleId(scope.parentGroupPath, name);
+			const parent = createProjectModuleId(scope.parentGroupPath, parentName);
 			const target = aliases.get(parent) ?? (functions.has(parent) ? parent : undefined);
 			const isNamespace = namespaces.has(parent);
 			if (isNamespace) namespaces.add(local);

@@ -1,18 +1,32 @@
 import {
+	type Argument,
 	ArgumentType,
 	isValidModuleName,
 	MODULE_NAME_PATTERN,
-	type ProjectConstantNamespacePassLine,
+	type ProjectPassLine,
 	projectInstructions,
 } from '@8f4e/language-spec';
 import { parseInstructionSourceLine, withSyntaxLine } from './parseLine';
 import { SyntaxErrorCode, SyntaxIssue } from './syntax/syntaxError';
 
-/** Parses one project-scope namespace pass declaration. */
-export function parseProjectConstantNamespacePassLine(
-	line: string,
-	lineNumber: number
-): ProjectConstantNamespacePassLine {
+function readPassName(argument: Argument, kind: 'Namespace' | 'Alias'): string {
+	if (argument.type !== ArgumentType.IDENTIFIER || !isValidModuleName(argument.value)) {
+		throw new SyntaxIssue(
+			SyntaxErrorCode.INVALID_IDENTIFIER,
+			`Invalid ${kind.toLowerCase()} name. ${kind} names must match ${MODULE_NAME_PATTERN}.`
+		);
+	}
+	if (argument.referenceKind === 'constant') {
+		throw new SyntaxIssue(
+			SyntaxErrorCode.INVALID_IDENTIFIER,
+			`${kind} name "${argument.value}" uses a naming pattern reserved for constants.`
+		);
+	}
+	return argument.value;
+}
+
+/** Parses one project-scope pass and normalizes its parent and local names. */
+export function parseProjectPassLine(line: string, lineNumber: number): ProjectPassLine {
 	const parsed = parseInstructionSourceLine(line, lineNumber);
 
 	try {
@@ -27,24 +41,15 @@ export function parseProjectConstantNamespacePassLine(
 		}
 
 		const [namespace, alias] = parsed.arguments;
-		if (namespace.type !== ArgumentType.IDENTIFIER || !isValidModuleName(namespace.value)) {
-			throw new SyntaxIssue(
-				SyntaxErrorCode.INVALID_IDENTIFIER,
-				`Invalid namespace name. Namespace names must match ${MODULE_NAME_PATTERN}.`
-			);
-		}
-		if (alias !== undefined && (alias.type !== ArgumentType.IDENTIFIER || !isValidModuleName(alias.value))) {
-			throw new SyntaxIssue(
-				SyntaxErrorCode.INVALID_IDENTIFIER,
-				`Invalid alias name. Alias names must match ${MODULE_NAME_PATTERN}.`
-			);
-		}
+		const parentName = readPassName(namespace, 'Namespace');
+		const localName = alias === undefined ? parentName : readPassName(alias, 'Alias');
 
 		return {
 			diagnosticSource: { kind: 'document' },
 			lineNumber,
 			instruction: projectInstructions.pass,
-			arguments: alias === undefined ? [namespace] : [namespace, alias],
+			parentName,
+			localName,
 		};
 	} catch (error) {
 		if (error instanceof SyntaxIssue) {

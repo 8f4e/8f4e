@@ -2,8 +2,8 @@ import type { ValidatedAST } from '@8f4e/language-spec';
 import { mainTokenizerLoop } from '../mainTokenizerLoop';
 import { parseFunctionDocumentation } from '../parseFunctionDocumentation';
 import { parseLine as readLine, parseInstructionTokens as readTokens } from '../parseLine';
-import { parseProjectConstantNamespacePassLine as readPass } from '../parseProjectConstantNamespacePassLine';
 import { parseProjectMemoryInitializerLine as readInitializer } from '../parseProjectMemoryInitializerLine';
+import { parseProjectPassLine as readPass } from '../parseProjectPassLine';
 import { createASTFromBuilder } from '../sourceBlockASTBuilder';
 import { parseMemoryInstructionArgumentsShape as readMemoryShape } from './memoryInstructionParser';
 import {
@@ -84,8 +84,7 @@ export function parseSourceBlock(code: readonly string[]): SourceBlockParseResul
 
 export const parseLine = (...args: Parameters<typeof readLine>) => capture(() => readLine(...args));
 export const parseInstructionTokens = (...args: Parameters<typeof readTokens>) => capture(() => readTokens(...args));
-export const parseProjectConstantNamespacePassLine = (...args: Parameters<typeof readPass>) =>
-	capture(() => readPass(...args));
+export const parseProjectPassLine = (...args: Parameters<typeof readPass>) => capture(() => readPass(...args));
 export const parseProjectMemoryInitializerLine = (...args: Parameters<typeof readInitializer>) =>
 	capture(() => readInitializer(...args));
 export const parseMemoryInstructionArgumentsShape = (...args: Parameters<typeof readMemoryShape>) =>

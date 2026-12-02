@@ -45,6 +45,7 @@ Groups have isolated scopes. Group names must be unique among siblings, includin
 groups in different parent scopes may share a name. Use `pass NAME` in a child group to share a function or constant namespace from its
 immediate parent, or `pass NAME ALIAS` to make it available under a different local name. Repeat the pass at each group
 boundary when forwarding a name to deeper groups, using the name available in the immediate parent.
+Pass names and aliases must not use a naming pattern reserved for constants (for example, `PARENT_HELPER`).
 For example, `pass env outerEnv` makes the parent's `env` available via `use outerEnv` while leaving `env` available for
 a local constants block.
 
