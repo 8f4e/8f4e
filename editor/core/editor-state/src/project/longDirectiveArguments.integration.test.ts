@@ -182,14 +182,26 @@ it('lets plugins allocate independent references without resolving previously au
 	load('8f4e/v1\nnote settings\n; @future [long:0]\nnoteEnd');
 	store.projectTransactions.apply({
 		updates: [{ codeBlock: block('settings'), code: ['note settings', '; @future [long:1]', 'noteEnd'] }],
+		inserts: [
+			{
+				targetLevel: state.project.rootLevel,
+				source: {
+					code: ['group audio', 'groupEnd'],
+					childLevel: {
+						entries: [],
+						blocks: [{ code: ['note payload', '; @future', '; - [long:2]', 'noteEnd'] }],
+					},
+				},
+			},
+		],
 	});
 	const revision = state.projectChange.revision;
 	const firstReference = store.projectTransactions.createLongDirectiveArgument(first);
 	const secondReference = store.projectTransactions.createLongDirectiveArgument(first);
-	expect(firstReference).toBe('[long:2]');
-	expect(secondReference).toBe('[long:3]');
+	expect(firstReference).toBe('[long:3]');
+	expect(secondReference).toBe('[long:4]');
 	expect(state.projectChange.revision).toBe(revision);
-	expect(state.codeErrors['runtime-directives']).toHaveLength(1);
+	expect(state.codeErrors['runtime-directives']).toHaveLength(2);
 	store.projectTransactions.apply({
 		updates: [
 			{
@@ -201,7 +213,13 @@ it('lets plugins allocate independent references without resolving previously au
 	expect(block('settings').parsedDirectives[0].args).toEqual([first, first]);
 	expect(block('settings').parsedDirectives[0].longArgumentReferences).toEqual([firstReference, secondReference]);
 	expect(block('settings').code[1]).toBe(`; @future ${firstReference} ${secondReference}`);
-	expect(state.codeErrors['runtime-directives']).toEqual([]);
+	expect(state.codeErrors['runtime-directives']).toEqual([
+		{
+			codeBlockId: block('audio').childLevel!.blocks[0].creationIndex,
+			lineNumber: 1,
+			message: 'Unknown directive argument [long:2]',
+		},
+	]);
 	expect(serializeToProject(state).notes[0].code[1]).toBe(`; @future ${first} ${first}`);
 });
 

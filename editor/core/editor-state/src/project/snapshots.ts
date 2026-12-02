@@ -71,7 +71,7 @@ export function snapshotFromProjectModel(project: ProjectObjectModel): {
 	const longArguments = new LongDirectiveArguments();
 	const reserveLevel = (level: ProjectObjectModel): void => {
 		for (const block of [...authoredNonExecutionBlocks(level), ...level.execution]) {
-			longArguments.reserveMissingReferences(block.code);
+			longArguments.reserveSourceReferences(block.code);
 		}
 		for (const block of level.execution) if (block.type === 'group') reserveLevel(block);
 	};

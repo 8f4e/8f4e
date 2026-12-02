@@ -70,6 +70,7 @@ interface Mutation {
 	before: Map<EditorCodeBlock, SourceBefore>;
 	insertedBlocks: EditorCodeBlock[];
 	collections: Set<ProjectLevel>;
+	longArgumentChanged?: boolean;
 	placeProject?: ProjectLevel;
 }
 
@@ -129,7 +130,7 @@ export function createProjectTransactionService(
 
 	const collectChanges = (mutation: Mutation) => {
 		let compilation = mutation.collections.size > 0;
-		let changed = compilation;
+		let changed = compilation || mutation.longArgumentChanged === true;
 		for (const [block, before] of mutation.before) {
 			if (!sameSource(before.code, block.code)) {
 				changed = true;
@@ -216,7 +217,7 @@ export function createProjectTransactionService(
 	const publish = (mutation: Mutation, change: ProjectChangeDetails): boolean => {
 		const { changed, compilation } = collectChanges(mutation);
 		const force = change.kind === 'restore' || change.kind === 'replace';
-		if (!changed && !force && change.kind !== 'longArgument') return false;
+		if (!changed && !force) return false;
 		if (compilation || force) store.set('compilerInputRevision', state.compilerInputRevision + 1);
 		store.set('projectChange', { revision: state.projectChange.revision + 1, ...change });
 		// Project-change subscribers may contribute synchronous layout before placement.
@@ -362,8 +363,8 @@ export function createProjectTransactionService(
 				let groupScopesChanged = removedLevels.size > 0;
 				for (const block of editedBlocks) {
 					const previousPath = block.childLevel?.path;
-					longArguments.reserveMissingReferences(block.code);
 					refreshBlockSourceMetadata(block, projectState.longDirectiveArguments);
+					longArguments.reserveMissingReferences(block.parsedDirectives);
 					if (block.childLevel && block.childLevel.path !== previousPath) groupScopesChanged = true;
 				}
 				for (const [block, update] of candidates) {
@@ -402,7 +403,7 @@ export function createProjectTransactionService(
 						block,
 						...(block.childLevel ? [...walkProjectBlocks(block.childLevel)] : []),
 					])) {
-						longArguments.reserveMissingReferences(block.code);
+						longArguments.reserveMissingReferences(block.parsedDirectives);
 						block.x = block.gridX * state.viewport.vGrid;
 						block.y = block.gridY * state.viewport.hGrid;
 					}
@@ -432,11 +433,10 @@ export function createProjectTransactionService(
 	};
 
 	const setLongDirectiveArgument = (reference: string, value: string): boolean => {
-		if (active) throw new Error('Cannot start a project edit during another project edit');
-		if (!longArguments.values.has(reference) || longArguments.values.get(reference) === value) return false;
 		return finishMutation(
-			() => {
-				longArguments.values.set(reference, value);
+			mutation => {
+				if (!longArguments.set(reference, value)) return;
+				mutation.longArgumentChanged = true;
 				const affected = [...walkProjectBlocks(projectState.rootLevel)].filter(block =>
 					block.parsedDirectives.some(directive => directive.longArgumentReferences?.includes(reference))
 				);

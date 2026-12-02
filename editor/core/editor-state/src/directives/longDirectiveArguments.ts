@@ -1,3 +1,4 @@
+import type { ParsedDirectiveRecord } from '@8f4e/editor-state-types';
 import { parseDirectiveRecords } from './directiveRecords';
 
 const MAX_INLINE_ARGUMENT_LENGTH = 64;
@@ -36,16 +37,26 @@ function mapDirectiveArguments(code: readonly string[], transform: (argument: st
 
 /** Owns project-local argument references, which remain available until project replacement. */
 export class LongDirectiveArguments {
-	readonly values = new Map<string, string>();
+	private readonly entries = new Map<string, string>();
+	readonly values: ReadonlyMap<string, string> = this.entries;
 	private readonly reserved = new Set<string>();
 	private nextId = 0;
 
-	/** Reserve authored missing labels so later allocations cannot resolve them accidentally. */
-	reserveMissingReferences(code: readonly string[]): void {
+	/** Reserve labels from incoming source before any arguments are compacted during project loading. */
+	reserveSourceReferences(code: readonly string[]): void {
 		if (!code.some(line => line.includes('[long:'))) return;
-		parseDirectiveRecords(code, undefined, label => {
-			if (isLongDirectiveArgumentReference(label) && !this.values.has(label)) this.reserved.add(label);
-		});
+		this.reserveMissingReferences(parseDirectiveRecords(code));
+	}
+
+	/** Reserve authored missing labels so later allocations cannot resolve them accidentally. */
+	reserveMissingReferences(records: readonly ParsedDirectiveRecord[]): void {
+		for (const { args, longArgumentReferences } of records) {
+			for (let index = 0; index < args.length; index++) {
+				if (longArgumentReferences?.[index] !== undefined) continue;
+				const label = args[index];
+				if (isLongDirectiveArgumentReference(label) && !this.entries.has(label)) this.reserved.add(label);
+			}
+		}
 	}
 
 	/** Allocate a fresh reference even when another argument has the same value. */
@@ -54,8 +65,16 @@ export class LongDirectiveArguments {
 		do {
 			label = `[long:${this.nextId++}]`;
 		} while (this.reserved.has(label));
-		this.values.set(label, value);
+		this.entries.set(label, value);
 		return label;
+	}
+
+	/** Replace an existing value, without allocating a new reference. */
+	set(reference: string, value: string): boolean {
+		const previous = this.entries.get(reference);
+		if (previous === undefined || previous === value) return false;
+		this.entries.set(reference, value);
+		return true;
 	}
 
 	compact(code: readonly string[]): string[] {
