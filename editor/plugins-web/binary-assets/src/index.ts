@@ -53,6 +53,8 @@ export function createBinaryAssetsPlugin({
 			const pendingDownloads = new Map<string, AbortController>();
 			let disposed = false;
 			let configSignature = '';
+			let configuredMemoryIds = new Set<string>();
+			let resolvedLayout: ReturnType<typeof resolveMemoryLayout>;
 			let appliedMemoryLayoutSignature: string | undefined;
 
 			function finishDownload(asset: BinaryAsset, status: 'done' | 'failed' | 'cancelled') {
@@ -67,9 +69,8 @@ export function createBinaryAssetsPlugin({
 				const state = store.getState();
 				const { memoryGeneration } = state.compiler.result;
 				if (memoryGeneration === null) return;
-				const memoryIds = new Set(assets.flatMap(asset => asset.memoryIds));
 				const destinations = new Map<string, MemoryDestination | undefined>();
-				for (const memoryId of memoryIds) {
+				for (const memoryId of configuredMemoryIds) {
 					destinations.set(memoryId, resolveMemoryTarget(state, { kind: 'project', groupPath: '' }, memoryId)?.memory);
 				}
 				// A generation change covers physical layout changes; aliases can also redirect in reused memory.
@@ -82,7 +83,7 @@ export function createBinaryAssetsPlugin({
 
 			function syncMemory(newCopies?: readonly AssetMemoryCopy[]) {
 				if (waitingForProjectCompile) return;
-				const layout = resolveMemoryLayout();
+				const layout = (resolvedLayout ??= resolveMemoryLayout());
 				if (!layout) {
 					appliedMemoryLayoutSignature = undefined;
 					return;
@@ -104,11 +105,13 @@ export function createBinaryAssetsPlugin({
 
 			function onLoadProject() {
 				waitingForProjectCompile = true;
+				resolvedLayout = undefined;
 				appliedMemoryLayoutSignature = undefined;
 			}
 
 			function syncCompilerResult() {
 				waitingForProjectCompile = false;
+				resolvedLayout = undefined;
 				syncMemory();
 			}
 
@@ -161,6 +164,14 @@ export function createBinaryAssetsPlugin({
 				const nextSignature = JSON.stringify(requests);
 				if (nextSignature === configSignature) return;
 				configSignature = nextSignature;
+				const nextMemoryIds = new Set(requests.flatMap(request => request.memoryIds));
+				if (
+					nextMemoryIds.size !== configuredMemoryIds.size ||
+					[...nextMemoryIds].some(memoryId => !configuredMemoryIds.has(memoryId))
+				) {
+					configuredMemoryIds = nextMemoryIds;
+					resolvedLayout = undefined;
+				}
 				const previousAssets = new Map(assets.map(asset => [asset.id, asset]));
 				const sourcesByUrl = new Map(assets.filter(asset => asset.source).map(asset => [asset.url, asset.source]));
 				const addedTargets = new Map<BinaryAsset, string[]>();
@@ -218,6 +229,7 @@ export function createBinaryAssetsPlugin({
 				for (const controller of pendingDownloads.values()) controller.abort();
 				pendingDownloads.clear();
 				assets = [];
+				resolvedLayout = undefined;
 				const constants = { ...store.getState().envConstantContributions };
 				delete constants.binaryAssets;
 				store.set('envConstantContributions', constants);

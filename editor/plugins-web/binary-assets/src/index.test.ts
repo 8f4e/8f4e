@@ -2,8 +2,11 @@ import { parseProjectSource } from '@8f4e/compiler';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
+import { resolveMemoryTarget } from '@8f4e/editor-state/memory';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBinaryAssetsPlugin } from './index';
+
+vi.mock('@8f4e/editor-state/memory', { spy: true });
 
 const SOURCE = `8f4e/v1
 note config
@@ -57,6 +60,7 @@ async function setup({ source = SOURCE, installed = true, withMemory = true, com
 
 beforeEach(() => {
 	fetchMock.mockReset().mockImplementation(async () => new Response(new Uint8Array([1, 2, 3, 4, 5, 6])));
+	vi.mocked(resolveMemoryTarget).mockClear();
 	vi.stubGlobal('fetch', fetchMock);
 	vi.stubGlobal('caches', undefined);
 });
@@ -298,7 +302,7 @@ describe('binary assets plugin', () => {
 		expect(report).not.toHaveBeenCalled();
 	});
 
-	it('starts independent URLs together and copies completed assets while another fetch is pending', async () => {
+	it('starts independent URLs together and reuses accepted destination resolutions as fetches complete', async () => {
 		const completions = new Map<string, (response: Response) => void>();
 		fetchMock.mockImplementation(url => new Promise(resolve => completions.set(String(url), resolve)));
 		const source = SOURCE.replace(
@@ -308,6 +312,12 @@ describe('binary assets plugin', () => {
 ; @config bin.preview.memory preview:buffer`
 		);
 		const test = await setup({ source });
+		const resolveTargets = vi.mocked(resolveMemoryTarget);
+		expect(resolveTargets.mock.calls.map(([, , memoryId]) => memoryId).sort()).toEqual([
+			'player:buffer',
+			'preview:buffer',
+		]);
+		resolveTargets.mockClear();
 		expect(fetchMock).toHaveBeenCalledTimes(2);
 		expect(test.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toMatchObject([
 			{ id: 'asset:sound', message: 'Loading sound...', status: 'loading' },
@@ -323,11 +333,39 @@ describe('binary assets plugin', () => {
 		expect([...test.memory.slice(target.byteAddress, target.byteAddress + 2)]).toEqual([7, 8]);
 		expect(test.env().code).toContain('const ASSET_PREVIEW_SIZE 2');
 		expect(test.env().code).not.toContain('const ASSET_SOUND_SIZE 6');
+		expect(resolveTargets).not.toHaveBeenCalled();
 		completions.get('https://example.com/sample.pcm')!(new Response(new Uint8Array(6)));
 		await vi.waitFor(() =>
 			expect(test.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([])
 		);
 		expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6');
+		expect(resolveTargets).not.toHaveBeenCalled();
+
+		const { compiled, inputRevision } = await compileCurrentProject(test.state);
+		test.publishCompileResult(compiled, inputRevision);
+		expect(resolveTargets.mock.calls.map(([, , memoryId]) => memoryId).sort()).toEqual([
+			'player:buffer',
+			'preview:buffer',
+		]);
+	});
+
+	it('reuses destination resolutions when a URL changes and invalidates them when destinations change', async () => {
+		const test = await setup();
+		await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6'));
+		const resolveTargets = vi.mocked(resolveMemoryTarget);
+		resolveTargets.mockClear();
+		fetchMock.mockResolvedValueOnce(new Response(new Uint8Array([7, 8])));
+		test.editConfig(code => code.map(line => line.replace('sample.pcm', 'new.pcm')));
+		await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_SOUND_SIZE 2'));
+		const player = test.state.compiler.result.memoryPlan.modules.player.memory.buffer;
+		expect([...test.memory.slice(player.byteAddress, player.byteAddress + 2)]).toEqual([7, 8]);
+		expect(resolveTargets).not.toHaveBeenCalled();
+
+		test.editConfig(code => code.map(line => line.replace('player:buffer', 'preview:buffer')));
+		const preview = test.state.compiler.result.memoryPlan.modules.preview.memory.buffer;
+		expect([...test.memory.slice(preview.byteAddress, preview.byteAddress + 2)]).toEqual([7, 8]);
+		expect(resolveTargets.mock.calls.map(([, , memoryId]) => memoryId)).toEqual(['preview:buffer']);
+		expect(fetchMock).toHaveBeenCalledTimes(2);
 	});
 
 	it('ends shared-URL download indicators before either asset has runtime memory', async () => {
