@@ -3208,5 +3208,20 @@
 			"gzip": 3183,
 			"brotli": 2792
 		}
+	},
+	{
+		"schemaVersion": 1,
+		"recordedAt": "2026-12-02T11:01:45.232Z",
+		"commit": "6ec681e43019d74112723221aa453d0f374733de",
+		"branch": "",
+		"releaseTag": "@8f4e/editor-core@15.2.7",
+		"packageName": "@8f4e/editor-core",
+		"projectName": "@8f4e/editor-core",
+		"version": "15.2.7",
+		"bytes": {
+			"raw": 7858,
+			"gzip": 3183,
+			"brotli": 2792
+		}
 	}
 ]

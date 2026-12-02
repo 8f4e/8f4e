@@ -1489,5 +1489,26 @@
 				}
 			}
 		}
+	},
+	{
+		"commit": "6ec681e43019d74112723221aa453d0f374733de",
+		"recordedAt": "2026-12-02T11:01:25.074Z",
+		"coverage": {
+			"documented": 0,
+			"total": 10,
+			"percentage": 0,
+			"byKind": {
+				"function": {
+					"documented": 0,
+					"total": 5,
+					"percentage": 0
+				},
+				"property-signature": {
+					"documented": 0,
+					"total": 5,
+					"percentage": 0
+				}
+			}
+		}
 	}
 ]
