@@ -6,7 +6,7 @@ import {
 	isMemoryDeclarationLine,
 	scalarMemoryDeclarationInstructions,
 } from '@8f4e/language-spec';
-import { parseLine } from '@8f4e/tokenizer';
+import { findInstructionCommentStart, parseLine } from '@8f4e/tokenizer';
 import getCodeBlockModuleId from '~/compiler-metadata/getCodeBlockModuleId';
 
 const scalarMemoryDeclarationInstructionSet = new Set<string>(scalarMemoryDeclarationInstructions);
@@ -46,16 +46,17 @@ function replaceMemoryDeclarationDefault(
 	value: string,
 	isArray = false
 ): string | undefined {
-	const [body = '', comment] = line.split(/;(.*)/s);
-	const pattern = new RegExp(
-		`^(?<prefix>\\s*\\S+\\s+${escapeRegExp(memoryName)}${isArray ? '\\s+\\S+' : ''})(?<defaults>(?:\\s+\\S+)*)?(?<trailingWhitespace>\\s*)$`
-	);
-	const groups = pattern.exec(body)?.groups;
-	if (!groups?.prefix) {
+	const commentStart = findInstructionCommentStart(line);
+	const body = commentStart === -1 ? line : line.slice(0, commentStart);
+	const comment = commentStart === -1 ? undefined : line.slice(commentStart + 1);
+	const prefix = new RegExp(`^\\s*\\S+\\s+${escapeRegExp(memoryName)}${isArray ? '\\s+\\S+' : ''}(?=\\s|$)`).exec(
+		body
+	)?.[0];
+	if (!prefix) {
 		return undefined;
 	}
 
-	return `${groups.prefix}${value ? ` ${value}` : ''}${comment !== undefined ? ` ;${comment}` : ''}`;
+	return `${prefix.trimEnd()}${value ? ` ${value}` : ''}${comment !== undefined ? ` ;${comment}` : ''}`;
 }
 
 export interface MemoryDefaultValue {

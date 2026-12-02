@@ -328,6 +328,20 @@ describe('slider plugin', () => {
 		expect(test.state.compilerInputRevision).toBe(test.initialRevision + 1);
 		expect(test.state.projectChange.revision).toBe(projectRevision + 1);
 	});
+	it('preserves trailing directives after a quoted default when saving through the menu action', async () => {
+		const test = await setup([
+			'module controls',
+			'int gate "A;B" ; @watch',
+			'; @slider &gate 0 100 1',
+			'; @pos 40 20',
+			'moduleEnd',
+		]);
+		test.press(0.42);
+		test.events.dispatch('saveSliderValuesToCode', { codeBlock: test.block });
+
+		expect(test.block.code).toContain('int gate 42 ; @watch');
+		expect(test.block.code).not.toContain('int gate 42 ;B" ; @watch');
+	});
 	it('uses the selected block for a save action without a target', async () => {
 		const test = await setup();
 		test.press(0.5);
