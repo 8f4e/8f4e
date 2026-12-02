@@ -6,8 +6,10 @@ root `constants env`, installs the prepared tree and settles source and layout b
 It emits `projectWillReplace` once before publishing the replacement tree, configuration or other derived state,
 including when reopening identical source. The outgoing project is still current during the event. Plugins that
 must release outgoing project resources or invalidate project-owned state subscribe to this lifecycle event rather
-than intercepting the `loadProject` request. The `projectChange` record with kind `replace` remains the settled
-notification. Consumers needing current compiler artifacts wait for the next accepted compiler result.
+than intercepting the `loadProject` request. The event runs within the replacement transaction, so synchronous
+contribution changes settle with the replacement; listeners must not start another project transaction.
+The `projectChange` record with kind `replace` remains the settled notification. Consumers needing current compiler
+artifacts wait for the next accepted compiler result.
 Modules and groups occupy the same ordered
 `execution` sequence; group ids are retained as editor creation indices. Loading an unpositioned group preserves its
 source instead of adding a position directive that changes execution order. The optional project-new plugin owns the

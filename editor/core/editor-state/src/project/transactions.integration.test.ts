@@ -71,6 +71,44 @@ describe('project source transactions', () => {
 		}
 	);
 
+	it('settles synchronous environment cleanup with the replacement instead of publishing the outgoing project', () => {
+		const { store, state, events, load, block, projectChanged, compilerChanged } = setup(
+			'8f4e/v1\nnote outgoing\nnoteEnd'
+		);
+		store.set('envConstantContributions', { outgoing: ['const OUTGOING 10'], retained: ['const RETAINED 20'] });
+		load();
+		const previousRoot = state.project.rootLevel;
+		const previousEnvironment = block('env');
+		const previousProjectChange = state.projectChange;
+		const previousCompilerRevision = state.compilerInputRevision;
+		projectChanged.mockClear();
+		compilerChanged.mockClear();
+
+		const willReplace = vi.fn(() => {
+			expect(state.project.rootLevel).toBe(previousRoot);
+			expect(block('env')).toBe(previousEnvironment);
+			expect(previousEnvironment.code).toContain('const OUTGOING 10');
+			store.set('envConstantContributions.outgoing', []);
+			expect(state.projectChange).toBe(previousProjectChange);
+			expect(state.compilerInputRevision).toBe(previousCompilerRevision);
+			expect(previousEnvironment.code).toContain('const OUTGOING 10');
+		});
+		events.on('projectWillReplace', willReplace);
+		events.dispatch('loadProject', { project: parseProjectSource('8f4e/v1\nnote incoming\nnoteEnd') });
+
+		expect(willReplace).toHaveBeenCalledOnce();
+		expect(state.project.rootLevel).not.toBe(previousRoot);
+		expect(block('incoming')).toBeDefined();
+		expect(block('env').code).not.toContain('const OUTGOING 10');
+		expect(block('env').code).toContain('const RETAINED 20');
+		expect(state.projectChange).toEqual({ revision: previousProjectChange.revision + 1, kind: 'replace' });
+		expect(state.compilerInputRevision).toBe(previousCompilerRevision + 1);
+		expect(projectChanged).toHaveBeenCalledOnce();
+		expect(compilerChanged).toHaveBeenCalledOnce();
+		expect(projectChanged.mock.results[0].value).toEqual(serializeToProject(state));
+		expect(compilerChanged.mock.results[0].value).toEqual(serializeToProject(state));
+	});
+
 	it('announces every explicit replacement but not edits or history restoration', () => {
 		const source = '8f4e/v1\nnote settings\n; @config test 10\nnoteEnd';
 		const { store, events, load, block } = setup(source);

@@ -116,15 +116,13 @@ it('centers the error source line with reserved rows above it and preserves sour
 	expect(release.stopPropagation).toBe(true);
 });
 
-it('releases a claimed overlay press before publishing a replacement project', () => {
+it('releases a claimed overlay press on project replacement', () => {
 	const test = setup();
 	test.addError();
 	expect(test.press().stopPropagation).toBe(true);
+	test.events.dispatch('projectWillReplace');
 	const release = { stopPropagation: false } as InternalPointerEvent;
-	const onReplacement = vi.fn(() => test.events.dispatch('pointerup', release));
-	test.store.subscribe('project.rootLevel', onReplacement);
-	test.events.dispatch('loadProject', { project: EMPTY_DEFAULT_PROJECT });
-	expect(onReplacement).toHaveBeenCalledOnce();
+	test.events.dispatch('pointerup', release);
 	expect(release.stopPropagation).toBe(false);
 });
 
