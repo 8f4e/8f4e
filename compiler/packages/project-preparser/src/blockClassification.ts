@@ -12,7 +12,7 @@ const blockDelimiters = compilableBlockTypes.map(type => documentBlockInstructio
  * @param code - Source lines to process.
  * @returns Resolved project block type.
  */
-export function getProjectBlockType(code: string[]): DocumentBlockType | 'unknown' {
+export function getProjectBlockType(code: readonly string[]): DocumentBlockType | 'unknown' {
 	for (const line of code) {
 		const trimmed = line.trim();
 		if (isProjectGapLine(trimmed)) {
@@ -31,7 +31,7 @@ export function getProjectBlockType(code: string[]): DocumentBlockType | 'unknow
  * @param code - Source lines to process.
  * @returns Resolved document project block type.
  */
-export function getDocumentProjectBlockType(code: string[]): DocumentBlockType | 'unknown' {
+export function getDocumentProjectBlockType(code: readonly string[]): DocumentBlockType | 'unknown' {
 	const trimmedLines = code.map(line => line.trim());
 	const markerMatches = BLOCK_DELIMITERS.map(({ type, opener, closer }) => ({
 		type,

@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { afterEach, expect, it, vi } from 'vitest';
 import initState, { serializeToProject, setGridSize } from '~/index';
+import * as generatedEnvironment from './generatedEnvironment';
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
@@ -164,27 +165,88 @@ it('materializes contributions when a group is inserted or renamed, discarding c
 	expect(child.blocks.map(block => block.name)).toEqual(['authored']);
 });
 
-it('settles a generated environment added by an active collection observer before publishing source', () => {
+it('publishes the fully settled active block list once after a configuration contribution', () => {
 	const { state, store, events, load } = setup();
 	load('entry main\ngroup child\ngroupEnd\nentryEnd');
 	const group = state.project.rootLevel.blocks.find(block => block.name === 'child')!;
 	const child = group.childLevel!;
 	events.dispatch('openProjectGroup', { codeBlock: group });
-	const collections = vi.fn(() => {
-		if (!child.blocks.some(block => block.readOnly)) {
-			store.set('envConstantContributions.test', { child: ['const GENERATED 7'] });
-		}
+	store.subscribe('editorConfig.test', () => {
+		store.set('envConstantContributions.test', { child: [`const GENERATED ${state.editorConfig.test}`] });
 	});
+	const collections = vi.fn(() => child.blocks.map(block => block.name));
 	const changes = vi.fn(() => serializeToProject(state));
 	store.subscribe('project.activeLevel.blocks', collections);
 	store.subscribe('projectChange', changes);
 	store.projectTransactions.apply({
-		inserts: [{ targetLevel: child, source: { code: ['note authored', 'noteEnd'] } }],
+		inserts: [{ targetLevel: child, source: { code: ['note authored', '; @config test 7', 'noteEnd'] } }],
 	});
 	expect(child.blocks.map(block => block.name)).toEqual(['env', 'authored']);
-	expect(collections).toHaveBeenCalledTimes(2);
+	expect(child.blocks[0].code).toContain('const GENERATED 7');
+	expect(collections).toHaveBeenCalledOnce();
+	expect(collections.mock.results[0].value).toEqual(['env', 'authored']);
 	expect(changes).toHaveBeenCalledOnce();
 	expect(changes.mock.results[0].value).toEqual(serializeToProject(state));
+});
+
+it('reconciles environments only when a scope or contribution changes', () => {
+	const { state, store, load } = setup();
+	load('entry main\ngroup child\ngroupEnd\nentryEnd');
+	const root = state.project.rootLevel;
+	const group = root.blocks.find(block => block.name === 'child')!;
+	const reconcile = vi.spyOn(generatedEnvironment, 'groupEnvironmentContributions');
+	cleanups.push(() => reconcile.mockRestore());
+	const {
+		insertedBlocks: [note],
+	} = store.projectTransactions.apply({
+		inserts: [{ targetLevel: root, source: { code: ['note authored', 'noteEnd'] } }],
+	});
+	store.projectTransactions.apply({ updates: [{ codeBlock: note, code: ['note authored', '; changed', 'noteEnd'] }] });
+	store.projectTransactions.apply({ deletes: [note] });
+	store.projectTransactions.apply({
+		updates: [{ codeBlock: group, code: ['group child', '; @pos 1 2', 'groupEnd'] }],
+	});
+	expect(reconcile).not.toHaveBeenCalled();
+
+	store.projectTransactions.apply({ updates: [{ codeBlock: group, code: ['group renamed', 'groupEnd'] }] });
+	expect(reconcile).toHaveBeenCalledTimes(1);
+	const {
+		insertedBlocks: [added],
+	} = store.projectTransactions.apply({
+		inserts: [
+			{
+				targetLevel: root,
+				source: { code: ['group added', 'groupEnd'], childLevel: { entries: [], blocks: [] } },
+			},
+		],
+	});
+	expect(reconcile).toHaveBeenCalledTimes(2);
+	store.projectTransactions.apply({ deletes: [added] });
+	expect(reconcile).toHaveBeenCalledTimes(3);
+	store.set('envConstantContributions.test', { renamed: ['const GENERATED 1'] });
+	expect(reconcile).toHaveBeenCalledTimes(4);
+});
+
+it('keeps root contributions out of a group whose name is temporarily empty', () => {
+	const { state, store, load } = setup();
+	store.set('envConstantContributions.test', { '': ['const ROOT 1'], child: ['const LOCAL 2'] });
+	load('entry main\ngroup child\ngroupEnd\nentryEnd');
+	const root = state.project.rootLevel;
+	const environment = root.blocks[0];
+	const group = root.blocks.find(block => block.name === 'child')!;
+	const child = group.childLevel!;
+	expect(child.blocks[0].code).toContain('const LOCAL 2');
+
+	store.projectTransactions.apply({ updates: [{ codeBlock: group, code: ['group', 'groupEnd'] }] });
+	expect(child.path).toBe(root.path);
+	expect(child.blocks).toEqual([]);
+	expect(environment.code).toContain('const ROOT 1');
+	store.set('envConstantContributions.test', { '': ['const ROOT 3'], child: ['const LOCAL 2'] });
+	expect(child.blocks).toEqual([]);
+	expect(environment.code).toContain('const ROOT 3');
+	store.projectTransactions.apply({ updates: [{ codeBlock: group, code: ['group child', 'groupEnd'] }] });
+	expect(child.blocks[0].code).toContain('const LOCAL 2');
+	expect(child.blocks[0].code).not.toContain('const ROOT 3');
 });
 
 const generatedHeader = '; Auto-generated environment constants\n; Changes will be overwritten\n';

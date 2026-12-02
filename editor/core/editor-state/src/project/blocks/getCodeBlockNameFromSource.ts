@@ -13,7 +13,7 @@ const namedBlockStarts: ReadonlySet<string> = new Set([
 /**
  * Returns the source-level block name from raw code when EditorCodeBlock.name is not available yet.
  */
-export default function getCodeBlockNameFromSource(code: string[]): string {
+export default function getCodeBlockNameFromSource(code: readonly string[]): string {
 	for (const line of code) {
 		const match = line.match(instructionParser);
 		const instruction = match?.[1];

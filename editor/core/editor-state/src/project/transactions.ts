@@ -13,7 +13,7 @@ import type {
 	ProjectTransactions,
 	State,
 } from '@8f4e/editor-state-types';
-import { createChildProjectGroupPath, type ProjectObjectModel } from '@8f4e/language-spec';
+import { createChildProjectGroupPath, type ProjectObjectModel, ROOT_PROJECT_GROUP_PATH } from '@8f4e/language-spec';
 import type { StateManager } from '@8f4e/state-manager';
 import { isOrdinaryCommentLine } from '../directives/directiveRecords';
 import resolveProjectDirectives from '../directives/global/resolveProjectDirectives';
@@ -70,13 +70,7 @@ interface Mutation {
 	before: Map<EditorCodeBlock, SourceBefore>;
 	insertedBlocks: EditorCodeBlock[];
 	collections: Set<ProjectLevel>;
-	pendingCollections: Set<ProjectLevel>;
 	placeProject?: ProjectLevel;
-}
-
-function markCollectionChanged(mutation: Mutation, level: ProjectLevel): void {
-	mutation.collections.add(level);
-	mutation.pendingCollections.add(level);
 }
 
 function sameSource(first: readonly string[], second: readonly string[]): boolean {
@@ -164,7 +158,9 @@ export function createProjectTransactionService(
 		const changedBlocks: EditorCodeBlock[] = [];
 		for (const level of walkProjectLevels(root)) {
 			const environment = level.blocks.find(isGeneratedEnvironmentBlock);
-			const scoped = contributions.get(level.path) ?? [];
+			// A group with an incomplete name can temporarily have the root path.
+			const scoped =
+				level !== root && level.path === ROOT_PROJECT_GROUP_PATH ? [] : (contributions.get(level.path) ?? []);
 			if (level !== root && scoped.length === 0) {
 				if (!environment) continue;
 				level.blocks.splice(level.blocks.indexOf(environment), 1);
@@ -172,7 +168,7 @@ export function createProjectTransactionService(
 					if (level === projectState.activeLevel) store.set('project.activeLevel.selectedBlock', undefined);
 					else level.selectedBlock = undefined;
 				}
-				markCollectionChanged(mutation, level);
+				mutation.collections.add(level);
 				changedCollections.add(level);
 				continue;
 			}
@@ -188,7 +184,7 @@ export function createProjectTransactionService(
 				refreshBlockSourceMetadata(block);
 				// Keep generated source behind overlapping authored blocks.
 				level.blocks.unshift(block);
-				markCollectionChanged(mutation, level);
+				mutation.collections.add(level);
 				changedCollections.add(level);
 			} else if (setSource(mutation, environment, source)) {
 				refreshBlockSourceMetadata(environment);
@@ -227,24 +223,16 @@ export function createProjectTransactionService(
 	};
 
 	const settle = (work: (mutation: Mutation) => void): Mutation => {
-		const mutation: Mutation = {
-			before: new Map(),
-			insertedBlocks: [],
-			collections: new Set(),
-			pendingCollections: new Set(),
-		};
+		const mutation: Mutation = { before: new Map(), insertedBlocks: [], collections: new Set() };
 		coordinator.batch(() => {
 			work(mutation);
 			settlePending(mutation);
 		});
-		// Synchronous observers of settled layouts/collections may update contributions
-		// and add or remove a scoped generated block before publication.
-		do {
-			const activeCollectionChanged = mutation.pendingCollections.has(projectState.activeLevel);
-			mutation.pendingCollections.clear();
-			if (activeCollectionChanged) store.set('project.activeLevel.blocks', projectState.activeLevel.blocks);
-			if (configPending || environmentPending) coordinator.batch(() => settlePending(mutation));
-		} while (configPending || environmentPending || mutation.pendingCollections.size > 0);
+		// Settle source before notifying downstream collection observers.
+		while (configPending || environmentPending) coordinator.batch(() => settlePending(mutation));
+		if (mutation.collections.has(projectState.activeLevel)) {
+			store.set('project.activeLevel.blocks', projectState.activeLevel.blocks);
+		}
 		return mutation;
 	};
 
@@ -290,7 +278,7 @@ export function createProjectTransactionService(
 				blocks: [],
 			};
 			child.blocks = source.childLevel.blocks
-				.filter(sourceBlock => !isEnvironmentSource([...sourceBlock.code]))
+				.filter(sourceBlock => !isEnvironmentSource(sourceBlock.code))
 				.map(sourceBlock => createBlock(sourceBlock, child));
 			block.childLevel = child;
 		}
@@ -331,7 +319,7 @@ export function createProjectTransactionService(
 		}
 		// Generated blocks exclusively own each scope's constants env namespace.
 		// Authored attempts to create one are no-ops, like edits to the read-only owner.
-		const inserts = requestedInserts.filter(({ source }) => !isEnvironmentSource([...source.code]));
+		const inserts = requestedInserts.filter(({ source }) => !isEnvironmentSource(source.code));
 		// Combine repeated updates before comparing actual candidate source, rather than
 		// publishing transient changes or invalidating unchanged block identities.
 		const candidates = new Map<EditorCodeBlock, { code?: string[]; entry?: string }>();
@@ -369,7 +357,12 @@ export function createProjectTransactionService(
 				for (const [block, update] of candidates) {
 					if (update.code && setSource(mutation, block, update.code)) editedBlocks.push(block);
 				}
-				for (const block of editedBlocks) refreshBlockSourceMetadata(block);
+				let groupScopesChanged = removedLevels.size > 0;
+				for (const block of editedBlocks) {
+					const previousPath = block.childLevel?.path;
+					refreshBlockSourceMetadata(block);
+					if (block.childLevel && block.childLevel.path !== previousPath) groupScopesChanged = true;
+				}
 				for (const [block, update] of candidates) {
 					// Requested entries apply to the final source type, not an intermediate
 					// incomplete draft or the type before the source edit.
@@ -381,7 +374,7 @@ export function createProjectTransactionService(
 				}
 				for (const block of deletes) {
 					const owner = membership.getOwner(block)!;
-					markCollectionChanged(mutation, owner);
+					mutation.collections.add(owner);
 					owner.blocks.splice(owner.blocks.indexOf(block), 1);
 					// Publish clearing the current selection only once the whole edit is applied.
 					if ((owner !== currentProject || viewChanged) && owner.selectedBlock === block)
@@ -392,7 +385,8 @@ export function createProjectTransactionService(
 					const block = createBlock(source, targetLevel);
 					targetLevel.blocks.push(block);
 					mutation.insertedBlocks.push(block);
-					markCollectionChanged(mutation, targetLevel);
+					mutation.collections.add(targetLevel);
+					if (block.childLevel) groupScopesChanged = true;
 					const added = insertedByLevel.get(targetLevel) ?? [];
 					added.push(block);
 					insertedByLevel.set(targetLevel, added);
@@ -417,9 +411,7 @@ export function createProjectTransactionService(
 				}
 				configPending = true;
 				// Group insertion, deletion and renaming can change which scope owns a contribution.
-				if (mutation.collections.size > 0 || editedBlocks.some(block => block.childLevel)) {
-					environmentPending = true;
-				}
+				if (groupScopesChanged) environmentPending = true;
 				coordinator.refreshBlocks(editedBlocks);
 				for (const project of mutation.collections) {
 					// The layout tracker already queued the destination when the active level changed.

@@ -6,7 +6,7 @@ import getCodeBlockNameFromSource from './blocks/getCodeBlockNameFromSource';
 const ENV_BLOCK_NAME = 'env';
 const GENERATED_ENV_HEADER = ['; Auto-generated environment constants', '; Changes will be overwritten'] as const;
 
-export function isEnvironmentSource(code: string[]): boolean {
+export function isEnvironmentSource(code: readonly string[]): boolean {
 	return getProjectBlockType(code) === 'constants' && getCodeBlockNameFromSource(code) === ENV_BLOCK_NAME;
 }
 
