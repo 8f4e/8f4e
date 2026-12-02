@@ -48,9 +48,11 @@ and their loading indicators. Editing one URL replaces only that asset; editing 
 retained bytes into new targets without fetching again. Assets sharing a URL reuse the same downloaded source or
 pending fetch, including assets added during editing. A completed source publishes its size constants and copies
 into available targets immediately, independently of other downloads. Copies respect the target's allocated byte
-length. When the compiler publishes a result, the plugin reloads all retained assets if memory was recreated or
-any configured destination's resolved address, capacity, or availability changed. Ordinary recompilations leave
-the current contents of already populated buffers alone, including runtime changes or writes to declaration defaults. Each downloading asset
+length. When the compiler publishes a result, the plugin reloads all retained assets if the project was replaced,
+memory was recreated, or any configured destination's resolved address, capacity, or availability changed.
+Reopening a project restores its assets after the new project's compilation is accepted, even when memory is reused;
+unchanged downloaded sources need not be fetched again. Ordinary recompilations leave the current contents of already
+populated buffers alone, including runtime changes or writes to declaration defaults. Each downloading asset
 contributes ID `asset:<id>` and message `Loading <id>...`.
 Downloaded bytes mark it done; fetch errors mark it failed, even before runtime memory exists. Memory copying and
 recompilation do not re-add indicators. Removing an asset or changing its URL cancels its pending indicator; disposal

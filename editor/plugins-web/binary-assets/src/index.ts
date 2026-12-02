@@ -42,7 +42,10 @@ export function createBinaryAssetsPlugin({
 }): EditorPlugin {
 	return {
 		id: 'binary-assets',
-		setup: ({ store, loading }) => {
+		setup: ({ store, loading, events }) => {
+			const state = store.getState();
+			// A lazy installation may occur after a project load but before its compilation is accepted.
+			let waitingForProjectCompile = state.compiler.result.inputRevision !== state.compilerInputRevision;
 			const unregisterSchema = store.registerConfigSchemas({
 				binaryAssets: binaryAssetsEditorConfigSchemaContribution,
 			});
@@ -78,6 +81,7 @@ export function createBinaryAssetsPlugin({
 			}
 
 			function syncMemory(newCopies?: readonly AssetMemoryCopy[]) {
+				if (waitingForProjectCompile) return;
 				const layout = resolveMemoryLayout();
 				if (!layout) {
 					appliedMemoryLayoutSignature = undefined;
@@ -98,7 +102,15 @@ export function createBinaryAssetsPlugin({
 				appliedMemoryLayoutSignature = layout.signature;
 			}
 
-			const syncCompilerResult = () => syncMemory();
+			function onLoadProject() {
+				waitingForProjectCompile = true;
+				appliedMemoryLayoutSignature = undefined;
+			}
+
+			function syncCompilerResult() {
+				waitingForProjectCompile = false;
+				syncMemory();
+			}
 
 			function publishConstants() {
 				const lines: string[] = [];
@@ -191,12 +203,15 @@ export function createBinaryAssetsPlugin({
 				}
 			}
 
+			// Invalidate before core replaces the project and publishes its configuration.
+			events.on('loadProject', onLoadProject, { capture: true });
 			store.subscribe('editorConfig.bin', syncConfig);
 			store.subscribe('compiler.result', syncCompilerResult);
 			syncConfig();
 
 			return () => {
 				disposed = true;
+				events.off('loadProject', onLoadProject);
 				store.unsubscribe('editorConfig.bin', syncConfig);
 				store.unsubscribe('compiler.result', syncCompilerResult);
 				for (const asset of assets) finishDownload(asset, 'cancelled');

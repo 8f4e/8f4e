@@ -58,7 +58,7 @@ memory plans/defaults, project exposures, and memory generation, while `isCompil
 subscriber sees the complete result without notifying compilation-progress subscribers.
 Once those subscribers finish, the plugin sets `compiler.isCompiling` false so runtimes resume,
 then publishes statistics and diagnostics. The binary-assets plugin observes the result and restores all retained
-assets when shared memory or the resolved destination layout changes, before runtimes run,
+assets after project replacement or when shared memory or the resolved destination layout changes, before runtimes run,
 regardless of subscription order.
 
 The plugin publishes `state.info.compiler` when it first accepts a successful compilation. The record remains undefined
