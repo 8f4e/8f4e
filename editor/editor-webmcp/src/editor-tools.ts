@@ -280,7 +280,7 @@ export function createEditorTools(
 			name: 'get_compiler_diagnostics',
 			title: 'Read 8f4e compiler diagnostics',
 			description:
-				'Read compiler and editor-directive diagnostics for the bound project. pending or compiling results are not final; completedRevision identifies the compiler input that produced the errors.',
+				'Read compiler diagnostics and current runtime-directive errors for the bound project. Compiler results are not final when pending or compiling; completedRevision identifies the compiler input that produced those results.',
 			inputSchema: emptyInput,
 			readOnly: true,
 			run: () => {
@@ -289,6 +289,7 @@ export function createEditorTools(
 					revision,
 					compilerInputRevision: state.compilerInputRevision,
 					diagnostics: getCompilerDiagnostics(),
+					runtimeDirectiveErrors: structuredClone(state.codeErrors['runtime-directives'] ?? []),
 				};
 			},
 		});

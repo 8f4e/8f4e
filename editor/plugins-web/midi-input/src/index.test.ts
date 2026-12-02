@@ -127,7 +127,7 @@ describe('MIDI input plugin', () => {
 		await access;
 		expect(add).not.toHaveBeenCalled();
 		expect(editor.store.getState().info.midi).toBeUndefined();
-		expect(editor.store.getState().codeErrors['editor-directives']).toContainEqual(
+		expect(editor.store.getState().codeErrors['runtime-directives']).toContainEqual(
 			expect.objectContaining({ message: expect.stringContaining("unknown config path 'midi.inputs.keys.port'") })
 		);
 	});
@@ -137,7 +137,7 @@ describe('MIDI input plugin', () => {
 		expect(
 			editor.store
 				.getState()
-				.codeErrors['editor-directives'].some(error => error.message.includes('midi.inputs.keys.port'))
+				.codeErrors['runtime-directives'].some(error => error.message.includes('midi.inputs.keys.port'))
 		).toBe(true);
 	});
 });

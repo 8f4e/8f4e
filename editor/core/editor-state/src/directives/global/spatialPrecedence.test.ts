@@ -41,10 +41,10 @@ it('replaces only its own error contribution when source directives change', () 
 	const errors = [{ codeBlockId: 0, lineNumber: 0, message: 'Plugin error' }];
 	test.store.set('codeErrors.custom', errors);
 	test.load('8f4e/v1\nnote invalid\n; @config unknown.path value\nnoteEnd');
-	expect(test.state.codeErrors['editor-directives'].length).toBeGreaterThan(0);
+	expect(test.state.codeErrors['runtime-directives'].length).toBeGreaterThan(0);
 	expect(test.state.codeErrors.custom).toBe(errors);
 	test.load('8f4e/v1\nnote valid\nnoteEnd');
-	expect(test.state.codeErrors['editor-directives']).toEqual([]);
+	expect(test.state.codeErrors['runtime-directives']).toEqual([]);
 	expect(test.state.codeErrors.custom).toBe(errors);
 });
 
@@ -106,7 +106,7 @@ note left
 noteEnd`);
 		expect(state.editorConfig.export?.fileName).toBe('last');
 		expect(state.editorConfig.testSetting).toBe('sample');
-		expect(state.codeErrors['editor-directives']).toEqual([
+		expect(state.codeErrors['runtime-directives']).toEqual([
 			expect.objectContaining({ lineNumber: 4, message: expect.stringContaining("invalid value 'invalid'") }),
 		]);
 	});

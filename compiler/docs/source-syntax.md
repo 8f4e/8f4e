@@ -116,7 +116,7 @@ entryEnd
 The compiler source front end inserts a copy of the template's child blocks and entries after each group's declaration
 lines before ordinary project parsing. Each group has its own memory: after one `main` call, these counters contain 11
 and 21. The header's `use NAME` clause stays in the expanded group's source. Later compiler stages and the project
-object model operate on ordinary expanded groups; templates are not editor directives.
+object model operate on ordinary expanded groups.
 
 Templates share child functions, includes, constants, notes, entries (including empty ones), modules, nested
 groups, and their internal layout. Group names, outer positions, `expose`, `init`, `pass`, and other group-level lines

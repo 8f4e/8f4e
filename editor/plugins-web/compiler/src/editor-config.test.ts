@@ -58,14 +58,14 @@ describe('compiler configuration directives', () => {
 		const test = setup();
 		test.load(String(value));
 		expect(test.store.getState().editorConfig.recompileDebounceDelay).toBe(value);
-		expect(test.store.getState().codeErrors['editor-directives']).toEqual([]);
+		expect(test.store.getState().codeErrors['runtime-directives']).toEqual([]);
 	});
 
 	it.each(['-1', '10.5', 'fast'])('reports invalid delay %s as a directive diagnostic', value => {
 		const test = setup();
 		test.load(value);
 		expect(test.store.getState().editorConfig.recompileDebounceDelay).toBeUndefined();
-		expect(test.store.getState().codeErrors['editor-directives']).toEqual([
+		expect(test.store.getState().codeErrors['runtime-directives']).toEqual([
 			expect.objectContaining({ message: expect.stringContaining('recompileDebounceDelay') }),
 		]);
 	});
@@ -103,7 +103,7 @@ describe('compiler configuration directives', () => {
 			'; @config compiler.functionInlining.maxCallerGrowth 0'
 		);
 		await vi.advanceTimersByTimeAsync(0);
-		expect(store.getState().codeErrors['editor-directives']).toEqual([]);
+		expect(store.getState().codeErrors['runtime-directives']).toEqual([]);
 		expect(worker.postedMessages).toHaveLength(1);
 		const defaultOptions = {
 			startingMemoryAllocationUnitAddress: 0,
@@ -139,8 +139,8 @@ describe('compiler configuration directives', () => {
 			'; @config compiler.functionInlining.maxCallerGrowth -1'
 		);
 		const state = store.getState();
-		expect(state.codeErrors['editor-directives']).toHaveLength(1);
-		const errorsAtRevision = vi.fn(() => state.codeErrors['editor-directives']);
+		expect(state.codeErrors['runtime-directives']).toHaveLength(1);
+		const errorsAtRevision = vi.fn(() => state.codeErrors['runtime-directives']);
 		store.subscribe('compilerInputRevision', errorsAtRevision);
 		const codeBlock = state.project.rootLevel.blocks.find(block => block.blockType === 'note')!;
 		applyCodeBlockSourceEdits(store, [{ codeBlock, code: ['note config', 'noteEnd'] }]);
@@ -163,7 +163,7 @@ describe('compiler configuration directives', () => {
 		const { store, load } = setup();
 		load(undefined, `; @config compiler.functionInlining.${field} ${value}`);
 		expect(store.getState().editorConfig.compiler).toBeUndefined();
-		expect(store.getState().codeErrors['editor-directives']).toEqual([
+		expect(store.getState().codeErrors['runtime-directives']).toEqual([
 			expect.objectContaining({ message: expect.stringContaining(`compiler.functionInlining.${field}`) }),
 		]);
 	});
@@ -171,7 +171,7 @@ describe('compiler configuration directives', () => {
 	it('rejects the setting when the compiler plugin is omitted', () => {
 		const test = setup(false);
 		test.load('120');
-		expect(test.store.getState().codeErrors['editor-directives']).toEqual([
+		expect(test.store.getState().codeErrors['runtime-directives']).toEqual([
 			expect.objectContaining({ message: expect.stringContaining("unknown config path 'recompileDebounceDelay'") }),
 		]);
 	});
@@ -186,7 +186,7 @@ describe('compiler configuration directives', () => {
 		expect(test.install).toThrow(/recompileDebounceDelay/);
 		test.load('120', '; @config compiler.functionInlining.enabled false');
 		expect(state.editorConfig.recompileDebounceDelay).toBe('120');
-		expect(state.codeErrors['editor-directives']).toEqual([
+		expect(state.codeErrors['runtime-directives']).toEqual([
 			expect.objectContaining({
 				message: expect.stringContaining("unknown config path 'compiler.functionInlining.enabled'"),
 			}),
@@ -206,7 +206,7 @@ describe('compiler configuration directives', () => {
 		expect(test.store.getState().compilerInputRevision).toBe(revision);
 		expect(test.store.getState().editorConfig.recompileDebounceDelay).toBeUndefined();
 		expect(test.store.getState().editorConfig.compiler).toBeUndefined();
-		expect(test.store.getState().codeErrors['editor-directives']).toEqual([
+		expect(test.store.getState().codeErrors['runtime-directives']).toEqual([
 			expect.objectContaining({ message: expect.stringContaining("unknown config path 'recompileDebounceDelay'") }),
 			expect.objectContaining({
 				message: expect.stringContaining("unknown config path 'compiler.functionInlining.enabled'"),

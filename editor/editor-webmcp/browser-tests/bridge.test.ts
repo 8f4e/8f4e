@@ -91,8 +91,8 @@ test('ships documentation and examples through the built bridge without changing
 	const help = (await call('get_help')) as string;
 	expect(help).toContain('stack-based programming language');
 	const docs = (await call('search_docs', { query: '@pos' })) as { results: Array<{ topic: string }> };
-	expect(docs.results.some(result => result.topic === 'editor/editor-directives#pos')).toBe(true);
-	expect(await call('get_docs', { topic: 'editor/editor-directives#pos' })).toContain('; @pos');
+	expect(docs.results.some(result => result.topic === 'editor/runtime-directives#pos')).toBe(true);
+	expect(await call('get_docs', { topic: 'editor/runtime-directives#pos' })).toContain('; @pos');
 	const slider = (await call('search_docs', { query: 'slider' })) as { results: Array<{ summary: string }> };
 	expect(slider.results[0].summary).toMatch(/^Render a slider/);
 	const pointers = (await call('search_docs', { query: 'float*' })) as {
@@ -138,6 +138,49 @@ test('ships documentation and examples through the built bridge without changing
 			diagnostics: { status: 'ready', compilationErrors: [] },
 		})
 	);
+});
+
+test('reports current runtime-directive errors independently of pending compilation', async () => {
+	const tools = siteTools();
+	const view = setup({ diagnostics: async () => new Response(source) });
+	const editor = await view.mounted();
+	const call = (name: string, args = {}) => tools.get(name)!.execute(args);
+	await vi.waitFor(async () =>
+		expect(await call('get_compiler_diagnostics')).toMatchObject({
+			diagnostics: { status: 'ready', compilationErrors: [] },
+			runtimeDirectiveErrors: [],
+		})
+	);
+	await call('get_block', { type: 'module', name: 'counter' });
+	const invalidConfig = '; @config compiler.functionInlining.enabled maybe';
+	expect(
+		await call('patch_block', {
+			type: 'module',
+			name: 'counter',
+			oldText: 'int value 1',
+			newText: `; @config recompileDebounceDelay 30000\n${invalidConfig}\nint value 1`,
+		})
+	).toBe('Block patched.');
+	const errors = editor.state.codeErrors['runtime-directives'];
+	expect(errors).toEqual([
+		expect.objectContaining({ message: expect.stringContaining('compiler.functionInlining.enabled') }),
+	]);
+	expect(await call('get_compiler_diagnostics')).toMatchObject({
+		diagnostics: { status: 'pending', compilationErrors: [] },
+		runtimeDirectiveErrors: errors,
+	});
+	expect(
+		await call('patch_block', {
+			type: 'module',
+			name: 'counter',
+			oldText: invalidConfig,
+			newText: '; @config compiler.functionInlining.enabled true',
+		})
+	).toBe('Block patched.');
+	expect(await call('get_compiler_diagnostics')).toMatchObject({
+		diagnostics: { status: 'pending', compilationErrors: [] },
+		runtimeDirectiveErrors: [],
+	});
 });
 
 test('navigates the editor and returns only the currently expanded source string', async () => {

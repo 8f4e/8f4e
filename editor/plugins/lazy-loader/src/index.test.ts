@@ -4,7 +4,7 @@ import {
 	createEditorCommandApi,
 	getEditorBlockId,
 	insertCodeBlocks,
-	matchEditorDirectives,
+	matchRuntimeDirectives,
 } from '@8f4e/editor-state';
 import { describe, expect, it, vi } from 'vitest';
 import { emptySource, matchingSource, setup } from './__tests__/editor';
@@ -230,7 +230,7 @@ entryEnd`
 			const contribution = layout.createContribution();
 			const unsubscribe = layout.subscribe(({ codeBlock }) =>
 				contribution.update(codeBlock, {
-					verticalSpaceAfterSourceLine: matchEditorDirectives(codeBlock.parsedDirectives, [{ name: 'custom' }]).map(
+					verticalSpaceAfterSourceLine: matchRuntimeDirectives(codeBlock.parsedDirectives, [{ name: 'custom' }]).map(
 						directive => ({ sourceLineIndex: directive.sourceLineIndex, heightInRows: 3 })
 					),
 				})

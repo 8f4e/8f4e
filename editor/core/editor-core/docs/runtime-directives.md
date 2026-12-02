@@ -1,11 +1,12 @@
-# Editor Directives
+# Runtime Directives
 
-This document defines editor-only directives for code blocks. Core owns generic directive parsing and layout;
-`@8f4e/editor-default` installs the optional feature plugins documented here.
+Runtime directives are host-interpreted metadata in source comments. Each runtime can choose which directive
+handlers it implements; this reference documents those supported by the editor. Editor core owns generic directive
+parsing and layout; `@8f4e/editor-default` installs the optional feature plugins documented here.
 
 ## Directive Syntax
 
-Editor directives work in standalone comments and trailing comments on instruction lines:
+Runtime directives work in standalone comments and trailing comments on instruction lines:
 
 ```txt
 ; @<directive> <args...>
@@ -47,11 +48,7 @@ Memory-related arguments use distinct forms:
   `0x` modifiers.
 - `elementCount` - a positive integer, an integer `memoryId`, or `count(memoryId)`.
 
-These directives are editor metadata only. They are not compiler instructions and should be ignored by the compiler.
-
-Older projects may contain `; @disabled`. It no longer excludes a block from compilation. Remove the block if it
-must be excluded, or use the compiler's [`#skipExecution`](../../../../compiler/docs/directives.md#skipexecution) to
-skip a module's execution while retaining its memory.
+Runtime directives are not compiler instructions. The compiler ignores them; hosts interpret the directives they support.
 
 ## Group Memory References
 
@@ -95,7 +92,7 @@ noteEnd
 ```
 
 The argument must be `edit` or `view`. Missing, invalid, or duplicate declarations start the project in view mode;
-invalid arguments and duplicates produce editor-directive diagnostics. The compiler ignores this metadata.
+invalid arguments and duplicates produce runtime-directive diagnostics. The compiler ignores this metadata.
 
 The editor applies the mode once when loading or replacing a project, before announcing that the loaded project is
 ready. Later source edits, configuration changes, navigation, and undo/redo do not change the active mode. Loading

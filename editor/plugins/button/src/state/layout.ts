@@ -1,5 +1,5 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
-import { displayRowToGridRow, matchEditorDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
+import { displayRowToGridRow, matchRuntimeDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
 import {
 	coerceToMemoryValue,
 	getCodeBlockMemoryScope,
@@ -20,7 +20,7 @@ export function registerButtonPreparation(
 		layout,
 		'compiler.result',
 		({ codeBlock: graphicData, state }) => {
-			const items = matchEditorDirectives(graphicData.parsedDirectives, [{ name: 'button' }]).flatMap(directive => {
+			const items = matchRuntimeDirectives(graphicData.parsedDirectives, [{ name: 'button' }]).flatMap(directive => {
 				const data = createButtonDirectiveData(directive.args, directive.sourceLineIndex);
 				return data ? [data] : [];
 			});

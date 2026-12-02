@@ -140,7 +140,7 @@ Newly inserted blocks already carry their source-derived type; core keeps it cur
 
 Core parses directives when preparing or changing block source and derives core-owned source facts such as
 `@hide`, `@pos`, and `@tab`. Layout uses those facts and the current selection to build display rows.
-Plugins interpret their own directives using `matchEditorDirectives(codeBlock.parsedDirectives, definitions)` from
+Plugins interpret their own directives using `matchRuntimeDirectives(codeBlock.parsedDirectives, definitions)` from
 `@8f4e/editor-state` and keep feature-specific state private. Core updates these records when source changes and retains
 unknown directives for plugins installed later. Matching normalizes aliases and preserves source context, including
 `isTrailing`; all directives support standalone and trailing comments. Use `parseBlockDirectives(code)` for incoming
@@ -215,7 +215,7 @@ types. Plugins own their prepared data and disposal; core stores no widget prese
 Raw source errors live in `state.codeErrors: Record<string, CodeError[]>`. Contributors replace their own lists through
 `store.set('codeErrors.my-plugin', errors)` and clear or remove them on disposal. `CodeError` carries a zero-based
 source line, a message, and the target block identity, including for group declarations. Compiler and directive errors use
-`compiler` and `editor-directives`; test-runtime publishes failed source assertions under `test-runtime`.
+`compiler` and `runtime-directives`; test-runtime publishes failed source assertions under `test-runtime`.
 `@8f4e/editor-plugin-error-messages` owns wrapping, reserved rows, colors, and drawing coordinates through the existing
 layout/drawer APIs. Core stores no prepared error widgets and applies only generic row contributions.
 
@@ -461,7 +461,7 @@ whose factory receives lazy source loaders. Core retains generic menus and block
 
 The `@8f4e/editor-core/docs` collection directory and `@8f4e/editor-core/docs/*.md` subpaths are exported for reference tooling.
 
-- `docs/editor-directives.md` - Editor-only code-block directive syntax (`; @...`) and supported directives.
+- `docs/runtime-directives.md` - Runtime directive syntax (`; @...`) and directives supported by the editor.
 
 ## Editor Config
 
@@ -499,7 +499,7 @@ to `ibmvga8x16` in core. Pass any sprite-generator font name, such as `pixelcode
 and after a directive is removed or a project is replaced. This preference does not enter project configuration,
 history, or serialized source. Browser compositions choose their device-specific defaults before initializing core.
 
-Select the editor font with a global editor directive. Web-ui owns supported fonts, defaults, atlas loading, and
+Select the editor font with a global runtime directive. Web-ui owns supported fonts, defaults, atlas loading, and
 configuration subscriptions. State uses the resulting grid dimensions for layout and hit testing:
 
 ```txt

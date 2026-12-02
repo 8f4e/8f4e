@@ -7,9 +7,9 @@ import {
 	parseElementCount,
 	parseFiniteNumber,
 	parseInteger,
-} from './editorDirectiveArgumentTypes';
+} from './runtimeDirectiveArgumentTypes';
 
-describe('editor directive argument types', () => {
+describe('runtime directive argument types', () => {
 	it('distinguishes plain memory targets from pointer sources', () => {
 		expect(isMemoryId('gain')).toBe(true);
 		expect(isMemoryId('group/module:gain')).toBe(true);

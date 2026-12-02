@@ -1,5 +1,5 @@
 ---
-title: 'TODO: Add url editor directive for clickable links'
+title: 'TODO: Add url runtime directive for clickable links'
 priority: Medium
 effort: 4-8h
 created: 2026-03-12
@@ -8,7 +8,7 @@ status: Open
 completed: null
 ---
 
-# TODO: Add url editor directive for clickable links
+# TODO: Add url runtime directive for clickable links
 
 ## Problem Description
 
@@ -18,7 +18,7 @@ That makes it awkward to associate a module or project with documentation, demos
 
 ## Proposed Solution
 
-Add a new editor-only directive:
+Add a new runtime directive supported by the editor:
 
 ```txt
 ; @url 8f4e.com
@@ -43,46 +43,49 @@ Key requirements:
 
 ## Implementation Plan
 
-### Step 1: Parse and store the directive
-- Add parser support for `; @url <host-or-path>` in editor-state.
-- Store the raw directive value in code block graphic data alongside other editor directive extras.
+### Step 1: Interpret the directive in the URL plugin
+- Create `@8f4e/editor-plugin-url` under `editor/plugins-web/url/`, since opening browser tabs requires a browser API.
+- Match cached `url` records with `matchRuntimeDirectives` from `@8f4e/editor-state` and keep interpreted URLs private to each plugin installation.
 - Reject inputs that already include a protocol or otherwise fail the chosen validation rules.
 
 ### Step 2: Render clickable URL UI
-- Add a web-ui drawer/decorator for URL directives.
+- Use the shared layout service and generic drawer registration to reserve space, obtain geometry, and draw the plugin's links.
 - Render the URL as clickable text or a compact link label associated with the code block.
 - Ensure placement does not interfere with text editing or selection.
 
 ### Step 3: Add interaction handling
-- Detect pointer interaction on the rendered URL element.
+- Subscribe to shared code-block pointer events and consume link activations before default editor interactions.
 - Open `https://` + directive value in a new browser tab.
 - Use `noopener`/`noreferrer` protection or equivalent browser-safe handling.
+- Dispose the plugin's layout contributions, drawer, and pointer listeners on teardown.
 
 ### Step 4: Add tests and docs
-- Add parser and graphic-data tests in editor-state.
-- Add interaction or integration coverage in web-ui where practical.
-- Document the directive in the editor directives docs.
+- Add argument, layout, and interaction tests alongside the URL plugin.
+- Install the optional plugin in the default editor composition and test link activation there.
+- Document the directive in the runtime directives docs.
 
 ## Validation Checkpoints
 
-- `npx nx run @8f4e/editor-state:test`
-- `npx nx run @8f4e/web-ui:test`
+- `npx nx run @8f4e/editor-plugin-url:test`
+- `npx nx run @8f4e/editor-plugin-url:typecheck`
+- `npx nx run @8f4e/editor-default:test`
 - `rg -n "@url|https://|window.open|noopener|noreferrer" editor docs`
 
 ## Success Criteria
 
-- [ ] `; @url 8f4e.com` is recognized as an editor directive.
+- [ ] `; @url 8f4e.com` is recognized as a runtime directive.
 - [ ] The URL renders as a clickable element in the editor.
 - [ ] Activating the element opens `https://` plus the directive value in a new browser tab.
 - [ ] Unsupported or malformed URLs fail safely without breaking rendering.
 - [ ] The compiler continues to ignore the directive.
-- [ ] The directive is documented in the editor directives docs.
+- [ ] The directive is documented in the runtime directives docs.
 
 ## Affected Components
 
-- `editor/core/editor-state/src/directives/` - URL directive parsing and graphic-data integration
-- `editor/core/web-ui/src/drawers/codeBlocks` - URL rendering and interaction handling
-- `editor/docs/editor-directives.md` - directive documentation
+- `editor/plugins-web/url/` - new plugin for argument interpretation, private layout and drawing, browser link activation, and tests
+- `editor/compositions/editor-default/` - optional plugin installation and integration tests
+- `editor/core/editor-state/` - unchanged shared directive, layout, and pointer services
+- `editor/core/editor-core/docs/runtime-directives.md` - directive documentation
 
 ## Risks & Considerations
 
@@ -94,7 +97,7 @@ Key requirements:
 
 ## Related Items
 
-- **Related**: `docs/todos/241-load-project-from-query-param-url.md`
+- **Related**: [TODO 241: Load project from query-param URL](archived/241-load-project-from-query-param-url.md)
 - **Related**: [TODO 210: Expose editor editing handles and add an external WebMCP adapter](archived/210-add-editor-editing-handles-and-webmcp-adapter.md)
 
 ## Notes

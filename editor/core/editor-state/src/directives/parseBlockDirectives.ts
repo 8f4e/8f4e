@@ -3,7 +3,7 @@ import { parseDirectiveRecords } from './directiveRecords';
 
 /**
  * Scans every line of a code block's raw source and returns a flat array of
- * parsed editor directive records (`; @name`) from directive comments.
+ * parsed runtime directive records (`; @name`) from directive comments.
  *
  * One record is emitted per matching directive in source line order.
  */

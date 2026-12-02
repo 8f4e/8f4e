@@ -20,7 +20,7 @@ export const referenceTools: ToolDefinition[] = [
 		name: 'search_docs',
 		title: 'Search bundled 8f4e documentation',
 		description:
-			'Find language concepts, instructions, compiler directives, and editor directives. Returns up to 20 topic names and summaries with total and nextOffset; use get_docs to read a topic. An empty query browses the catalog. This does not refresh the live-source revision baseline.',
+			'Find language concepts, instructions, compiler directives, and runtime directives. Returns up to 20 topic names and summaries with total and nextOffset; use get_docs to read a topic. An empty query browses the catalog. This does not refresh the live-source revision baseline.',
 		inputSchema: objectInput({ query, offset }, ['query']),
 		readOnly: true,
 		run: args => {

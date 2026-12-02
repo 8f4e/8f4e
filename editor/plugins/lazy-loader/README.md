@@ -1,7 +1,7 @@
 # Lazy Plugin Loader
 
 `@8f4e/editor-plugin-lazy-loader` is a regular editor plugin that automatically installs other plugins when their
-cached editor directives match. Fixed plugins still go directly into the editor's `plugins` array. Lazy entries
+cached runtime directives match. Fixed plugins still go directly into the editor's `plugins` array. Lazy entries
 supply a loading scope, lightweight matching logic, and a dynamic import.
 
 ```ts
@@ -37,7 +37,7 @@ cached `codeBlock.parsedDirectives` records without serializing the project or p
 `hasDirective(directives, name)` matches an exact directive name without requiring its implementation to be installed.
 `hasConfig(directives, root)` matches raw `@config` paths equal to the root or beginning with `${root}.`, allowing
 configuration to trigger loading before its schema exists. Presence triggers loading; the loaded plugin owns argument
-validation. These helpers consume parsed records directly, including chained and trailing editor directives.
+validation. These helpers consume parsed records directly, including chained and trailing runtime directives.
 
 The loader scans during setup and automatically after completed project changes, including typing, paste, module
 insertion, API edits, undo/redo, file opens, URL loads, and session restoration. It also watches changes to the current

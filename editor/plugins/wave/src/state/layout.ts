@@ -1,5 +1,5 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
-import { displayRowToGridRow, matchEditorDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
+import { displayRowToGridRow, matchRuntimeDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
 import {
 	getCodeBlockMemoryScope,
 	prepareAddressBinding,
@@ -19,7 +19,7 @@ export function registerWavePreparation(
 	const contribution = layout.createContribution();
 	const heights = { wave: 2, wave2: 4, wave4: 8 };
 	const unsubscribe = subscribeToBlockPreparation(store, layout, 'compiler.result', ({ codeBlock, state }, reason) => {
-		const items = matchEditorDirectives(
+		const items = matchRuntimeDirectives(
 			codeBlock.parsedDirectives,
 			Object.keys(heights).map(name => ({ name }))
 		).flatMap(directive => {

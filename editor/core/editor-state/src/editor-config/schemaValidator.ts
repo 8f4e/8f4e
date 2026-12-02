@@ -7,7 +7,7 @@ import type {
 	JSONSchemaLike,
 	State,
 } from '@8f4e/editor-state-types';
-import { isMemoryId } from '../directives/editorDirectiveArgumentTypes';
+import { isMemoryId } from '../directives/runtimeDirectiveArgumentTypes';
 import resolveMemoryIdentifier from '../memory/resolveMemoryIdentifier';
 import { formatDidYouMeanSuffix } from './suggestions';
 

@@ -103,7 +103,7 @@ test.each([false, true])('renders multiple block-bound textures with entry execu
 			expect(readPixel(...origin('rgba'))).toEqual([255, 0, 0, 255]);
 		});
 		expect(load).toHaveBeenCalledOnce();
-		expect(editor.state.codeErrors['editor-directives']).toEqual([]);
+		expect(editor.state.codeErrors['runtime-directives']).toEqual([]);
 		expect(editor.state.codeErrors.compiler).toEqual([]);
 		const framesAddress = editor.state.compiler.result.memoryPlan.modules.screen.memory.frames.allocationUnitAddress;
 		const frames = new Int32Array(compiler.getMemory()!.buffer);

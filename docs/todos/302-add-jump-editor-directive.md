@@ -1,5 +1,5 @@
 ---
-title: 'TODO: Add jump editor directive for code block navigation'
+title: 'TODO: Add jump runtime directive for code block navigation'
 priority: Medium
 effort: 4-8h
 created: 2026-03-14
@@ -8,7 +8,7 @@ status: Open
 completed: null
 ---
 
-# TODO: Add jump editor directive for code block navigation
+# TODO: Add jump runtime directive for code block navigation
 
 ## Problem Description
 
@@ -18,20 +18,20 @@ That makes it awkward to build navigable projects where one block acts as an ent
 
 ## Proposed Solution
 
-Add a new editor-only directive:
+Add a new runtime directive supported by the editor:
 
 ```txt
 ; @jump foo
 ```
 
-The directive should take exactly one argument: the target code block id. Clicking the directive row should select the matching code block and center the viewport on it, using the same viewport movement behavior as existing jump navigation.
+The directive should take exactly one argument: the target code block's source name. Clicking the directive row should select the matching code block in the current project level and center the viewport on it, using the existing jump navigation behavior.
 
 Key requirements:
 
 - Treat `@jump` as editor metadata only, not as a compiler instruction.
-- Resolve the directive argument directly against code block `id`.
+- Resolve the directive argument directly against the code block's source `name` in the current level.
 - Do not depend on `@favorite` or any other directive.
-- If no matching code block exists, treat activation as a no-op.
+- If no unique matching code block exists, treat activation as a no-op.
 - Keep the behavior local to the editor interaction/rendering pipeline.
 
 ## Anti-Patterns
@@ -43,56 +43,56 @@ Key requirements:
 
 ## Implementation Plan
 
-### Step 1: Add directive-owned jump parsing
-- Create a `jump` directive feature under the central editor directive system.
-- Parse `; @jump <code-block-id>` and reject missing-argument forms.
-- Represent the directive as clickable row-level widget metadata tied to the directive line.
+### Step 1: Interpret the directive in the jump plugin
+- Create `@8f4e/editor-plugin-jump` under `editor/plugins/jump/`.
+- Match cached `jump` records with `matchRuntimeDirectives` from `@8f4e/editor-state`; require exactly one source name argument.
+- Keep clickable-row data private to the plugin and use the shared layout and drawer services for geometry and rendering.
 
 ### Step 2: Reuse existing code block navigation
-- Connect jump activation to the current code-block jump/viewport-centering path.
-- Resolve by target `id` only.
-- Preserve current behavior when the target block cannot be found.
+- Subscribe to shared code-block pointer events and consume jump activations before default editor interactions.
+- Match the target's source name in the active level, then call the existing `jumpToCodeBlock` helper with its `creationIndex` to select and center the block. The favorite-specific event is not needed.
+- Do nothing when the target is missing or ambiguous; dispose the plugin's layout contributions, drawer, and listeners on teardown.
 
 ### Step 3: Add interaction tests and docs
-- Add parser, hit-testing, and click-to-jump tests in editor-state.
+- Add argument, hit-testing, and click-to-jump tests alongside the jump plugin.
+- Install the optional plugin in the default editor composition and test activation through shared navigation.
 - Verify that the selected block and viewport update correctly after clicking a valid jump directive.
-- Document `@jump` in the editor directives docs with at least one example.
+- Document `@jump` in the runtime directives docs with at least one example.
 
 ## Validation Checkpoints
 
-- `npx nx run editor:test`
-- `npx nx run editor:typecheck`
-- `rg -n "@jump|jumpToFavoriteCodeBlock|jumpToCodeBlock" editor/docs editor/core/editor-state/src`
+- `npx nx run @8f4e/editor-plugin-jump:test`
+- `npx nx run @8f4e/editor-plugin-jump:typecheck`
+- `npx nx run @8f4e/editor-default:test`
 
 ## Success Criteria
 
-- [ ] `; @jump foo` is recognized as an editor directive.
-- [ ] Clicking a valid `@jump` directive selects the target code block with id `foo`.
+- [ ] `; @jump foo` is recognized as a runtime directive.
+- [ ] Clicking a valid `@jump` directive selects the uniquely named target code block `foo` in the current level.
 - [ ] The viewport centers on the target block after the jump.
-- [ ] Missing targets fail safely without throwing or breaking interaction.
+- [ ] Missing or ambiguous targets fail safely without throwing or breaking interaction.
 - [ ] The compiler continues to ignore the directive.
-- [ ] The directive is documented in the editor directives docs.
+- [ ] The directive is documented in the runtime directives docs.
 
 ## Affected Components
 
-- `editor/core/editor-state/src/directives/` - jump directive parsing, widget registration, and interaction
-- `editor/core/editor-state/src/input/blockNavigation.ts` - reused jump navigation path
-- `editor/docs/editor-directives.md` - directive documentation
+- `editor/plugins/jump/` - new plugin for argument interpretation, private layout and drawing, interaction, and tests
+- `editor/compositions/editor-default/` - optional plugin installation and integration tests
+- `editor/core/editor-state/` - unchanged shared directive, layout, pointer, and `jumpToCodeBlock` navigation services
+- `editor/core/editor-core/docs/runtime-directives.md` - directive documentation
 
 ## Risks & Considerations
 
-- **Naming drift**: the current navigation event naming is favorite-specific, which may become misleading if reused for generic block jumps.
 - **Hit-testing overlap**: click handling for `@jump` should not interfere with dragging, cursor placement, or other directive widgets.
-- **Duplicate ids**: if duplicate code block ids are possible, the resolution rule should be explicit and tested.
+- **Duplicate names**: test that ambiguous names in the current level do not trigger a jump.
 - **Collapsed blocks**: jump activation should still target the correct block regardless of hide/collapse display transformations.
 
 ## Related Items
 
-- **Related**: `docs/todos/299-move-favorite-directive-under-central-directive-system.md`
-- **Related**: `docs/todos/300-extract-directive-editing-into-shared-feature.md`
+- **Related**: [TODO 299: Move favorite directive under central directive system](archived/299-move-favorite-directive-under-central-directive-system.md)
+- **Related**: [TODO 300: Extract directive editing into shared feature](archived/300-extract-directive-editing-into-shared-feature.md)
 - **Related**: `docs/todos/297-add-url-editor-directive.md`
 
 ## Notes
 
-- This TODO reflects the narrowed design: `@jump` resolves directly to a code block id and does not depend on `@favorite`.
-- If the existing favorite-specific event naming is reused internally, a follow-up cleanup may still be worthwhile to make the navigation API generic.
+- This TODO reflects the narrowed design: `@jump` resolves a source name in the active level and does not depend on `@favorite`.

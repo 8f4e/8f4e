@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import initState, {
 	applyCodeBlockSourceEdits,
 	insertCodeBlocks,
-	matchEditorDirectives,
+	matchRuntimeDirectives,
 	serializeCodeBlocks,
 	serializeProjectLevel,
 	setGridSize,
@@ -38,7 +38,7 @@ function setup(projectSource = source) {
 }
 
 function matched(block: EditorCodeBlock) {
-	return matchEditorDirectives(block.parsedDirectives, [{ name: 'future' }]);
+	return matchRuntimeDirectives(block.parsedDirectives, [{ name: 'future' }]);
 }
 
 describe('source-owned block directive facts', () => {
@@ -181,7 +181,7 @@ describe('cached directive records', () => {
 					block.gridX,
 					block.gridY,
 					state.editorConfig.export?.fileName,
-					state.codeErrors['editor-directives'][0]?.lineNumber,
+					state.codeErrors['runtime-directives'][0]?.lineNumber,
 				]);
 			})
 		);
@@ -196,7 +196,7 @@ describe('cached directive records', () => {
 		for (const value of seen) expect(value).toEqual([20, 30, 'updated', 3]);
 		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: ['note audio', '; @pos 20 30', 'noteEnd'] }]);
 		expect(state.editorConfig.export?.fileName).toBeUndefined();
-		expect(state.codeErrors['editor-directives']).toEqual([]);
+		expect(state.codeErrors['runtime-directives']).toEqual([]);
 	});
 
 	it('delivers existing unknown records to late layout subscribers and reuses them during layout changes', () => {

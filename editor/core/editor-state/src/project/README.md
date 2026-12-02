@@ -163,7 +163,7 @@ See [memory lookup and access](../memory/README.md) for resolving compiler memor
 
 - See `blocks/` for block manipulation helpers
 - See `entries/` and `serialization/` for project entry and serialization implementations
-- See `../../../editor-core/docs/editor-directives.md` for editor-only directive syntax (`; @...`) and supported directives
+- See `../../../editor-core/docs/runtime-directives.md` for runtime directive syntax (`; @...`) and directives supported by the editor
 
 See [layout contributions](../layout/README.md) for how plugins reserve space within blocks.
 

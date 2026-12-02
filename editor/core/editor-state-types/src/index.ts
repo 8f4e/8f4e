@@ -9,7 +9,6 @@ import type { ProjectEditOptions } from './features/code-blocks/projectTransacti
 import type {
 	CodeBlockType,
 	EditorCodeBlock,
-	EditorDirectiveLinePresentation,
 	EditorProjectState,
 	EntryBounds,
 	MemoryIdentifier,
@@ -17,6 +16,7 @@ import type {
 	MemoryWriteTarget,
 	ParsedDirectiveRecord,
 	ProjectLevel,
+	RuntimeDirectiveLinePresentation,
 	TypedValueKind,
 } from './features/code-blocks/types';
 import type { ActivateDialogButtonEvent, DialogButton, DialogContent } from './features/dialog/types';
@@ -70,7 +70,6 @@ export type {
 	DialogButton,
 	DialogContent,
 	EditorCodeBlock,
-	EditorDirectiveLinePresentation,
 	EditorProjectState,
 	EntryBounds,
 	EventDispatcher,
@@ -90,6 +89,7 @@ export type {
 	Position,
 	ProjectLevel,
 	ProjectViewport,
+	RuntimeDirectiveLinePresentation,
 	Size,
 	TypedValueKind,
 	ViewportScrollEvent,

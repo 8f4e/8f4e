@@ -42,7 +42,7 @@ export interface MemoryWriteTarget {
 export type MemoryWriter = (target: MemoryWriteTarget, value: number) => void;
 
 /** Raw source columns used to highlight a line's comment and its @ markers. */
-export interface EditorDirectiveLinePresentation {
+export interface RuntimeDirectiveLinePresentation {
 	/** First unquoted semicolon, or -1 when there is no comment. */
 	readonly commentStart: number;
 	readonly directiveMarkerPositions: readonly number[];
@@ -53,12 +53,12 @@ export interface CodeBlockSourcePreparation {
 	instructionLineBySourceLine: Array<number | undefined>;
 	parsedMemoryLineBySourceLine: Array<CompilerASTLine | undefined>;
 	/** Comment and directive marker positions, indexed by zero-based raw source line. */
-	directiveLines: readonly EditorDirectiveLinePresentation[];
+	directiveLines: readonly RuntimeDirectiveLinePresentation[];
 }
 
 /**
  * A single parsed directive record found in a code block's raw lines.
- * Covers editor directives (`; @name`).
+ * Covers runtime directives (`; @name`).
  * Multiple records may come from the same source line when directives are
  * chained in one comment.
  */
@@ -137,7 +137,7 @@ export interface EditorCodeBlock {
 	projectMemoryExposures?: readonly ProjectMemoryExposure[];
 	/**
 	 * Parsed directive records derived from this block's code lines during the central update pass.
-	 * Covers editor directives (`; @name`).
+	 * Covers runtime directives (`; @name`).
 	 * Populated once per update; consumers should prefer these over rescanning raw code lines.
 	 */
 	parsedDirectives: ParsedDirectiveRecord[];

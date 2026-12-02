@@ -406,7 +406,7 @@ entryEnd`),
 	const memory = editor.state.compiler.result.memoryPlan.modules.counter.memory.count;
 	await vi.waitFor(() => expect(editor.getMemoryViews().int32[memory.allocationUnitAddress]).toBeGreaterThan(2));
 	expect(editor.state.codeErrors.compiler).toEqual([]);
-	expect(editor.state.codeErrors['editor-directives']).toEqual([]);
+	expect(editor.state.codeErrors['runtime-directives']).toEqual([]);
 	expect(editor.state.envConstantContributions.workerRuntime).toEqual(['const CONTROL_RATE 50']);
 });
 
@@ -422,7 +422,7 @@ test('compiles a loaded project through the compiler plugin and refreshes editor
 		{ timeout: 10000 }
 	);
 	expect(editor.state.codeErrors.compiler).toEqual([]);
-	expect(editor.state.codeErrors['editor-directives']).toEqual([]);
+	expect(editor.state.codeErrors['runtime-directives']).toEqual([]);
 	expect(editor.state.editorConfig.recompileDebounceDelay).toBe(10);
 	expect(editor.state.compiler.isCompiling).toBe(false);
 	expect(editor.state.info.compiler?.wasmByteCodeBytes).toBeGreaterThan(0);
@@ -781,7 +781,7 @@ entryEnd`;
 	);
 	expect(reopened.state.compiler.result.memoryDefaultsByModuleId['right/counter'][0].value).toBe(1);
 	expect(reopened.state.codeErrors.compiler).toEqual([]);
-	expect(reopened.state.codeErrors['editor-directives']).toEqual([]);
+	expect(reopened.state.codeErrors['runtime-directives']).toEqual([]);
 });
 
 test('loads an example without a generated preview and omits its image', async () => {

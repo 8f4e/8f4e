@@ -1,4 +1,4 @@
-import type { EditorDirectiveLinePresentation, ParsedDirectiveRecord } from '@8f4e/editor-state-types';
+import type { ParsedDirectiveRecord, RuntimeDirectiveLinePresentation } from '@8f4e/editor-state-types';
 import { parseFunctionDocumentationTagLine } from '@8f4e/tokenizer';
 import { parseDirectiveLineRecords } from './parseDirectiveLineRecords';
 
@@ -29,7 +29,7 @@ export function isOrdinaryCommentLine(line: string): boolean {
 
 export function parseDirectiveRecords(
 	code: string[],
-	directiveLines?: EditorDirectiveLinePresentation[]
+	directiveLines?: RuntimeDirectiveLinePresentation[]
 ): ParsedDirectiveRecord[] {
 	const records: ParsedDirectiveRecord[] = [];
 	let previousRecord: ParsedDirectiveRecord | undefined;
@@ -71,11 +71,11 @@ export function parseDirectiveRecords(
 }
 
 /** Prepares directive records and one set of highlighting positions per physical source line. */
-export function prepareEditorDirectives(code: string[]): {
+export function prepareRuntimeDirectives(code: string[]): {
 	records: ParsedDirectiveRecord[];
-	directiveLines: readonly EditorDirectiveLinePresentation[];
+	directiveLines: readonly RuntimeDirectiveLinePresentation[];
 } {
-	const directiveLines: EditorDirectiveLinePresentation[] = [];
+	const directiveLines: RuntimeDirectiveLinePresentation[] = [];
 	return { records: parseDirectiveRecords(code, directiveLines), directiveLines };
 }
 
@@ -93,7 +93,7 @@ export function serializeDirectiveComments(directives: DirectiveComment[]): stri
  * Selects matching records and resolves aliases to canonical directive names.
  * Preserves source order, duplicates, and source context without reparsing source.
  */
-export function matchEditorDirectives(
+export function matchRuntimeDirectives(
 	records: readonly ParsedDirectiveRecord[],
 	definitions: readonly { name: string; aliases?: readonly string[] }[]
 ): ParsedDirectiveRecord[] {

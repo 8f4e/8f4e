@@ -102,7 +102,7 @@ it('starts both runtimes after compilation and keeps their constants and info se
 		'const AUDIO_BUFFER_SIZE 128',
 	]);
 	expect(test.state.envConstantContributions.workerRuntime).toEqual(['const CONTROL_RATE 25']);
-	expect(test.state.codeErrors['editor-directives']).toEqual([]);
+	expect(test.state.codeErrors['runtime-directives']).toEqual([]);
 	test.compile();
 	await vi.waitFor(() => expect(test.worklets).toHaveLength(1));
 	expect(test.workers).toHaveLength(1);
@@ -153,7 +153,7 @@ it('removes each plugin’s resources and contributions without disposing the ot
 	expect(test.workers[0].terminate).toHaveBeenCalledOnce();
 	expect(test.state.editorConfig.workerRuntime).toBeUndefined();
 	expect(test.state.editorConfig.audioRuntime).toMatchObject({ enabled: true });
-	expect(test.state.codeErrors['editor-directives']).toContainEqual(
+	expect(test.state.codeErrors['runtime-directives']).toContainEqual(
 		expect.objectContaining({ message: expect.stringContaining("unknown config path 'workerRuntime.enabled'") })
 	);
 	expect(test.state.envConstantContributions.workerRuntime).toBeUndefined();
@@ -162,7 +162,7 @@ it('removes each plugin’s resources and contributions without disposing the ot
 	expect(test.worklets[0].disconnect).toHaveBeenCalledOnce();
 	expect(test.audioContext.close).not.toHaveBeenCalled();
 	expect(test.state.editorConfig.audioRuntime).toBeUndefined();
-	expect(test.state.codeErrors['editor-directives']).toContainEqual(
+	expect(test.state.codeErrors['runtime-directives']).toContainEqual(
 		expect.objectContaining({ message: expect.stringContaining("unknown config path 'audioRuntime.enabled'") })
 	);
 	expect(test.state.envConstantContributions.audioRuntime).toBeUndefined();

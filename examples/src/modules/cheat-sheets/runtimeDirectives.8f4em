@@ -3,13 +3,13 @@
 entry main
 entryEnd
 
-constants editorDirectives
+constants runtimeDirectives
 ; @public
-; Editor directives cheat sheet.
+; Runtime directives cheat sheet.
 ; Literal examples below use "@ name" so they stay visible as text.
 ; @tab 82
 ;
-; Global editor directives
+; Global runtime directives
 ; @ config color.<path> <value>	Override a named editor color.
 ; @ config font <font>	Change the editor font.
 ; @ config export.fileName <fileName>	Set the export file name for the project.
@@ -22,7 +22,6 @@ constants editorDirectives
 ; Code block directives
 ; @ button <memoryAddress> [offValue] [onValue]	Add a momentary button widget.
 ; @ bars <pointerSource> <elementCount> [minValue maxValue]	Draw vertical bars over a typed pointer range.
-; @ disabled	Mark the block as disabled.
 ; @ favorite	Mark the block as a favorite.
 ; @ group <name> [nonstick]	Group blocks together for dragging behavior.
 ; @ hide	Collapse the rest of the block behind "...".

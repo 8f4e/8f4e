@@ -1,5 +1,5 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
-import { displayRowToGridRow, matchEditorDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
+import { displayRowToGridRow, matchRuntimeDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
 import { getCodeBlockMemoryScope, prepareBuffer } from '@8f4e/editor-state/memory';
 import type { EditorCodeBlock, EditorLayoutRegistry } from '@8f4e/editor-state-types';
 import { createBarsDirectiveData } from '../helpers/data';
@@ -16,7 +16,7 @@ export function registerBarsPreparation(
 		layout,
 		'compiler.result',
 		({ codeBlock: graphicData, state }, reason) => {
-			const items = matchEditorDirectives(graphicData.parsedDirectives, [{ name: 'bars' }]).flatMap(directive => {
+			const items = matchRuntimeDirectives(graphicData.parsedDirectives, [{ name: 'bars' }]).flatMap(directive => {
 				const data = createBarsDirectiveData(directive.args, directive.sourceLineIndex);
 				return data ? [data] : [];
 			});

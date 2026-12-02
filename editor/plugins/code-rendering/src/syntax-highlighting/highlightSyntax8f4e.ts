@@ -1,6 +1,6 @@
-import type { EditorDirectiveLinePresentation } from '@8f4e/editor-state-types';
+import type { RuntimeDirectiveLinePresentation } from '@8f4e/editor-state-types';
 import { knownInstructionNameSet } from '@8f4e/language-spec';
-import highlightEditorDirective from './highlightEditorDirective';
+import highlightRuntimeDirective from './highlightRuntimeDirective';
 import type { SyntaxFonts, SyntaxHighlighting } from './types';
 
 const instructionRegExp = new RegExp(
@@ -16,7 +16,7 @@ const instructionRegExp = new RegExp(
 
 export default function highlightSyntax8f4e<T>(
 	code: readonly string[],
-	directiveLines: readonly EditorDirectiveLinePresentation[],
+	directiveLines: readonly RuntimeDirectiveLinePresentation[],
 	fonts: SyntaxFonts<T>
 ): SyntaxHighlighting<T> {
 	return code.map((line, sourceLineIndex) => {
@@ -64,7 +64,7 @@ export default function highlightSyntax8f4e<T>(
 			colors[match.index + 2] = fonts.fontNumbers;
 		}
 
-		highlightEditorDirective(directiveMarkerPositions, colors, fonts.fontCode, fonts.fontCodeComment);
+		highlightRuntimeDirective(directiveMarkerPositions, colors, fonts.fontCode, fonts.fontCodeComment);
 		return colors;
 	});
 }

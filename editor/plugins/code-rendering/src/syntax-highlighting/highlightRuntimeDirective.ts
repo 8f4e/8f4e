@@ -1,8 +1,8 @@
 /**
- * Highlights only the `@` marker of editor directives as code. The directive
+ * Highlights only the `@` marker of runtime directives as code. The directive
  * name and arguments retain the surrounding comment style.
  */
-export default function highlightEditorDirective<T>(
+export default function highlightRuntimeDirective<T>(
 	markerPositions: readonly number[],
 	colors: Array<T | undefined>,
 	code: T,

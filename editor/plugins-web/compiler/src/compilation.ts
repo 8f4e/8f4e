@@ -1,7 +1,6 @@
 import { serializeDiagnostic } from '@8f4e/compiler-diagnostics';
 import type { EditorPluginContext, LoadingIndicatorHandle } from '@8f4e/editor-core';
 import { logMessage, projectCompilerResult, serializeProjectLevel } from '@8f4e/editor-state';
-import type { CodeError } from '@8f4e/editor-state-types';
 import type { CompilerDiagnostic } from '@8f4e/language-spec';
 import { WASM_MEMORY_PAGE_SIZE } from '@8f4e/language-spec';
 import { hasTestEntry } from '@8f4e/test-runner';
@@ -20,7 +19,6 @@ export interface CompilerDiagnostics {
 	completedRevision: number | null;
 	status: 'pending' | 'compiling' | 'ready' | 'disposed';
 	compilationErrors: CompilerDiagnostic[];
-	editorDirectiveErrors: CodeError[];
 }
 
 export default function installCompilation(
@@ -177,7 +175,6 @@ export default function installCompilation(
 					: 'pending',
 		compilationErrors:
 			!disposed && completedRevision === state.compilerInputRevision ? structuredClone(compilationErrors) : [],
-		editorDirectiveErrors: structuredClone(state.codeErrors['editor-directives'] ?? []),
 	});
 	return { dispose, getDiagnostics };
 }

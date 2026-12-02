@@ -157,7 +157,7 @@ Responsibilities:
 - Unit test fixed-size framing across arbitrary chunk boundaries.
 - Unit test callback fanout for one configured port.
 - Unit test lifecycle cleanup, queue clearing on resync, and disconnect/read failure behavior.
-- Update editor directive docs with `@serialIn` and `@serialInCallback`, and document `state.info.serial`.
+- Update runtime directive docs with `@serialIn` and `@serialInCallback`, and document `state.info.serial`.
 
 ## Validation Checkpoints
 
@@ -175,14 +175,14 @@ Responsibilities:
 - [ ] Callbacks receive `(ptr, length)`.
 - [ ] Partial queues are cleared on compile/memory/export rebinding.
 - [ ] Disconnects cancel readers, clear queues, refresh `info.serial`, and surface unavailable-port errors.
-- [ ] Malformed directives, duplicate pipelines, missing ports, missing buffers, and missing exports produce plugin-owned editor directive errors.
+- [ ] Malformed directives, duplicate pipelines, missing ports, missing buffers, and missing exports produce plugin-owned runtime directive errors.
 - [ ] Device discovery, directive parsing, framing, callback fanout, and lifecycle cleanup have focused tests.
 
 ## Affected Components
 
 - `editor/plugins-web/serial-input` - new serial plugin implementation, WASM access, and tests.
 - `editor/compositions/editor-default/src/index.ts` - compose the factory with navigator and current compiler-resource getters.
-- `editor/core/editor-core/docs/editor-directives.md` - document `@serialIn`, `@serialInCallback`, and `state.info.serial`.
+- `editor/core/editor-core/docs/runtime-directives.md` - document `@serialIn`, `@serialInCallback`, and `state.info.serial`.
 
 ## Risks & Considerations
 
