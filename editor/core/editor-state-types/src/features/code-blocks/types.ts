@@ -67,6 +67,8 @@ export interface ParsedDirectiveRecord {
 	name: string;
 	/** Whitespace-split arguments after the name; valid long-argument references are resolved in live editor records. */
 	args: string[];
+	/** Original labels for resolved long arguments, indexed by argument position; absent when none are resolved. */
+	longArgumentReferences?: readonly (string | undefined)[];
 	/** Zero-based raw line index within the code block */
 	sourceLineIndex: number;
 	/** True when the directive appears as a trailing inline comment on a non-directive line */
@@ -167,7 +169,7 @@ export interface ProjectLevel {
 export type EditorProjectState = {
 	/** Recursive project-tree root. */
 	rootLevel: ProjectLevel;
-	/** Original directive arguments indexed by their editable `[long:n]` labels, retained until project replacement. */
+	/** Current directive argument values indexed by their editable `[long:n]` labels, retained until project replacement. */
 	longDirectiveArguments: ReadonlyMap<string, string>;
 	/** Direct reference to the project level currently open in the editor. */
 	activeLevel: ProjectLevel;

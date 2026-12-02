@@ -71,6 +71,31 @@ describe('history tracking effect', () => {
 		expectNoHistoryAction({ state, events }, 'redo');
 	});
 
+	it('does not record long argument value edits or discard existing redo steps', () => {
+		const first = 'a'.repeat(100);
+		const second = 'b'.repeat(100);
+		const { state, store, events } = createHistoryEditor({
+			...EMPTY_DEFAULT_PROJECT,
+			notes: [{ id: 0, code: ['note asset', `; @future ${first}`, 'noteEnd'] }],
+		});
+		const asset = () => state.project.rootLevel.blocks.find(block => block.name === 'asset')!;
+		const reference = asset().parsedDirectives[0].longArgumentReferences![0]!;
+		store.projectTransactions.apply(
+			{ updates: [{ codeBlock: asset(), code: [...asset().code.slice(0, -1), '; comment', 'noteEnd'] }] },
+			{ history: 'checkpoint' }
+		);
+		events.dispatch('undo');
+		expect(asset().code).not.toContain('; comment');
+		store.projectTransactions.setLongDirectiveArgument(reference, second);
+		expect(asset().parsedDirectives[0].args).toEqual([second]);
+		expectNoHistoryAction({ state, events }, 'undo');
+		events.dispatch('redo');
+		expect(asset().code).toContain('; comment');
+		expect(asset().parsedDirectives[0].args).toEqual([second]);
+		events.dispatch('undo');
+		expect(asset().parsedDirectives[0].args).toEqual([second]);
+	});
+
 	it('cancels a pending history snapshot when disposed', async () => {
 		const { state, store, events, disposeHistory } = createHistoryEditor({
 			...EMPTY_DEFAULT_PROJECT,

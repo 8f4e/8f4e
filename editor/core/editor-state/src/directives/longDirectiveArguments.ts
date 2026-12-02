@@ -34,34 +34,35 @@ function mapDirectiveArguments(code: readonly string[], transform: (argument: st
 	return result;
 }
 
-/** Builds the project-local argument lookup during loading. Values remain available until project replacement. */
+/** Owns project-local argument references, which remain available until project replacement. */
 export class LongDirectiveArguments {
 	readonly values = new Map<string, string>();
-	private readonly references = new Map<string, string>();
 	private readonly reserved = new Set<string>();
 	private nextId = 0;
 
-	/** Reserve authored labels before compacting any blocks so missing references remain missing. */
+	/** Reserve authored missing labels so later allocations cannot resolve them accidentally. */
 	reserveMissingReferences(code: readonly string[]): void {
 		if (!code.some(line => line.includes('[long:'))) return;
 		parseDirectiveRecords(code, undefined, label => {
-			if (isLongDirectiveArgumentReference(label)) this.reserved.add(label);
+			if (isLongDirectiveArgumentReference(label) && !this.values.has(label)) this.reserved.add(label);
 		});
+	}
+
+	/** Allocate a fresh reference even when another argument has the same value. */
+	create(value: string): string {
+		let label: string;
+		do {
+			label = `[long:${this.nextId++}]`;
+		} while (this.reserved.has(label));
+		this.values.set(label, value);
+		return label;
 	}
 
 	compact(code: readonly string[]): string[] {
 		if (!code.some(line => line.length > MAX_INLINE_ARGUMENT_LENGTH)) return [...code];
 		return mapDirectiveArguments(code, argument => {
 			if (argument.length <= MAX_INLINE_ARGUMENT_LENGTH || isLongDirectiveArgumentReference(argument)) return argument;
-			const existing = this.references.get(argument);
-			if (existing !== undefined) return existing;
-			let label: string;
-			do {
-				label = `[long:${this.nextId++}]`;
-			} while (this.reserved.has(label));
-			this.values.set(label, argument);
-			this.references.set(argument, label);
-			return label;
+			return this.create(argument);
 		});
 	}
 }

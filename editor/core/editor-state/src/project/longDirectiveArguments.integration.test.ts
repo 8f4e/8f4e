@@ -46,12 +46,17 @@ entryEnd`);
 	const voice = group.childLevel!.blocks.find(block => block.name === 'voice')!;
 	const firstLabel = settings.code[1].split(' ')[3];
 	const secondLabel = group.code[1].split(' ')[2];
+	const voiceLabel = voice.code[2].split(' ')[2];
 	expect(firstLabel).toMatch(/^\[long:\d+\]$/);
 	expect(secondLabel).toMatch(/^\[long:\d+\]$/);
-	expect(voice.code).toContain(`; - ${firstLabel}`);
-	expect(voice.displayModel.lines.map(line => line.text)).toContain(`; - ${firstLabel}`);
+	expect(voiceLabel).toMatch(/^\[long:\d+\]$/);
+	expect(voiceLabel).not.toBe(firstLabel);
+	expect(voice.code).toContain(`; - ${voiceLabel}`);
+	expect(voice.displayModel.lines.map(line => line.text)).toContain(`; - ${voiceLabel}`);
 	expect(state.project.longDirectiveArguments.get(firstLabel)).toBe(first);
 	expect(state.project.longDirectiveArguments.get(secondLabel)).toBe(second);
+	expect(state.project.longDirectiveArguments.get(voiceLabel)).toBe(first);
+	expect(state.project.longDirectiveArguments.size).toBe(3);
 	expect(state.editorConfig).toEqual({ test: first });
 	expect(voice.parsedDirectives[0].args).toEqual([first]);
 	expect(JSON.stringify(serializeProjectLevel(state.project.rootLevel))).not.toContain(first);
@@ -113,6 +118,91 @@ it('retains loaded values for history, leaves edited arguments inline and clears
 	expect(state.project.longDirectiveArguments.has(firstLabel)).toBe(false);
 	expect(state.project.longDirectiveArguments.size).toBe(1);
 	expect(state.codeErrors['runtime-directives']).toHaveLength(1);
+});
+
+it('replaces values in place and settles every referring directive without changing compiler input or source history', () => {
+	const { store, state, load, block } = setup();
+	store.registerConfigSchemas({ test: { root: 'test', schema: { type: 'string' } } });
+	load(`8f4e/v1
+note settings
+; @config test ${first}
+noteEnd
+note other
+; @future ${first}
+noteEnd
+entry main
+group audio
+entry main
+module voice
+; @future
+; - short
+moduleEnd
+entryEnd
+groupEnd
+entryEnd`);
+	const settings = block('settings');
+	const other = block('other');
+	const voice = block('audio').childLevel!.blocks.find(block => block.name === 'voice')!;
+	const reference = settings.parsedDirectives[0].longArgumentReferences![1]!;
+	const otherReference = other.parsedDirectives[0].longArgumentReferences![0]!;
+	store.projectTransactions.apply({
+		updates: [{ codeBlock: voice, code: ['module voice', '; @future', `; - ${reference}`, 'moduleEnd'] }],
+	});
+	const before = store.projectTransactions.capture();
+	const revision = state.projectChange.revision;
+	const compilerRevision = state.compilerInputRevision;
+	const bucket = state.project.longDirectiveArguments;
+	const changes: string[] = [];
+	store.subscribe('projectChange', () => changes.push(voice.parsedDirectives[0].args[0]));
+	const changed = store.projectTransactions.setLongDirectiveArgument(reference, second);
+	expect(changed).toBe(true);
+	expect(state.projectChange).toEqual({ revision: revision + 1, kind: 'longArgument' });
+	expect(state.compilerInputRevision).toBe(compilerRevision);
+	expect(changes).toEqual([second]);
+	expect(state.project.longDirectiveArguments).toBe(bucket);
+	expect(bucket.size).toBe(2);
+	expect(bucket.get(reference)).toBe(second);
+	expect(bucket.get(otherReference)).toBe(first);
+	expect(settings.parsedDirectives[0].args).toEqual(['test', second]);
+	expect(other.parsedDirectives[0].args).toEqual([first]);
+	expect(state.editorConfig).toEqual({ test: second });
+	expect(store.projectTransactions.capture()).toEqual(before);
+	expect(serializeToProject(state).notes.find(note => note.code[0] === 'note settings')!.code[1]).toBe(
+		`; @config test ${second}`
+	);
+	expect(store.projectTransactions.setLongDirectiveArgument(reference, second)).toBe(false);
+	expect(store.projectTransactions.setLongDirectiveArgument('[long:999]', second)).toBe(false);
+	expect(state.projectChange.revision).toBe(revision + 1);
+	store.projectTransactions.restore(before);
+	expect(block('settings').parsedDirectives[0].args).toEqual(['test', second]);
+});
+
+it('lets plugins allocate independent references without resolving previously authored missing labels', () => {
+	const { store, state, load, block } = setup();
+	load('8f4e/v1\nnote settings\n; @future [long:0]\nnoteEnd');
+	store.projectTransactions.apply({
+		updates: [{ codeBlock: block('settings'), code: ['note settings', '; @future [long:1]', 'noteEnd'] }],
+	});
+	const revision = state.projectChange.revision;
+	const firstReference = store.projectTransactions.createLongDirectiveArgument(first);
+	const secondReference = store.projectTransactions.createLongDirectiveArgument(first);
+	expect(firstReference).toBe('[long:2]');
+	expect(secondReference).toBe('[long:3]');
+	expect(state.projectChange.revision).toBe(revision);
+	expect(state.codeErrors['runtime-directives']).toHaveLength(1);
+	store.projectTransactions.apply({
+		updates: [
+			{
+				codeBlock: block('settings'),
+				code: ['note settings', `; @future ${firstReference} ${secondReference}`, 'noteEnd'],
+			},
+		],
+	});
+	expect(block('settings').parsedDirectives[0].args).toEqual([first, first]);
+	expect(block('settings').parsedDirectives[0].longArgumentReferences).toEqual([firstReference, secondReference]);
+	expect(block('settings').code[1]).toBe(`; @future ${firstReference} ${secondReference}`);
+	expect(state.codeErrors['runtime-directives']).toEqual([]);
+	expect(serializeToProject(state).notes[0].code[1]).toBe(`; @future ${first} ${first}`);
 });
 
 it('leaves newly inserted group wrappers and nested blocks inline until the project is loaded again', () => {

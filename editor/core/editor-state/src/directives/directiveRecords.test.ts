@@ -87,6 +87,19 @@ describe('prepareRuntimeDirectives', () => {
 		expect(directiveLines[0].directiveMarkerPositions).toEqual([2]);
 		expect(records).toEqual([]);
 	});
+
+	it('retains the original labels of resolved arguments at their logical argument positions', () => {
+		const { records } = prepareRuntimeDirectives(
+			['; @unknown first [long:0]', '; - [long:1] [long:99]', '; @other inline'],
+			new Map([
+				['[long:0]', 'same'],
+				['[long:1]', 'same'],
+			])
+		);
+		expect(records[0].args).toEqual(['first', 'same', 'same', '[long:99]']);
+		expect(records[0].longArgumentReferences).toEqual([undefined, '[long:0]', '[long:1]', undefined]);
+		expect(records[1].longArgumentReferences).toBeUndefined();
+	});
 });
 
 describe('serializeDirectiveComments', () => {

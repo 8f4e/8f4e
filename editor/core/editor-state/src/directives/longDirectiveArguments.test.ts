@@ -23,14 +23,17 @@ describe('long directive arguments', () => {
 		expect(compact).toEqual([
 			source[0],
 			`; @unknown ${atLimit}\t[long:0]  @other [long:1]  `,
-			'  ; -   [long:0]\t[long:1] ',
-			`push "${other}; @unknown ${long}" ; @unknown [long:0]`,
+			'  ; -   [long:2]\t[long:3] ',
+			`push "${other}; @unknown ${long}" ; @unknown [long:4]`,
 			...source.slice(4),
 		]);
 		expect(bucket.values).toEqual(
 			new Map([
 				['[long:0]', long],
 				['[long:1]', other],
+				['[long:2]', long],
+				['[long:3]', other],
+				['[long:4]', long],
 			])
 		);
 		expect(expandLongDirectiveArguments(compact, bucket.values)).toEqual(source);

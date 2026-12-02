@@ -36,8 +36,8 @@ function setup({ store, events }: EditorPluginContext): () => void {
 	}
 
 	function onProjectChange(change: ProjectChange) {
-		// Generated source is outside the authored snapshot.
-		if (change.kind === 'generated') return;
+		// Generated source and long argument values are outside the authored snapshot.
+		if (change.kind === 'generated' || change.kind === 'longArgument') return;
 		if (change.kind === 'edit' && change.history === 'debounced') {
 			redoStack.length = 0;
 			editPending = true;

@@ -81,11 +81,25 @@ Core keeps these records current when source changes, including directives whose
 The matcher selects names, normalizes aliases, and preserves source order, duplicates, and source context
 (`sourceLineIndex` and `isTrailing`). It does not scan source or interpret feature arguments.
 
-Live records resolve long argument references automatically, so plugins receive the original strings even when the
-editable `code` contains only a `[long:n]` reference. `state.project.longDirectiveArguments` exposes the project-local,
-read-only lookup for features that need to resolve the actual source token. To change a long value, submit replacement
-source with the new argument through the normal project transaction path. New values remain inline until project
-loading creates a fresh reference bucket. Existing values remain available to history until the project is replaced.
+Live records resolve long argument references automatically, so plugins receive the current values even when the
+editable `code` contains only a `[long:n]` reference. `longArgumentReferences` on each live record identifies any
+resolved labels by argument index, and `state.project.longDirectiveArguments` exposes the project-local, read-only lookup.
+
+Plugins can replace an existing value in place without rewriting the source:
+
+```ts
+const reference = directive.longArgumentReferences?.[argumentIndex];
+if (reference !== undefined) {
+    store.projectTransactions.setLongDirectiveArgument(reference, newValue);
+}
+```
+
+This refreshes all directives using the reference and publishes a `longArgument` project change. Payload changes
+are persisted but intentionally excluded from undo/redo; restored source uses the current value of each referenced label.
+For new arguments or inline values, `store.projectTransactions.createLongDirectiveArgument(value)` allocates an
+independent label that a plugin can attach through a normal source edit. Allocation alone does not publish a change.
+Both methods work with single directive argument tokens; the plugin owns encoding and interpretation.
+Manual source editing does not automatically allocate new references. The bucket remains available until project replacement.
 
 Use `parseBlockDirectives(code)` for source that has not entered the editor, such as incoming modules, clipboard
 batches, or the lazy loader's whole-project snapshot. Live-block consumers must reuse `parsedDirectives`.

@@ -17,6 +17,7 @@ import { createChildProjectGroupPath, type ProjectObjectModel, ROOT_PROJECT_GROU
 import type { StateManager } from '@8f4e/state-manager';
 import { isOrdinaryCommentLine } from '../directives/directiveRecords';
 import resolveProjectDirectives from '../directives/global/resolveProjectDirectives';
+import { LongDirectiveArguments } from '../directives/longDirectiveArguments';
 import type { LayoutCoordinator } from '../layout/blockLayoutCoordinator';
 import {
 	cancelPendingProjectViewport,
@@ -119,6 +120,8 @@ export function createProjectTransactionService(
 ): ProjectTransactionService & { refreshConfig: () => void } {
 	const state = store.getState();
 	const projectState = state.project;
+	let longArguments = new LongDirectiveArguments();
+	projectState.longDirectiveArguments = longArguments.values;
 	let projectLoaded = false;
 	let active = false;
 	let configPending = false;
@@ -213,7 +216,7 @@ export function createProjectTransactionService(
 	const publish = (mutation: Mutation, change: ProjectChangeDetails): boolean => {
 		const { changed, compilation } = collectChanges(mutation);
 		const force = change.kind === 'restore' || change.kind === 'replace';
-		if (!changed && !force) return false;
+		if (!changed && !force && change.kind !== 'longArgument') return false;
 		if (compilation || force) store.set('compilerInputRevision', state.compilerInputRevision + 1);
 		store.set('projectChange', { revision: state.projectChange.revision + 1, ...change });
 		// Project-change subscribers may contribute synchronous layout before placement.
@@ -359,6 +362,7 @@ export function createProjectTransactionService(
 				let groupScopesChanged = removedLevels.size > 0;
 				for (const block of editedBlocks) {
 					const previousPath = block.childLevel?.path;
+					longArguments.reserveMissingReferences(block.code);
 					refreshBlockSourceMetadata(block, projectState.longDirectiveArguments);
 					if (block.childLevel && block.childLevel.path !== previousPath) groupScopesChanged = true;
 				}
@@ -398,6 +402,7 @@ export function createProjectTransactionService(
 						block,
 						...(block.childLevel ? [...walkProjectBlocks(block.childLevel)] : []),
 					])) {
+						longArguments.reserveMissingReferences(block.code);
 						block.x = block.gridX * state.viewport.vGrid;
 						block.y = block.gridY * state.viewport.hGrid;
 					}
@@ -421,13 +426,36 @@ export function createProjectTransactionService(
 		);
 	};
 
-	const install = (snapshot: EditorProjectSnapshot, replacementArguments?: ReadonlyMap<string, string>): void => {
+	const createLongDirectiveArgument = (value: string): string => {
+		if (active) throw new Error('Cannot start a project edit during another project edit');
+		return longArguments.create(value);
+	};
+
+	const setLongDirectiveArgument = (reference: string, value: string): boolean => {
+		if (active) throw new Error('Cannot start a project edit during another project edit');
+		if (!longArguments.values.has(reference) || longArguments.values.get(reference) === value) return false;
+		return finishMutation(
+			() => {
+				longArguments.values.set(reference, value);
+				const affected = [...walkProjectBlocks(projectState.rootLevel)].filter(block =>
+					block.parsedDirectives.some(directive => directive.longArgumentReferences?.includes(reference))
+				);
+				for (const block of affected) refreshBlockSourceMetadata(block, projectState.longDirectiveArguments);
+				configPending = true;
+				coordinator.refreshBlocks(affected);
+			},
+			{ kind: 'longArgument' }
+		).changed;
+	};
+
+	const install = (snapshot: EditorProjectSnapshot, replacementArguments?: LongDirectiveArguments): void => {
 		const kind = replacementArguments === undefined ? 'restore' : 'replace';
 		finishMutation(
 			mutation => {
 				if (replacementArguments !== undefined) {
 					events.dispatch('projectWillReplace');
-					projectState.longDirectiveArguments = replacementArguments;
+					longArguments = replacementArguments;
+					projectState.longDirectiveArguments = longArguments.values;
 				}
 				const sameProject = kind !== 'replace';
 				if (sameProject) rememberCurrentProjectViewport(state);
@@ -481,5 +509,5 @@ export function createProjectTransactionService(
 			environmentPending = true;
 		}, generatedChange);
 	});
-	return { apply, load, capture, restore, refreshConfig };
+	return { apply, load, capture, restore, createLongDirectiveArgument, setLongDirectiveArgument, refreshConfig };
 }

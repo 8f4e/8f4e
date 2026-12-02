@@ -52,8 +52,10 @@ Runtime directives are not compiler instructions. The compiler ignores them; hos
 
 When loading a project into the editor, individual runtime directive arguments longer than 64 characters are replaced
 with editable `[long:n]` references. This also applies to arguments on directive continuation lines (`; - ...`).
-Newly typed, pasted or otherwise edited arguments remain inline until the project is loaded again. The editor retains
-the original text of each reference and restores it when saving a project or copying a block. Ordinary comments,
+Each argument occurrence gets its own reference, even if its text is identical to another argument.
+Newly typed or pasted arguments remain inline until the project is loaded again. Plugins can explicitly create and
+update references without exposing their values in the source editor. The editor restores each reference's current
+value when saving a project or copying a block. Ordinary comments,
 documentation and language strings are unaffected. A reference with no matching value produces an editor diagnostic.
 
 ## Group Memory References
