@@ -183,9 +183,10 @@ A schema can opt into owner-local configuration with `scope: 'group'`. Its setti
 Group declaration directives belong to that group. Consumers should resolve group-local memory targets using
 their owning scope.
 Schema fields with `format: 'memory-address'` resolve numeric addresses and memory references to compiled word addresses
-when read through `resolveSchemaConfigRoot(...)` with state. When a config directive appears in a module block,
-memory-formatted values can use a local memory name; the config parser normalizes it to `module:memory` before consumers
-receive the resolved configuration.
+when read through `resolveSchemaConfigRoot(contribution, config, state, groupPath)`. Pass the owning group path when
+reading group-scoped configuration; the path defaults to the root for global configuration. When a config directive
+appears in a module block, memory-formatted values can use a local memory name; the config parser normalizes it to
+`module:memory` before consumers receive the resolved configuration.
 
 If you need to insert or update the directive in source code (e.g., from an effect or action), use the `directives/editing/` helpers rather than writing inline regex logic.
 

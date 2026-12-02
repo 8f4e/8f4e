@@ -24,7 +24,7 @@ No URL means no indicator.
 Initial URL loading still completes before the first canvas frame; its retained terminal result can be shown
 once rendering starts.
 
-Completion means source installation. Compilation, runtime startup, and binary assets have their own lifecycle.
+Completion means source installation. Compilation, runtime startup, and URL assets have their own lifecycle.
 
 When composing with session persistence, the host can give an explicit initial URL priority by disabling session restoration. The URL
 loader does not know about session storage, and the session plugin does not know about URLs. Both use the same project

@@ -7,6 +7,7 @@ import type {
 	JSONSchemaLike,
 	State,
 } from '@8f4e/editor-state-types';
+import { type ProjectGroupPath, ROOT_PROJECT_GROUP_PATH } from '@8f4e/language-spec';
 import { isMemoryId } from '../directives/runtimeDirectiveArgumentTypes';
 import resolveMemoryIdentifier from '../memory/resolveMemoryIdentifier';
 import { formatDidYouMeanSuffix } from './suggestions';
@@ -60,7 +61,11 @@ function qualifyMemoryIdentifier(value: string, moduleId: string | undefined): s
 	return moduleId ? `${moduleId}:${value}` : undefined;
 }
 
-function resolveMemoryAddressConfigValue(state: State, value: unknown): number | undefined {
+function resolveMemoryAddressConfigValue(
+	state: State,
+	groupPath: ProjectGroupPath,
+	value: unknown
+): number | undefined {
 	if (typeof value === 'number') {
 		return Number.isInteger(value) && value >= 0 ? value : undefined;
 	}
@@ -75,16 +80,23 @@ function resolveMemoryAddressConfigValue(state: State, value: unknown): number |
 		return numericAddress;
 	}
 
-	return resolveMemoryIdentifier(state, { kind: 'project', groupPath: '' }, trimmedValue)?.memory.allocationUnitAddress;
+	return resolveMemoryIdentifier(state, { kind: 'project', groupPath }, trimmedValue)?.memory.allocationUnitAddress;
 }
 
-function resolveFormattedConfigValues(value: unknown, schema: JSONSchemaLike, state: State | undefined): unknown {
+function resolveFormattedConfigValues(
+	value: unknown,
+	schema: JSONSchemaLike,
+	state: State | undefined,
+	groupPath: ProjectGroupPath
+): unknown {
 	if (state && schema.format === 'memory-address') {
-		return resolveMemoryAddressConfigValue(state, value);
+		return resolveMemoryAddressConfigValue(state, groupPath, value);
 	}
 
 	if (Array.isArray(value)) {
-		return value.map(item => (schema.items ? resolveFormattedConfigValues(item, schema.items, state) : item));
+		return value.map(item =>
+			schema.items ? resolveFormattedConfigValues(item, schema.items, state, groupPath) : item
+		);
 	}
 
 	if (!isRecord(value)) {
@@ -95,14 +107,14 @@ function resolveFormattedConfigValues(value: unknown, schema: JSONSchemaLike, st
 	for (const option of getSchemaOptions(schema)) {
 		for (const [key, childSchema] of Object.entries(option.properties ?? {})) {
 			if (key in resolved) {
-				resolved[key] = resolveFormattedConfigValues(resolved[key], childSchema, state);
+				resolved[key] = resolveFormattedConfigValues(resolved[key], childSchema, state, groupPath);
 			}
 		}
 
 		if (option.additionalProperties && typeof option.additionalProperties === 'object') {
 			for (const [key, childValue] of Object.entries(resolved)) {
 				if (!(key in (option.properties ?? {}))) {
-					resolved[key] = resolveFormattedConfigValues(childValue, option.additionalProperties, state);
+					resolved[key] = resolveFormattedConfigValues(childValue, option.additionalProperties, state, groupPath);
 				}
 			}
 		}
@@ -111,13 +123,15 @@ function resolveFormattedConfigValues(value: unknown, schema: JSONSchemaLike, st
 	return resolved;
 }
 
+/** Merge defaults and resolve formatted values, evaluating memory references in the supplied owning group. */
 export function resolveSchemaConfigRoot(
 	contribution: EditorConfigSchemaContribution,
 	editorConfig: EditorConfig,
-	state?: State
+	state?: State,
+	groupPath: ProjectGroupPath = ROOT_PROJECT_GROUP_PATH
 ): Record<string, unknown> {
 	const config = deepMergeConfigRoot(contribution.defaults ?? {}, getEditorConfigRoot(editorConfig, contribution.root));
-	return resolveFormattedConfigValues(config, contribution.schema, state) as Record<string, unknown>;
+	return resolveFormattedConfigValues(config, contribution.schema, state, groupPath) as Record<string, unknown>;
 }
 
 export function collectSchemaConfigPaths(root: string, schema: JSONSchemaLike): string[] {

@@ -20,8 +20,8 @@ project files can be used offline. Export Project remains available for keeping 
 
 External project URLs require a connection; they are not added to the app's offline cache. After a project
 has opened successfully, its current source is saved with the session and can be restored by reopening the
-editor's plain URL or launcher icon. Binary assets use their existing cache and must have been downloaded
-successfully before they can be used offline. App updates preserve that cache.
+editor's plain URL or launcher icon. URL assets are available offline only after they have been successfully
+downloaded into the separate `8f4e-url-assets` cache. App updates preserve that cache.
 
 The installation does not add mobile source editing. Touch navigation and project controls keep their existing
 behavior. Browser audio restrictions also still apply: audio may require a tap, and Android may suspend it when
