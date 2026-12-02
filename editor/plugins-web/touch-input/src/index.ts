@@ -136,12 +136,12 @@ export function createTouchInputPlugin({ inputTarget, axis = 'both' }: TouchInpu
 				releasePointer('pointercancel');
 				resetGesture();
 			};
-			const onLoadProject = () => {
+			const onProjectWillReplace = () => {
 				releasePointer('pointercancel');
 				resetGesture();
 			};
 			inputTarget.style.touchAction = TOUCH_ACTION[axis];
-			events.on('loadProject', onLoadProject, { capture: true });
+			events.on('projectWillReplace', onProjectWillReplace);
 			inputTarget.addEventListener('touchstart', onTouchStart, { passive: false });
 			inputTarget.addEventListener('touchmove', onTouchMove, { passive: false });
 			inputTarget.addEventListener('touchend', onTouchEnd, { passive: false });
@@ -151,7 +151,7 @@ export function createTouchInputPlugin({ inputTarget, axis = 'both' }: TouchInpu
 				inputTarget.removeEventListener('touchmove', onTouchMove);
 				inputTarget.removeEventListener('touchend', onTouchEnd);
 				inputTarget.removeEventListener('touchcancel', onTouchCancel);
-				events.off('loadProject', onLoadProject);
+				events.off('projectWillReplace', onProjectWillReplace);
 				releasePointer('pointercancel');
 				resetGesture();
 				inputTarget.style.touchAction = originalTouchAction;

@@ -24,8 +24,9 @@ The host chooses whether to install it based on keyboard and pointer capabilitie
 The selected font sets `state.appearance.fontOverride`; web-ui gives it precedence over the resolved `editorConfig.font`
 when loading the atlas. Previewing changes neither project configuration nor source, history, revision, session content,
 or exported files. The preview stays active when source configuration changes, including after edits. Loading another
-project clears it after that project's configuration settles. Disposing the plugin clears the override so web-ui uses
-the latest resolved font or the mount's default font again.
+project clears it after that project's configuration settles. Core's `projectWillReplace` event clears the old credit
+panel before the replacement is published. Disposing the plugin clears the override so web-ui uses the latest
+resolved font or the mount's default font again.
 Disposal also removes the credit panel, its timer and its subscriptions to web-ui's `fontChanged` and resize
 notifications. Font changes are prepared once after the new atlas and grid settle; the drawer consumes prepared
 sprite positions, sizes and palette indices. Attribution comes from sprite-generator's `FONT_CATALOG`, based on

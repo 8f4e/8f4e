@@ -536,38 +536,43 @@ describe('binary assets plugin', () => {
 		expect(fetchMock).toHaveBeenCalledOnce();
 	});
 
-	it('recopies all retained assets when an identical project is reopened and compiled', async () => {
-		const source = SOURCE.replace(
-			'noteEnd',
-			'; @config bin.preview.url https://example.com/preview.pcm\n; @config bin.preview.memory preview:buffer\nnoteEnd'
-		);
-		fetchMock.mockImplementation(
-			async url => new Response(new Uint8Array(String(url).includes('preview.pcm') ? [9, 8, 7] : [1, 2, 3, 4, 5, 6]))
-		);
-		const test = await setup({ source });
-		await vi.waitFor(() => {
-			expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6');
-			expect(test.env().code).toContain('const ASSET_PREVIEW_SIZE 3');
-		});
-		const previous = test.state.compiler.result;
-		const player = previous.memoryPlan.modules.player.memory.buffer;
-		const preview = previous.memoryPlan.modules.preview.memory.buffer;
-		test.memory[player.byteAddress] = 42;
-		test.memory[preview.byteAddress] = 43;
+	it.each(['load action', 'transaction'] as const)(
+		'recopies all retained assets when an identical project is reopened through the %s and compiled',
+		async entryPoint => {
+			const source = SOURCE.replace(
+				'noteEnd',
+				'; @config bin.preview.url https://example.com/preview.pcm\n; @config bin.preview.memory preview:buffer\nnoteEnd'
+			);
+			fetchMock.mockImplementation(
+				async url => new Response(new Uint8Array(String(url).includes('preview.pcm') ? [9, 8, 7] : [1, 2, 3, 4, 5, 6]))
+			);
+			const test = await setup({ source });
+			await vi.waitFor(() => {
+				expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6');
+				expect(test.env().code).toContain('const ASSET_PREVIEW_SIZE 3');
+			});
+			const previous = test.state.compiler.result;
+			const player = previous.memoryPlan.modules.player.memory.buffer;
+			const preview = previous.memoryPlan.modules.preview.memory.buffer;
+			test.memory[player.byteAddress] = 42;
+			test.memory[preview.byteAddress] = 43;
 
-		test.events.dispatch('loadProject', { project: parseProjectSource(source) });
-		expect(test.state.compiler.result).toBe(previous);
-		expect(test.memory[player.byteAddress]).toBe(42);
-		expect(test.memory[preview.byteAddress]).toBe(43);
-		const { compiled, inputRevision } = await compileCurrentProject(test.state);
-		expect(inputRevision).not.toBe(previous.inputRevision);
-		expect(compiled.memoryPlan.modules.player.memory.buffer.byteAddress).toBe(player.byteAddress);
-		expect(compiled.memoryPlan.modules.preview.memory.buffer.byteAddress).toBe(preview.byteAddress);
-		test.publishCompileResult(compiled, inputRevision, { memoryGeneration: 1 });
-		expect([...test.memory.slice(player.byteAddress, player.byteAddress + 6)]).toEqual([1, 2, 3, 4, 5, 6]);
-		expect([...test.memory.slice(preview.byteAddress, preview.byteAddress + 3)]).toEqual([9, 8, 7]);
-		expect(fetchMock).toHaveBeenCalledTimes(2);
-	});
+			const project = parseProjectSource(source);
+			if (entryPoint === 'transaction') test.store.projectTransactions.load(project);
+			else test.events.dispatch('loadProject', { project });
+			expect(test.state.compiler.result).toBe(previous);
+			expect(test.memory[player.byteAddress]).toBe(42);
+			expect(test.memory[preview.byteAddress]).toBe(43);
+			const { compiled, inputRevision } = await compileCurrentProject(test.state);
+			expect(inputRevision).not.toBe(previous.inputRevision);
+			expect(compiled.memoryPlan.modules.player.memory.buffer.byteAddress).toBe(player.byteAddress);
+			expect(compiled.memoryPlan.modules.preview.memory.buffer.byteAddress).toBe(preview.byteAddress);
+			test.publishCompileResult(compiled, inputRevision, { memoryGeneration: 1 });
+			expect([...test.memory.slice(player.byteAddress, player.byteAddress + 6)]).toEqual([1, 2, 3, 4, 5, 6]);
+			expect([...test.memory.slice(preview.byteAddress, preview.byteAddress + 3)]).toEqual([9, 8, 7]);
+			expect(fetchMock).toHaveBeenCalledTimes(2);
+		}
+	);
 
 	it.each(['pending', 'completed'])(
 		'waits for the replacement compilation when a %s download moves to a different target',

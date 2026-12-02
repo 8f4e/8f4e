@@ -11,6 +11,8 @@ export interface EditorLifecycleEvents {
 	ready: void;
 	dispose: void;
 	beforeProjectEdit: void;
+	/** About to replace the current project; the outgoing tree and derived configuration are still current. */
+	projectWillReplace: void;
 	compilationSucceeded: ProgramArtifacts;
 	codeBlockLayoutContributionsChanged: { codeBlock?: EditorCodeBlock };
 	codeBlockLayoutsChanged: CodeBlockLayoutsChangedEvent;

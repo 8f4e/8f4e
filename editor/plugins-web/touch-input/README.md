@@ -4,8 +4,9 @@
 `pointerup`, and `pointercancel` editor events and owns touch viewport gestures. Core handles block targeting, modal
 priority, and control routing for both input adapters. Feature plugins receive device-independent block pointer
 events, with no browser listeners or device checks. A consumer claims a press by setting `stopPropagation`; the adapter
-then owns that touch until release, cancellation, an extra finger, or project replacement. Unclaimed taps retain native
-tap handling.
+then owns that touch until release, cancellation, an extra finger, or project replacement. Core's `projectWillReplace`
+event releases any held control and clears the gesture before the replacement is published. Unclaimed taps retain
+native tap handling.
 
 ```ts
 import { createTouchInputPlugin } from '@8f4e/editor-plugin-touch-input';

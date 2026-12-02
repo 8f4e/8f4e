@@ -440,6 +440,13 @@ Hosts can provide a compiler-owned `ProjectObjectModel` through `initialProject`
 `{ project }` later. Core loads initial content after sizing the viewport. Project preparation through
 `prepareInitialProject` completes before the renderer loads the selected font, settles layout and first-visit placement,
 and draws the first frame. The `ready` event follows that frame.
+
+The project replacement transaction emits `projectWillReplace` before publishing a new project tree or derived
+configuration, including when reopening identical content. Plugins can subscribe to it to release outgoing project
+resources or invalidate project-owned state. Ordinary edits and undo/redo do not emit it. The subsequent
+`state.projectChange` publication with kind `replace` remains the settled notification; compiler-dependent consumers
+can then wait for the next accepted compiler result.
+
 New Project and Open From Disk belong to the project-new and project-files plugins, respectively. Core has no
 file callbacks or file-association flags; undo/redo
 restore snapshots directly within the current project.

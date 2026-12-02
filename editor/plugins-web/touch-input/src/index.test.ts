@@ -97,10 +97,11 @@ describe('touch viewport navigation', () => {
 		expect(test.state.viewport).toMatchObject({ x: -30, y: -18 });
 	});
 
-	it('drops an active gesture when replacing the project', () => {
+	it.each(['loadProject event', 'transaction'] as const)('drops an active gesture on replacement through %s', path => {
 		const test = setup();
 		test.touch('touchstart', point(100, 100));
-		test.events.dispatch('loadProject', { project: EMPTY_DEFAULT_PROJECT });
+		if (path === 'loadProject event') test.events.dispatch('loadProject', { project: EMPTY_DEFAULT_PROJECT });
+		else test.store.projectTransactions.load(EMPTY_DEFAULT_PROJECT);
 		const { x, y } = test.state.viewport;
 		test.touch('touchmove', point(140, 140));
 		expect(test.state.viewport).toMatchObject({ x, y });

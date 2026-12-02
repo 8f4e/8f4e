@@ -109,12 +109,12 @@ export function installFontNotice({ store, events, renderRegistry }: EditorPlugi
 	});
 	events.on('fontChanged', show);
 	events.on('resize', prepare);
-	events.on('loadProject', hide, { capture: true });
+	events.on('projectWillReplace', hide);
 	return () => {
 		hide();
 		removeDrawer();
 		events.off('fontChanged', show);
 		events.off('resize', prepare);
-		events.off('loadProject', hide);
+		events.off('projectWillReplace', hide);
 	};
 }
