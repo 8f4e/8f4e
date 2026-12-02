@@ -71,7 +71,6 @@ entryEnd`);
 			...compiled,
 			inputRevision: editor.state.compilerInputRevision,
 			memoryGeneration: 1,
-			memoryDefaultWriteVersions: {},
 		});
 		finish(new Response(new Uint8Array([1, 2, 3, 4, 5, 6])));
 		await vi.waitFor(() =>

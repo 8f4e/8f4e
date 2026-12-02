@@ -35,7 +35,6 @@ plugin is installed.
 - `state.compiler.result.compiledModules` and `compiledFunctions` provide compiler lookups.
 - `state.compiler.result.memoryPlan`, `memoryDefaultsByModuleId`, and `projectMemoryExposuresByGroupPath` support memory consumers.
 - `state.compiler.result.memoryGeneration` identifies the shared memory allocation, or is null before the first result.
-  `memoryDefaultWriteVersions` records cumulative compiler default writes by declaration allocation-unit address within that generation.
 - `state.info.compiler` is undefined until the compiler plugin accepts a successful result. It contains compilation
   duration, bytecode size, memory usage, and cache statistics from the last accepted result and is cleared on disposal.
 - `state.codeErrors.compiler` contains diagnostics mapped to project blocks and source lines.
@@ -55,8 +54,8 @@ before publishing metadata and runtime readiness. Core consumes that event to re
 on the compiler getter. The input revision and all compiler metadata are published atomically
 in one `state.compiler.result` replacement while `isCompiling` remains true. After metadata subscribers finish, `compiler.isCompiling` becomes false to resume runtimes.
 The worker's `memoryAction` distinguishes recreated and reused memory for one attempt. The published memory generation
-and default-write versions also account for changes made during superseded attempts. The binary-assets plugin uses them
-and the resolved memory plan to reload retained bytes only when a destination needs restoration, before runtimes resume.
+also identifies allocations replaced during superseded attempts. The binary-assets plugin restores all retained
+assets when that generation or the resolved destination layout changes, before runtimes resume.
 Editor state stores no binary asset metadata.
 
 Runtime environment constants arrive as source through `envConstantContributions`; the generic env-block renderer

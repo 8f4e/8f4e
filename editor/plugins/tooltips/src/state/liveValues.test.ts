@@ -152,24 +152,20 @@ entryEnd`);
 	it.each([
 		{ declaration: 'float& input &source:output', moduleId: 'source', memoryId: 'output' },
 		{ declaration: 'float input 1.5', moduleId: 'sink', memoryId: 'input' },
-	])(
-		'refreshes $declaration after a cached recompilation changes the layout',
-		async ({ declaration, moduleId, memoryId }) => {
-			const { compiled, store, publishCompileResult, memory, renderValues } = await setup(namedSource(declaration));
-			const originalAddress = compiled.memoryPlan.modules[moduleId].memory[memoryId].byteAddress;
-			memory.float32[originalAddress / 4] = 1.5;
-			expect(renderValues()).toEqual([String(originalAddress), '1.5000']);
-			const { compiled: next, inputRevision } = await compileCurrentProject(store.getState(), {
-				cache: compiled.cache,
-				startingMemoryAllocationUnitAddress: 16,
-			});
-			const nextAddress = next.memoryPlan.modules[moduleId].memory[memoryId].byteAddress;
-			expect(nextAddress).not.toBe(originalAddress);
-			memory.float32[nextAddress / 4] = 2.75;
-			publishCompileResult(next, inputRevision);
-			expect(renderValues()).toEqual([String(nextAddress), '2.7500']);
-		}
-	);
+	])('refreshes $declaration after recompilation changes the layout', async ({ declaration, moduleId, memoryId }) => {
+		const { compiled, store, publishCompileResult, memory, renderValues } = await setup(namedSource(declaration));
+		const originalAddress = compiled.memoryPlan.modules[moduleId].memory[memoryId].byteAddress;
+		memory.float32[originalAddress / 4] = 1.5;
+		expect(renderValues()).toEqual([String(originalAddress), '1.5000']);
+		const { compiled: next, inputRevision } = await compileCurrentProject(store.getState(), {
+			startingMemoryAllocationUnitAddress: 16,
+		});
+		const nextAddress = next.memoryPlan.modules[moduleId].memory[memoryId].byteAddress;
+		expect(nextAddress).not.toBe(originalAddress);
+		memory.float32[nextAddress / 4] = 2.75;
+		publishCompileResult(next, inputRevision);
+		expect(renderValues()).toEqual([String(nextAddress), '2.7500']);
+	});
 
 	it.each(['missing module', 'missing slot', 'inactive source'] as const)(
 		'keeps documentation without live rows for %s metadata',

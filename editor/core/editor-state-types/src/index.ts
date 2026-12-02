@@ -3,7 +3,6 @@
  * Shared feature types are re-exported here for editor consumers.
  */
 
-import type { MemoryAction as CompilerMemoryAction } from '@8f4e/language-spec';
 import type { AssertionResult } from './features/assertions/types';
 import type { NavigateCodeBlockEvent } from './features/code-blocks/navigation';
 import type { ProjectEditOptions } from './features/code-blocks/projectTransactions';
@@ -48,7 +47,6 @@ import type {
 	Size,
 } from './shared/types';
 
-// Re-export MemoryAction for use by consumers
 // Re-export shared types
 // Re-export viewport types
 // Re-export code-blocks types
@@ -66,7 +64,6 @@ export type {
 	CodeBlockType,
 	CodeError,
 	Compiler,
-	CompilerMemoryAction as MemoryAction,
 	ConsoleState,
 	ContextMenu,
 	ContextMenuItem,

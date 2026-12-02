@@ -6,13 +6,13 @@ import type {
 	ExportLine,
 	FunctionEndLine,
 	FunctionLine,
-	FunctionSignature,
+	FunctionParameter,
 	FunctionValueType,
 	ImportLine,
 	ModuleLine,
 } from '@8f4e/language-spec';
 import { isFunctionBodyInstructionName, isImportedFunctionDeclarationInstructionName } from '@8f4e/language-spec';
-import { SyntaxErrorCode, SyntaxIssue } from './syntax/syntaxError';
+import { LocatedSyntaxIssue, SyntaxErrorCode } from './syntax/syntaxError';
 
 /** Accumulates module-specific lines while the tokenizer builds a validated AST. */
 type ModuleASTBuilder = {
@@ -26,7 +26,7 @@ type FunctionASTBuilder = {
 	type: 'function';
 	name: string;
 	functionLine: FunctionLine;
-	signature: FunctionSignature;
+	signature: { parameters: FunctionParameter[]; returns: FunctionValueType[] };
 	functionEndLine?: FunctionEndLine;
 	exportLine?: ExportLine;
 	importLine?: ImportLine;
@@ -78,32 +78,32 @@ export function createSourceBlockASTBuilder(line: CompilerASTLine): SourceBlockA
 /** Validates function declaration structure while collecting its AST metadata. */
 function applyFunctionASTLine(builder: FunctionASTBuilder, line: CompilerASTLine): void {
 	if (builder.bodyStarted && line.instruction === 'param') {
-		throw new SyntaxIssue(SyntaxErrorCode.PARAM_AFTER_FUNCTION_BODY, undefined, line);
+		throw new LocatedSyntaxIssue(SyntaxErrorCode.PARAM_AFTER_FUNCTION_BODY, undefined, line);
 	}
 
 	switch (line.instruction) {
 		case '#export':
 			if (builder.importLine) {
-				throw new SyntaxIssue(SyntaxErrorCode.IMPORT_EXPORT_CONFLICT, undefined, line);
+				throw new LocatedSyntaxIssue(SyntaxErrorCode.IMPORT_EXPORT_CONFLICT, undefined, line);
 			}
 			if (builder.exportLine) {
-				throw new SyntaxIssue(SyntaxErrorCode.DUPLICATE_FUNCTION_EXPORT, undefined, line);
+				throw new LocatedSyntaxIssue(SyntaxErrorCode.DUPLICATE_FUNCTION_EXPORT, undefined, line);
 			}
 			builder.exportLine = line;
 			return;
 		case '#import':
 			if (builder.importLine) {
-				throw new SyntaxIssue(SyntaxErrorCode.DUPLICATE_FUNCTION_IMPORT, undefined, line);
+				throw new LocatedSyntaxIssue(SyntaxErrorCode.DUPLICATE_FUNCTION_IMPORT, undefined, line);
 			}
 			if (builder.exportLine) {
-				throw new SyntaxIssue(SyntaxErrorCode.IMPORT_EXPORT_CONFLICT, undefined, line);
+				throw new LocatedSyntaxIssue(SyntaxErrorCode.IMPORT_EXPORT_CONFLICT, undefined, line);
 			}
 			builder.importLine = line;
 			return;
 	}
 
 	if (builder.importLine && !isImportedFunctionDeclarationInstructionName(line.instruction)) {
-		throw new SyntaxIssue(SyntaxErrorCode.IMPORTED_FUNCTION_BODY, undefined, line);
+		throw new LocatedSyntaxIssue(SyntaxErrorCode.IMPORTED_FUNCTION_BODY, undefined, line);
 	}
 	if (isFunctionBodyInstructionName(line.instruction)) {
 		builder.bodyStarted = true;
@@ -159,7 +159,7 @@ export function createASTFromBuilder(lines: CompilerASTLines, builder: SourceBlo
 			};
 		case 'function':
 			if (!builder.functionEndLine) {
-				throw new SyntaxIssue(SyntaxErrorCode.INVALID_BLOCK_STRUCTURE, 'Expected a matching functionEnd.', {
+				throw new LocatedSyntaxIssue(SyntaxErrorCode.INVALID_BLOCK_STRUCTURE, 'Expected a matching functionEnd.', {
 					lineNumber: builder.functionLine.lineNumber,
 					instruction: builder.functionLine.instruction,
 				});

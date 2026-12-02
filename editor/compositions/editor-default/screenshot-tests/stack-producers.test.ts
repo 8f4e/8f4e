@@ -56,7 +56,6 @@ entryEnd`);
 			...compiled,
 			inputRevision: editor.state.compilerInputRevision,
 			memoryGeneration: 1,
-			memoryDefaultWriteVersions: {},
 		});
 		store.set('project.activeLevel.selectedBlock', block);
 		store.set('project.activeLevel.selectedBlock.cursor.row', 11);

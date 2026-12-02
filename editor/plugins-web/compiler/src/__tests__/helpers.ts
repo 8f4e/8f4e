@@ -1,4 +1,4 @@
-import type { CompileAndUpdateMemoryResult } from '@8f4e/language-spec';
+import type { CompileAndUpdateMemoryResult } from '@8f4e/compiler-worker';
 import { vi } from 'vitest';
 
 type MessageListener = (event: MessageEvent) => void;
@@ -35,10 +35,7 @@ export function createSuccessMessage(
 	codeBuffer: Uint8Array,
 	memoryRef: WebAssembly.Memory,
 	compilationId = 0,
-	{
-		memoryGeneration = 1,
-		memoryDefaultWriteVersions = {},
-	}: Partial<Pick<CompileAndUpdateMemoryResult, 'memoryGeneration' | 'memoryDefaultWriteVersions'>> = {}
+	{ memoryGeneration = 1 }: Partial<Pick<CompileAndUpdateMemoryResult, 'memoryGeneration'>> = {}
 ): {
 	type: 'success';
 	compilationId: number;
@@ -51,7 +48,6 @@ export function createSuccessMessage(
 			assertionSites: [],
 			memoryRef,
 			memoryGeneration,
-			memoryDefaultWriteVersions,
 			codeBuffer,
 			compiledModules: {},
 			memoryPlan: { modules: {}, moduleList: [] },

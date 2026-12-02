@@ -1,17 +1,17 @@
 import { compileProject } from '@8f4e/compiler';
 import type {
-	CompileAndUpdateMemoryResult,
 	CompileOptions,
-	CompilerCache,
 	MemoryDefaults,
 	MemoryLayoutPlan,
-	MemoryValueChange,
 	ProjectIncludeResolver,
 	ProjectObjectModel,
 } from '@8f4e/language-spec';
 import { ALLOCATION_UNIT_BYTE_SIZE, IGNORED_ASSERTION_IMPORTS } from '@8f4e/language-spec';
+import { createASTCache } from './astCache';
 import getMemoryValueChanges from './getMemoryValueChanges';
 import getOrCreateMemory from './getOrCreateMemory';
+import type { MemoryValueChange } from './memoryTypes';
+import type { CompileAndUpdateMemoryResult } from './messages';
 
 interface PreviousCompileState {
 	compiledModules: CompileAndUpdateMemoryResult['compiledModules'];
@@ -20,8 +20,7 @@ interface PreviousCompileState {
 }
 
 let previousCompileState: PreviousCompileState | undefined;
-let compilerCache: CompilerCache | undefined;
-let memoryDefaultWriteVersions: Record<number, number> = {};
+const astCache = createASTCache();
 
 type MemoryBufferView = Int8Array | Int16Array | Int32Array | Float32Array | Float64Array;
 
@@ -41,6 +40,7 @@ export default async function compileAndUpdateMemory(
 	compilerOptions: CompileOptions,
 	resolveInclude: ProjectIncludeResolver = () => undefined
 ): Promise<CompileAndUpdateMemoryResult> {
+	const syntax = astCache.beginCompilation();
 	const {
 		assertionSites,
 		codeBuffer,
@@ -51,13 +51,11 @@ export default async function compileAndUpdateMemory(
 		memoryPlan,
 		memoryDefaultsByModuleId,
 		projectMemoryExposuresByGroupPath,
-		cache,
 	} = await compileProject(project, {
 		...compilerOptions,
-		cache: compilerCache,
+		parseBlock: syntax.parseBlock,
 		resolveInclude,
 	});
-	compilerCache = cache;
 	const currentCompileState = {
 		compiledModules,
 		memoryPlan,
@@ -83,7 +81,6 @@ export default async function compileAndUpdateMemory(
 
 	if (needsInitialization) {
 		initDefaults();
-		memoryDefaultWriteVersions = {};
 	} else {
 		// Narrow integer arrays are packed by element width, so a declaration must be patched through a view
 		// matching its element size instead of always assuming 4-byte allocation units.
@@ -110,12 +107,11 @@ export default async function compileAndUpdateMemory(
 			} else {
 				patchElements(memoryBufferFloat, firstElementIndex, change.value);
 			}
-			const address = change.allocationUnitAddress;
-			memoryDefaultWriteVersions[address] = (memoryDefaultWriteVersions[address] ?? 0) + 1;
 		});
 	}
 
 	previousCompileState = currentCompileState;
+	syntax.commit();
 
 	return {
 		assertionSites,
@@ -127,10 +123,9 @@ export default async function compileAndUpdateMemory(
 		projectMemoryExposuresByGroupPath,
 		requiredMemoryBytes,
 		allocatedMemoryBytes: memoryRef.buffer.byteLength,
-		astCacheStats: { ...cache.ast.stats },
+		astCacheStats: astCache.getStats(),
 		memoryRef,
 		memoryAction,
 		memoryGeneration,
-		memoryDefaultWriteVersions: { ...memoryDefaultWriteVersions },
 	};
 }

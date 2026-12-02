@@ -69,7 +69,6 @@ test.each(['project load', 'source edit', 'group navigation'] as const)(
 					...compiled,
 					inputRevision: context.store.getState().compilerInputRevision,
 					memoryGeneration: 1,
-					memoryDefaultWriteVersions: {},
 				});
 			if (trigger !== 'source edit') publishResult();
 			if (trigger === 'group navigation') {

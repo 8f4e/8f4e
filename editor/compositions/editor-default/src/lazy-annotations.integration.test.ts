@@ -88,7 +88,6 @@ entryEnd`);
 			...compiled,
 			inputRevision: state.compilerInputRevision,
 			memoryGeneration: 1,
-			memoryDefaultWriteVersions: {},
 		});
 		await Promise.resolve();
 		for (const entry of entries) expect(entry.load).not.toHaveBeenCalled();

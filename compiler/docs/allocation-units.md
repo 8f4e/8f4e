@@ -32,5 +32,6 @@ This is a breaking rename. Update callers and consumers of compiled memory metad
 | `wordAlignedSize` | `allocationUnitCount` |
 | `wordAlignedByteLength` | `allocatedByteLength` |
 
-The field renames also apply to editor/compiler-worker `MemoryValueChange` payloads. No compatibility aliases are
-provided. Allocation, alignment, defaults, memory-access widths, and emitted WebAssembly are unchanged.
+The editor compiler worker uses the same allocation-unit fields in its private `MemoryValueChange` records.
+No compatibility aliases are provided. Allocation, alignment, defaults, memory-access widths, and emitted WebAssembly are
+unchanged.

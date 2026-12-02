@@ -376,18 +376,6 @@
       },
     ],
   },
-  "cache": {
-    "keys": [
-      "left:entry:main:module:0",
-      "left:function:0",
-      "right:entry:main:module:0",
-      "right:function:0",
-    ],
-    "stats": {
-      "hits": 4,
-      "misses": 4,
-    },
-  },
   "entries": [
     {
       "exportName": "main",

@@ -173,17 +173,6 @@
       },
     ],
   },
-  "cache": {
-    "keys": [
-      "child/descendant:entry:main:module:0",
-      "child:entry:main:module:0",
-      "root:entry:main:module:0",
-    ],
-    "stats": {
-      "hits": 3,
-      "misses": 3,
-    },
-  },
   "entries": [
     {
       "exportName": "main",

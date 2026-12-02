@@ -97,7 +97,6 @@ entryEnd`);
 			...compiled,
 			inputRevision: editor.state.compilerInputRevision,
 			memoryGeneration: 1,
-			memoryDefaultWriteVersions: {},
 		});
 		now.mockReturnValue(1760);
 		finishAsset(new Response(new Uint8Array([1, 2, 3, 4])));

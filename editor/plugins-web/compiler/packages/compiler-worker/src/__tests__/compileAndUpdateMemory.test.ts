@@ -1,7 +1,9 @@
-import type { CompileAndUpdateMemoryResult, ProjectObjectModel } from '@8f4e/language-spec';
-import { getProjectModules } from '@8f4e/language-spec';
+import { parseProjectSource } from '@8f4e/compiler';
+import type { ProjectObjectModel } from '@8f4e/language-spec';
+import { getProjectGroups, getProjectModules } from '@8f4e/language-spec';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type compileAndUpdateMemoryType from '../compileAndUpdateMemory';
+import type { CompileAndUpdateMemoryResult } from '../messages';
 
 const compilerOptions = { startingMemoryAllocationUnitAddress: 1 };
 let compileAndUpdateMemory: typeof compileAndUpdateMemoryType;
@@ -19,6 +21,67 @@ const createInput = (modules: Array<{ code: string[] }>, entry = 'main'): Projec
 beforeEach(async () => {
 	vi.resetModules();
 	({ default: compileAndUpdateMemory } = await import('../compileAndUpdateMemory'));
+});
+
+describe('compileAndUpdateMemory AST caching', () => {
+	it('shares identical block syntax across groups and binds each use to its own project source', async () => {
+		const project = parseProjectSource(`8f4e/v1
+entry main
+group left
+entry main
+module voice
+int value 1
+moduleEnd
+entryEnd
+groupEnd
+group right
+entry main
+module voice
+int value 1
+moduleEnd
+entryEnd
+groupEnd
+entryEnd`);
+		const first = await compileAndUpdateMemory(project, compilerOptions);
+		expect(first.astCacheStats).toEqual({ hits: 1, misses: 1 });
+		const [left, right] = getProjectGroups(project);
+		for (const group of [left, right]) {
+			const module = getProjectModules(group)[0];
+			const ast = first.compiledModules[`${group.name}/voice`].ast;
+			expect(ast.projectBlockId).toBe(module.id);
+			expect(ast.lines[1].diagnosticSource).toEqual({
+				kind: 'block',
+				projectBlockId: module.id,
+				projectGroupPath: group.name,
+			});
+		}
+		const second = await compileAndUpdateMemory(project, compilerOptions);
+		expect(second.astCacheStats).toEqual({ hits: 3, misses: 1 });
+	});
+
+	it('reparses in-place edits while retaining syntax for the last successful compilation after an error', async () => {
+		const project = createInput([{ code: ['module voice', 'int value 1', 'moduleEnd'] }]);
+		const source = getProjectModules(project)[0];
+		const first = await compileAndUpdateMemory(project, compilerOptions);
+		expect(first.astCacheStats).toEqual({ hits: 0, misses: 1 });
+		const address = first.memoryPlan.modules.voice.memory.value.byteAddress;
+		const memory = new Int32Array(first.memoryRef.buffer);
+		expect(memory[address / 4]).toBe(1);
+
+		source.code[1] = 'int value 2';
+		const edited = await compileAndUpdateMemory(project, compilerOptions);
+		expect(edited.astCacheStats).toEqual({ hits: 0, misses: 2 });
+		expect(memory[address / 4]).toBe(2);
+
+		source.code[1] = 'notAnInstruction';
+		await expect(compileAndUpdateMemory(project, compilerOptions)).rejects.toMatchObject({
+			diagnostic: { kind: 'source', domain: 'syntax', location: { kind: 'block', projectBlockId: source.id } },
+		});
+		source.code[1] = 'int value 2';
+		const restored = await compileAndUpdateMemory(project, compilerOptions);
+		expect(restored.astCacheStats).toEqual({ hits: 1, misses: 3 });
+		expect(memory[address / 4]).toBe(2);
+	});
 });
 
 describe('compileAndUpdateMemory execution entries', () => {
@@ -158,6 +221,7 @@ describe('compileAndUpdateMemory live code updates', () => {
 		const second = await compileAndUpdateMemory(project, compilerOptions);
 		expect(second.memoryAction).toEqual({ action: 'reused' });
 		expect(second.memoryRef).toBe(first.memoryRef);
+		expect(second.memoryGeneration).toBe(first.memoryGeneration);
 		expect(memory[out]).toBe(247);
 		expect(memory[sentinel]).toBe(456);
 		await run(second);
@@ -182,10 +246,29 @@ describe('compileAndUpdateMemory live code updates', () => {
 		const second = await compileAndUpdateMemory(project, compilerOptions);
 		expect(second.memoryAction).toEqual({ action: 'recreated', reason: { kind: 'memory-structure-changed' } });
 		expect(second.memoryRef).not.toBe(first.memoryRef);
+		expect(second.memoryGeneration).toBe(first.memoryGeneration + 1);
 		const state = second.memoryPlan.modules.voice!.memory.state!;
 		expect(Array.from(new Int32Array(second.memoryRef.buffer, state.byteAddress, state.numberOfElements))).toEqual([
 			0, 0,
 		]);
+	});
+
+	it('advances the memory generation when another declaration is added after an unchanged buffer', async () => {
+		const project = createInput([{ code: ['module voice', 'int8[] buffer 4', 'moduleEnd'] }]);
+		const first = await compileAndUpdateMemory(project, compilerOptions);
+		const buffer = first.memoryPlan.modules.voice.memory.buffer;
+		new Uint8Array(first.memoryRef.buffer)[buffer.byteAddress] = 123;
+
+		getProjectModules(project)[0].code = ['module voice', 'int8[] buffer 4', 'int unrelated', 'moduleEnd'];
+		const second = await compileAndUpdateMemory(project, compilerOptions);
+		const nextBuffer = second.memoryPlan.modules.voice.memory.buffer;
+		expect(nextBuffer.byteAddress).toBe(buffer.byteAddress);
+		expect(nextBuffer.allocatedByteLength).toBe(buffer.allocatedByteLength);
+		expect(second.allocatedMemoryBytes).toBe(first.allocatedMemoryBytes);
+		expect(second.memoryAction).toEqual({ action: 'recreated', reason: { kind: 'memory-structure-changed' } });
+		expect(second.memoryRef).not.toBe(first.memoryRef);
+		expect(second.memoryGeneration).toBe(first.memoryGeneration + 1);
+		expect(new Uint8Array(second.memoryRef.buffer)[nextBuffer.byteAddress]).toBe(0);
 	});
 
 	it('keeps anonymous declaration IDs and live memory when source lines move', async () => {
@@ -210,7 +293,7 @@ describe('compileAndUpdateMemory live code updates', () => {
 	});
 });
 
-describe('compileAndUpdateMemory default write versions', () => {
+describe('compileAndUpdateMemory memory generation', () => {
 	const compile = (values: string, marker: number, size = 4) =>
 		compileAndUpdateMemory(
 			createInput([
@@ -219,43 +302,31 @@ describe('compileAndUpdateMemory default write versions', () => {
 			compilerOptions
 		);
 
-	it('cumulatively tracks changed and reverted defaults per declaration on the same memory', async () => {
+	it('keeps the generation while changing and reverting defaults in reused memory', async () => {
 		const first = await compile('1 2 3 4', 7);
 		const { values, marker } = first.memoryPlan.modules.sample.memory;
-		const valuesAddress = values.allocationUnitAddress;
 		const markerAddress = marker.allocationUnitAddress;
+		const bytes = new Int8Array(first.memoryRef.buffer, values.byteAddress, 4);
+		const words = new Int32Array(first.memoryRef.buffer);
+		expect([...bytes]).toEqual([1, 2, 3, 4]);
+		expect(words[markerAddress]).toBe(7);
+
 		const changed = await compile('4 3 2 1', 7);
+		expect([...bytes]).toEqual([4, 3, 2, 1]);
 		const unchanged = await compile('4 3 2 1', 7);
 		const reverted = await compile('1 2 3 4', 9);
-		const latest = await compile('1 2 3 4', 9);
+		expect([...bytes]).toEqual([1, 2, 3, 4]);
+		expect(words[markerAddress]).toBe(9);
+		for (const result of [changed, unchanged, reverted]) {
+			expect(result.memoryRef).toBe(first.memoryRef);
+			expect(result.memoryGeneration).toBe(first.memoryGeneration);
+		}
 
-		expect(first.memoryDefaultWriteVersions).toEqual({});
-		expect(changed.memoryDefaultWriteVersions).toEqual({ [valuesAddress]: 1 });
-		expect(unchanged.memoryDefaultWriteVersions).toEqual({ [valuesAddress]: 1 });
-		expect(reverted.memoryDefaultWriteVersions).toEqual({ [valuesAddress]: 2, [markerAddress]: 1 });
-		expect(latest.memoryDefaultWriteVersions).toEqual({ [valuesAddress]: 2, [markerAddress]: 1 });
-		expect(latest.memoryRef).toBe(first.memoryRef);
-		expect(latest.memoryGeneration).toBe(first.memoryGeneration);
-		expect(Array.from(new Int8Array(latest.memoryRef.buffer, values.byteAddress, 4))).toEqual([1, 2, 3, 4]);
-		latest.memoryDefaultWriteVersions[valuesAddress] = 100;
-		const detached = await compile('1 2 3 4', 9);
-		expect(detached.memoryDefaultWriteVersions).toEqual({ [valuesAddress]: 2, [markerAddress]: 1 });
-	});
-
-	it('resets default write versions when memory is recreated', async () => {
-		const first = await compile('1 2 3 4', 7);
-		const edited = await compile('4 3 2 1', 8);
-		const recreated = await compile('1 2 3 4 5', 8, 5);
-		const reused = await compile('1 2 3 4 5', 9, 5);
-		const markerAddress = recreated.memoryPlan.modules.sample.memory.marker.allocationUnitAddress;
-
-		expect(edited.memoryGeneration).toBe(first.memoryGeneration);
-		expect(Object.values(edited.memoryDefaultWriteVersions)).toEqual([1, 1]);
+		const recreated = await compile('1 2 3 4 5', 9, 5);
+		const reused = await compile('1 2 3 4 5', 10, 5);
 		expect(recreated.memoryAction).toEqual({ action: 'recreated', reason: { kind: 'memory-structure-changed' } });
 		expect(recreated.memoryGeneration).toBe(first.memoryGeneration + 1);
-		expect(recreated.memoryDefaultWriteVersions).toEqual({});
 		expect(reused.memoryGeneration).toBe(recreated.memoryGeneration);
-		expect(reused.memoryDefaultWriteVersions).toEqual({ [markerAddress]: 1 });
 	});
 });
 

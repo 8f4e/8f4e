@@ -143,7 +143,7 @@ function validateArgumentShape(argument: Argument, rule: SourceArgumentShapeRule
  * @param args - Parsed instruction arguments to validate.
  * @returns Nothing.
  */
-export default function validateInstructionArguments(instruction: string, args: Argument[]): void {
+export default function validateInstructionArguments(instruction: string, args: readonly Argument[]): void {
 	if (!isSubProgramInstructionName(instruction)) {
 		throw new SyntaxIssue(SyntaxErrorCode.UNRECOGNISED_INSTRUCTION);
 	}

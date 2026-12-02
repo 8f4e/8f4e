@@ -1,7 +1,7 @@
 import { parseInstructionTokens } from './parseLine';
 import isComment from './syntax/isComment';
 import isInstructionLikeLine from './syntax/isInstructionLikeLine';
-import { SyntaxErrorCode, SyntaxIssue } from './syntax/syntaxError';
+import { LocatedSyntaxIssue, SyntaxErrorCode } from './syntax/syntaxError';
 
 export type SourceLine = {
 	line: string;
@@ -18,7 +18,7 @@ function isArgumentContinuationCandidate(line: string): boolean {
 }
 
 function foldSourceLines(
-	code: string[],
+	code: readonly string[],
 	strict: boolean,
 	instructionLineBySourceLine?: Array<number | undefined>
 ): SourceLine[] {
@@ -52,7 +52,7 @@ function foldSourceLines(
 		const instruction = '-';
 		if (!previousSourceLine) {
 			if (strict) {
-				throw new SyntaxIssue(SyntaxErrorCode.INVALID_ARGUMENT, 'Argument continuation has no instruction.', {
+				throw new LocatedSyntaxIssue(SyntaxErrorCode.INVALID_ARGUMENT, 'Argument continuation has no instruction.', {
 					lineNumber,
 					instruction,
 				});
@@ -62,7 +62,7 @@ function foldSourceLines(
 
 		if (tokens.length < 2) {
 			if (strict) {
-				throw new SyntaxIssue(SyntaxErrorCode.MISSING_ARGUMENT, 'Missing argument for continuation.', {
+				throw new LocatedSyntaxIssue(SyntaxErrorCode.MISSING_ARGUMENT, 'Missing argument for continuation.', {
 					lineNumber,
 					instruction,
 				});
@@ -95,7 +95,7 @@ function foldSourceLines(
  * @param code - Physical source lines to prepare.
  * @returns Folded logical lines and a physical-row-to-owner mapping.
  */
-export function prepareSourceLines(code: string[]): PreparedSourceLines {
+export function prepareSourceLines(code: readonly string[]): PreparedSourceLines {
 	const instructionLineBySourceLine = Array<number | undefined>(code.length).fill(undefined);
 	return {
 		lines: foldSourceLines(code, false, instructionLineBySourceLine),
@@ -109,6 +109,6 @@ export function prepareSourceLines(code: string[]): PreparedSourceLines {
  * @param code - Source lines to process.
  * @returns Logical source lines after comments and continuations are processed.
  */
-export function foldArgumentContinuationLines(code: string[]): SourceLine[] {
+export function foldArgumentContinuationLines(code: readonly string[]): SourceLine[] {
 	return foldSourceLines(code, true);
 }

@@ -76,7 +76,7 @@ export interface FunctionDeclarationInstructionSpec {
 }
 
 /** Minimal line shape needed by the stack signature resolver for `storeBytes`. */
-type StoreBytesSourceLine = { arguments: [{ value: number }] };
+type StoreBytesSourceLine = { readonly arguments: readonly [{ readonly value: number }] };
 
 /** Shared source-argument spec for instructions that must not receive source arguments. */
 const noSourceArguments = { maxArguments: 0 } as const satisfies SourceArgumentsSpec;

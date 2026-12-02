@@ -4,7 +4,6 @@ import type { State } from '@8f4e/editor-state-types';
 export function projectCompilerResult(
 	{
 		memoryGeneration,
-		memoryDefaultWriteVersions,
 		compiledModules,
 		compiledFunctions,
 		memoryPlan,
@@ -16,7 +15,6 @@ export function projectCompilerResult(
 	return {
 		inputRevision,
 		memoryGeneration,
-		memoryDefaultWriteVersions,
 		compiledModules,
 		compiledFunctions,
 		memoryPlan,

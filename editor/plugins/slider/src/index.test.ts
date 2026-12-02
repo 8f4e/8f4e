@@ -83,7 +83,6 @@ describe('slider plugin', () => {
 		update.mockClear();
 
 		const { compiled: replacement, inputRevision } = await compileCurrentProject(test.state, {
-			cache: test.compiled.cache,
 			startingMemoryAllocationUnitAddress: 32,
 		});
 		const address = replacement.memoryPlan.modules.controls.memory.gain.allocationUnitAddress;

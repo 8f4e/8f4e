@@ -52,7 +52,6 @@ functionEnd int`);
 		const baseline = await compileProject(project, {
 			...options,
 			enableFunctionInlining: false,
-			cache: optimized.cache,
 		});
 
 		expect(await countCalls(optimized)).toBe((await countCalls(baseline)) - 2);

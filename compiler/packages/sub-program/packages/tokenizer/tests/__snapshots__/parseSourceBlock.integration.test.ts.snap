@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`compileToAST integration > tokenizes source blocks into validated ASTs from source-shaped fixtures 1`] = `
+exports[`parseSourceBlock integration > tokenizes source blocks into validated ASTs from source-shaped fixtures 1`] = `
 {
   "constants": {
     "constantsLine": {

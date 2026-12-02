@@ -1,32 +1,26 @@
-import type { ValidatedAST } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
-import { compileToAST, createASTCache } from '../src';
-
-const source = { kind: 'document' } as const;
+import { parseValidSourceBlock } from './helpers';
 
 describe('function documentation', () => {
 	it('collects full-line tags and adjacent continuations separately from the instruction stream', () => {
-		const ast = compileToAST(
-			[
-				'; @doc Outside the function.',
-				'function example',
-				'#export',
-				'  ; @doc Returns the supplied value.',
-				'  ; - The text may mention @pos or contain semicolons; and punctuation.',
-				'; @returns',
-				'; - The unchanged input.',
-				'; ordinary comment',
-				'; - Not attached to a tag.',
-				'; @param value The input.',
-				'; - Preserves its type.',
-				'param int',
-				'- value',
-				'push value ; @doc An inline comment is not a documentation tag.',
-				'functionEnd int',
-				'; @doc Outside the function.',
-			],
-			source
-		);
+		const ast = parseValidSourceBlock([
+			'; @doc Outside the function.',
+			'function example',
+			'#export',
+			'  ; @doc Returns the supplied value.',
+			'  ; - The text may mention @pos or contain semicolons; and punctuation.',
+			'; @returns',
+			'; - The unchanged input.',
+			'; ordinary comment',
+			'; - Not attached to a tag.',
+			'; @param value The input.',
+			'; - Preserves its type.',
+			'param int',
+			'- value',
+			'push value ; @doc An inline comment is not a documentation tag.',
+			'functionEnd int',
+			'; @doc Outside the function.',
+		]);
 		expect(ast).toMatchObject({
 			type: 'function',
 			documentation: {
@@ -46,28 +40,25 @@ describe('function documentation', () => {
 	});
 
 	it('ignores unknown parameters and empty tags and lets the last nonempty tag win', () => {
-		const ast = compileToAST(
-			[
-				'function example',
-				'; @doc Old description.',
-				'; @doc New description.',
-				'',
-				'; - Not a continuation after a blank line.',
-				'; @param outdated Stale parameter name.',
-				'; - Still stale.',
-				'; @param',
-				'; @param value Old parameter description.',
-				'; @param value',
-				'; - Current parameter description.',
-				'; @param value',
-				'; @returns',
-				'; @hide',
-				'; - Not return documentation.',
-				'param int value',
-				'functionEnd',
-			],
-			source
-		);
+		const ast = parseValidSourceBlock([
+			'function example',
+			'; @doc Old description.',
+			'; @doc New description.',
+			'',
+			'; - Not a continuation after a blank line.',
+			'; @param outdated Stale parameter name.',
+			'; - Still stale.',
+			'; @param',
+			'; @param value Old parameter description.',
+			'; @param value',
+			'; - Current parameter description.',
+			'; @param value',
+			'; @returns',
+			'; @hide',
+			'; - Not return documentation.',
+			'param int value',
+			'functionEnd',
+		]);
 		expect(ast.type === 'function' && ast.documentation).toEqual({
 			description: 'New description.',
 			parameters: { value: 'Current parameter description.' },
@@ -87,18 +78,17 @@ describe('function documentation', () => {
 			],
 		},
 	])('omits metadata without function documentation: $code', ({ code }) => {
-		expect(compileToAST(code, source)).not.toHaveProperty('documentation');
+		expect(parseValidSourceBlock(code)).not.toHaveProperty('documentation');
 	});
 
-	it('refreshes documentation on comment-only edits to a cached function', () => {
-		const cache = createASTCache<ValidatedAST>();
+	it('reads current documentation from comment-only edits', () => {
 		const code = ['function example', '; @doc Old text.', '; - Old continuation.', 'functionEnd'];
-		const initial = compileToAST(code, source, cache, 'example');
+		const initial = parseValidSourceBlock(code);
 		code[2] = '; - New continuation.';
-		const updated = compileToAST(code, source, cache, 'example');
+		const updated = parseValidSourceBlock(code);
 		expect(initial).toMatchObject({ documentation: { description: 'Old text. Old continuation.' } });
 		expect(updated).toMatchObject({ documentation: { description: 'Old text. New continuation.' } });
 		expect(updated.lines).toEqual(initial.lines);
-		expect(compileToAST(code, source, cache, 'example')).toBe(updated);
+		expect(parseValidSourceBlock(code)).toEqual(updated);
 	});
 });

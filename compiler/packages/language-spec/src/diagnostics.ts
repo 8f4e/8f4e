@@ -37,9 +37,9 @@ export type DiagnosticLocation = LineDiagnosticLocation | ProjectEntryDiagnostic
 /** Source line supplied to diagnostic construction after syntax has identified its position. */
 export interface CompilerDiagnosticLine {
 	readonly diagnosticSource: DiagnosticSource;
-	lineNumber: number;
-	instruction?: string;
-	arguments?: unknown[];
+	readonly lineNumber: number;
+	readonly instruction?: string;
+	readonly arguments?: readonly unknown[];
 }
 
 /** Serializable compiler diagnostic shared across syntax and semantic stages. */

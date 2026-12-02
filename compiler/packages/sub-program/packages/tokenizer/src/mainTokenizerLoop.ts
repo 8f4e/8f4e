@@ -29,7 +29,7 @@ import {
 	type SourceBlockASTBuilder,
 } from './sourceBlockASTBuilder';
 import { foldArgumentContinuationLines } from './sourceLines';
-import { SyntaxErrorCode, SyntaxIssue } from './syntax/syntaxError';
+import { LocatedSyntaxIssue, SyntaxErrorCode } from './syntax/syntaxError';
 
 /** Parsed source lines plus the source-block builder needed to materialize the final AST. */
 export type MainTokenizerLoopResult = {
@@ -112,7 +112,7 @@ function createParserBlockState(): ParserBlockState {
 
 /** Throws the placement syntax error with the source line metadata attached. */
 function throwInstructionNotAllowedInBlock(line: CompilerASTLine): never {
-	throw new SyntaxIssue(SyntaxErrorCode.INSTRUCTION_NOT_ALLOWED_IN_BLOCK, undefined, {
+	throw new LocatedSyntaxIssue(SyntaxErrorCode.INSTRUCTION_NOT_ALLOWED_IN_BLOCK, undefined, {
 		lineNumber: line.lineNumber,
 		instruction: line.instruction,
 	});
@@ -255,8 +255,8 @@ function getResultTypesFromArguments(line: IfEndLine | BlockEndLine): BlockResul
  * @param code - Source lines to process.
  * @returns Parsed instruction stream plus source-block metadata collected by the tokenizer.
  */
-export function mainTokenizerLoop(code: string[]): MainTokenizerLoopResult {
-	const ast: CompilerASTLines = [];
+export function mainTokenizerLoop(code: readonly string[]): MainTokenizerLoopResult {
+	const ast: CompilerASTLine[] = [];
 	let astBuilder: SourceBlockASTBuilder | undefined;
 	let onlySemanticLinesBeforeSourceBlock = true;
 	const blockStack: OpenBlock[] = [];
@@ -265,24 +265,22 @@ export function mainTokenizerLoop(code: string[]): MainTokenizerLoopResult {
 	const sourceLines = foldArgumentContinuationLines(code);
 
 	for (const { line, lineNumber } of sourceLines) {
-		const parsedLine = parseLine(line, lineNumber);
+		let parsedLine = parseLine(line, lineNumber);
 		const astIndex = ast.length;
 		const isFirstASTLine = ast.length === 0;
 		const currentSourceBlockPrologue = sourceBlockPrologueStack[sourceBlockPrologueStack.length - 1];
-		const isCompilerDirective = isCompilerDirectiveLine(parsedLine);
 		const isInOpenSourceBlockPrologue =
 			currentSourceBlockPrologue?.isOpen && currentSourceBlockPrologue.blockDepth === blockStack.length;
 
-		if (isCompilerDirective && isInOpenSourceBlockPrologue) {
-			parsedLine.isBlockPrologue = true;
-		} else if (isCompilerDirective) {
-			throw new SyntaxIssue(SyntaxErrorCode.COMPILER_DIRECTIVE_MUST_BE_PROLOGUE, undefined, {
-				lineNumber,
-				instruction: parsedLine.instruction,
-			});
-		}
-
-		if (isInOpenSourceBlockPrologue && !isCompilerDirective) {
+		if (isCompilerDirectiveLine(parsedLine)) {
+			if (!isInOpenSourceBlockPrologue) {
+				throw new LocatedSyntaxIssue(SyntaxErrorCode.COMPILER_DIRECTIVE_MUST_BE_PROLOGUE, undefined, {
+					lineNumber,
+					instruction: parsedLine.instruction,
+				});
+			}
+			parsedLine = { ...parsedLine, isBlockPrologue: true };
+		} else if (isInOpenSourceBlockPrologue) {
 			currentSourceBlockPrologue.isOpen = false;
 		}
 
@@ -347,7 +345,7 @@ export function mainTokenizerLoop(code: string[]): MainTokenizerLoopResult {
 			const openBlock = blockStack[blockStack.length - 1];
 
 			if (!openBlock || openBlock.instruction !== 'if') {
-				throw new SyntaxIssue(
+				throw new LocatedSyntaxIssue(
 					SyntaxErrorCode.INVALID_BLOCK_STRUCTURE,
 					'Unexpected else without a matching open if block.',
 					{
@@ -358,7 +356,7 @@ export function mainTokenizerLoop(code: string[]): MainTokenizerLoopResult {
 			}
 
 			if (openBlock.hasElse) {
-				throw new SyntaxIssue(
+				throw new LocatedSyntaxIssue(
 					SyntaxErrorCode.INVALID_BLOCK_STRUCTURE,
 					'Unexpected else: if blocks may only contain one else branch.',
 					{
@@ -381,7 +379,7 @@ export function mainTokenizerLoop(code: string[]): MainTokenizerLoopResult {
 		const openBlock = blockStack.pop();
 
 		if (!openBlock) {
-			throw new SyntaxIssue(
+			throw new LocatedSyntaxIssue(
 				SyntaxErrorCode.INVALID_BLOCK_STRUCTURE,
 				`Unexpected ${endInstruction} without a matching open ${expectedStartInstruction} block.`,
 				{
@@ -392,7 +390,7 @@ export function mainTokenizerLoop(code: string[]): MainTokenizerLoopResult {
 		}
 
 		if (openBlock.instruction !== expectedStartInstruction) {
-			throw new SyntaxIssue(
+			throw new LocatedSyntaxIssue(
 				SyntaxErrorCode.INVALID_BLOCK_STRUCTURE,
 				`Unexpected ${endInstruction}: expected ${openBlock.instruction} to be closed before ending ${expectedStartInstruction}.`,
 				{
@@ -413,25 +411,18 @@ export function mainTokenizerLoop(code: string[]): MainTokenizerLoopResult {
 
 		if (parsedLine.instruction === 'ifEnd' && openBlock.instruction === 'if') {
 			const resultTypes = getResultTypesFromArguments(parsedLine);
-			openBlock.line.ifBlock = {
-				matchingIfEndIndex: astIndex,
-				resultTypes,
-				hasElse: Boolean(openBlock.hasElse),
+			ast[openBlock.astIndex] = {
+				...openBlock.line,
+				ifBlock: { matchingIfEndIndex: astIndex, resultTypes, hasElse: Boolean(openBlock.hasElse) },
 			};
-			parsedLine.ifEndBlock = {
-				matchingIfIndex: openBlock.astIndex,
-				resultTypes,
-			};
+			ast[astIndex] = { ...parsedLine, ifEndBlock: { matchingIfIndex: openBlock.astIndex, resultTypes } };
 		} else if (parsedLine.instruction === 'blockEnd' && openBlock.instruction === 'block') {
 			const resultTypes = getResultTypesFromArguments(parsedLine);
-			openBlock.line.blockBlock = {
-				matchingBlockEndIndex: astIndex,
-				resultTypes,
+			ast[openBlock.astIndex] = {
+				...openBlock.line,
+				blockBlock: { matchingBlockEndIndex: astIndex, resultTypes },
 			};
-			parsedLine.blockEndBlock = {
-				matchingBlockIndex: openBlock.astIndex,
-				resultTypes,
-			};
+			ast[astIndex] = { ...parsedLine, blockEndBlock: { matchingBlockIndex: openBlock.astIndex, resultTypes } };
 		}
 	}
 
@@ -439,7 +430,7 @@ export function mainTokenizerLoop(code: string[]): MainTokenizerLoopResult {
 		const openBlock = blockStack[blockStack.length - 1];
 		const openLine = ast[openBlock.astIndex];
 
-		throw new SyntaxIssue(SyntaxErrorCode.INVALID_BLOCK_STRUCTURE, `Unclosed ${openBlock.instruction} block.`, {
+		throw new LocatedSyntaxIssue(SyntaxErrorCode.INVALID_BLOCK_STRUCTURE, `Unclosed ${openBlock.instruction} block.`, {
 			lineNumber: openLine.lineNumber,
 			instruction: openBlock.instruction,
 		});

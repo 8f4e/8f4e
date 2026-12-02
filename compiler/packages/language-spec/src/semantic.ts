@@ -248,25 +248,28 @@ export interface CodegenContext extends BlockState<CodegenLoopBlockStackFrame> {
 export type ResolvedMapValueArgument = ResolvedArgumentLiteral | ArgumentStringLiteral;
 
 export type ResolvedMapLine = Omit<MapLine, 'arguments'> & {
-	arguments: [ResolvedMapValueArgument, ResolvedMapValueArgument];
+	readonly arguments: readonly [ResolvedMapValueArgument, ResolvedMapValueArgument];
 };
 
 export type ResolvedDefaultLine = Omit<DefaultLine, 'arguments'> & {
-	arguments: [ResolvedArgumentLiteral];
+	readonly arguments: readonly [ResolvedArgumentLiteral];
 };
 
 export type ResolvedMemoryCopyLine = Omit<MemoryCopyLine, 'arguments'> & {
-	arguments: [ResolvedArgumentLiteral];
+	readonly arguments: readonly [ResolvedArgumentLiteral];
 };
 
 /** A normalized loop that takes its bound from the preceding push. */
 export type RuntimeLoopLine = LoopLine & {
-	arguments: [];
-	runtimeBound: true;
+	readonly arguments: readonly [];
+	readonly runtimeBound: true;
 };
 
 export type ResolvedLoopLine =
-	| (Omit<LoopLine, 'arguments'> & { arguments: [ResolvedArgumentLiteral]; runtimeBound?: never })
+	| (Omit<LoopLine, 'arguments'> & {
+			readonly arguments: readonly [ResolvedArgumentLiteral];
+			readonly runtimeBound?: never;
+	  })
 	| RuntimeLoopLine;
 
 export type ArrayDeclarationInitializerArgument =
@@ -275,16 +278,16 @@ export type ArrayDeclarationInitializerArgument =
 	| ResolvedArgumentLiteral;
 
 export type ArrayDeclarationLine = Omit<ArrayMemoryDeclarationLine, 'instruction' | 'arguments'> & {
-	instruction: ArrayDeclarationInstruction;
-	arguments: [ArgumentIdentifier, ArgumentLiteral, ...ArrayDeclarationInitializerArgument[]];
+	readonly instruction: ArrayDeclarationInstruction;
+	readonly arguments: readonly [ArgumentIdentifier, ArgumentLiteral, ...ArrayDeclarationInitializerArgument[]];
 };
 
 export type LiteralPushLine = Omit<PushLine, 'arguments'> & {
-	arguments: [ResolvedArgumentLiteral | ArgumentStringLiteral];
+	readonly arguments: readonly [ResolvedArgumentLiteral | ArgumentStringLiteral];
 };
 
 export type ResolvedMemoryPushLine = Omit<PushLine, 'arguments'> & {
-	arguments: [ArgumentIdentifier];
+	readonly arguments: readonly [ArgumentIdentifier];
 	resolvedTarget: {
 		kind: 'memory';
 		memoryItem: ResolvedMemoryDeclaration;
@@ -292,7 +295,7 @@ export type ResolvedMemoryPushLine = Omit<PushLine, 'arguments'> & {
 };
 
 export type ResolvedMemoryPointerPushLine = Omit<PushLine, 'arguments'> & {
-	arguments: [MemoryPointerIdentifier];
+	readonly arguments: readonly [MemoryPointerIdentifier];
 	resolvedTarget: {
 		kind: 'memory-pointer';
 		memoryItem: ResolvedMemoryDeclaration;
@@ -300,7 +303,7 @@ export type ResolvedMemoryPointerPushLine = Omit<PushLine, 'arguments'> & {
 };
 
 export type ResolvedLocalPushLine = Omit<PushLine, 'arguments'> & {
-	arguments: [ArgumentIdentifier];
+	readonly arguments: readonly [ArgumentIdentifier];
 	resolvedTarget: {
 		kind: 'local';
 		binding: SourceLocalBinding;
@@ -308,12 +311,12 @@ export type ResolvedLocalPushLine = Omit<PushLine, 'arguments'> & {
 };
 
 export type ResolvedReferencePushLine = Omit<PushLine, 'arguments'> & {
-	arguments: [MemoryPointerIdentifier];
+	readonly arguments: readonly [MemoryPointerIdentifier];
 	resolvedTarget: { kind: 'reference'; slot: ResolvedReferenceSlot };
 };
 
 export type ResolvedLocalPointerPushLine = Omit<PushLine, 'arguments'> & {
-	arguments: [MemoryPointerIdentifier];
+	readonly arguments: readonly [MemoryPointerIdentifier];
 	resolvedTarget: {
 		kind: 'local-pointer';
 		binding: SourceLocalBinding;
@@ -332,11 +335,11 @@ export type CodegenPushLine = LiteralPushLine | ResolvedPushLine;
 export type ResolvedLocalSetLine = LocalSetLine & { binding: SourceLocalBinding };
 
 export type SemanticCallLine = Omit<CallLine, 'arguments'> & {
-	arguments: [ArgumentIdentifier];
+	readonly arguments: readonly [ArgumentIdentifier];
 };
 
 export type ResolvedInlineOperandLine = Omit<InlineOperandLine, 'arguments'> & {
-	arguments: [];
+	readonly arguments: readonly [];
 };
 
 export type SemanticAssertEqualLine = AssertEqualLine & {
@@ -401,7 +404,7 @@ export interface MapBlockState {
 
 /** Common result expectation tracked for every open block frame. */
 interface BlockStackFrameBase {
-	expectedResultTypes: Array<'int' | 'float'>;
+	expectedResultTypes: readonly ('int' | 'float')[];
 }
 
 /** Block stack frame for an open module block. */

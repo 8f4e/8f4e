@@ -62,7 +62,6 @@ entryEnd`);
 		...compiled,
 		inputRevision: editor.state.compilerInputRevision,
 		memoryGeneration: 1,
-		memoryDefaultWriteVersions: {},
 	});
 	editor.state.viewport.x = 0;
 	editor.state.viewport.y = 0;

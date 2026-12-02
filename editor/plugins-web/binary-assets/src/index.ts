@@ -5,20 +5,15 @@ import fetchBinaryAsset from './fetchBinaryAsset';
 
 type BinaryAssetSource = Awaited<ReturnType<typeof fetchBinaryAsset>>;
 
-type MemoryCopy = {
-	memoryGeneration: number;
-	byteAddress: number;
-	allocatedByteLength: number;
-	defaultWriteVersion: number;
-};
-
 type BinaryAsset = {
 	id: string;
 	url: string;
 	source?: BinaryAssetSource;
-	destinations: Array<{ memoryId: string; lastCopy?: MemoryCopy }>;
+	memoryIds: string[];
 	downloadLoading?: LoadingIndicatorHandle;
 };
+
+type AssetMemoryCopy = Pick<BinaryAsset, 'source' | 'memoryIds'>;
 
 export function createBinaryAssetsPlugin({
 	getMemoryBytes,
@@ -35,6 +30,7 @@ export function createBinaryAssetsPlugin({
 			const pendingDownloads = new Map<string, AbortController>();
 			let disposed = false;
 			let signature = '';
+			let memoryLayoutSignature: string | undefined;
 
 			function finishDownload(asset: BinaryAsset, status: 'done' | 'failed' | 'cancelled') {
 				const indicator = asset.downloadLoading;
@@ -44,40 +40,42 @@ export function createBinaryAssetsPlugin({
 				else indicator?.cancel();
 			}
 
-			function copyAssetToMemory(asset: BinaryAsset) {
-				if (!asset.source) return;
+			function getMemoryLayoutSignature() {
 				const state = store.getState();
-				const { memoryGeneration, memoryDefaultWriteVersions } = state.compiler.result;
+				const memoryIds = new Set(assets.flatMap(asset => asset.memoryIds));
+				// A generation change covers physical layout changes; aliases can also redirect in reused memory.
+				const destinations = [...memoryIds].map(memoryId => {
+					const memory = resolveMemoryTarget(state, { kind: 'project', groupPath: '' }, memoryId)?.memory;
+					return [memoryId, memory?.byteAddress, memory?.allocatedByteLength];
+				});
+				return JSON.stringify([state.compiler.result.memoryGeneration, destinations]);
+			}
+
+			function copyAssetsToMemory(copies: readonly AssetMemoryCopy[]) {
+				const state = store.getState();
 				const bytes = getMemoryBytes();
-				for (const destination of asset.destinations) {
-					const memory = resolveMemoryTarget(state, { kind: 'project', groupPath: '' }, destination.memoryId)?.memory;
-					if (memoryGeneration === null || !memory) {
-						destination.lastCopy = undefined;
-						continue;
+				if (state.compiler.result.memoryGeneration === null || !bytes) {
+					memoryLayoutSignature = undefined;
+					return;
+				}
+				for (const { source, memoryIds } of copies) {
+					if (!source) continue;
+					for (const memoryId of memoryIds) {
+						const memory = resolveMemoryTarget(state, { kind: 'project', groupPath: '' }, memoryId)?.memory;
+						if (!memory) continue;
+						const { byteAddress, allocatedByteLength } = memory;
+						const length = Math.min(source.data.byteLength, allocatedByteLength);
+						if (byteAddress + length > bytes.byteLength) continue;
+						bytes.set(new Uint8Array(source.data, 0, length), byteAddress);
 					}
-					const { byteAddress, allocatedByteLength, allocationUnitAddress } = memory;
-					const defaultWriteVersion = memoryDefaultWriteVersions[allocationUnitAddress] ?? 0;
-					const lastCopy = destination.lastCopy;
-					// New plans can describe the same live storage. Preserve runtime writes unless the target or its defaults changed.
-					if (
-						lastCopy?.memoryGeneration === memoryGeneration &&
-						lastCopy.byteAddress === byteAddress &&
-						lastCopy.allocatedByteLength === allocatedByteLength &&
-						lastCopy.defaultWriteVersion === defaultWriteVersion
-					)
-						continue;
-					if (!bytes) continue;
-					const length = Math.min(asset.source.data.byteLength, allocatedByteLength);
-					if (byteAddress + length > bytes.byteLength) continue;
-					bytes.set(new Uint8Array(asset.source.data, 0, length), byteAddress);
-					destination.lastCopy = { memoryGeneration, byteAddress, allocatedByteLength, defaultWriteVersion };
 				}
 			}
 
 			function syncAssetsToMemory() {
-				for (const asset of assets) {
-					copyAssetToMemory(asset);
-				}
+				const nextSignature = getMemoryLayoutSignature();
+				if (memoryLayoutSignature === nextSignature) return;
+				memoryLayoutSignature = nextSignature;
+				copyAssetsToMemory(assets);
 			}
 
 			function publishConstants() {
@@ -121,8 +119,10 @@ export function createBinaryAssetsPlugin({
 				}
 				publishConstants();
 				if (disposed) return;
-				for (const asset of matchingAssets) {
-					if (assets.includes(asset)) copyAssetToMemory(asset);
+				if (memoryLayoutSignature === undefined) syncAssetsToMemory();
+				else {
+					const copies = matchingAssets.filter(asset => assets.includes(asset));
+					if (copies.length) copyAssetsToMemory(copies);
 				}
 			}
 
@@ -133,14 +133,17 @@ export function createBinaryAssetsPlugin({
 				signature = nextSignature;
 				const previousAssets = new Map(assets.map(asset => [asset.id, asset]));
 				const sourcesByUrl = new Map(assets.filter(asset => asset.source).map(asset => [asset.url, asset.source]));
+				const addedTargets = new Map<BinaryAsset, string[]>();
 				assets = requests.map(request => {
 					const previous = previousAssets.get(request.id);
 					const asset: BinaryAsset =
 						previous?.url === request.url
 							? previous
-							: { id: request.id, url: request.url, source: sourcesByUrl.get(request.url), destinations: [] };
-					const destinations = new Map(asset.destinations.map(destination => [destination.memoryId, destination]));
-					asset.destinations = request.memoryIds.map(memoryId => destinations.get(memoryId) ?? { memoryId });
+							: { id: request.id, url: request.url, source: sourcesByUrl.get(request.url), memoryIds: [] };
+					const previousTargets = new Set(asset.memoryIds);
+					const added = request.memoryIds.filter(memoryId => !previousTargets.has(memoryId));
+					if (added.length) addedTargets.set(asset, added);
+					asset.memoryIds = request.memoryIds;
 					return asset;
 				});
 				for (const asset of previousAssets.values()) {
@@ -158,9 +161,19 @@ export function createBinaryAssetsPlugin({
 					}
 				}
 				publishConstants();
+				if (memoryLayoutSignature === undefined) syncAssetsToMemory();
+				else {
+					// Configuration edits copy only added destinations; refresh the layout signature for the new target set.
+					memoryLayoutSignature = getMemoryLayoutSignature();
+					const copies = assets.flatMap(asset => {
+						const memoryIds = addedTargets.get(asset);
+						return asset.source && memoryIds ? [{ source: asset.source, memoryIds }] : [];
+					});
+					if (copies.length) copyAssetsToMemory(copies);
+				}
 				for (const asset of assets) {
-					if (asset.source) copyAssetToMemory(asset);
-					else if (asset.downloadLoading && !pendingDownloads.has(asset.url)) void fetchAssetsForUrl(asset.url);
+					if (!asset.source && asset.downloadLoading && !pendingDownloads.has(asset.url))
+						void fetchAssetsForUrl(asset.url);
 				}
 			}
 

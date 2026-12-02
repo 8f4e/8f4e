@@ -68,7 +68,6 @@ functionEnd int`);
 			...compiled,
 			inputRevision: editor.state.compilerInputRevision,
 			memoryGeneration: 1,
-			memoryDefaultWriteVersions: {},
 		});
 		store.set('project.activeLevel.selectedBlock', block);
 		const select = (instruction: string) =>

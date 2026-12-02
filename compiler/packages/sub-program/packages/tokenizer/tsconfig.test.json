@@ -1,8 +1,8 @@
 {
-	"extends": "./tsconfig.json",
+  "extends": ["./tsconfig.json", "@8f4e/config/tsconfig.testing.json"],
 	"compilerOptions": {
+    "rootDir": ".",
 		"types": ["vitest"]
 	},
-	"include": ["src/**/*.ts", "tests/**/*.ts"],
-	"exclude": ["node_modules"]
+  "include": ["src/**/*.ts", "tests/**/*.ts"]
 }

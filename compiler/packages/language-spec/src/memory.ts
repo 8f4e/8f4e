@@ -189,7 +189,7 @@ export interface PlannedMemoryDeclaration extends MemoryDeclarationLayout {
 	/** Source name when the declaration is named. */
 	name?: string;
 	/** Declaration line with array sizes and other constant arguments resolved. */
-	source: MemoryDeclarationLine;
+	readonly source: MemoryDeclarationLine;
 }
 
 export interface PlannedMemoryModule {
@@ -232,14 +232,3 @@ export interface MemoryPointerMetadata {
 export type MemoryPointerMetadataMap = Record<number, MemoryPointerMetadata>;
 
 export type ResolvedMemoryDeclaration = PlannedMemoryDeclaration & MemoryPointerMetadata;
-
-export type MemoryBuffer = Int32Array;
-
-export type MemoryValueChange = {
-	allocationUnitCount: number;
-	allocationUnitAddress: number;
-	value: number | Record<string, number>;
-	isInteger: boolean;
-	isFloat64?: boolean;
-	elementWordSize: number;
-};

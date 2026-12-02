@@ -141,7 +141,6 @@ functionEnd float`);
 		expect(tooltip.getState().text).not.toContain('Float transformation.');
 		expect(tooltip.getState().text[0]).toBe('call (args... -- returns...)');
 		const { compiled: recompiled, inputRevision } = await compileCurrentProject(state, {
-			cache: compiled.cache,
 			includeStackAnalysis: true,
 		});
 		publishCompileResult(recompiled, inputRevision);

@@ -28,7 +28,6 @@ async function setup(blockType: 'module' | 'function', body = 'push 2\npush 3\na
 		...compiled,
 		inputRevision: state.compilerInputRevision,
 		memoryGeneration: 1,
-		memoryDefaultWriteVersions: {},
 	});
 	return { store, events, state, block };
 }
@@ -75,7 +74,6 @@ describe.each(['module', 'function'] as const)('current compiled lines in a %s',
 			...compiled,
 			inputRevision: test.state.compilerInputRevision,
 			memoryGeneration: 1,
-			memoryDefaultWriteVersions: {},
 		});
 		const line = getCurrentCompiledLineForCodeBlock(test.block, test.state)!;
 		expect(line.parsedLine?.lineNumber).toBe(5);
