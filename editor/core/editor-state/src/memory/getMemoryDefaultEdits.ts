@@ -6,7 +6,6 @@ import {
 	isMemoryDeclarationLine,
 	scalarMemoryDeclarationInstructions,
 } from '@8f4e/language-spec';
-import { parseLine } from '@8f4e/tokenizer';
 import getCodeBlockModuleId from '~/compiler-metadata/getCodeBlockModuleId';
 
 const scalarMemoryDeclarationInstructionSet = new Set<string>(scalarMemoryDeclarationInstructions);
@@ -15,13 +14,7 @@ function escapeRegExp(text: string): string {
 	return text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function parseSourceLine(line: string, lineNumber: number): CompilerASTLine | undefined {
-	const result = parseLine(line, lineNumber);
-	return result.ok ? result.value : undefined;
-}
-
-function getMemoryDeclarationName(line: string, lineNumber: number, isArray = false): string | undefined {
-	const parsedLine = parseSourceLine(line, lineNumber);
+function getMemoryDeclarationName(parsedLine: CompilerASTLine | undefined, isArray: boolean): string | undefined {
 	if (
 		!parsedLine ||
 		!isMemoryDeclarationLine(parsedLine) ||
@@ -42,20 +35,21 @@ function getMemoryDeclarationName(line: string, lineNumber: number, isArray = fa
 
 function replaceMemoryDeclarationDefault(
 	line: string,
+	commentStart: number,
 	memoryName: string,
 	value: string,
-	isArray = false
+	isArray: boolean
 ): string | undefined {
-	const [body = '', comment] = line.split(/;(.*)/s);
-	const pattern = new RegExp(
-		`^(?<prefix>\\s*\\S+\\s+${escapeRegExp(memoryName)}${isArray ? '\\s+\\S+' : ''})(?<defaults>(?:\\s+\\S+)*)?(?<trailingWhitespace>\\s*)$`
-	);
-	const groups = pattern.exec(body)?.groups;
-	if (!groups?.prefix) {
+	const body = commentStart === -1 ? line : line.slice(0, commentStart);
+	const comment = commentStart === -1 ? undefined : line.slice(commentStart + 1);
+	const prefix = new RegExp(`^\\s*\\S+\\s+${escapeRegExp(memoryName)}${isArray ? '\\s+\\S+' : ''}(?=\\s|$)`).exec(
+		body
+	)?.[0];
+	if (!prefix) {
 		return undefined;
 	}
 
-	return `${groups.prefix}${value ? ` ${value}` : ''}${comment !== undefined ? ` ;${comment}` : ''}`;
+	return `${prefix.trimEnd()}${value ? ` ${value}` : ''}${comment !== undefined ? ` ;${comment}` : ''}`;
 }
 
 export interface MemoryDefaultValue {
@@ -86,12 +80,23 @@ export function getMemoryDefaultEdits(state: State, groups: MemoryDefaultValue[]
 		const edits = group.map(edit => {
 			const owner = owners.get(edit.moduleId);
 			if (!owner) return;
-			const code = updates.get(owner) ?? owner.code;
-			const row = code.findIndex(
-				(line, index) => getMemoryDeclarationName(line, index + 1, edit.isArray) === edit.memoryName
+			const { instructionLineBySourceLine, parsedMemoryLineBySourceLine, directiveLines } = owner.sourcePreparation;
+			const row = parsedMemoryLineBySourceLine.findIndex(
+				(parsedLine, index) =>
+					instructionLineBySourceLine[index] === index &&
+					getMemoryDeclarationName(parsedLine, edit.isArray) === edit.memoryName
 			);
-			if (row === -1) return;
-			const line = replaceMemoryDeclarationDefault(code[row], edit.memoryName, edit.value, edit.isArray);
+			const presentation = directiveLines[row];
+			if (!presentation) return;
+
+			// Prepared offsets refer to the original row, including when several groups target it.
+			const line = replaceMemoryDeclarationDefault(
+				owner.code[row],
+				presentation.commentStart,
+				edit.memoryName,
+				edit.value,
+				edit.isArray
+			);
 			return line === undefined ? undefined : { owner, row, line };
 		});
 		// Save a group only when all of its declarations can be updated, including across different owners.

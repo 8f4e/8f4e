@@ -1,17 +1,9 @@
 import { createMemoryViewManager } from '@8f4e/editor-core';
+import { setupSourceBlocksTest } from '@8f4e/editor-plugin-testing/program';
 import { prepareDeclarationRead } from '@8f4e/editor-state/memory';
-import { createMockCodeBlock, createMockState } from '@8f4e/editor-state-testing';
-import type { EditorCodeBlock, State } from '@8f4e/editor-state-types';
 import { describe, expect, it } from 'vitest';
 import type { Slider } from '../types';
 import { getSliderDefaultEdits } from './saveDefaults';
-
-function createProjectState(blocks: EditorCodeBlock[]): State {
-	const state = createMockState();
-	state.project.rootLevel.blocks = blocks;
-	state.project.activeLevel.blocks = blocks;
-	return state;
-}
 
 function createMemoryViews(values: Record<number, { type: 'int32' | 'float32' | 'float64'; value: number }>) {
 	const { memoryViews } = createMemoryViewManager(new ArrayBuffer(64));
@@ -24,10 +16,14 @@ function createMemoryViews(values: Record<number, { type: 'int32' | 'float32' | 
 
 describe('save slider default values to code', () => {
 	it('updates scalar memory defaults from runtime slider values', () => {
-		const codeBlock = createMockCodeBlock({
-			blockType: 'module',
-			code: ['module synth', 'float foo 1.3', 'int bar 1', '; @slider &foo', '; @slider &bar', 'moduleEnd'],
-		});
+		const { state, block: codeBlock } = setupSourceBlocksTest([
+			'module synth',
+			'float foo 1.3',
+			'int bar 1',
+			'; @slider &foo',
+			'; @slider &bar',
+			'moduleEnd',
+		]);
 		const sliders: Slider[] = [
 			{
 				moduleId: 'synth',
@@ -55,7 +51,6 @@ describe('save slider default values to code', () => {
 			},
 		];
 
-		const state = createProjectState([codeBlock]);
 		const memory = createMemoryViews({
 			16: { type: 'float32', value: 0.75 },
 			20: { type: 'int32', value: 7 },
@@ -72,10 +67,11 @@ describe('save slider default values to code', () => {
 	});
 
 	it('adds missing scalar defaults and preserves inline comments', () => {
-		const codeBlock = createMockCodeBlock({
-			blockType: 'module',
-			code: ['module synth', 'float gain ; @slider &gain 0 1 0.01', 'moduleEnd'],
-		});
+		const { state, block: codeBlock } = setupSourceBlocksTest([
+			'module synth',
+			'float gain ; @slider &gain 0 1 0.01',
+			'moduleEnd',
+		]);
 		const sliders: Slider[] = [
 			{
 				moduleId: 'synth',
@@ -92,7 +88,6 @@ describe('save slider default values to code', () => {
 			},
 		];
 
-		const state = createProjectState([codeBlock]);
 		const memory = createMemoryViews({ 32: { type: 'float32', value: 1 } });
 
 		expect(getSliderDefaultEdits(state, sliders, memory)).toEqual([
@@ -101,10 +96,12 @@ describe('save slider default values to code', () => {
 	});
 
 	it('rounds float32 values according to the slider step', () => {
-		const codeBlock = createMockCodeBlock({
-			blockType: 'module',
-			code: ['module synth', 'float gain 0.0', '; @slider &gain 0 1 0.01', 'moduleEnd'],
-		});
+		const { state, block: codeBlock } = setupSourceBlocksTest([
+			'module synth',
+			'float gain 0.0',
+			'; @slider &gain 0 1 0.01',
+			'moduleEnd',
+		]);
 		const sliders: Slider[] = [
 			{
 				moduleId: 'synth',
@@ -121,7 +118,6 @@ describe('save slider default values to code', () => {
 			},
 		];
 
-		const state = createProjectState([codeBlock]);
 		const memory = createMemoryViews({ 16: { type: 'float32', value: 0.699999988079071 } });
 
 		expect(getSliderDefaultEdits(state, sliders, memory)).toEqual([
@@ -130,10 +126,12 @@ describe('save slider default values to code', () => {
 	});
 
 	it('rounds a live float64 value according to the slider step', () => {
-		const codeBlock = createMockCodeBlock({
-			blockType: 'module',
-			code: ['module synth', 'float64 phase 0.0', '; @slider &phase 0 4 0.001', 'moduleEnd'],
-		});
+		const { state, block: codeBlock } = setupSourceBlocksTest([
+			'module synth',
+			'float64 phase 0.0',
+			'; @slider &phase 0 4 0.001',
+			'moduleEnd',
+		]);
 		const sliders: Slider[] = [
 			{
 				moduleId: 'synth',
@@ -150,7 +148,6 @@ describe('save slider default values to code', () => {
 			},
 		];
 
-		const state = createProjectState([codeBlock]);
 		const memory = createMemoryViews({ 16: { type: 'float64', value: Math.PI } });
 
 		expect(getSliderDefaultEdits(state, sliders, memory)).toEqual([
@@ -159,10 +156,7 @@ describe('save slider default values to code', () => {
 	});
 
 	it('skips sliders when runtime memory cannot be read', () => {
-		const codeBlock = createMockCodeBlock({
-			blockType: 'module',
-			code: ['module synth', 'float foo 1.3', '; @slider &foo', 'moduleEnd'],
-		});
+		const { state } = setupSourceBlocksTest(['module synth', 'float foo 1.3', '; @slider &foo', 'moduleEnd']);
 		const sliders: Slider[] = [
 			{
 				moduleId: 'synth',
@@ -178,16 +172,12 @@ describe('save slider default values to code', () => {
 			},
 		];
 
-		const state = createProjectState([codeBlock]);
 		const { memoryViews } = createMemoryViewManager(new ArrayBuffer(0));
 		expect(getSliderDefaultEdits(state, sliders, memoryViews)).toEqual([]);
 	});
 
 	it('skips sliders without a matching named scalar declaration', () => {
-		const codeBlock = createMockCodeBlock({
-			blockType: 'module',
-			code: ['module synth', 'float other 1.3', '; @slider &foo', 'moduleEnd'],
-		});
+		const { state } = setupSourceBlocksTest(['module synth', 'float other 1.3', '; @slider &foo', 'moduleEnd']);
 		const sliders: Slider[] = [
 			{
 				moduleId: 'synth',
@@ -203,7 +193,6 @@ describe('save slider default values to code', () => {
 			},
 		];
 
-		const state = createProjectState([codeBlock]);
 		const memory = createMemoryViews({ 16: { type: 'float32', value: 0.75 } });
 		expect(getSliderDefaultEdits(state, sliders, memory)).toEqual([]);
 	});
