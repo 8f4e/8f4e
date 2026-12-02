@@ -25,7 +25,6 @@ export function compileToAST(
 	const result = parseBlock(code);
 	if (result.ok) return bindSource(result.value, source);
 	const { issue } = result;
-	if (!issue.line) throw new Error('Syntax parser failed without a source position', { cause: issue });
 	throw syntaxErrorAt(issue.code, issue.message, source, issue.line);
 }
 

@@ -18,6 +18,5 @@ export * from './moduleNames';
 export * from './options';
 export * from './project';
 export * from './referenceSlots';
-export * from './runtime';
 export * from './semantic';
 export * from './wasmIR';

@@ -23,7 +23,8 @@ Source-editing tools can use the same quote and escape rules as the tokenizer wi
 
 Public syntax validation helpers return `{ ok: true, value }` or `{ ok: false, issue }`. The issue contains a syntax code,
 message and a source-relative line when available. Source-owning callers construct diagnostics from that failure
-data. `parseSourceBlock` also returns a `SyntaxResult<ValidatedAST>` and does not bind source ownership.
+data. `parseSourceBlock` returns a `SourceBlockParseResult`, which guarantees a block-relative line on failure even
+for empty source. It does not bind source ownership.
 `compileToAST` requires the source owner and throws a located `CompilerError` on invalid source. It accepts an optional
 `SourceBlockParser` callback instead of the default `parseSourceBlock`. Callbacks supply document-relative syntax,
 treated as immutable. Each AST line retains its `diagnosticSource`; `compileToAST` binds syntax to its current block

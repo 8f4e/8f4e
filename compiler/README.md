@@ -214,10 +214,10 @@ import { compileProject, parseSourceBlock } from '@8f4e/compiler';
 const result = await compileProject(project, { parseBlock: parseSourceBlock });
 ```
 
-The parser returns `{ ok: true, value }` with a validated syntax tree or `{ ok: false, issue }` with source-relative
-syntax failure data. Providers may reuse immutable results for identical source. The compiler attaches current project
-and include locations, resolves symbols, and runs all semantic and emission passes on each invocation. The host owns
-any reuse policy and its statistics; the
+The parser returns a `SourceBlockParseResult`: `{ ok: true, value }` with a validated syntax tree or `{ ok: false, issue }`
+with source-relative syntax failure data, including its required line location. Providers may reuse immutable results
+for identical source. The compiler attaches current project and include locations, resolves symbols, and runs all
+semantic and emission passes on each invocation. The host owns any reuse policy and its statistics; the
 [editor compiler worker](../editor/plugins-web/compiler/packages/compiler-worker/README.md) supplies its own cached parser.
 
 From here, [`docs/source-syntax.md`](docs/source-syntax.md) covers the document format,

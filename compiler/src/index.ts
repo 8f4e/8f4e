@@ -17,7 +17,7 @@ import {
 import type { SourceBlockParser } from '@8f4e/tokenizer';
 import { compileProjectObjectModel } from './compileProjectObjectModel';
 
-export { parseSourceBlock, type SourceBlockParser } from '@8f4e/tokenizer';
+export { parseSourceBlock, type SourceBlockParseResult, type SourceBlockParser } from '@8f4e/tokenizer';
 export { parseProjectSource };
 
 /** Public options for compiling a complete project object model. */

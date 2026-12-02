@@ -17,10 +17,14 @@ import readConstantExpression from './parseConstantMulDivExpression';
 import readLiteralExpression from './parseLiteralMulDivExpression';
 import { SyntaxErrorCode, type SyntaxErrorCodeValue, type SyntaxErrorLine, SyntaxIssue } from './syntaxError';
 
+type SyntaxIssueData = { code: SyntaxErrorCodeValue; message: string; line?: SyntaxErrorLine };
+type ParseResult<T, TIssue extends SyntaxIssueData> = { ok: true; value: T } | { ok: false; issue: TIssue };
+
 /** Pure syntax helpers return failure data; the source-owning caller constructs a diagnostic. */
-export type SyntaxResult<T> =
-	| { ok: true; value: T }
-	| { ok: false; issue: { code: SyntaxErrorCodeValue; message: string; line?: SyntaxErrorLine } };
+export type SyntaxResult<T> = ParseResult<T, SyntaxIssueData>;
+
+/** A complete compiler source block always has a block-relative position for syntax failures. */
+export type SourceBlockParseResult = ParseResult<ValidatedAST, SyntaxIssueData & { line: SyntaxErrorLine }>;
 
 function capture<T>(operation: () => T): SyntaxResult<T> {
 	try {
@@ -35,10 +39,11 @@ function capture<T>(operation: () => T): SyntaxResult<T> {
 }
 
 /** Supplies document-relative syntax. Callers may reuse the result; its AST is treated as immutable. */
-export type SourceBlockParser = (code: readonly string[]) => SyntaxResult<ValidatedAST>;
+export type SourceBlockParser = (code: readonly string[]) => SourceBlockParseResult;
 
 /** Parses one compiler source block without binding it to a project, group, or include owner. */
-export function parseSourceBlock(code: readonly string[]): SyntaxResult<ValidatedAST> {
+export function parseSourceBlock(code: readonly string[]): SourceBlockParseResult {
+	// Line parsers attach positions to token/argument failures; block validation and the builder supply their own.
 	return capture(() => {
 		const parsedSource = mainTokenizerLoop(code);
 		if (!parsedSource.astBuilder) {
@@ -54,7 +59,7 @@ export function parseSourceBlock(code: readonly string[]): SyntaxResult<Validate
 			if (documentation) ast.documentation = documentation;
 		}
 		return ast;
-	});
+	}) as SourceBlockParseResult;
 }
 
 export const parseLine = (...args: Parameters<typeof readLine>) => capture(() => readLine(...args));

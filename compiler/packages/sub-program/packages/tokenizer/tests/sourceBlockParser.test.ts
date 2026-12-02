@@ -1,6 +1,14 @@
 import type { CompilerASTLine, DiagnosticSource } from '@8f4e/language-spec';
-import { describe, expect, it, vi } from 'vitest';
-import { compileToAST, parseSourceBlock, type SourceBlockParser, SyntaxErrorCode } from '../src';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import {
+	compileToAST,
+	parseSourceBlock,
+	type SourceBlockParseResult,
+	type SourceBlockParser,
+	SyntaxErrorCode,
+	type SyntaxErrorLine,
+	type SyntaxResult,
+} from '../src';
 
 function deepFreeze<T>(value: T): T {
 	if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -41,6 +49,59 @@ describe('parseSourceBlock', () => {
 				line: { lineNumber: 1, instruction: 'push' },
 			},
 		});
+	});
+
+	it.each([
+		{
+			name: 'empty source',
+			code: [],
+			errorCode: SyntaxErrorCode.INVALID_BLOCK_STRUCTURE,
+			lineNumber: 0,
+		},
+		{
+			name: 'malformed instruction',
+			code: ['module example', 'push', 'moduleEnd'],
+			errorCode: SyntaxErrorCode.MISSING_ARGUMENT,
+			lineNumber: 1,
+		},
+		{
+			name: 'malformed token',
+			code: ['module example', 'push "unterminated', 'moduleEnd'],
+			errorCode: SyntaxErrorCode.INVALID_STRING_LITERAL,
+			lineNumber: 1,
+		},
+		{
+			name: 'malformed continuation',
+			code: ['module example', 'push', '-', 'moduleEnd'],
+			errorCode: SyntaxErrorCode.MISSING_ARGUMENT,
+			lineNumber: 2,
+		},
+		{
+			name: 'malformed continuation token',
+			code: ['module example', 'push', '- "unterminated', 'moduleEnd'],
+			errorCode: SyntaxErrorCode.INVALID_STRING_LITERAL,
+			lineNumber: 2,
+		},
+		{
+			name: 'unclosed block',
+			code: ['module example', 'push 1'],
+			errorCode: SyntaxErrorCode.INVALID_BLOCK_STRUCTURE,
+			lineNumber: 0,
+		},
+	])('locates failures for $name', ({ code, errorCode, lineNumber }) => {
+		const result = parseSourceBlock(code);
+		if (result.ok) throw new Error('Expected invalid source');
+		expect(result.issue.code).toBe(errorCode);
+		expect(result.issue.line.lineNumber).toBe(lineNumber);
+	});
+
+	it('requires a located failure for complete source parsers but not individual syntax helpers', () => {
+		type BlockFailure = Extract<SourceBlockParseResult, { ok: false }>;
+		type HelperFailure = Extract<SyntaxResult<string>, { ok: false }>;
+		expectTypeOf<ReturnType<typeof parseSourceBlock>>().toEqualTypeOf<SourceBlockParseResult>();
+		expectTypeOf<ReturnType<SourceBlockParser>>().toEqualTypeOf<SourceBlockParseResult>();
+		expectTypeOf<BlockFailure['issue']['line']>().toEqualTypeOf<SyntaxErrorLine>();
+		expectTypeOf<HelperFailure['issue']['line']>().toEqualTypeOf<SyntaxErrorLine | undefined>();
 	});
 });
 

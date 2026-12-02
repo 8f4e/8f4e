@@ -232,14 +232,3 @@ export interface MemoryPointerMetadata {
 export type MemoryPointerMetadataMap = Record<number, MemoryPointerMetadata>;
 
 export type ResolvedMemoryDeclaration = PlannedMemoryDeclaration & MemoryPointerMetadata;
-
-export type MemoryBuffer = Int32Array;
-
-export type MemoryValueChange = {
-	allocationUnitCount: number;
-	allocationUnitAddress: number;
-	value: number | Record<string, number>;
-	isInteger: boolean;
-	isFloat64?: boolean;
-	elementWordSize: number;
-};

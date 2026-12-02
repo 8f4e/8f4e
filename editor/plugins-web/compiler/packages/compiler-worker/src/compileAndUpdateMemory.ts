@@ -3,7 +3,6 @@ import type {
 	CompileOptions,
 	MemoryDefaults,
 	MemoryLayoutPlan,
-	MemoryValueChange,
 	ProjectIncludeResolver,
 	ProjectObjectModel,
 } from '@8f4e/language-spec';
@@ -11,6 +10,7 @@ import { ALLOCATION_UNIT_BYTE_SIZE, IGNORED_ASSERTION_IMPORTS } from '@8f4e/lang
 import { createASTCache } from './astCache';
 import getMemoryValueChanges from './getMemoryValueChanges';
 import getOrCreateMemory from './getOrCreateMemory';
+import type { MemoryValueChange } from './memoryTypes';
 import type { CompileAndUpdateMemoryResult } from './messages';
 
 interface PreviousCompileState {
