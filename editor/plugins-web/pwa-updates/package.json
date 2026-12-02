@@ -1,6 +1,6 @@
 {
   "name": "@8f4e/editor-plugin-pwa-updates",
-  "version": "0.2.16",
+  "version": "0.2.17",
   "private": true,
   "description": "Page-owned PWA update notifications through the 8f4e editor dialog system",
   "type": "module",
