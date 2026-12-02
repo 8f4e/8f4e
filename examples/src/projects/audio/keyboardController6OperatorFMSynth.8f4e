@@ -619,7 +619,7 @@ moduleEnd
 group envelopeTimings
 ; @pos 253 0
 ; Envelope times in samples, per operator.
-pass env
+pass env outerEnv
 
 expose attack1 &timing:attack1
 expose decay1 &timing:decay1
@@ -643,7 +643,7 @@ expose release6 &timing:release6
 entry main
 module timing
 ; @pos 0 0
-use env
+use outerEnv
 
 int attack1 SAMPLE_RATE/100
 int decay1 SAMPLE_RATE/10

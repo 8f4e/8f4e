@@ -308,7 +308,7 @@ init &channel &noteEventBuffer:channel
 init &key &noteEventBuffer:key
 init &velocity &noteEventBuffer:velocity
 init &frequency &midiToFrequency:out
-pass env
+pass env outerEnv
 
 
 
@@ -892,7 +892,7 @@ expose key &eventInputs:key
 expose velocity &eventInputs:velocity
 expose frequency &eventInputs:frequency
 expose out &voiceMixer:out
-pass env
+pass outerEnv
 pass preset
 
 
@@ -1045,7 +1045,7 @@ moduleEnd
 module dx7Rate
 ; @pos 310 0
 ; Current raw rate to log step/sample.
-use env
+use outerEnv
 int* stage &envelope4Stage:out
 int*& settings &dx7Settings:in
 int* scaling &dx7PitchRateScaling:out
@@ -1648,7 +1648,7 @@ init &frequency &voiceInput:latchedFrequency
 init &trigger &voiceInput:latchedTrigger
 init &release &voiceInput:latchedRelease
 
-pass env
+pass outerEnv
 pass preset
 pass frequencyToKey
 
@@ -1954,7 +1954,7 @@ module lfo
 ; @pos 100 0
 ; One shared LFO, independent of OSC key sync.
 ; Wave: triangle, saw down/up, square, sine, S&H.
-use env
+use outerEnv
 use preset
 int* trigger &inputs:noteOn
 int speed LFO_SPEED
@@ -2145,7 +2145,7 @@ module pitchEnvelope
 ; @pos 160 0
 ; Four stages in octaves; hold L3 until release.
 ; Retrigger starts R1 from the current pitch.
-use env
+use outerEnv
 use preset
 int* trigger &inputs:noteOn
 int* release &inputs:noteOff
@@ -2363,7 +2363,7 @@ init &velocityCurve &velocityCapture:velocityCurve
 init &trigger &voiceInput:latchedTrigger
 init &release &voiceInput:latchedRelease
 
-pass env
+pass outerEnv
 pass dx7Level
 pass dx7LevelScale
 
@@ -2389,7 +2389,7 @@ init &velocityCurve &velocityCapture:velocityCurve
 init &trigger &voiceInput:latchedTrigger
 init &release &voiceInput:latchedRelease
 
-pass env
+pass outerEnv
 pass dx7Level
 pass dx7LevelScale
 
@@ -2415,7 +2415,7 @@ init &velocityCurve &velocityCapture:velocityCurve
 init &trigger &voiceInput:latchedTrigger
 init &release &voiceInput:latchedRelease
 
-pass env
+pass outerEnv
 pass dx7Level
 pass dx7LevelScale
 
@@ -2423,7 +2423,7 @@ groupEnd
 module modulator2
 ; @pos 382 0
 ; @group operator2
-use env
+use outerEnv
 use preset
 float* frequency &voiceInput:latchedFrequency
 float* pitchRatio &modulation:pitchRatio
@@ -2464,7 +2464,7 @@ moduleEnd
 module modulator4
 ; @pos 382 36
 ; @group operator4
-use env
+use outerEnv
 use preset
 float* frequency &voiceInput:latchedFrequency
 float* pitchRatio &modulation:pitchRatio
@@ -2505,7 +2505,7 @@ moduleEnd
 module modulator6
 ; @pos 382 72
 ; @group operator6
-use env
+use outerEnv
 use preset
 float* frequency &voiceInput:latchedFrequency
 float* pitchRatio &modulation:pitchRatio
@@ -2609,7 +2609,7 @@ init &velocityCurve &velocityCapture:velocityCurve
 init &trigger &voiceInput:latchedTrigger
 init &release &voiceInput:latchedRelease
 
-pass env
+pass outerEnv
 pass dx7Level
 pass dx7LevelScale
 
@@ -2635,7 +2635,7 @@ init &velocityCurve &velocityCapture:velocityCurve
 init &trigger &voiceInput:latchedTrigger
 init &release &voiceInput:latchedRelease
 
-pass env
+pass outerEnv
 pass dx7Level
 pass dx7LevelScale
 
@@ -2661,7 +2661,7 @@ init &velocityCurve &velocityCapture:velocityCurve
 init &trigger &voiceInput:latchedTrigger
 init &release &voiceInput:latchedRelease
 
-pass env
+pass outerEnv
 pass dx7Level
 pass dx7LevelScale
 
@@ -2669,7 +2669,7 @@ groupEnd
 module carrier1
 ; @pos 499 0
 ; @group operator1
-use env
+use outerEnv
 use preset
 float* frequency &voiceInput:latchedFrequency
 float* pitchRatio &modulation:pitchRatio
@@ -2712,7 +2712,7 @@ moduleEnd
 module carrier3
 ; @pos 499 36
 ; @group operator3
-use env
+use outerEnv
 use preset
 float* frequency &voiceInput:latchedFrequency
 float* pitchRatio &modulation:pitchRatio
@@ -2755,7 +2755,7 @@ moduleEnd
 module carrier5
 ; @pos 499 72
 ; @group operator5
-use env
+use outerEnv
 use preset
 float* frequency &voiceInput:latchedFrequency
 float* pitchRatio &modulation:pitchRatio
@@ -3064,7 +3064,7 @@ expose frequency &voiceInput:frequency
 expose event &noteEvents:in
 expose out &limiter:out
 
-pass env
+pass outerEnv
 pass preset
 
 groupEnd
@@ -3074,7 +3074,7 @@ expose frequency &voiceInput:frequency
 expose event &noteEvents:in
 expose out &limiter:out
 
-pass env
+pass outerEnv
 pass preset
 
 groupEnd
@@ -3084,7 +3084,7 @@ expose frequency &voiceInput:frequency
 expose event &noteEvents:in
 expose out &limiter:out
 
-pass env
+pass outerEnv
 pass preset
 
 groupEnd
@@ -3094,7 +3094,7 @@ expose frequency &voiceInput:frequency
 expose event &noteEvents:in
 expose out &limiter:out
 
-pass env
+pass outerEnv
 pass preset
 
 groupEnd
@@ -3104,7 +3104,7 @@ expose frequency &voiceInput:frequency
 expose event &noteEvents:in
 expose out &limiter:out
 
-pass env
+pass outerEnv
 pass preset
 
 groupEnd
@@ -3114,7 +3114,7 @@ expose frequency &voiceInput:frequency
 expose event &noteEvents:in
 expose out &limiter:out
 
-pass env
+pass outerEnv
 pass preset
 
 groupEnd
@@ -3124,7 +3124,7 @@ expose frequency &voiceInput:frequency
 expose event &noteEvents:in
 expose out &limiter:out
 
-pass env
+pass outerEnv
 pass preset
 
 groupEnd
@@ -3134,7 +3134,7 @@ expose frequency &voiceInput:frequency
 expose event &noteEvents:in
 expose out &limiter:out
 
-pass env
+pass outerEnv
 pass preset
 
 groupEnd

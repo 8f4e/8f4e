@@ -22,15 +22,21 @@ export function parseProjectConstantNamespacePassLine(
 		if (parsed.arguments.length === 0) {
 			throw new SyntaxIssue(SyntaxErrorCode.MISSING_ARGUMENT, 'Missing required namespace for pass.');
 		}
-		if (parsed.arguments.length > 1) {
+		if (parsed.arguments.length > 2) {
 			throw new SyntaxIssue(SyntaxErrorCode.INVALID_ARGUMENT, 'Too many arguments for pass.');
 		}
 
-		const [namespace] = parsed.arguments;
+		const [namespace, alias] = parsed.arguments;
 		if (namespace.type !== ArgumentType.IDENTIFIER || !isValidModuleName(namespace.value)) {
 			throw new SyntaxIssue(
 				SyntaxErrorCode.INVALID_IDENTIFIER,
 				`Invalid namespace name. Namespace names must match ${MODULE_NAME_PATTERN}.`
+			);
+		}
+		if (alias !== undefined && (alias.type !== ArgumentType.IDENTIFIER || !isValidModuleName(alias.value))) {
+			throw new SyntaxIssue(
+				SyntaxErrorCode.INVALID_IDENTIFIER,
+				`Invalid alias name. Alias names must match ${MODULE_NAME_PATTERN}.`
 			);
 		}
 
@@ -38,7 +44,7 @@ export function parseProjectConstantNamespacePassLine(
 			diagnosticSource: { kind: 'document' },
 			lineNumber,
 			instruction: projectInstructions.pass,
-			arguments: [namespace],
+			arguments: alias === undefined ? [namespace] : [namespace, alias],
 		};
 	} catch (error) {
 		if (error instanceof SyntaxIssue) {

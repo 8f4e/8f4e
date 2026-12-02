@@ -140,7 +140,7 @@ expose damping &controlValues:damping
 ; @slider &diffusion
 ; @slider &damping
 
-pass env
+pass env outerEnv
 
 
 
@@ -190,7 +190,7 @@ call advancePointer
 functionEnd float
 constants cloudsReverb
 ; @pos -76 -8
-use env
+use outerEnv
 
 const CLOUDS_SAMPLE_RATE 32000
 const CLOUDS_RATIO SAMPLE_RATE/CLOUDS_SAMPLE_RATE
@@ -224,7 +224,7 @@ moduleEnd
 module lfo1
 ; @pos 90 -27
 ; @group smearStage1
-use env
+use outerEnv
 
 float frequency 0.5
 float phase
@@ -437,7 +437,7 @@ module tank1DelayLfo
 ; @group tank1
 ; Clouds LFO_2 for the
 ; modulated del2 tap.
-use env
+use outerEnv
 
 float frequency 0.3
 float phase

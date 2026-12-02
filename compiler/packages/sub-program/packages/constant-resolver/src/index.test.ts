@@ -100,8 +100,13 @@ function constLine(lineNumber: number, name: string, value: ConstLine['arguments
 	};
 }
 
-function passLine(lineNumber: number, name: string): ProjectConstantNamespacePassLine {
-	return { diagnosticSource: { kind: 'document' }, lineNumber, instruction: 'pass', arguments: [id(name, 'constant')] };
+function passLine(lineNumber: number, name: string, alias?: string): ProjectConstantNamespacePassLine {
+	return {
+		diagnosticSource: { kind: 'document' },
+		lineNumber,
+		instruction: 'pass',
+		arguments: alias === undefined ? [id(name, 'constant')] : [id(name, 'constant'), id(alias, 'constant')],
+	};
 }
 
 function pushLine(lineNumber: number, value: PushLine['arguments'][0]): PushLine {
@@ -222,32 +227,67 @@ describe('constant resolver', () => {
 		).toThrowError(ConstantResolverErrorCode.UNRESOLVED_PASSED_NAMESPACE);
 	});
 
-	it('rejects a passed namespace that collides with a child namespace', () => {
+	it.each([undefined, 'localEnv'])(
+		'rejects a passed namespace that collides with a child namespace (alias %s)',
+		alias => {
+			const envLine = constantsLine(1, 'env');
+			const env = constantsAst(
+				'env',
+				[
+					envLine,
+					{ diagnosticSource: { kind: 'document' }, lineNumber: 2, instruction: 'constantsEnd', arguments: [] },
+				],
+				envLine
+			);
+			const childName = `child/${alias ?? 'env'}`;
+			const childEnvLine = moduleLine(1, childName);
+			const childEnv = moduleAst(childName, [childEnvLine, moduleEndLine(2)], childEnvLine);
+
+			expect(() =>
+				resolveConstants({
+					ast: { modules: [childEnv], constants: [env], functions: [] },
+					projectConstantNamespaceScopes: [
+						{ groupPath: 'child', parentGroupPath: '', passes: [passLine(1, 'env', alias)] },
+					],
+				})
+			).toThrowError(ConstantResolverErrorCode.DUPLICATE_NAMESPACE);
+		}
+	);
+
+	it('rejects two passes using the same local namespace name', () => {
 		const envLine = constantsLine(1, 'env');
 		const env = constantsAst(
 			'env',
 			[envLine, { diagnosticSource: { kind: 'document' }, lineNumber: 2, instruction: 'constantsEnd', arguments: [] }],
 			envLine
 		);
-		const childEnvLine = moduleLine(1, 'child/env');
-		const childEnv = moduleAst('child/env', [childEnvLine, moduleEndLine(2)], childEnvLine);
-
 		expect(() =>
 			resolveConstants({
-				ast: { modules: [childEnv], constants: [env], functions: [] },
-				projectConstantNamespaceScopes: [{ groupPath: 'child', parentGroupPath: '', passes: [passLine(1, 'env')] }],
+				ast: { modules: [], constants: [env], functions: [] },
+				projectConstantNamespaceScopes: [
+					{
+						groupPath: 'child',
+						parentGroupPath: '',
+						passes: [passLine(1, 'env', 'outerEnv'), passLine(2, 'env', 'outerEnv')],
+					},
+				],
 			})
 		).toThrowError(ConstantResolverErrorCode.DUPLICATE_NAMESPACE);
 	});
 
-	it('reports a child pass whose parent has no matching constants block', () => {
-		expect(() =>
-			resolveConstants({
-				ast: { modules: [], constants: [], functions: [] },
-				projectConstantNamespaceScopes: [{ groupPath: 'child', parentGroupPath: '', passes: [passLine(1, 'env')] }],
-			})
-		).toThrowError(ConstantResolverErrorCode.UNRESOLVED_PASSED_NAMESPACE);
-	});
+	it.each([undefined, 'outerEnv'])(
+		'reports a child pass whose parent has no matching constants block (alias %s)',
+		alias => {
+			expect(() =>
+				resolveConstants({
+					ast: { modules: [], constants: [], functions: [] },
+					projectConstantNamespaceScopes: [
+						{ groupPath: 'child', parentGroupPath: '', passes: [passLine(1, 'env', alias)] },
+					],
+				})
+			).toThrowError(ConstantResolverErrorCode.UNRESOLVED_PASSED_NAMESPACE);
+		}
+	);
 
 	it('does not pass module constant namespaces', () => {
 		const rootModuleLine = moduleLine(1, 'env');

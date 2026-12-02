@@ -19,7 +19,7 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "audio/env",
+              "value": "audio/outerEnv",
             },
           ],
           "instruction": "use",
@@ -83,7 +83,7 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "audio/nested/env",
+              "value": "audio/nested/outerEnv",
             },
           ],
           "instruction": "use",
@@ -112,6 +112,17 @@
               "scope": "local",
               "type": "identifier",
               "value": "audio/nested/derived",
+            },
+          ],
+          "instruction": "use",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "audio/nested/parentEnv",
             },
           ],
           "instruction": "use",
@@ -176,6 +187,27 @@
           "instruction": "assertEqual",
         },
         {
+          "arguments": [
+            {
+              "referenceKind": "constant",
+              "scope": "local",
+              "type": "identifier",
+              "value": "LOCAL_BUFFER_SIZE",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 16,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
           "arguments": [],
           "instruction": "moduleEnd",
         },
@@ -195,6 +227,17 @@
             },
           ],
           "instruction": "module",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "audio/outerEnv",
+            },
+          ],
+          "instruction": "use",
         },
         {
           "arguments": [
@@ -367,6 +410,27 @@
               "isInteger": true,
               "type": "literal",
               "value": 48,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "constant",
+              "scope": "local",
+              "type": "identifier",
+              "value": "LOCAL_BUFFER_SIZE",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 16,
             },
           ],
           "instruction": "assertEqual",

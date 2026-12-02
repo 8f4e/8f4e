@@ -47,12 +47,12 @@ export type ProjectGroupPath = string;
 /** Canonical module identity shared by compiler results and project actors. */
 export type ProjectModuleId = string;
 
-/** Explicit same-name namespace forwarding from an immediate parent project scope. */
+/** Explicit name forwarding from an immediate parent project scope, with an optional local alias. */
 export interface ProjectConstantNamespacePassLine {
 	readonly diagnosticSource: import('./diagnostics').DiagnosticSource;
 	lineNumber: number;
 	instruction: 'pass';
-	arguments: [ArgumentIdentifier];
+	arguments: [ArgumentIdentifier, ArgumentIdentifier?];
 }
 
 /** Ordered namespace passes and their canonical parent relationship. */

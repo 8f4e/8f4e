@@ -248,7 +248,7 @@ init &off &noteEventBuffer:off
 init &allOff &noteEventBuffer:allOff
 init &note &noteEventBuffer:note
 init &velocity &noteEventBuffer:velocity
-pass env
+pass env outerEnv
 
 template pianoSampler
 template sampleVoice
@@ -340,7 +340,7 @@ module envelope
 ; Note-on resets gain immediately.
 ; Note-off releases over
 ; RELEASE_SECONDS.
-use env
+use outerEnv
 use pianoSettings
 int& trigger &inputs:on
 int& release &inputs:off
@@ -575,7 +575,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 ; @watch note
-pass env
+pass outerEnv
 pass pianoSettings
 pass mapSample
 groupEnd
@@ -587,7 +587,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 ; @watch note
-pass env
+pass outerEnv
 pass pianoSettings
 pass mapSample
 groupEnd
@@ -599,7 +599,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 ; @watch note
-pass env
+pass outerEnv
 pass pianoSettings
 pass mapSample
 groupEnd
@@ -611,7 +611,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 ; @watch note
-pass env
+pass outerEnv
 pass pianoSettings
 pass mapSample
 groupEnd
@@ -698,7 +698,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 ; @watch note
-pass env
+pass outerEnv
 pass pianoSettings
 pass mapSample
 groupEnd
@@ -710,7 +710,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 ; @watch note
-pass env
+pass outerEnv
 pass pianoSettings
 pass mapSample
 groupEnd
@@ -722,7 +722,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 ; @watch note
-pass env
+pass outerEnv
 pass pianoSettings
 pass mapSample
 groupEnd
@@ -734,7 +734,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 ; @watch note
-pass env
+pass outerEnv
 pass pianoSettings
 pass mapSample
 groupEnd
@@ -746,7 +746,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 ; @watch note
-pass env
+pass outerEnv
 pass pianoSettings
 pass mapSample
 groupEnd
@@ -758,7 +758,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 ; @watch note
-pass env
+pass outerEnv
 pass pianoSettings
 pass mapSample
 groupEnd
@@ -770,7 +770,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 ; @watch note
-pass env
+pass outerEnv
 pass pianoSettings
 pass mapSample
 groupEnd
@@ -782,7 +782,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 ; @watch note
-pass env
+pass outerEnv
 pass pianoSettings
 pass mapSample
 groupEnd
@@ -843,7 +843,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 ; @watch note
-pass env
+pass outerEnv
 pass pianoSettings
 pass mapSample
 groupEnd
@@ -855,7 +855,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 ; @watch note
-pass env
+pass outerEnv
 pass pianoSettings
 pass mapSample
 groupEnd
@@ -867,7 +867,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 ; @watch note
-pass env
+pass outerEnv
 pass pianoSettings
 pass mapSample
 groupEnd
@@ -879,7 +879,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 ; @watch note
-pass env
+pass outerEnv
 pass pianoSettings
 pass mapSample
 groupEnd
@@ -1003,7 +1003,7 @@ module sampleBuffers
 ; concatenated PCM at 48 kHz,
 ; signed 16-bit little-endian.
 ; Each holds MIDI notes 21-108.
-use env
+use outerEnv
 int16[] piano ASSET_PIANO_SIZE/2
 ; @wave2 &piano count(piano)
 ; @config bin.piano.path piano-48khz-16s.pcm
@@ -1029,7 +1029,7 @@ expose allOff &eventInputs:allOff
 expose note &eventInputs:note
 expose velocity &eventInputs:velocity
 expose out &voiceMixer:out
-pass env
+pass outerEnv
 pass pianoSettings
 pass mapSample
 groupEnd
@@ -1042,7 +1042,7 @@ module sampleMap
 ; followed by the bank's end.
 ; Lengths come from the next
 ; offset minus the current one.
-use env
+use outerEnv
 use pianoSettings
 
 int[] piano NOTES_PER_LAYER+1

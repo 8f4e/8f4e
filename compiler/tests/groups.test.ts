@@ -191,6 +191,34 @@ entryEnd`);
 		).toBe(96);
 	});
 
+	it.each([
+		'function outerHelper\npush 2\nfunctionEnd int',
+		'pass anotherHelper outerHelper',
+		'entry outerHelper\nentryEnd',
+	])('reports a collision on the alias of a passed function: %s', async collision => {
+		const project = parseProjectSource(`8f4e/v1
+function helper
+push 1
+functionEnd int
+function anotherHelper
+push 2
+functionEnd int
+entry main
+group child
+pass helper outerHelper
+${collision}
+entry main
+entryEnd
+groupEnd
+entryEnd`);
+		await expect(compileProject(project)).rejects.toMatchObject({
+			diagnostic: expect.objectContaining({
+				code: ErrorCode.DUPLICATE_IDENTIFIER,
+				message: expect.stringContaining('outerHelper'),
+			}),
+		});
+	});
+
 	it('indexes recursively owned group blocks by their canonical paths', async () => {
 		const project = await readProject('./groups/recursive-ordering.test.8f4e');
 		expect(getProjectGroups(project)).toHaveLength(2);

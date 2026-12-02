@@ -41,7 +41,7 @@ functionEnd float
 
 entry test
 group first
-pass scaled
+pass scaled parentScaled
 pass clamp
 
 ; Passing a function keeps its parent's
@@ -52,18 +52,25 @@ functionEnd int
 
 function wrapped
 param int value
-call scaled value
+call parentScaled value
+functionEnd int
+
+function scaled
+param int value
+push value
 functionEnd int
 
 entry main
 module checks
-use scaled
+use parentScaled
 push LABEL
 assertEqual 7
-call scaled 4
+call parentScaled 4
 assertEqual 17
-call scaled 2.5
+call parentScaled 2.5
 assertEqual 12.5
+call scaled 4
+assertEqual 4
 call wrapped 2
 assertEqual 11
 call clamp -3 0 64
@@ -73,16 +80,16 @@ assertEqual 0.25
 moduleEnd
 
 group nested
-pass scaled
+pass parentScaled inheritedScaled
 pass clamp
 entry main
 module checks
-use scaled
+use inheritedScaled
 push LABEL
 assertEqual 7
-call scaled 3
+call inheritedScaled 3
 assertEqual 14
-call scaled 1.5
+call inheritedScaled 1.5
 assertEqual 9.5
 call clamp 70 0 64
 assertEqual 64

@@ -20,14 +20,25 @@ describe('parseProjectConstantNamespacePassLine', () => {
 		});
 	});
 
-	it.each(['pass', 'pass env renamedEnv', 'pass invalid/name', 'pass 1env'])(
-		'rejects invalid pass declaration %s',
-		line => {
-			expect(() => parseProjectConstantNamespacePassLine(line, 9)).toThrow(
-				expect.objectContaining({ line: expect.objectContaining({ lineNumber: 9, instruction: 'pass' }) })
-			);
-		}
-	);
+	it('parses the local alias as a second identifier', () => {
+		expect(parseProjectConstantNamespacePassLine('pass env outerEnv ; required by child', 7).arguments).toEqual([
+			{ type: ArgumentType.IDENTIFIER, value: 'env', referenceKind: 'plain', scope: 'local' },
+			{ type: ArgumentType.IDENTIFIER, value: 'outerEnv', referenceKind: 'plain', scope: 'local' },
+		]);
+	});
+
+	it.each([
+		'pass',
+		'pass env outerEnv extra',
+		'pass invalid/name',
+		'pass 1env',
+		'pass env invalid/name',
+		'pass env 1alias',
+	])('rejects invalid pass declaration %s', line => {
+		expect(() => parseProjectConstantNamespacePassLine(line, 9)).toThrow(
+			expect.objectContaining({ line: expect.objectContaining({ lineNumber: 9, instruction: 'pass' }) })
+		);
+	});
 
 	it('rejects instructions outside the project namespace grammar', () => {
 		expect(() => parseProjectConstantNamespacePassLine('const SAMPLE_RATE 48000', 2)).toThrow(

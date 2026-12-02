@@ -316,6 +316,62 @@
       "name": "first/bias",
       "type": "function",
     },
+    "first/scaled__int": {
+      "lines": [
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "first/scaled",
+            },
+          ],
+          "instruction": "function",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "int",
+            },
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "value",
+            },
+          ],
+          "instruction": "param",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "value",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "int",
+            },
+          ],
+          "instruction": "functionEnd",
+        },
+      ],
+      "name": "first/scaled",
+      "type": "function",
+    },
     "first/wrapped__int": {
       "lines": [
         {
@@ -631,6 +687,20 @@
         ],
       },
     },
+    "first/scaled__int": {
+      "id": "first/scaled__int",
+      "signature": {
+        "parameters": [
+          {
+            "name": "value",
+            "type": "int",
+          },
+        ],
+        "returns": [
+          "int",
+        ],
+      },
+    },
     "first/wrapped__int": {
       "id": "first/wrapped__int",
       "signature": {
@@ -695,7 +765,7 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "first/scaled",
+              "value": "first/parentScaled",
             },
           ],
           "instruction": "use",
@@ -769,6 +839,32 @@
               "isInteger": false,
               "type": "literal",
               "value": 12.5,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "first/scaled",
+            },
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 4,
+            },
+          ],
+          "instruction": "call",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 4,
             },
           ],
           "instruction": "assertEqual",
@@ -898,7 +994,7 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "first/nested/scaled",
+              "value": "first/nested/inheritedScaled",
             },
           ],
           "instruction": "use",
@@ -1084,6 +1180,7 @@
       "clamp__float__float__float",
       "clamp__int__int__int",
       "first/bias__void",
+      "first/scaled__int",
       "first/wrapped__int",
       "scaled__float",
       "scaled__int",

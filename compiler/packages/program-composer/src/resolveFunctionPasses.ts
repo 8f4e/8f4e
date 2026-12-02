@@ -36,14 +36,15 @@ export function resolveFunctionPasses(program: ComposedProgram): void {
 	const namespaceScopes = program.projectConstantNamespaceScopes.flatMap(scope => {
 		const passes = scope.passes.filter(line => {
 			const name = line.arguments[0].value;
-			const local = createProjectModuleId(scope.groupPath, name);
+			const localName = line.arguments[1]?.value ?? name;
+			const local = createProjectModuleId(scope.groupPath, localName);
 			const parent = createProjectModuleId(scope.parentGroupPath, name);
 			const target = aliases.get(parent) ?? (functions.has(parent) ? parent : undefined);
 			const isNamespace = namespaces.has(parent);
 			if (isNamespace) namespaces.add(local);
 			if (!target) return true;
 			if (functions.has(local) || entries.has(local) || aliases.has(local)) {
-				throw getError(ErrorCode.DUPLICATE_IDENTIFIER, line, { details: { identifier: name } });
+				throw getError(ErrorCode.DUPLICATE_IDENTIFIER, line, { details: { identifier: localName } });
 			}
 			aliases.set(local, target);
 			// One name can identify both a function and a constant namespace; forward both.

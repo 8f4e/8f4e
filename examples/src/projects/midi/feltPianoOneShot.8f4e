@@ -178,7 +178,7 @@ expose out &oneShotSampler:out
 init &trigger &noteEventBuffer:trigger
 init &note &noteEventBuffer:note
 init &velocity &noteEventBuffer:velocity
-pass env
+pass env outerEnv
 
 template oneShotSampler
 template sampleVoice
@@ -704,7 +704,7 @@ module sampleBuffers
 ; concatenated PCM at 48 kHz,
 ; signed 16-bit little-endian.
 ; Each holds MIDI notes 21-108.
-use env
+use outerEnv
 int16[] piano ASSET_PIANO_SIZE/2
 ; @wave2 &piano count(piano)
 ; @config bin.piano.path piano-48khz-16s.pcm
@@ -741,7 +741,7 @@ module sampleMap
 ; followed by the bank's end.
 ; Lengths come from the next
 ; offset minus the current one.
-use env
+use outerEnv
 use pianoSettings
 
 int[] piano NOTES_PER_LAYER+1

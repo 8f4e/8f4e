@@ -348,7 +348,7 @@ function buildProjectNamespaceAliases(
 	for (const scope of scopes) {
 		for (const line of scope.passes) {
 			const name = line.arguments[0].value;
-			const alias = createProjectModuleId(scope.groupPath, name);
+			const alias = createProjectModuleId(scope.groupPath, line.arguments[1]?.value ?? name);
 			if (aliases.has(alias) || astNamespaceIds.has(alias) || Object.hasOwn(externalNamespaces, alias)) {
 				throw constantError(
 					ConstantResolverErrorCode.DUPLICATE_NAMESPACE,
