@@ -81,7 +81,7 @@ export function snapshotFromProjectModel(project: ProjectObjectModel): {
 		nextCodeBlockCreationIndex = Math.max(nextCodeBlockCreationIndex, block.id + 1);
 		return {
 			creationIndex: block.id,
-			code: longArguments.compact([...block.code]),
+			code: longArguments.compact(block.code),
 			gridX: 0,
 			gridY: 0,
 		};

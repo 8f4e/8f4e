@@ -34,7 +34,9 @@ describe('long directive arguments', () => {
 			])
 		);
 		expect(expandLongDirectiveArguments(compact, bucket.values)).toEqual(source);
-		expect(bucket.compact(compact)).toBe(compact);
+		const unchanged = bucket.compact(compact);
+		expect(unchanged).toEqual(compact);
+		expect(unchanged).not.toBe(compact);
 	});
 
 	it('expands only complete, valid reference arguments and never allocates a reserved missing label', () => {
@@ -47,5 +49,16 @@ describe('long directive arguments', () => {
 		expect(expandLongDirectiveArguments(['; @unknown x[long:1] [long:1]x'], bucket.values)).toEqual([
 			'; @unknown x[long:1] [long:1]x',
 		]);
+	});
+
+	it('returns detached source even when no argument needs rewriting', () => {
+		const bucket = new LongDirectiveArguments();
+		const source = ['; @unknown short', 'push 1'];
+		const compact = bucket.compact(source);
+		const expanded = expandLongDirectiveArguments(source, bucket.values);
+		expect(compact).toEqual(source);
+		expect(expanded).toEqual(source);
+		expect(compact).not.toBe(source);
+		expect(expanded).not.toBe(source);
 	});
 });

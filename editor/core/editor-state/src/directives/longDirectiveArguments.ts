@@ -8,8 +8,8 @@ export function isLongDirectiveArgumentReference(argument: string): boolean {
 }
 
 /** Replace actual directive argument tokens without changing surrounding source or whitespace. */
-function mapDirectiveArguments(code: string[], transform: (argument: string) => string): string[] {
-	let result = code;
+function mapDirectiveArguments(code: readonly string[], transform: (argument: string) => string): string[] {
+	const result = [...code];
 	let previousRow = -1;
 	let cursor = 0;
 	let parts: string[] = [];
@@ -21,7 +21,6 @@ function mapDirectiveArguments(code: string[], transform: (argument: string) => 
 	parseDirectiveRecords(code, undefined, (argument, row, column) => {
 		const replacement = transform(argument);
 		if (replacement === argument) return;
-		if (result === code) result = [...code];
 		if (row !== previousRow) {
 			finishRow();
 			previousRow = row;
@@ -35,23 +34,23 @@ function mapDirectiveArguments(code: string[], transform: (argument: string) => 
 	return result;
 }
 
-/** Project-local immutable values. Keep old labels available for undo/redo until project replacement. */
+/** Builds the project-local argument lookup during loading. Values remain available until project replacement. */
 export class LongDirectiveArguments {
 	readonly values = new Map<string, string>();
 	private readonly references = new Map<string, string>();
 	private readonly reserved = new Set<string>();
 	private nextId = 0;
 
-	/** An authored missing label must not silently become bound to an unrelated value. */
+	/** Reserve authored labels before compacting any blocks so missing references remain missing. */
 	reserveMissingReferences(code: readonly string[]): void {
 		if (!code.some(line => line.includes('[long:'))) return;
 		parseDirectiveRecords(code, undefined, label => {
-			if (isLongDirectiveArgumentReference(label) && !this.values.has(label)) this.reserved.add(label);
+			if (isLongDirectiveArgumentReference(label)) this.reserved.add(label);
 		});
 	}
 
-	compact(code: string[]): string[] {
-		if (!code.some(line => line.length > MAX_INLINE_ARGUMENT_LENGTH)) return code;
+	compact(code: readonly string[]): string[] {
+		if (!code.some(line => line.length > MAX_INLINE_ARGUMENT_LENGTH)) return [...code];
 		return mapDirectiveArguments(code, argument => {
 			if (argument.length <= MAX_INLINE_ARGUMENT_LENGTH || isLongDirectiveArgumentReference(argument)) return argument;
 			const existing = this.references.get(argument);
@@ -68,8 +67,7 @@ export class LongDirectiveArguments {
 }
 
 /** Expand valid labels for portable source, leaving unresolved labels editable and visible. */
-export function expandLongDirectiveArguments(code: string[], values: ReadonlyMap<string, string>): string[] {
+export function expandLongDirectiveArguments(code: readonly string[], values: ReadonlyMap<string, string>): string[] {
 	if (!values.size || !code.some(line => line.includes('[long:'))) return [...code];
-	const expanded = mapDirectiveArguments(code, argument => values.get(argument) ?? argument);
-	return expanded === code ? [...code] : expanded;
+	return mapDirectiveArguments(code, argument => values.get(argument) ?? argument);
 }
