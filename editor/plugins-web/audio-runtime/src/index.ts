@@ -29,9 +29,9 @@ export function createAudioRuntimePlugin({
 							`const ${config.bufferSizeConstantName} ${AUDIO_BUFFER_SIZE}`,
 						]
 					: [];
-				const previous = state.envConstantContributions.audioRuntime ?? [];
+				const previous = state.envConstantContributions.audioRuntime?.[''] ?? [];
 				if (lines.length !== previous.length || lines.some((line, index) => line !== previous[index]))
-					store.set('envConstantContributions.audioRuntime', lines);
+					store.set('envConstantContributions.audioRuntime', { '': lines });
 				if (!config.enabled) {
 					stop?.();
 					stop = undefined;

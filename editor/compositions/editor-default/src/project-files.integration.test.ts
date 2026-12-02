@@ -53,7 +53,7 @@ it('keeps generated runtime values consistent across copy, paste, save and open'
 	);
 	try {
 		setGridSize(state, events, TEST_GRID_SIZE);
-		store.set('envConstantContributions.provider', ['const GENERATED 42']);
+		store.set('envConstantContributions.provider', { '': ['const GENERATED 42'] });
 		events.dispatch('loadProject', {
 			project: parseProjectSource(
 				'8f4e/v1\nentry main\nmodule test\nuse env\nint value GENERATED\nmoduleEnd\nentryEnd'
@@ -73,7 +73,7 @@ it('keeps generated runtime values consistent across copy, paste, save and open'
 		await events.dispatchAsync('copyCodeBlock', { codeBlock: environment });
 		// Pasting after the generated block in source order used to shadow later contributions.
 		await events.dispatchAsync('pasteCodeBlocks', { x: 400, y: 300 });
-		store.set('envConstantContributions.provider', ['const GENERATED 99']);
+		store.set('envConstantContributions.provider', { '': ['const GENERATED 99'] });
 		expect(await readValue()).toBe(99);
 		await events.dispatchAsync('saveProject');
 		expect(parseProjectSource(savedSource).constants).toHaveLength(1);
@@ -88,7 +88,7 @@ it('keeps generated runtime values consistent across copy, paste, save and open'
 		const [generated] = environments;
 		expect(generated).toMatchObject({ gridX: 0, gridY: 0, readOnly: true });
 		expect(await readValue()).toBe(99);
-		store.set('envConstantContributions.provider', ['const GENERATED 100']);
+		store.set('envConstantContributions.provider', { '': ['const GENERATED 100'] });
 		expect(await readValue()).toBe(100);
 	} finally {
 		while (cleanups.length) cleanups.pop()!();

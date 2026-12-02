@@ -66,7 +66,7 @@ URL, and all pending downloads are aborted on disposal. Removing one asset keeps
 the remaining assets. Cancellation does not log a download failure or mark a replacement download failed.
 
 The plugin contributes `ASSET_<ID>_SIZE` constants and filename comments through the generic
-`state.envConstantContributions` map. Core combines contributed source with runtime environment constants in `env`.
+`state.envConstantContributions` map, using the root scope. Core combines contributed source with runtime environment constants in the root `env`.
 Asset sizes reflect the fetched file's complete length, even when the memory copy is truncated. Runtime payloads
 stay private and are not serialized into project/session models; the source config is retained.
 

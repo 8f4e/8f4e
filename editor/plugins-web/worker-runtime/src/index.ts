@@ -90,9 +90,9 @@ export function createWorkerRuntimePlugin({
 			function sync() {
 				const config = getWebWorkerRuntimeConfig(state.editorConfig);
 				const lines = config.enabled ? [`const ${config.sampleRateConstantName} ${config.sampleRate}`] : [];
-				const previous = state.envConstantContributions.workerRuntime ?? [];
+				const previous = state.envConstantContributions.workerRuntime?.[''] ?? [];
 				if (lines.length !== previous.length || lines.some((line, index) => line !== previous[index]))
-					store.set('envConstantContributions.workerRuntime', lines);
+					store.set('envConstantContributions.workerRuntime', { '': lines });
 				if (!config.enabled) {
 					stopWorker();
 					store.set('info.workerRuntime', undefined);

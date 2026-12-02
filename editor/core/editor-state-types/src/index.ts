@@ -3,6 +3,7 @@
  * Shared feature types are re-exported here for editor consumers.
  */
 
+import type { ProjectGroupPath } from '@8f4e/language-spec';
 import type { AssertionResult } from './features/assertions/types';
 import type { NavigateCodeBlockEvent } from './features/code-blocks/navigation';
 import type { ProjectEditOptions } from './features/code-blocks/projectTransactions';
@@ -185,8 +186,8 @@ export interface State {
 	editorConfig: EditorConfig;
 	/** Transient renderer settings, separate from the project's resolved configuration. */
 	appearance: { fontOverride?: string };
-	/** Source lines contributed to the generated environment constants block, keyed by contributor. */
-	envConstantContributions: Record<string, string[]>;
+	/** Source lines contributed by each plugin, keyed by canonical project group path (empty path for the root). */
+	envConstantContributions: Record<string, Record<ProjectGroupPath, string[]>>;
 	/** Console state for internal logging */
 	console: ConsoleState;
 	/** Executed assertion outcomes published by plugins for editor rendering. */

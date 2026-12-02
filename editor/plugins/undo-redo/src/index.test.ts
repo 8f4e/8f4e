@@ -209,7 +209,7 @@ describe('history tracking with real project mutations', () => {
 
 	it('preserves authored history and redo across idle generated changes', async () => {
 		const capture = vi.spyOn(store.projectTransactions, 'capture');
-		store.set('envConstantContributions.test', ['const GENERATED 42']);
+		store.set('envConstantContributions.test', { '': ['const GENERATED 42'] });
 		expect(state.projectChange).toEqual({
 			revision: baselineRevision + 1,
 			kind: 'generated',
@@ -223,7 +223,7 @@ describe('history tracking with real project mutations', () => {
 		expect(selectedBlockCode()[1]).toBe('push 1');
 		capture.mockClear();
 
-		store.set('envConstantContributions.test', ['const GENERATED 43']);
+		store.set('envConstantContributions.test', { '': ['const GENERATED 43'] });
 		expect(capture).not.toHaveBeenCalled();
 		expectNoHistoryAction({ state, events }, 'undo');
 		dispatch('redo');
@@ -240,7 +240,7 @@ describe('history tracking with real project mutations', () => {
 		const capture = vi.spyOn(store.projectTransactions, 'capture');
 		const revision = state.projectChange.revision;
 		store.subscribe('editorConfig.test', value => {
-			store.set('envConstantContributions.test', [`const GENERATED ${value}`]);
+			store.set('envConstantContributions.test', { '': [`const GENERATED ${value}`] });
 		});
 		store.registerConfigSchemas({ test: { root: 'test', schema: { type: 'integer' } } });
 		expect(state.projectChange).toEqual({ revision: revision + 1, kind: 'generated' });
@@ -255,7 +255,7 @@ describe('history tracking with real project mutations', () => {
 		const capture = vi.spyOn(store.projectTransactions, 'capture');
 		replaceLine(1, 'push 12');
 		await vi.advanceTimersByTimeAsync(600);
-		store.set('envConstantContributions.test', ['const GENERATED 42']);
+		store.set('envConstantContributions.test', { '': ['const GENERATED 42'] });
 		expect(state.projectChange).toMatchObject({ kind: 'generated' });
 		const beforeProjectEdit = vi.fn();
 		events.on('beforeProjectEdit', beforeProjectEdit);
@@ -285,7 +285,7 @@ describe('history tracking with real project mutations', () => {
 
 	it('does not create history when an authored typing burst is reverted even if env was regenerated', async () => {
 		replaceLine(1, 'push 12');
-		store.set('envConstantContributions.test', ['const GENERATED 42']);
+		store.set('envConstantContributions.test', { '': ['const GENERATED 42'] });
 		replaceLine(1, 'push 1');
 		await vi.advanceTimersByTimeAsync(2000);
 		expectNoHistoryAction({ state, events }, 'undo');
@@ -295,7 +295,7 @@ describe('history tracking with real project mutations', () => {
 	it('records a single authored checkpoint for a mixed authored and managed-environment batch', () => {
 		store.registerConfigSchemas({ test: { root: 'test', schema: { type: 'integer' } } });
 		store.subscribe('editorConfig.test', value => {
-			store.set('envConstantContributions.test', value === undefined ? [] : [`const GENERATED ${value}`]);
+			store.set('envConstantContributions.test', { '': value === undefined ? [] : [`const GENERATED ${value}`] });
 		});
 		store.projectTransactions.apply(
 			{
@@ -330,7 +330,7 @@ describe('history tracking with real project mutations', () => {
 			const capture = vi.spyOn(store.projectTransactions, 'capture');
 			const contribute = () => {
 				store.unsubscribe(notification, contribute);
-				store.set('envConstantContributions.test', ['const GENERATED 42']);
+				store.set('envConstantContributions.test', { '': ['const GENERATED 42'] });
 			};
 			store.subscribe(notification, contribute);
 			const changes: ProjectChange[] = [];

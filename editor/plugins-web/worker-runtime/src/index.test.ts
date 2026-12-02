@@ -138,7 +138,7 @@ it('defaults to disabled and owns its constants, worker, info, and schema', () =
 	test.configure(['enabled true']);
 	expect(test.state.editorConfig.workerRuntime).toEqual({ enabled: true });
 	expect(test.workers).toHaveLength(1);
-	expect(test.state.envConstantContributions.workerRuntime).toEqual(['const SAMPLE_RATE 50']);
+	expect(test.state.envConstantContributions.workerRuntime?.['']).toEqual(['const SAMPLE_RATE 50']);
 	test.workers[0].onMessage({
 		data: {
 			type: 'stats',
@@ -153,7 +153,7 @@ it('defaults to disabled and owns its constants, worker, info, and schema', () =
 	test.configure(['enabled false']);
 	expect(test.workers[0].terminate).toHaveBeenCalledOnce();
 	expect(test.state.info.workerRuntime).toBeUndefined();
-	expect(test.state.envConstantContributions.workerRuntime).toEqual([]);
+	expect(test.state.envConstantContributions.workerRuntime?.['']).toEqual([]);
 	test.configure(['enabled true']);
 	expect(test.workers).toHaveLength(2);
 	test.cleanup();
@@ -165,9 +165,9 @@ it('defaults to disabled and owns its constants, worker, info, and schema', () =
 
 it('configures and replaces its contributed constant name', () => {
 	const test = setup();
-	expect(test.state.envConstantContributions.workerRuntime).toEqual(['const SAMPLE_RATE 50']);
+	expect(test.state.envConstantContributions.workerRuntime?.['']).toEqual(['const SAMPLE_RATE 50']);
 	test.configure(['enabled true', 'sampleRate 25', 'sampleRateConstantName CONTROL_RATE']);
-	expect(test.state.envConstantContributions.workerRuntime).toEqual(['const CONTROL_RATE 25']);
+	expect(test.state.envConstantContributions.workerRuntime?.['']).toEqual(['const CONTROL_RATE 25']);
 	expect(test.workers[0].postMessage).toHaveBeenLastCalledWith(
 		expect.objectContaining({ payload: expect.objectContaining({ sampleRate: 25 }) })
 	);

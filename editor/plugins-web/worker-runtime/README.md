@@ -20,7 +20,7 @@ The plugin contributes `SAMPLE_RATE` by default. Set `workerRuntime.sampleRateCo
 ; @config workerRuntime.sampleRateConstantName CONTROL_RATE
 ```
 
-Concurrent runtimes should use distinct constant names. Contributions are ordinary source in `constants env`;
+Concurrent runtimes should use distinct constant names. Contributions are ordinary source in the root `constants env`;
 the compiler handles conflicting declarations. Statistics are published under the fixed `info.workerRuntime` namespace.
 
 The host supplies current compiler memory and bytecode getters. The plugin imports the worker entry from the

@@ -126,10 +126,9 @@ export function createBinaryAssetsPlugin({
 					names.add(name);
 					lines.push(`; '${asset.source.fileName}'`, `const ${name} ${asset.source.data.byteLength}`);
 				}
-				store.set(
-					'envConstantContributions.binaryAssets',
-					lines.length ? ['; Binary asset sizes in bytes', ...lines] : []
-				);
+				store.set('envConstantContributions.binaryAssets', {
+					'': lines.length ? ['; Binary asset sizes in bytes', ...lines] : [],
+				});
 			}
 
 			async function fetchAssetsForUrl(url: string) {

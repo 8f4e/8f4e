@@ -407,7 +407,7 @@ entryEnd`),
 	await vi.waitFor(() => expect(editor.getMemoryViews().int32[memory.allocationUnitAddress]).toBeGreaterThan(2));
 	expect(editor.state.codeErrors.compiler).toEqual([]);
 	expect(editor.state.codeErrors['runtime-directives']).toEqual([]);
-	expect(editor.state.envConstantContributions.workerRuntime).toEqual(['const CONTROL_RATE 50']);
+	expect(editor.state.envConstantContributions.workerRuntime?.['']).toEqual(['const CONTROL_RATE 50']);
 });
 
 test('compiles a loaded project through the compiler plugin and refreshes editor memory views', async () => {

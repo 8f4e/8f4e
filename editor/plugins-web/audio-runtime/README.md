@@ -20,7 +20,7 @@ The plugin contributes `SAMPLE_RATE` by default. Set `audioRuntime.sampleRateCon
 ; @config audioRuntime.sampleRateConstantName AUDIO_RATE
 ```
 
-Concurrent runtimes should use distinct constant names. Contributions are ordinary source in `constants env`;
+Concurrent runtimes should use distinct constant names. Contributions are ordinary source in the root `constants env`;
 the compiler handles conflicting declarations. Statistics are published under the fixed `info.audioRuntime` namespace.
 
 Audio also contributes `AUDIO_BUFFER_SIZE` (128); configure its name with `audioRuntime.bufferSizeConstantName`.

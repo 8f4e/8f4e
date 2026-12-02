@@ -674,7 +674,7 @@ describe('undo and redo of public source edits through plugin events', () => {
 					},
 				],
 			});
-			store.set('envConstantContributions.test', ['const GENERATED 1']);
+			store.set('envConstantContributions.test', { '': ['const GENERATED 1'] });
 			expect(beforeProjectEdit).not.toHaveBeenCalled();
 			// The original typing timer was not canceled or postponed by generated updates or ignored edits.
 			await vi.advanceTimersByTimeAsync(500);
@@ -682,7 +682,7 @@ describe('undo and redo of public source edits through plugin events', () => {
 			expect(authored().code).toContain('int value 1');
 			expect(environment().code).toContain('; @pos 0 0');
 			expect(environment().code).toContain('const GENERATED 1');
-			store.set('envConstantContributions.test', ['const GENERATED 2']);
+			store.set('envConstantContributions.test', { '': ['const GENERATED 2'] });
 			events.dispatch('redo');
 			expect(authored().code).toContain('int value 12');
 			expect(environment().code).toContain('; @pos 0 0');

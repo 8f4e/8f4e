@@ -9,6 +9,7 @@ import type {
 import { createEditorCodeBlock } from './blocks/createEditorCodeBlock';
 import getCodeBlockNameFromSource from './blocks/getCodeBlockNameFromSource';
 import { prepareProjectSourceMetadata } from './blocks/refreshSourceMetadata';
+import { isGeneratedEnvironmentBlock } from './generatedEnvironment';
 import { walkProjectLevels } from './tree';
 
 /** Rebuild editor source and reconcile remembered views without taking source facts from the outgoing view. */
@@ -39,6 +40,13 @@ export function reconstructProject(
 			if (previousBlock && previousBlock === previousLevel?.selectedBlock) selectedBlock = editorBlock;
 			return editorBlock;
 		});
+		const environment = previousLevel?.blocks.find(isGeneratedEnvironmentBlock);
+		if (environment) {
+			// Generated source is not authored history. Retain the live block with its owning group.
+			environment.projectPath = level.path;
+			blocks.unshift(environment);
+			if (environment === previousLevel?.selectedBlock) selectedBlock = environment;
+		}
 		const project: ProjectLevel = {
 			path: level.path,
 			entries: [...level.entries],

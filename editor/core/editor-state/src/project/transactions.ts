@@ -13,7 +13,7 @@ import type {
 	ProjectTransactions,
 	State,
 } from '@8f4e/editor-state-types';
-import { createChildProjectGroupPath, type ProjectObjectModel } from '@8f4e/language-spec';
+import { createChildProjectGroupPath, type ProjectObjectModel, ROOT_PROJECT_GROUP_PATH } from '@8f4e/language-spec';
 import type { StateManager } from '@8f4e/state-manager';
 import { isOrdinaryCommentLine } from '../directives/directiveRecords';
 import resolveProjectDirectives from '../directives/global/resolveProjectDirectives';
@@ -31,7 +31,12 @@ import {
 	rememberEntry,
 } from './blocks/refreshSourceMetadata';
 import { supportsExecutionEntry } from './entries/supportsExecutionEntry';
-import { generateEnvironmentSource, isEnvironmentSource } from './generatedEnvironment';
+import {
+	generateEnvironmentSource,
+	groupEnvironmentContributions,
+	isEnvironmentSource,
+	isGeneratedEnvironmentBlock,
+} from './generatedEnvironment';
 import type { ProjectMembership } from './membership';
 import { reconstructProject } from './reconstruction';
 import { captureProjectSnapshot, snapshotFromProjectModel } from './snapshots';
@@ -115,7 +120,7 @@ export function createProjectTransactionService(
 ): ProjectTransactionService & { refreshConfig: () => void } {
 	const state = store.getState();
 	const projectState = state.project;
-	let environment: EditorCodeBlock | undefined;
+	let projectLoaded = false;
 	let active = false;
 	let configPending = false;
 	let environmentPending = false;
@@ -146,11 +151,49 @@ export function createProjectTransactionService(
 	};
 
 	const materializeEnvironment = (mutation: Mutation) => {
-		if (!environment) return;
-		if (setSource(mutation, environment, generateEnvironmentSource(state.envConstantContributions))) {
-			refreshBlockSourceMetadata(environment);
-			coordinator.refreshBlocks([environment]);
+		if (!projectLoaded) return;
+		const root = projectState.rootLevel;
+		const contributions = groupEnvironmentContributions(state.envConstantContributions);
+		const changedCollections = new Set<ProjectLevel>();
+		const changedBlocks: EditorCodeBlock[] = [];
+		for (const level of walkProjectLevels(root)) {
+			const environment = level.blocks.find(isGeneratedEnvironmentBlock);
+			// A group with an incomplete name can temporarily have the root path.
+			const scoped =
+				level !== root && level.path === ROOT_PROJECT_GROUP_PATH ? [] : (contributions.get(level.path) ?? []);
+			if (level !== root && scoped.length === 0) {
+				if (!environment) continue;
+				level.blocks.splice(level.blocks.indexOf(environment), 1);
+				if (level.selectedBlock === environment) {
+					if (level === projectState.activeLevel) store.set('project.activeLevel.selectedBlock', undefined);
+					else level.selectedBlock = undefined;
+				}
+				mutation.collections.add(level);
+				changedCollections.add(level);
+				continue;
+			}
+			const source = generateEnvironmentSource(scoped);
+			if (!environment) {
+				const block = createEditorCodeBlock({
+					code: source,
+					name: 'env',
+					projectPath: level.path,
+					readOnly: true,
+					creationIndex: projectState.nextCodeBlockCreationIndex++,
+				});
+				refreshBlockSourceMetadata(block);
+				// Keep generated source behind overlapping authored blocks.
+				level.blocks.unshift(block);
+				mutation.collections.add(level);
+				changedCollections.add(level);
+			} else if (setSource(mutation, environment, source)) {
+				refreshBlockSourceMetadata(environment);
+				changedBlocks.push(environment);
+			}
 		}
+		if (changedCollections.size > 0) membership.reset(root);
+		for (const level of changedCollections) coordinator.refreshProject(level);
+		coordinator.refreshBlocks(changedBlocks);
 	};
 
 	const settlePending = (mutation: Mutation) => {
@@ -159,7 +202,7 @@ export function createProjectTransactionService(
 		// schema changes repeat that phase; generated source cannot feed it back.
 		while (configPending) {
 			configPending = false;
-			initialMode = resolveProjectDirectives(store, getConfigSchemas(), environment);
+			initialMode = resolveProjectDirectives(store, getConfigSchemas());
 		}
 		if (environmentPending) {
 			environmentPending = false;
@@ -185,11 +228,11 @@ export function createProjectTransactionService(
 			work(mutation);
 			settlePending(mutation);
 		});
+		// Settle source before notifying downstream collection observers.
+		while (configPending || environmentPending) coordinator.batch(() => settlePending(mutation));
 		if (mutation.collections.has(projectState.activeLevel)) {
 			store.set('project.activeLevel.blocks', projectState.activeLevel.blocks);
 		}
-		// Synchronous observers of settled layouts/collections may update contributions.
-		while (configPending || environmentPending) coordinator.batch(() => settlePending(mutation));
 		return mutation;
 	};
 
@@ -234,7 +277,9 @@ export function createProjectTransactionService(
 				entries: [...source.childLevel.entries],
 				blocks: [],
 			};
-			child.blocks = source.childLevel.blocks.map(sourceBlock => createBlock(sourceBlock, child));
+			child.blocks = source.childLevel.blocks
+				.filter(sourceBlock => !isEnvironmentSource(sourceBlock.code))
+				.map(sourceBlock => createBlock(sourceBlock, child));
 			block.childLevel = child;
 		}
 		return block;
@@ -272,11 +317,9 @@ export function createProjectTransactionService(
 				throw new ProjectEditPlanError('deleted_project', 'Cannot insert into a project group being deleted');
 			}
 		}
-		// The generated block exclusively owns the root constants env namespace.
+		// Generated blocks exclusively own each scope's constants env namespace.
 		// Authored attempts to create one are no-ops, like edits to the read-only owner.
-		const inserts = requestedInserts.filter(
-			({ targetLevel, source }) => targetLevel !== projectState.rootLevel || !isEnvironmentSource([...source.code])
-		);
+		const inserts = requestedInserts.filter(({ source }) => !isEnvironmentSource(source.code));
 		// Combine repeated updates before comparing actual candidate source, rather than
 		// publishing transient changes or invalidating unchanged block identities.
 		const candidates = new Map<EditorCodeBlock, { code?: string[]; entry?: string }>();
@@ -287,7 +330,7 @@ export function createProjectTransactionService(
 			candidates.set(codeBlock, update);
 		}
 		for (const [block, update] of candidates) {
-			if (update.code && membership.getOwner(block) === projectState.rootLevel && isEnvironmentSource(update.code)) {
+			if (update.code && isEnvironmentSource(update.code)) {
 				candidates.delete(block);
 				continue;
 			}
@@ -314,7 +357,12 @@ export function createProjectTransactionService(
 				for (const [block, update] of candidates) {
 					if (update.code && setSource(mutation, block, update.code)) editedBlocks.push(block);
 				}
-				for (const block of editedBlocks) refreshBlockSourceMetadata(block);
+				let groupScopesChanged = removedLevels.size > 0;
+				for (const block of editedBlocks) {
+					const previousPath = block.childLevel?.path;
+					refreshBlockSourceMetadata(block);
+					if (block.childLevel && block.childLevel.path !== previousPath) groupScopesChanged = true;
+				}
 				for (const [block, update] of candidates) {
 					// Requested entries apply to the final source type, not an intermediate
 					// incomplete draft or the type before the source edit.
@@ -338,6 +386,7 @@ export function createProjectTransactionService(
 					targetLevel.blocks.push(block);
 					mutation.insertedBlocks.push(block);
 					mutation.collections.add(targetLevel);
+					if (block.childLevel) groupScopesChanged = true;
 					const added = insertedByLevel.get(targetLevel) ?? [];
 					added.push(block);
 					insertedByLevel.set(targetLevel, added);
@@ -361,6 +410,8 @@ export function createProjectTransactionService(
 					store.set('project.activeLevel.selectedBlock', undefined);
 				}
 				configPending = true;
+				// Group insertion, deletion and renaming can change which scope owns a contribution.
+				if (groupScopesChanged) environmentPending = true;
 				coordinator.refreshBlocks(editedBlocks);
 				for (const project of mutation.collections) {
 					// The layout tracker already queued the destination when the active level changed.
@@ -380,28 +431,14 @@ export function createProjectTransactionService(
 				cancelPendingProjectViewport(state);
 				const reconstructed = reconstructProject(snapshot, state.viewport, sameProject ? projectState : undefined);
 				const { rootLevel, activeLevel, nextCodeBlockCreationIndex } = reconstructed;
-				const wasEnvironmentSelected =
-					sameProject && environment && projectState.rootLevel.selectedBlock === environment;
 				projectState.nextCodeBlockCreationIndex = nextCodeBlockCreationIndex;
-				if (!sameProject) {
-					environment = createEditorCodeBlock({
-						name: 'env',
-						readOnly: true,
-						creationIndex: projectState.nextCodeBlockCreationIndex++,
-					});
-				}
-				if (environment) {
-					// Generated source is not part of an authored snapshot; reuse its live
-					// identity across history, and keep it behind overlapping authored blocks.
-					rootLevel.blocks.unshift(environment);
-					if (wasEnvironmentSelected) rootLevel.selectedBlock = environment;
-				}
+				projectLoaded = true;
 				membership.reset(rootLevel);
 				coordinator.clearPending();
 				store.set('project.rootLevel', rootLevel);
 				store.set('project.activeLevel', activeLevel);
 				configPending = true;
-				environmentPending = environment !== undefined;
+				environmentPending = true;
 				const initialMode = settlePending(mutation);
 				if (kind === 'replace') store.set('editorMode', initialMode ?? 'view');
 				mutation.placeProject = activeLevel;
@@ -410,7 +447,7 @@ export function createProjectTransactionService(
 		);
 	};
 	const load = (project: ProjectObjectModel): void => install('replace', snapshotFromProjectModel(project));
-	const capture = () => captureProjectSnapshot(projectState, environment);
+	const capture = () => captureProjectSnapshot(projectState);
 	const restore = (snapshot: EditorProjectSnapshot): void => install('restore', snapshot);
 
 	const refreshConfig = () => {
