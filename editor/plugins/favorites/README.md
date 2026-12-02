@@ -16,7 +16,7 @@ Core also schedules compilation for every directive edit so compiler-owned sourc
 The background menu's **Jump to...** submenu lists favorites in the current project level, ordered by creation index
 and labeled with block type and name. Navigation works in edit and view modes through core's generic block-jump helper.
 Favorites are read directly from cached parsed directives; no favorite flag or separate state model is stored in core.
-The plugin also contributes `; @favorite` to the generated environment source, keeping the env block in that menu.
+The plugin also contributes `; @favorite` to the generated root environment source, keeping the root env block in that menu.
 
 Disposal removes both menu contributions, the submenu, action listeners, and the environment-source contribution.
 Without the plugin, source directives are retained but provide no favorite menus or navigation.

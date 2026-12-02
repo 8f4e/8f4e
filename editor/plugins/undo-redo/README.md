@@ -5,7 +5,7 @@ editor compositions install it before initial source loading; core editors can o
 debounce timer and depends on core's synchronous project transaction service, not the renderer or keyboard input.
 
 Undo and redo retain detached authored editor source snapshots, including block boundaries, identities, entries, and last
-valid grid positions even during incomplete edits. These are not compiler/file projections; the managed root environment,
+valid grid positions even during incomplete edits. These are not compiler/file projections; managed environments,
 rendering and view state are not captured. Each stack holds up to ten entries. History stays in memory for the current project.
 
 ## Shared Project Changes
@@ -48,7 +48,7 @@ Undo and redo commit pending edits first, so an edit undone immediately can stil
 the project transaction service for a live mutation batch with checkpoint history policy. The service emits
 `beforeProjectEdit` only for actual authored changes before applying the checkpoint batch. History listens to the before-event
 to commit pending typing and the completed change record to retain the checkpoint. No-op batches emit neither notification.
-The generated environment is read-only at a fixed origin, so attempted source edits do not commit pending typing.
+Generated environments are read-only at a fixed origin, so attempted source edits do not commit pending typing.
 API edits preserve live block identity and work independently of whether the history plugin is installed.
 The keyboard editing plugin dispatches `undo` and `redo` actions in edit mode. The history plugin subscribes to
 those actions; core and WebMCP expose no history commands.
@@ -58,7 +58,7 @@ snapshot directly through the same project transaction service. It captures the 
 reconstruction and pairs previous and restored levels through their owning blocks' creation identities within each parent.
 This preserves the current level, viewport and selection even when names change or temporarily collide; if the active
 owner no longer exists, it returns to the root. Compiler-facing paths remain name-based. The service regenerates the
-managed root environment at the origin from current configuration,
+managed environments at the origin from current contributions,
 and publishes a single completed change after source and synchronous generated changes have settled.
 Viewport placement follows synchronous project-change subscribers and their layout contributions. Undo, redo, and
 API batches preserve the file association within the current project. Unrelated replacements dispatch `loadProject`

@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
+import { compileProject } from '@8f4e/compiler';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import { getProjectModules } from '@8f4e/language-spec';
+import { getProjectGroups, getProjectModules } from '@8f4e/language-spec';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import initState, { applyCodeBlockSourceEdits, serializeToProject, setGridSize } from '~/index';
@@ -22,10 +23,10 @@ function setup() {
 	return { store, state, events, load, env };
 }
 
-describe('auto-managed root environment source', () => {
+describe('auto-managed environment source', () => {
 	it('normalizes a project without env once before publishing source and compiler inputs', () => {
 		const { store, state, load, env } = setup();
-		store.set('envConstantContributions.provider', ['const PROVIDED 50']);
+		store.set('envConstantContributions.provider', { '': ['const PROVIDED 50'] });
 		const onRootProject = vi.fn();
 		const onProjectChange = vi.fn(() => serializeToProject(state));
 		const onCompilerInput = vi.fn(() => serializeToProject(state));
@@ -62,7 +63,7 @@ entryEnd`);
 
 	it('replaces the saved env with a read-only block at the origin and fresh generated content', () => {
 		const { store, state, events, env } = setup();
-		store.set('envConstantContributions.provider', ['const PROVIDED 123']);
+		store.set('envConstantContributions.provider', { '': ['const PROVIDED 123'] });
 		const project = parseProjectSource(`8f4e/v1
 constants env
 ; @pos 12 -7
@@ -92,7 +93,7 @@ entryEnd`);
 
 	it('does not mistake other constants or module names for the environment block', () => {
 		const { store, state, load, env } = setup();
-		store.set('envConstantContributions.provider', ['const PROVIDED 42']);
+		store.set('envConstantContributions.provider', { '': ['const PROVIDED 42'] });
 		load(`8f4e/v1
 constants environment
 const KEEP 3
@@ -116,10 +117,10 @@ entryEnd`);
 	it('keeps contributions in configured order and refreshes or removes them without changing position', () => {
 		const { store, state, load, env } = setup();
 		store.set('envConstantContributions', {
-			first: ['const FIRST 1'],
-			provider: ['const PROVIDED 50'],
-			empty: [],
-			second: ['; second provider', 'const SECOND 2'],
+			first: { '': ['const FIRST 1'] },
+			provider: { '': ['const PROVIDED 50'] },
+			empty: { '': [] },
+			second: { '': ['; second provider', 'const SECOND 2'] },
 		});
 		load('8f4e/v1\nconstants env\n; @pos 7 9\nconstantsEnd');
 		expect(env().code.filter(line => line.startsWith('const '))).toEqual([
@@ -129,21 +130,21 @@ entryEnd`);
 		]);
 		expect(env().code).toContain('; second provider');
 		const original = env();
-		store.set('envConstantContributions.provider', ['const PROVIDED 77']);
+		store.set('envConstantContributions.provider', { '': ['const PROVIDED 77'] });
 		expect(env()).toBe(original);
 		expect(env().code).toContain('const PROVIDED 77');
-		store.set('envConstantContributions', { provider: ['const PROVIDED 77'] });
+		store.set('envConstantContributions', { provider: { '': ['const PROVIDED 77'] } });
 		expect(env().code).not.toContain('const FIRST 1');
 		expect(env().code).not.toContain('const SECOND 2');
 		expect(env().code).toContain('; @pos 0 0');
 		const revision = state.projectChange.revision;
 		const compilerRevision = state.compilerInputRevision;
-		store.set('envConstantContributions', { provider: ['const PROVIDED 77'] });
+		store.set('envConstantContributions', { provider: { '': ['const PROVIDED 77'] } });
 		expect(state.projectChange.revision).toBe(revision);
 		expect(state.compilerInputRevision).toBe(compilerRevision);
 	});
 
-	it('leaves authored nested env blocks alone on navigation and refreshes the hidden root environment', () => {
+	it('preserves ordinary nested blocks on navigation and refreshes the hidden root environment', () => {
 		const { store, state, events, load, env } = setup();
 		setGridSize(state, events, TEST_GRID_SIZE);
 		load(`8f4e/v1
@@ -152,7 +153,7 @@ constants env
 constantsEnd
 entry main
 group child
-constants env
+constants local
 const KEEP 3
 constantsEnd
 entry main
@@ -178,7 +179,7 @@ entryEnd`);
 		expect(state.compilerInputRevision).toBe(compilerRevision);
 		onLayoutChanged.mockClear();
 
-		store.set('envConstantContributions.provider', ['const PROVIDED 77']);
+		store.set('envConstantContributions.provider', { '': ['const PROVIDED 77'] });
 		expect(authored.map(block => block.code)).toEqual(previousCode);
 		expect(rootEnvironment.code).toContain('const PROVIDED 77');
 		expect(rootEnvironment.code).toContain('; @pos 0 0');
@@ -193,6 +194,144 @@ entryEnd`);
 		expect(authored.map(block => block.code)).toEqual(previousCode);
 		expect(state.projectChange.revision).toBe(revision + 1);
 		expect(state.compilerInputRevision).toBe(compilerRevision + 1);
+	});
+
+	it('materializes one isolated environment per contributed scope, including hidden nested groups', async () => {
+		const { store, state, load, env } = setup();
+		store.set('envConstantContributions.first', {
+			'': ['const VALUE 1'],
+			child: ['const VALUE 2'],
+			'child/nested': ['const VALUE 3'],
+			missing: ['const VALUE 99'],
+		});
+		store.set('envConstantContributions.second', { child: ['const EXTRA 20'] });
+		expect(state.compilerInputRevision).toBe(0);
+		load(`8f4e/v1
+entry main
+module root
+use env
+int value VALUE
+moduleEnd
+group child
+entry main
+module local
+use env
+int value VALUE
+moduleEnd
+group nested
+entry main
+module local
+use env
+int value VALUE
+moduleEnd
+entryEnd
+groupEnd
+entryEnd
+groupEnd
+group sibling
+groupEnd
+entryEnd`);
+		const root = state.project.rootLevel;
+		const child = root.blocks.find(block => block.name === 'child')!.childLevel!;
+		const nested = child.blocks.find(block => block.name === 'nested')!.childLevel!;
+		const sibling = root.blocks.find(block => block.name === 'sibling')!.childLevel!;
+		const childEnv = child.blocks[0];
+		const nestedEnv = nested.blocks[0];
+		expect(env().code).toContain('const VALUE 1');
+		expect(childEnv).toMatchObject({ name: 'env', readOnly: true, projectPath: 'child', gridX: 0, gridY: 0 });
+		expect(nestedEnv).toMatchObject({ name: 'env', readOnly: true, projectPath: 'child/nested' });
+		expect(childEnv.code.filter(line => line.startsWith('const '))).toEqual(['const VALUE 2', 'const EXTRA 20']);
+		expect(nestedEnv.code.filter(line => line.startsWith('const '))).toEqual(['const VALUE 3']);
+		expect(sibling.blocks).toEqual([]);
+		const project = serializeToProject(state);
+		expect(getProjectGroups(project)[0].constants[0].code).toEqual(childEnv.code);
+		expect(getProjectGroups(getProjectGroups(project)[0])[0].constants[0].code).toEqual(nestedEnv.code);
+		const compiled = await compileProject(project);
+		for (const [moduleId, expected] of [
+			['root', 1],
+			['child/local', 2],
+			['child/nested/local', 3],
+		] as const) {
+			const id = compiled.memoryPlan.modules[moduleId].memory.value.id;
+			expect(compiled.memoryDefaultsByModuleId[moduleId][id].value).toBe(expected);
+		}
+	});
+
+	it('creates, updates and removes group env blocks without changing unrelated scopes or publishing no-ops', () => {
+		const { store, state, events, load, env } = setup();
+		setGridSize(state, events, TEST_GRID_SIZE);
+		load('8f4e/v1\nentry main\ngroup child\ngroupEnd\ngroup sibling\ngroupEnd\nentryEnd');
+		const rootEnv = env();
+		const group = state.project.rootLevel.blocks.find(block => block.name === 'child')!;
+		const child = group.childLevel!;
+		const sibling = state.project.rootLevel.blocks.find(block => block.name === 'sibling')!.childLevel!;
+		const changes = vi.fn(() => serializeToProject(state));
+		const inputs = vi.fn(() => serializeToProject(state));
+		store.subscribe('projectChange', changes);
+		store.subscribe('compilerInputRevision', inputs);
+		store.set('envConstantContributions.test', { missing: ['const UNUSED 1'] });
+		expect(changes).not.toHaveBeenCalled();
+		expect(inputs).not.toHaveBeenCalled();
+
+		store.set('envConstantContributions.test', { child: ['const VALUE 1'] });
+		const childEnv = child.blocks[0];
+		expect(childEnv).toMatchObject({ readOnly: true, name: 'env' });
+		expect(sibling.blocks).toEqual([]);
+		expect(env()).toBe(rootEnv);
+		expect(changes).toHaveBeenCalledOnce();
+		expect(inputs).toHaveBeenCalledOnce();
+		store.set('envConstantContributions.test', { child: ['const VALUE 1'] });
+		expect(changes).toHaveBeenCalledOnce();
+		store.set('envConstantContributions.test', { child: ['const VALUE 2'] });
+		expect(child.blocks[0]).toBe(childEnv);
+		expect(childEnv.code).toContain('const VALUE 2');
+		expect(changes).toHaveBeenCalledTimes(2);
+		expect(inputs).toHaveBeenCalledTimes(2);
+
+		events.dispatch('openProjectGroup', { codeBlock: group });
+		expect(state.project.activeLevel).toBe(child);
+		store.set('project.activeLevel.selectedBlock', childEnv);
+		const activeBlocksChanged = vi.fn();
+		store.subscribe('project.activeLevel.blocks', activeBlocksChanged);
+		store.set('envConstantContributions.test', {});
+		expect(child.blocks).toEqual([]);
+		expect(child.selectedBlock).toBeUndefined();
+		expect(activeBlocksChanged).toHaveBeenCalledOnce();
+		expect(changes).toHaveBeenCalledTimes(3);
+		expect(inputs).toHaveBeenCalledTimes(3);
+		expect(inputs.mock.results[2].value).toEqual(serializeToProject(state));
+	});
+
+	it('excludes group environments from history, retaining live identity for the same owning group', () => {
+		const { store, state, load } = setup();
+		load(`8f4e/v1
+entry main
+group child
+entry main
+module authored
+moduleEnd
+entryEnd
+groupEnd
+entryEnd`);
+		const child = () => state.project.rootLevel.blocks.find(block => block.name === 'child')!.childLevel!;
+		const authored = () => child().blocks.find(block => block.name === 'authored')!;
+		store.set('envConstantContributions.test', { child: ['const VALUE 1'] });
+		const environment = child().blocks[0];
+		const original = store.projectTransactions.capture();
+		expect(original.rootLevel.blocks[0].childLevel!.blocks.map(block => block.code[0])).not.toContain('constants env');
+		store.projectTransactions.apply({
+			updates: [{ codeBlock: authored(), code: ['module authored', 'push 1', 'moduleEnd'] }],
+		});
+		store.set('envConstantContributions.test', { child: ['const VALUE 2'] });
+		const edited = store.projectTransactions.capture();
+		store.projectTransactions.restore(original);
+		expect(child().blocks[0]).toBe(environment);
+		expect(environment.code).toContain('const VALUE 2');
+		expect(authored().code).not.toContain('push 1');
+		store.projectTransactions.restore(edited);
+		expect(child().blocks[0]).toBe(environment);
+		expect(environment.code).toContain('const VALUE 2');
+		expect(authored().code).toContain('push 1');
 	});
 
 	it('ignores attempted generated-source edits without publishing a project change', () => {
@@ -225,7 +364,7 @@ entryEnd`);
 			{ updates: [{ codeBlock: authored(), code: ['module authored', 'push 1', 'moduleEnd'] }] },
 			{ history: 'checkpoint' }
 		);
-		store.set('envConstantContributions.provider', ['const PROVIDED 7']);
+		store.set('envConstantContributions.provider', { '': ['const PROVIDED 7'] });
 		const edited = store.projectTransactions.capture();
 		expect(edited.rootLevel.blocks.map(block => block.code[0])).not.toContain('constants env');
 		store.projectTransactions.restore(original);

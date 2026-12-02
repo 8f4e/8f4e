@@ -903,7 +903,7 @@ describe('binary assets plugin', () => {
 		finishSecond(new Response(new Uint8Array(6)));
 		await vi.waitFor(() => expect(second.env().code).toContain('const ASSET_SOUND_SIZE 6'));
 		expect(second.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
-		expect(second.state.envConstantContributions.binaryAssets).toContain('const ASSET_SOUND_SIZE 6');
+		expect(second.state.envConstantContributions.binaryAssets?.['']).toContain('const ASSET_SOUND_SIZE 6');
 		second.getMemoryBytes.mockReturnValue(second.memory);
 		second.store.set('compiler.result.memoryPlan', second.state.compiler.result.memoryPlan);
 		expect(second.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);

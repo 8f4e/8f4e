@@ -33,7 +33,7 @@ describe('project source transactions', () => {
 		entryPoint => {
 			const { store, state, events, load, block } = setup('8f4e/v1\nnote settings\n; @config test 10\nnoteEnd');
 			store.subscribe('editorConfig.test', () => {
-				store.set('envConstantContributions.test', [`const TEST ${state.editorConfig.test}`]);
+				store.set('envConstantContributions.test', { '': [`const TEST ${state.editorConfig.test}`] });
 			});
 			load();
 			const previousRoot = state.project.rootLevel;
@@ -75,7 +75,10 @@ describe('project source transactions', () => {
 		const { store, state, events, load, block, projectChanged, compilerChanged } = setup(
 			'8f4e/v1\nnote outgoing\nnoteEnd'
 		);
-		store.set('envConstantContributions', { outgoing: ['const OUTGOING 10'], retained: ['const RETAINED 20'] });
+		store.set('envConstantContributions', {
+			outgoing: { '': ['const OUTGOING 10'] },
+			retained: { '': ['const RETAINED 20'] },
+		});
 		load();
 		const previousRoot = state.project.rootLevel;
 		const previousEnvironment = block('env');
@@ -88,7 +91,7 @@ describe('project source transactions', () => {
 			expect(state.project.rootLevel).toBe(previousRoot);
 			expect(block('env')).toBe(previousEnvironment);
 			expect(previousEnvironment.code).toContain('const OUTGOING 10');
-			store.set('envConstantContributions.outgoing', []);
+			store.set('envConstantContributions.outgoing', { '': [] });
 			expect(state.projectChange).toBe(previousProjectChange);
 			expect(state.compilerInputRevision).toBe(previousCompilerRevision);
 			expect(previousEnvironment.code).toContain('const OUTGOING 10');
@@ -140,7 +143,7 @@ noteEnd`);
 		const { store, state, events, block, projectChanged, compilerChanged } = test;
 		// A runtime config subscriber contributes source synchronously, just like the audio/worker plugins.
 		store.subscribe('editorConfig.test', () => {
-			store.set('envConstantContributions.test', [`const TEST ${state.editorConfig.test}`]);
+			store.set('envConstantContributions.test', { '': [`const TEST ${state.editorConfig.test}`] });
 		});
 		test.load();
 		expect(compilerChanged).toHaveBeenCalledOnce();
@@ -309,15 +312,26 @@ noteEnd`);
 	});
 
 	it('treats generated environment source as downstream of global configuration', () => {
-		const test = setup('8f4e/v1\nnote settings\n; @config test 10\nnoteEnd');
+		const test = setup(
+			'8f4e/v1\nnote settings\n; @config test 10\nnoteEnd\nentry main\ngroup child\ngroupEnd\nentryEnd'
+		);
 		const { store, state, block, projectChanged, compilerChanged } = test;
 		test.load();
 		projectChanged.mockClear();
 		compilerChanged.mockClear();
-		store.set('envConstantContributions.test', ['; @config test 99', 'const TEST 99']);
+		store.set('envConstantContributions.test', {
+			'': ['; @config test 99', 'const TEST 99'],
+			child: ['; @config test 98', 'const TEST 98'],
+		});
 		expect(block('env').code).toContain('const TEST 99');
+		expect(block('child').childLevel!.blocks[0].code).toContain('const TEST 98');
 		expect(state.editorConfig.test).toBe(10);
 		expect(projectChanged).toHaveBeenCalledOnce();
 		expect(compilerChanged).toHaveBeenCalledOnce();
+		// Re-derive config after an unrelated authored edit; generated directives stay excluded.
+		store.projectTransactions.apply({
+			updates: [{ codeBlock: block('settings'), code: ['note settings', '; @config test 11', 'noteEnd'] }],
+		});
+		expect(state.editorConfig.test).toBe(11);
 	});
 });

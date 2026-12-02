@@ -323,7 +323,7 @@ describe('AudioWorklet context lifetime', () => {
 		editor.configure(['enabled false']);
 		expect(worklets[0].disconnect).toHaveBeenCalledOnce();
 		expect(editor.state.info.audioRuntime).toBeUndefined();
-		expect(editor.state.envConstantContributions.audioRuntime).toEqual([]);
+		expect(editor.state.envConstantContributions.audioRuntime?.['']).toEqual([]);
 		editor.cleanup();
 		expect(editor.state.editorConfig.audioRuntime).toBeUndefined();
 		expect(editor.state.envConstantContributions.audioRuntime).toBeUndefined();
@@ -331,12 +331,12 @@ describe('AudioWorklet context lifetime', () => {
 
 	it('defaults and replaces its contributed constant names', () => {
 		const editor = mount(new MockContext());
-		expect(editor.state.envConstantContributions.audioRuntime).toEqual([
+		expect(editor.state.envConstantContributions.audioRuntime?.['']).toEqual([
 			'const SAMPLE_RATE 48000',
 			'const AUDIO_BUFFER_SIZE 128',
 		]);
 		editor.configure(['sampleRate 44100', 'sampleRateConstantName AUDIO_RATE', 'bufferSizeConstantName BUFFER_LENGTH']);
-		expect(editor.state.envConstantContributions.audioRuntime).toEqual([
+		expect(editor.state.envConstantContributions.audioRuntime?.['']).toEqual([
 			'const AUDIO_RATE 44100',
 			'const BUFFER_LENGTH 128',
 		]);

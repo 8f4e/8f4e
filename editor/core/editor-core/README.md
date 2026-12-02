@@ -359,14 +359,23 @@ The binary-assets plugin owns `bin` configuration, browser fetching and caching,
 memory copies, download-indicator lifecycle, and generated asset-size constants. Its factory receives a getter for current
 runtime memory bytes; the shared plugin context carries no browser resources or binary asset fields.
 
-Plugins can contribute source to the generated root-project `env` constants block with
-`store.set('envConstantContributions.myPlugin', ['const MY_VALUE 42'])`. Core combines contributed lines after
-resolving authored project configuration and recompiles when generated source changes. Contributions update the root
-block regardless of which project group is visible. Every project open discards all root `constants env` blocks and
-creates one read-only generated block at `(0, 0)`. It can be selected but cannot be edited, dragged or deleted.
-Only that block receives contributions. Authored attempts to insert or rename a root block to `constants env` are ignored.
-Other types named `env` and nested environment blocks remain ordinary authored source. Each plugin removes its own contribution key
-when disposed. The registry contains source lines only; feature metadata stays private to its owner.
+Plugins contribute source to generated `env` constants blocks by replacing their own scope map:
+
+```ts
+store.set('envConstantContributions.myPlugin', {
+  '': ['const ROOT_VALUE 42'],
+  'audio/voice': ['const LOCAL_VALUE 10'],
+});
+```
+
+Keys are canonical project group paths; the empty path denotes the root. Core combines contributed lines in each
+scope after resolving authored project configuration, independently of the visible group. It always provides a root
+`env` and creates child environments only while their scope has nonempty contributions. Contributions to paths not
+present in the project have no effect. Every project open discards saved `constants env` blocks in all scopes and
+regenerates them from current contributions. The generated blocks are read-only at `(0, 0)` and cannot be edited,
+dragged or deleted. Authored attempts to insert or rename a block to `constants env` are ignored in any scope; other
+block types named `env` remain ordinary authored source. Each plugin removes its own contribution key when disposed.
+The registry contains source lines only; feature metadata stays private to its owner.
 
 `@8f4e/editor-state` exports shared source-edit, directive-argument, row-layout, text-wrapping, stack-value formatting,
 tab-aware text measurement, module identity, and compiled-function lookup helpers. Its `/memory` entry
@@ -411,8 +420,8 @@ targeting read-only blocks are ignored, as are insertions and final source updat
 
 Callers own edit-mode checks and source transformations; they must not mutate published source or project membership
 directly, or separately publish the operation. Asynchronous work completes before a transaction starts; transactions
-never wait on a grid, font, compiler, or runtime. Global configuration comes from authored source, not the generated
-root `env` block, so environment contributions cannot feed back into their own configuration inputs.
+never wait on a grid, font, compiler, or runtime. Global configuration comes from authored source, not generated
+`env` blocks, so environment contributions cannot feed back into their own configuration inputs.
 
 The public editing API checks revision and command preconditions before using the same service with checkpoint
 history policy. It does not validate the program; invalid and incomplete source is legitimate editor content. Real
@@ -422,8 +431,9 @@ Public insert commands target the root by default, or the child project of `grou
 returned by `getEditorBlockId`). They do not identify projects by name-based paths.
 
 Project loading translates compiler/file data into editor source; undo/redo restore detached authored editor snapshots that
-retain block identities, boundaries and draft entry/position metadata. The managed root environment is excluded from history;
-restoration reuses the read-only block and regenerates its body from current contributions. Both use the same reconstruction,
+retain block identities, boundaries and draft entry/position metadata. Managed environments are excluded from history;
+restoration reuses surviving read-only blocks within their owning levels and regenerates them from current contributions.
+Both use the same reconstruction,
 settlement and publication boundary, with `replace` and `restore` kinds. `compilerInputRevision` remains a separate signal for compilation
 inputs. History and session persistence consume completed `projectChange` records, not intermediate source mutations.
 The transaction service exposes `store.projectTransactions.capture()` and `restore(snapshot)`.

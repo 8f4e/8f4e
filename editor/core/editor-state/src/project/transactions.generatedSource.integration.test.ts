@@ -56,7 +56,7 @@ it('ignores deletion, source edits and position changes to the read-only environ
 
 it('ignores authored attempts to insert or rename a root constants env without invalidating history', () => {
 	const { state, store, events, load } = setup();
-	store.set('envConstantContributions.test', ['const GENERATED 1']);
+	store.set('envConstantContributions.test', { '': ['const GENERATED 1'] });
 	load('constants keep\nconst KEEP 2\nconstantsEnd');
 	const root = state.project.rootLevel;
 	const environment = root.blocks[0];
@@ -79,7 +79,7 @@ it('ignores authored attempts to insert or rename a root constants env without i
 	expect(state.compilerInputRevision).toBe(compilerRevision);
 	expect(state.project.nextCodeBlockCreationIndex).toBe(nextId);
 	expect(beforeCheckpoint).not.toHaveBeenCalled();
-	store.set('envConstantContributions.test', ['const GENERATED 3']);
+	store.set('envConstantContributions.test', { '': ['const GENERATED 3'] });
 	expect(environment.code).toContain('const GENERATED 3');
 	expect(serializeToProject(state).constants.filter(block => block.code[0] === 'constants env')).toHaveLength(1);
 	const generatedId = environment.creationIndex;
@@ -87,7 +87,7 @@ it('ignores authored attempts to insert or rename a root constants env without i
 	expect(state.project.rootLevel.blocks[0].creationIndex).toBe(generatedId);
 });
 
-it('continues to allow constants env in child projects and ordinary authored names at the root', () => {
+it('reserves constants env in child projects while allowing ordinary authored names', () => {
 	const { state, store, load } = setup();
 	load('entry main\ngroup child\ngroupEnd\nentryEnd');
 	const root = state.project.rootLevel;
@@ -96,7 +96,7 @@ it('continues to allow constants env in child projects and ordinary authored nam
 		insertedBlocks: [nested, note, constants],
 	} = store.projectTransactions.apply({
 		inserts: [
-			{ targetLevel: child, source: { code: ['constants env', 'const NESTED 1', 'constantsEnd'] } },
+			{ targetLevel: child, source: { code: ['constants local', 'const NESTED 1', 'constantsEnd'] } },
 			{ targetLevel: root, source: { code: ['note env', 'noteEnd'] } },
 			{ targetLevel: root, source: { code: ['constants environment', 'const ROOT 1', 'constantsEnd'] } },
 		],
@@ -106,16 +106,85 @@ it('continues to allow constants env in child projects and ordinary authored nam
 	expect(constants).toMatchObject({ blockType: 'constants', name: 'environment' });
 	expect(
 		store.projectTransactions.apply({
-			updates: [
-				{ codeBlock: nested, code: ['constants env', 'const NESTED 2', 'constantsEnd'] },
-				{ codeBlock: note, code: ['note env', '; authored', 'noteEnd'] },
-				{ codeBlock: constants, code: ['constants environment', 'const ROOT 2', 'constantsEnd'] },
-			],
+			inserts: [{ targetLevel: child, source: { code: ['constants env', 'const NESTED 2', 'constantsEnd'] } }],
+			updates: [{ codeBlock: nested, code: ['constants env', 'const NESTED 2', 'constantsEnd'] }],
 		}).changed
-	).toBe(true);
-	expect(nested.code).toContain('const NESTED 2');
-	expect(note.code).toContain('; authored');
-	expect(constants.code).toContain('const ROOT 2');
+	).toBe(false);
+	expect(nested.code).toContain('const NESTED 1');
+	expect(child.blocks).toEqual([nested]);
+	store.set('envConstantContributions.test', { child: ['const GENERATED 7'] });
+	const environment = child.blocks[0];
+	expect(environment).toMatchObject({ name: 'env', readOnly: true });
+	expect(store.projectTransactions.apply({ deletes: [environment] }).changed).toBe(false);
+	expect(
+		store.projectTransactions.apply({
+			updates: [{ codeBlock: environment, code: ['constants env', 'const USER 9', 'constantsEnd'] }],
+		}).changed
+	).toBe(false);
+	expect(environment.code).toContain('const GENERATED 7');
+});
+
+it('materializes contributions when a group is inserted or renamed, discarding copied env source', () => {
+	const { state, store, load } = setup();
+	load('entry main\nentryEnd');
+	store.set('envConstantContributions.test', { child: ['const INITIAL 1'], renamed: ['const NEXT 2'] });
+	const root = state.project.rootLevel;
+	const {
+		insertedBlocks: [group],
+	} = store.projectTransactions.apply({
+		inserts: [
+			{
+				targetLevel: root,
+				source: {
+					code: ['group child', 'groupEnd'],
+					childLevel: {
+						entries: [],
+						blocks: [
+							{ code: ['constants env', 'const COPIED 9', 'constantsEnd'] },
+							{ code: ['note authored', 'noteEnd'] },
+						],
+					},
+				},
+			},
+		],
+	});
+	const child = group.childLevel!;
+	const environment = child.blocks[0];
+	expect(child.blocks).toHaveLength(2);
+	expect(environment.code).toContain('const INITIAL 1');
+	expect(environment.code).not.toContain('const COPIED 9');
+	expect(child.blocks[1].name).toBe('authored');
+	store.projectTransactions.apply({ updates: [{ codeBlock: group, code: ['group renamed', 'groupEnd'] }] });
+	expect(child.path).toBe('renamed');
+	expect(child.blocks[0]).toBe(environment);
+	expect(environment.projectPath).toBe('renamed');
+	expect(environment.code).toContain('const NEXT 2');
+	expect(environment.code).not.toContain('const INITIAL 1');
+	store.projectTransactions.apply({ updates: [{ codeBlock: group, code: ['group empty', 'groupEnd'] }] });
+	expect(child.blocks.map(block => block.name)).toEqual(['authored']);
+});
+
+it('settles a generated environment added by an active collection observer before publishing source', () => {
+	const { state, store, events, load } = setup();
+	load('entry main\ngroup child\ngroupEnd\nentryEnd');
+	const group = state.project.rootLevel.blocks.find(block => block.name === 'child')!;
+	const child = group.childLevel!;
+	events.dispatch('openProjectGroup', { codeBlock: group });
+	const collections = vi.fn(() => {
+		if (!child.blocks.some(block => block.readOnly)) {
+			store.set('envConstantContributions.test', { child: ['const GENERATED 7'] });
+		}
+	});
+	const changes = vi.fn(() => serializeToProject(state));
+	store.subscribe('project.activeLevel.blocks', collections);
+	store.subscribe('projectChange', changes);
+	store.projectTransactions.apply({
+		inserts: [{ targetLevel: child, source: { code: ['note authored', 'noteEnd'] } }],
+	});
+	expect(child.blocks.map(block => block.name)).toEqual(['env', 'authored']);
+	expect(collections).toHaveBeenCalledTimes(2);
+	expect(changes).toHaveBeenCalledOnce();
+	expect(changes.mock.results[0].value).toEqual(serializeToProject(state));
 });
 
 const generatedHeader = '; Auto-generated environment constants\n; Changes will be overwritten\n';
@@ -123,7 +192,7 @@ const generatedHeader = '; Auto-generated environment constants\n; Changes will 
 it.each(['', generatedHeader])('replaces a sole root env when opening (%j)', header => {
 	const { state, store, events } = setup();
 	const project = parseProjectSource(`8f4e/v1\nconstants env\n; @pos -5 9\n${header}const OLD 1\nconstantsEnd`);
-	store.set('envConstantContributions.test', ['const GENERATED 3']);
+	store.set('envConstantContributions.test', { '': ['const GENERATED 3'] });
 	events.dispatch('loadProject', { project });
 	const blocks = state.project.rootLevel.blocks;
 	expect(blocks).toHaveLength(1);
@@ -159,7 +228,7 @@ constantsEnd
 groupEnd
 entryEnd`);
 	const originalConstants = project.constants.map(block => ({ id: block.id, code: [...block.code] }));
-	store.set('envConstantContributions.test', ['const GENERATED 3']);
+	store.set('envConstantContributions.test', { '': ['const GENERATED 3'], child: ['const CHILD 6'] });
 	events.dispatch('loadProject', { project });
 	const blocks = state.project.rootLevel.blocks;
 	const environments = blocks.filter(block => block.name === 'env' && block.blockType === 'constants');
@@ -172,19 +241,21 @@ entryEnd`);
 	expect(blocks.find(block => block.name === 'keep')?.code).toContain('const OUTSIDE 4');
 	const nested = blocks.find(block => block.name === 'child')?.childLevel?.blocks;
 	expect(nested).toHaveLength(1);
-	expect(nested?.[0].readOnly).not.toBe(true);
-	expect(nested?.[0].code).toEqual(['constants env', 'const NESTED 5', 'constantsEnd']);
+	expect(nested?.[0].readOnly).toBe(true);
+	expect(nested?.[0].code).toContain('const CHILD 6');
+	expect(nested?.[0].code).not.toContain('const NESTED 5');
 	expect(generated.creationIndex).toBeGreaterThan(
-		Math.max(...blocks.filter(block => block !== generated).map(block => block.creationIndex), nested![0].creationIndex)
+		Math.max(...blocks.filter(block => block !== generated).map(block => block.creationIndex))
 	);
+	expect(nested?.[0].creationIndex).toBeGreaterThan(generated.creationIndex);
 	expect(project.constants.map(block => ({ id: block.id, code: block.code }))).toEqual(originalConstants);
 });
 
 it('publishes the final generated source once when authored config changes', () => {
 	const { state, store, load } = setup();
-	store.set('envConstantContributions.test', ['const TEST 0']);
+	store.set('envConstantContributions.test', { '': ['const TEST 0'] });
 	store.subscribe('editorConfig.test', () => {
-		store.set('envConstantContributions.test', [`const TEST ${state.editorConfig.test}`]);
+		store.set('envConstantContributions.test', { '': [`const TEST ${state.editorConfig.test}`] });
 	});
 	const projectSources: string[][] = [];
 	const compilerSources: string[][] = [];

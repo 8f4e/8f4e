@@ -158,7 +158,7 @@ describe('session persistence plugin', () => {
 		const before = editing.getRevision();
 		const compilerRevision = test.state.compilerInputRevision;
 		test.storage.setItem.mockClear();
-		test.store.set('envConstantContributions.provider', ['const GENERATED 42']);
+		test.store.set('envConstantContributions.provider', { '': ['const GENERATED 42'] });
 		const environment = test.state.project.rootLevel.blocks.find(block => block.name === 'env')!;
 		editing.applyEdits({
 			expectedRevision: editing.getRevision(),

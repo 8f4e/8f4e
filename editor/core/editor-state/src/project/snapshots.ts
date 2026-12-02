@@ -15,8 +15,7 @@ import {
 } from '@8f4e/language-spec';
 import compareCodeBlocksByPosition from './blocks/compareCodeBlocksByPosition';
 import getCodeBlockNameFromSource from './blocks/getCodeBlockNameFromSource';
-import { isEnvironmentSource } from './generatedEnvironment';
-import getHighestProjectBlockId from './serialization/getHighestProjectBlockId';
+import { isEnvironmentSource, isGeneratedEnvironmentBlock } from './generatedEnvironment';
 
 function captureBlock(block: EditorCodeBlock): EditorBlockSnapshot {
 	return {
@@ -29,24 +28,21 @@ function captureBlock(block: EditorCodeBlock): EditorBlockSnapshot {
 	};
 }
 
-function captureLevel(level: ProjectLevel, environment?: EditorCodeBlock): EditorLevelSnapshot {
+function captureLevel(level: ProjectLevel): EditorLevelSnapshot {
 	return {
 		path: level.path,
 		entries: [...level.entries],
 		blocks: level.blocks
-			.filter(block => block !== environment)
+			.filter(block => !isGeneratedEnvironmentBlock(block))
 			.sort(compareCodeBlocksByPosition)
 			.map(captureBlock),
 	};
 }
 
 /** Capture authored source and retained draft facts independently of generated source and view state. */
-export function captureProjectSnapshot(
-	projectState: EditorProjectState,
-	environment?: EditorCodeBlock
-): EditorProjectSnapshot {
+export function captureProjectSnapshot(projectState: EditorProjectState): EditorProjectSnapshot {
 	return {
-		rootLevel: captureLevel(projectState.rootLevel, environment),
+		rootLevel: captureLevel(projectState.rootLevel),
 		nextCodeBlockCreationIndex: projectState.nextCodeBlockCreationIndex,
 	};
 }
@@ -56,19 +52,18 @@ export function sameProjectSnapshot(a: EditorProjectSnapshot, b: EditorProjectSn
 	return JSON.stringify(a.rootLevel) === JSON.stringify(b.rootLevel);
 }
 
-/** Translate a loaded compiler project into authored editor source, discarding the root env. */
+/** Translate a loaded compiler project into authored editor source, discarding env blocks in every scope. */
 export function snapshotFromProjectModel(project: ProjectObjectModel): EditorProjectSnapshot {
-	const authoredProject = {
-		...project,
-		constants: project.constants.filter(block => !isEnvironmentSource(block.code)),
+	let nextCodeBlockCreationIndex = 0;
+	const createBlock = (block: ProjectBlock): EditorBlockSnapshot => {
+		nextCodeBlockCreationIndex = Math.max(nextCodeBlockCreationIndex, block.id + 1);
+		return {
+			creationIndex: block.id,
+			code: [...block.code],
+			gridX: 0,
+			gridY: 0,
+		};
 	};
-	const nextCodeBlockCreationIndex = getHighestProjectBlockId(authoredProject) + 1;
-	const createBlock = (block: ProjectBlock): EditorBlockSnapshot => ({
-		creationIndex: block.id,
-		code: [...block.code],
-		gridX: 0,
-		gridY: 0,
-	});
 	const createLevel = (level: ProjectObjectModel, path: ProjectGroupPath): EditorLevelSnapshot => {
 		const execution: EditorBlockSnapshot[] = level.execution.map(block => ({
 			...createBlock(block),
@@ -83,7 +78,7 @@ export function snapshotFromProjectModel(project: ProjectObjectModel): EditorPro
 			entries: [...level.entries],
 			blocks: [
 				...level.functions.map(createBlock),
-				...level.constants.map(createBlock),
+				...level.constants.filter(block => !isEnvironmentSource(block.code)).map(createBlock),
 				...level.includes.map(createBlock),
 				...level.notes.map(createBlock),
 				...level.unknown.map(createBlock),
@@ -91,6 +86,6 @@ export function snapshotFromProjectModel(project: ProjectObjectModel): EditorPro
 			],
 		};
 	};
-	const rootLevel = createLevel(authoredProject, ROOT_PROJECT_GROUP_PATH);
+	const rootLevel = createLevel(project, ROOT_PROJECT_GROUP_PATH);
 	return { rootLevel, nextCodeBlockCreationIndex };
 }

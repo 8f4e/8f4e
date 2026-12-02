@@ -7,11 +7,13 @@ import type {
 import type { StateManager } from '@8f4e/state-manager';
 import { resolveEditorConfigEntries } from '../../editor-config/resolveConfigEntries';
 import compareCodeBlocksByPosition from '../../project/blocks/compareCodeBlocksByPosition';
+import { isGeneratedEnvironmentBlock } from '../../project/generatedEnvironment';
 import deepEqual from '../../utils/deepEqual';
 import { resolveGlobalRuntimeDirectives } from './resolveGlobalRuntimeDirectives';
 
 function collectProjectCodeBlocks(codeBlocks: EditorCodeBlock[]): EditorCodeBlock[] {
-	return [...codeBlocks]
+	return codeBlocks
+		.filter(block => !isGeneratedEnvironmentBlock(block))
 		.sort(compareCodeBlocksByPosition)
 		.flatMap(block => [block, ...(block.childLevel ? collectProjectCodeBlocks(block.childLevel?.blocks) : [])]);
 }
@@ -27,13 +29,12 @@ function collectProjectCodeBlocks(codeBlocks: EditorCodeBlock[]): EditorCodeBloc
  */
 export default function resolveProjectDirectives(
 	store: Pick<StateManager<State>, 'getState' | 'set'>,
-	schemas: EditorConfigSchemaContributionRegistry,
-	environment: EditorCodeBlock | undefined
+	schemas: EditorConfigSchemaContributionRegistry
 ): EditorMode | undefined {
 	const state = store.getState();
 	const root = state.project.rootLevel;
 	// The generated environment depends on resolved configuration, never the reverse.
-	const projectCodeBlocks = collectProjectCodeBlocks(root.blocks.filter(block => block !== environment));
+	const projectCodeBlocks = collectProjectCodeBlocks(root.blocks);
 	const { initialMode, configEntries, errors } = resolveGlobalRuntimeDirectives(projectCodeBlocks);
 	const { config: nextEditorConfig, errors: configErrors } = resolveEditorConfigEntries(configEntries, schemas);
 	const nextErrors = [...errors, ...configErrors];

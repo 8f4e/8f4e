@@ -10,7 +10,7 @@ function isFavorite(block: EditorCodeBlock): boolean {
 export const favoritesPlugin: EditorPlugin = {
 	id: 'favorites',
 	setup: ({ store, events, menus }) => {
-		store.set('envConstantContributions.favorites', ['; @favorite']);
+		store.set('envConstantContributions.favorites', { '': ['; @favorite'] });
 		const onToggle = ({ codeBlock }: { codeBlock: EditorCodeBlock }) => {
 			if (store.getState().editorMode !== 'edit') return;
 

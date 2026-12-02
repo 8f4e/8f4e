@@ -59,5 +59,6 @@ plugin restores all retained assets after project replacement or when the memory
 layout changes, before runtimes resume.
 Editor state stores no binary asset metadata.
 
-Runtime environment constants arrive as source through `envConstantContributions`; the generic env-block renderer
-treats every contributor uniformly. Runtime plugins receive compiler artifact getters through their factories.
+Runtime environment constants arrive as root-scoped source through `envConstantContributions`; the generic env-block
+renderer treats every contributor uniformly within each project scope. Runtime plugins receive compiler artifact getters
+through their factories.

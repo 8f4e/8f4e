@@ -150,7 +150,7 @@ describe('project and compiler input revisions', () => {
 	it('advance for regenerated environment constants and ignore identical regeneration', () => {
 		const { store, state, block, load, expectChanges } = setup();
 		load();
-		store.set('envConstantContributions.test', ['const CONTRIBUTED_VALUE 100']);
+		store.set('envConstantContributions.test', { '': ['const CONTRIBUTED_VALUE 100'] });
 		expect(block('env').code).toContain('const CONTRIBUTED_VALUE 100');
 		expectChanges(1);
 		store.set('envConstantContributions', state.envConstantContributions);
