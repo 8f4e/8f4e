@@ -31,7 +31,7 @@ function assetKey(asset: Pick<UrlAsset, 'groupPath' | 'id'>): string {
 function copyAssetsToMemory(
 	bytes: Uint8Array,
 	destinations: ReadonlyMap<string, MemoryDestination | undefined>,
-	copies: readonly AssetMemoryCopy[]
+	copies: Iterable<AssetMemoryCopy>
 ) {
 	for (const { groupPath, source, memoryIds } of copies) {
 		if (!source) continue;
@@ -60,7 +60,7 @@ export function createUrlAssetsPlugin({
 			const unregisterSchema = store.registerConfigSchemas({
 				urlAssets: urlAssetsEditorConfigSchemaContribution,
 			});
-			let assets: UrlAsset[] = [];
+			let assets = new Map<string, UrlAsset>();
 			const pendingDownloads = new Map<string, AbortController>();
 			let disposed = false;
 			let configSignature = '';
@@ -103,14 +103,13 @@ export function createUrlAssetsPlugin({
 				const reloadAll = newCopies === undefined || appliedMemoryLayoutSignature === undefined;
 				if (reloadAll && appliedMemoryLayoutSignature === layout.signature) return;
 				// New downloads and config edits copy only the affected destinations when the layout is already populated.
-				const copies = reloadAll ? assets : newCopies;
-				if (reloadAll || copies.length) {
+				if (reloadAll || newCopies.length) {
 					const bytes = getMemoryBytes();
 					if (!bytes) {
 						appliedMemoryLayoutSignature = undefined;
 						return;
 					}
-					copyAssetsToMemory(bytes, layout.destinations, copies);
+					copyAssetsToMemory(bytes, layout.destinations, reloadAll ? assets.values() : newCopies);
 				}
 				appliedMemoryLayoutSignature = layout.signature;
 			}
@@ -130,7 +129,7 @@ export function createUrlAssetsPlugin({
 
 			function publishConstants() {
 				const byScope = new Map<ProjectGroupPath, { lines: string[]; names: Set<string> }>();
-				for (const asset of assets) {
+				for (const asset of assets.values()) {
 					if (!asset.source) continue;
 					const name = `ASSET_${asset.id.toUpperCase()}_SIZE`;
 					const scoped = byScope.get(asset.groupPath) ?? {
@@ -157,7 +156,7 @@ export function createUrlAssetsPlugin({
 					source = await fetchUrlAsset(url, controller.signal);
 				} catch (error) {
 					if (disposed || controller.signal.aborted) return;
-					const matchingAssets = assets.filter(asset => asset.url === url);
+					const matchingAssets = [...assets.values()].filter(asset => asset.url === url);
 					if (!matchingAssets.length) return;
 					console.error('Failed to fetch URL asset:', url, error);
 					for (const asset of matchingAssets) finishDownload(asset, 'failed');
@@ -166,7 +165,7 @@ export function createUrlAssetsPlugin({
 					if (pendingDownloads.get(url) === controller) pendingDownloads.delete(url);
 				}
 				if (disposed || controller.signal.aborted) return;
-				const matchingAssets = assets.filter(asset => asset.url === url);
+				const matchingAssets = [...assets.values()].filter(asset => asset.url === url);
 				if (!matchingAssets.length) return;
 				for (const asset of matchingAssets) {
 					asset.source = source;
@@ -174,7 +173,7 @@ export function createUrlAssetsPlugin({
 				}
 				publishConstants();
 				if (disposed) return;
-				syncMemory(matchingAssets.filter(asset => assets.includes(asset)));
+				syncMemory(matchingAssets.filter(asset => assets.get(assetKey(asset)) === asset));
 			}
 
 			function syncConfig() {
@@ -195,11 +194,16 @@ export function createUrlAssetsPlugin({
 					configuredMemoryTargets = nextMemoryTargets;
 					resolvedLayout = undefined;
 				}
-				const previousAssets = new Map(assets.map(asset => [assetKey(asset), asset]));
-				const sourcesByUrl = new Map(assets.filter(asset => asset.source).map(asset => [asset.url, asset.source]));
+				const previousAssets = assets;
+				const sourcesByUrl = new Map<string, UrlAssetSource>();
+				for (const asset of previousAssets.values()) {
+					if (asset.source) sourcesByUrl.set(asset.url, asset.source);
+				}
 				const addedTargets = new Map<UrlAsset, string[]>();
-				assets = requests.map(request => {
-					const previous = previousAssets.get(assetKey(request));
+				assets = new Map();
+				for (const request of requests) {
+					const key = assetKey(request);
+					const previous = previousAssets.get(key);
 					const asset: UrlAsset =
 						previous?.url === request.url
 							? previous
@@ -208,31 +212,30 @@ export function createUrlAssetsPlugin({
 					const added = request.memoryIds.filter(memoryId => !previousTargets.has(memoryId));
 					if (added.length) addedTargets.set(asset, added);
 					asset.memoryIds = request.memoryIds;
-					return asset;
-				});
-				for (const asset of previousAssets.values()) {
-					if (!assets.includes(asset)) finishDownload(asset, 'cancelled');
+					assets.set(key, asset);
 				}
-				const activeUrls = new Set(assets.map(asset => asset.url));
+				for (const [key, asset] of previousAssets) {
+					if (assets.get(key) !== asset) finishDownload(asset, 'cancelled');
+				}
+				const activeUrls = new Set(Array.from(assets.values(), asset => asset.url));
 				for (const [url, controller] of pendingDownloads) {
 					if (activeUrls.has(url)) continue;
 					pendingDownloads.delete(url);
 					controller.abort();
 				}
-				for (const asset of assets) {
-					const key = assetKey(asset);
+				for (const [key, asset] of assets) {
 					if (!asset.source && previousAssets.get(key) !== asset) {
 						asset.downloadLoading = loading.add({ id: `asset:${key}`, message: `Loading ${key}...` });
 					}
 				}
 				publishConstants();
 				syncMemory(
-					assets.flatMap(asset => {
+					[...assets.values()].flatMap(asset => {
 						const memoryIds = addedTargets.get(asset);
 						return asset.source && memoryIds ? [{ groupPath: asset.groupPath, source: asset.source, memoryIds }] : [];
 					})
 				);
-				for (const asset of assets) {
+				for (const asset of assets.values()) {
 					if (!asset.source && asset.downloadLoading && !pendingDownloads.has(asset.url))
 						void fetchAssetsForUrl(asset.url);
 				}
@@ -248,10 +251,10 @@ export function createUrlAssetsPlugin({
 				events.off('projectWillReplace', onProjectWillReplace);
 				store.unsubscribe('editorConfigByGroupPath', syncConfig);
 				store.unsubscribe('compiler.result', syncCompilerResult);
-				for (const asset of assets) finishDownload(asset, 'cancelled');
+				for (const asset of assets.values()) finishDownload(asset, 'cancelled');
 				for (const controller of pendingDownloads.values()) controller.abort();
 				pendingDownloads.clear();
-				assets = [];
+				assets.clear();
 				resolvedLayout = undefined;
 				const constants = { ...store.getState().envConstantContributions };
 				delete constants.urlAssets;

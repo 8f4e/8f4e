@@ -5,9 +5,9 @@ import { resolveEditorConfigEntries } from '../../editor-config/resolveConfigEnt
 import compareCodeBlocksByPosition from '../../project/blocks/compareCodeBlocksByPosition';
 import { isGeneratedEnvironmentBlock } from '../../project/generatedEnvironment';
 import deepEqual from '../../utils/deepEqual';
-import { type RuntimeDirectiveSource, resolveGlobalRuntimeDirectives } from './resolveGlobalRuntimeDirectives';
+import { collectProjectRuntimeDirectives, type RuntimeDirectiveSource } from './collectProjectRuntimeDirectives';
 
-function collectProjectCodeBlocks(
+function collectDirectiveSources(
 	level: ProjectLevel,
 	groupPath: ProjectGroupPath | undefined
 ): RuntimeDirectiveSource[] {
@@ -18,12 +18,12 @@ function collectProjectCodeBlocks(
 			if (!block.childLevel) return [{ block, groupPath }];
 			// A group declaration belongs to its own scope; incomplete scopes do not alias the root.
 			const childPath = groupPath !== undefined && block.name ? block.childLevel.path : undefined;
-			return [{ block, groupPath: childPath }, ...collectProjectCodeBlocks(block.childLevel, childPath)];
+			return [{ block, groupPath: childPath }, ...collectDirectiveSources(block.childLevel, childPath)];
 		});
 }
 
 /**
- * Resolve global runtime directives after source metadata has been refreshed.
+ * Resolve project configuration and mode after source metadata has been refreshed.
  *
  * Scans the complete recursive project tree in spatial order for `; @<name>` runtime directives and
  * updates global and group-scoped configuration, returning the initial mode for project replacement. The rendered project slice
@@ -38,8 +38,8 @@ export default function resolveProjectDirectives(
 	const state = store.getState();
 	const root = state.project.rootLevel;
 	// The generated environment depends on resolved configuration, never the reverse.
-	const projectCodeBlocks = collectProjectCodeBlocks(root, ROOT_PROJECT_GROUP_PATH);
-	const { initialMode, configEntries, errors } = resolveGlobalRuntimeDirectives(projectCodeBlocks);
+	const directiveSources = collectDirectiveSources(root, ROOT_PROJECT_GROUP_PATH);
+	const { initialMode, configEntries, errors } = collectProjectRuntimeDirectives(directiveSources);
 	const {
 		config: nextEditorConfig,
 		configByGroupPath,

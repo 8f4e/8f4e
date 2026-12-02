@@ -7,7 +7,7 @@ export interface RuntimeDirectiveSource {
 }
 
 /** Collect core-owned project directives in the caller's source and spatial order. */
-export function resolveGlobalRuntimeDirectives(sources: RuntimeDirectiveSource[]) {
+export function collectProjectRuntimeDirectives(sources: RuntimeDirectiveSource[]) {
 	const configEntries: EditorConfigEntry[] = [];
 	const errors: CodeError[] = [];
 	let initialMode: EditorMode | undefined;

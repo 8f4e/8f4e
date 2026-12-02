@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { resolveGlobalRuntimeDirectives } from './resolveGlobalRuntimeDirectives';
+import { collectProjectRuntimeDirectives } from './collectProjectRuntimeDirectives';
 
-describe('global runtime directives', () => {
+describe('project runtime directives', () => {
 	it('ignores unrelated block directives', () => {
-		const result = resolveGlobalRuntimeDirectives([
+		const result = collectProjectRuntimeDirectives([
 			{
 				groupPath: '',
 				block: {
