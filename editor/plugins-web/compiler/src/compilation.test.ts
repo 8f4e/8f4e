@@ -214,7 +214,9 @@ describe('compilation scheduling and publication', () => {
 	});
 
 	it('publishes complete metadata to every field subscriber before runtimes resume', async () => {
-		const result = createSuccessMessage(new Uint8Array([0]), new WebAssembly.Memory({ initial: 1 })).payload;
+		const result = createSuccessMessage(new Uint8Array([0]), new WebAssembly.Memory({ initial: 1 }), 0, {
+			memoryGeneration: 7,
+		}).payload;
 		mockCompileCode.mockResolvedValue(result);
 		const fields = [
 			'compiledFunctions',
@@ -222,6 +224,7 @@ describe('compilation scheduling and publication', () => {
 			'projectMemoryExposuresByGroupPath',
 			'memoryPlan',
 			'memoryDefaultsByModuleId',
+			'memoryGeneration',
 		] as const;
 		const observed: State['compiler'][] = [];
 		const allFields = [...fields, 'inputRevision'] as const;
@@ -252,6 +255,7 @@ describe('compilation scheduling and publication', () => {
 	it('publishes successful compilation stats and retains them after a failure', async () => {
 		mockCompileCode.mockResolvedValue({
 			memoryRef: new WebAssembly.Memory({ initial: 1 }),
+			memoryGeneration: 1,
 			memoryPlan: { modules: {}, moduleList: [] },
 			memoryDefaultsByModuleId: {},
 			projectMemoryExposuresByGroupPath: {},
@@ -261,7 +265,6 @@ describe('compilation scheduling and publication', () => {
 			requiredMemoryBytes: 0,
 			allocatedMemoryBytes: 65536,
 			astCacheStats: { hits: 4, misses: 2 },
-			memoryAction: { action: 'reused' },
 		});
 
 		await triggerCompile();
@@ -290,8 +293,12 @@ describe('compilation scheduling and publication', () => {
 			memoryUsagePercent: 0,
 			astCacheHits: 4,
 			astCacheMisses: 2,
-			memoryReinitialized: false,
+			memoryReinitialized: true,
 		});
+
+		store.set('compilerInputRevision', mockState.compilerInputRevision + 1);
+		await vi.advanceTimersByTimeAsync(500);
+		expect(mockState.info.compiler?.memoryReinitialized).toBe(false);
 
 		const acceptedStats = { ...mockState.info.compiler };
 		mockCompileCode.mockRejectedValue(new Error('Worker unavailable'));
@@ -373,6 +380,7 @@ describe('compilation scheduling and publication', () => {
 	it('passes the includes collection to the compiler worker adapter', async () => {
 		mockCompileCode.mockResolvedValue({
 			memoryRef: new WebAssembly.Memory({ initial: 1 }),
+			memoryGeneration: 1,
 			memoryPlan: { modules: {}, moduleList: [] },
 			memoryDefaultsByModuleId: {},
 			projectMemoryExposuresByGroupPath: {},
@@ -382,7 +390,6 @@ describe('compilation scheduling and publication', () => {
 			requiredMemoryBytes: 0,
 			allocatedMemoryBytes: 65536,
 			astCacheStats: { hits: 0, misses: 0 },
-			memoryAction: { action: 'reused' },
 		});
 		const includesBlock = createMockCodeBlock({
 			name: 'includes',

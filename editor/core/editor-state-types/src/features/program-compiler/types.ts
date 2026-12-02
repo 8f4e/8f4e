@@ -12,6 +12,8 @@ export interface Compiler {
 	result: {
 		/** Input revision of this result; null before the first successful compilation. */
 		inputRevision: number | null;
+		/** Identifies the current worker memory allocation; null before the first successful compilation. */
+		memoryGeneration: number | null;
 	} & Pick<
 		CompileResult,
 		| 'compiledModules'

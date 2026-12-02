@@ -2,8 +2,11 @@ import { parseProjectSource } from '@8f4e/compiler';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
+import { resolveMemoryTarget } from '@8f4e/editor-state/memory';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBinaryAssetsPlugin } from './index';
+
+vi.mock('@8f4e/editor-state/memory', { spy: true });
 
 const SOURCE = `8f4e/v1
 note config
@@ -41,11 +44,23 @@ async function setup({ source = SOURCE, installed = true, withMemory = true, com
 		const codeBlock = state.project.rootLevel.blocks.find(block => block.name === 'config')!;
 		applyCodeBlockSourceEdits(store, [{ codeBlock, code: update(codeBlock.code) }]);
 	};
-	return { events, store, state, memory, getMemoryBytes, disposePlugin, env, editConfig, publishCompileResult };
+	return {
+		events,
+		store,
+		state,
+		memory,
+		getMemoryBytes,
+		install,
+		disposePlugin,
+		env,
+		editConfig,
+		publishCompileResult,
+	};
 }
 
 beforeEach(() => {
 	fetchMock.mockReset().mockImplementation(async () => new Response(new Uint8Array([1, 2, 3, 4, 5, 6])));
+	vi.mocked(resolveMemoryTarget).mockClear();
 	vi.stubGlobal('fetch', fetchMock);
 	vi.stubGlobal('caches', undefined);
 });
@@ -287,7 +302,7 @@ describe('binary assets plugin', () => {
 		expect(report).not.toHaveBeenCalled();
 	});
 
-	it('starts independent URLs together and copies completed assets while another fetch is pending', async () => {
+	it('starts independent URLs together and reuses accepted destination resolutions as fetches complete', async () => {
 		const completions = new Map<string, (response: Response) => void>();
 		fetchMock.mockImplementation(url => new Promise(resolve => completions.set(String(url), resolve)));
 		const source = SOURCE.replace(
@@ -297,6 +312,12 @@ describe('binary assets plugin', () => {
 ; @config bin.preview.memory preview:buffer`
 		);
 		const test = await setup({ source });
+		const resolveTargets = vi.mocked(resolveMemoryTarget);
+		expect(resolveTargets.mock.calls.map(([, , memoryId]) => memoryId).sort()).toEqual([
+			'player:buffer',
+			'preview:buffer',
+		]);
+		resolveTargets.mockClear();
 		expect(fetchMock).toHaveBeenCalledTimes(2);
 		expect(test.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toMatchObject([
 			{ id: 'asset:sound', message: 'Loading sound...', status: 'loading' },
@@ -312,11 +333,39 @@ describe('binary assets plugin', () => {
 		expect([...test.memory.slice(target.byteAddress, target.byteAddress + 2)]).toEqual([7, 8]);
 		expect(test.env().code).toContain('const ASSET_PREVIEW_SIZE 2');
 		expect(test.env().code).not.toContain('const ASSET_SOUND_SIZE 6');
+		expect(resolveTargets).not.toHaveBeenCalled();
 		completions.get('https://example.com/sample.pcm')!(new Response(new Uint8Array(6)));
 		await vi.waitFor(() =>
 			expect(test.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([])
 		);
 		expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6');
+		expect(resolveTargets).not.toHaveBeenCalled();
+
+		const { compiled, inputRevision } = await compileCurrentProject(test.state);
+		test.publishCompileResult(compiled, inputRevision);
+		expect(resolveTargets.mock.calls.map(([, , memoryId]) => memoryId).sort()).toEqual([
+			'player:buffer',
+			'preview:buffer',
+		]);
+	});
+
+	it('reuses destination resolutions when a URL changes and invalidates them when destinations change', async () => {
+		const test = await setup();
+		await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6'));
+		const resolveTargets = vi.mocked(resolveMemoryTarget);
+		resolveTargets.mockClear();
+		fetchMock.mockResolvedValueOnce(new Response(new Uint8Array([7, 8])));
+		test.editConfig(code => code.map(line => line.replace('sample.pcm', 'new.pcm')));
+		await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_SOUND_SIZE 2'));
+		const player = test.state.compiler.result.memoryPlan.modules.player.memory.buffer;
+		expect([...test.memory.slice(player.byteAddress, player.byteAddress + 2)]).toEqual([7, 8]);
+		expect(resolveTargets).not.toHaveBeenCalled();
+
+		test.editConfig(code => code.map(line => line.replace('player:buffer', 'preview:buffer')));
+		const preview = test.state.compiler.result.memoryPlan.modules.preview.memory.buffer;
+		expect([...test.memory.slice(preview.byteAddress, preview.byteAddress + 2)]).toEqual([7, 8]);
+		expect(resolveTargets.mock.calls.map(([, , memoryId]) => memoryId)).toEqual(['preview:buffer']);
+		expect(fetchMock).toHaveBeenCalledTimes(2);
 	});
 
 	it('ends shared-URL download indicators before either asset has runtime memory', async () => {
@@ -454,8 +503,228 @@ describe('binary assets plugin', () => {
 		expect(nextTarget.byteAddress).not.toBe(target.byteAddress);
 		const nextMemory = new Uint8Array(65536);
 		test.getMemoryBytes.mockReturnValue(nextMemory);
-		test.publishCompileResult(recompiled, nextInputRevision);
+		test.publishCompileResult(recompiled, nextInputRevision, { memoryGeneration: 2 });
 		expect([...nextMemory.slice(nextTarget.byteAddress, nextTarget.byteAddress + 6)]).toEqual([1, 2, 3, 4, 5, 6]);
+		expect(fetchMock).toHaveBeenCalledOnce();
+	});
+
+	it('preserves live asset memory on recompilation and history restoration with the same layout', async () => {
+		const test = await setup();
+		await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6'));
+		const firstPlan = test.state.compiler.result.memoryPlan;
+		const target = firstPlan.modules.player.memory.buffer;
+		test.memory[target.byteAddress] = 42;
+		const original = test.store.projectTransactions.capture();
+
+		const player = test.state.project.rootLevel.blocks.find(block => block.name === 'player')!;
+		applyCodeBlockSourceEdits(test.store, [
+			{ codeBlock: player, code: [...player.code.slice(0, -1), 'push 1', 'drop', 'moduleEnd'] },
+		]);
+		const edited = test.store.projectTransactions.capture();
+		const { compiled, inputRevision } = await compileCurrentProject(test.state);
+		expect(compiled.memoryPlan).not.toBe(firstPlan);
+		expect(compiled.memoryPlan.modules.player.memory.buffer.byteAddress).toBe(target.byteAddress);
+		test.publishCompileResult(compiled, inputRevision, { memoryGeneration: 1 });
+		expect([...test.memory.slice(target.byteAddress, target.byteAddress + 6)]).toEqual([42, 2, 3, 4, 5, 6]);
+
+		for (const snapshot of [original, edited]) {
+			test.store.projectTransactions.restore(snapshot);
+			const restored = await compileCurrentProject(test.state);
+			test.publishCompileResult(restored.compiled, restored.inputRevision, { memoryGeneration: 1 });
+			expect([...test.memory.slice(target.byteAddress, target.byteAddress + 6)]).toEqual([42, 2, 3, 4, 5, 6]);
+		}
+		expect(fetchMock).toHaveBeenCalledOnce();
+	});
+
+	it('recopies all retained assets when an identical project is reopened and compiled', async () => {
+		const source = SOURCE.replace(
+			'noteEnd',
+			'; @config bin.preview.url https://example.com/preview.pcm\n; @config bin.preview.memory preview:buffer\nnoteEnd'
+		);
+		fetchMock.mockImplementation(
+			async url => new Response(new Uint8Array(String(url).includes('preview.pcm') ? [9, 8, 7] : [1, 2, 3, 4, 5, 6]))
+		);
+		const test = await setup({ source });
+		await vi.waitFor(() => {
+			expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6');
+			expect(test.env().code).toContain('const ASSET_PREVIEW_SIZE 3');
+		});
+		const previous = test.state.compiler.result;
+		const player = previous.memoryPlan.modules.player.memory.buffer;
+		const preview = previous.memoryPlan.modules.preview.memory.buffer;
+		test.memory[player.byteAddress] = 42;
+		test.memory[preview.byteAddress] = 43;
+
+		test.events.dispatch('loadProject', { project: parseProjectSource(source) });
+		expect(test.state.compiler.result).toBe(previous);
+		expect(test.memory[player.byteAddress]).toBe(42);
+		expect(test.memory[preview.byteAddress]).toBe(43);
+		const { compiled, inputRevision } = await compileCurrentProject(test.state);
+		expect(inputRevision).not.toBe(previous.inputRevision);
+		expect(compiled.memoryPlan.modules.player.memory.buffer.byteAddress).toBe(player.byteAddress);
+		expect(compiled.memoryPlan.modules.preview.memory.buffer.byteAddress).toBe(preview.byteAddress);
+		test.publishCompileResult(compiled, inputRevision, { memoryGeneration: 1 });
+		expect([...test.memory.slice(player.byteAddress, player.byteAddress + 6)]).toEqual([1, 2, 3, 4, 5, 6]);
+		expect([...test.memory.slice(preview.byteAddress, preview.byteAddress + 3)]).toEqual([9, 8, 7]);
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+	});
+
+	it.each(['pending', 'completed'])(
+		'waits for the replacement compilation when a %s download moves to a different target',
+		async status => {
+			let finish!: (response: Response) => void;
+			fetchMock.mockImplementationOnce(() => new Promise(resolve => (finish = resolve)));
+			const test = await setup();
+			const completion = new Response(new Uint8Array([7, 8]));
+			if (status === 'completed') {
+				finish(completion);
+				await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_SOUND_SIZE 2'));
+			}
+			const previous = test.state.compiler.result;
+			const player = previous.memoryPlan.modules.player.memory.buffer;
+			const preview = previous.memoryPlan.modules.preview.memory.buffer;
+			test.memory[player.byteAddress] = 42;
+			test.memory[preview.byteAddress] = 43;
+
+			test.events.dispatch('loadProject', {
+				project: parseProjectSource(SOURCE.replace('player:buffer', 'preview:buffer')),
+			});
+			if (status === 'pending') finish(completion);
+			await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_SOUND_SIZE 2'));
+			expect(test.state.compiler.result).toBe(previous);
+			expect(test.memory[player.byteAddress]).toBe(42);
+			expect(test.memory[preview.byteAddress]).toBe(43);
+			expect(test.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
+
+			const { compiled, inputRevision } = await compileCurrentProject(test.state);
+			expect(compiled.memoryPlan.modules.preview.memory.buffer.byteAddress).toBe(preview.byteAddress);
+			test.publishCompileResult(compiled, inputRevision, { memoryGeneration: 1 });
+			expect(test.memory[player.byteAddress]).toBe(42);
+			expect([...test.memory.slice(preview.byteAddress, preview.byteAddress + 2)]).toEqual([7, 8]);
+			expect(fetchMock).toHaveBeenCalledOnce();
+		}
+	);
+
+	it('waits for the replacement compilation when installed after the project changes', async () => {
+		const test = await setup({ source: SOURCE.replace(/^; @config bin.*\n/gm, ''), installed: false });
+		const previous = test.state.compiler.result;
+		const target = previous.memoryPlan.modules.player.memory.buffer;
+		test.memory[target.byteAddress] = 42;
+
+		test.events.dispatch('loadProject', { project: parseProjectSource(SOURCE) });
+		test.install(createBinaryAssetsPlugin({ getMemoryBytes: test.getMemoryBytes }));
+		await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6'));
+		expect(test.state.compiler.result).toBe(previous);
+		expect(test.memory[target.byteAddress]).toBe(42);
+
+		const { compiled, inputRevision } = await compileCurrentProject(test.state);
+		expect(compiled.memoryPlan.modules.player.memory.buffer.byteAddress).toBe(target.byteAddress);
+		test.publishCompileResult(compiled, inputRevision, { memoryGeneration: 1 });
+		expect([...test.memory.slice(target.byteAddress, target.byteAddress + 6)]).toEqual([1, 2, 3, 4, 5, 6]);
+		expect(fetchMock).toHaveBeenCalledOnce();
+	});
+
+	it('recopies all retained assets when memory is added after unchanged targets', async () => {
+		const source = SOURCE.replace(
+			'noteEnd',
+			'; @config bin.preview.url https://example.com/preview.pcm\n; @config bin.preview.memory preview:buffer\nnoteEnd'
+		);
+		fetchMock.mockImplementation(
+			async url => new Response(new Uint8Array(String(url).includes('preview.pcm') ? [9, 8, 7] : [1, 2, 3, 4, 5, 6]))
+		);
+		const test = await setup({ source });
+		await vi.waitFor(() => {
+			expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6');
+			expect(test.env().code).toContain('const ASSET_PREVIEW_SIZE 3');
+		});
+		const player = test.state.compiler.result.memoryPlan.modules.player.memory.buffer;
+		const preview = test.state.compiler.result.memoryPlan.modules.preview.memory.buffer;
+		test.memory[player.byteAddress] = 42;
+		test.memory[preview.byteAddress] = 43;
+		const previewBlock = test.state.project.rootLevel.blocks.find(block => block.name === 'preview')!;
+		applyCodeBlockSourceEdits(test.store, [
+			{ codeBlock: previewBlock, code: [...previewBlock.code.slice(0, -1), 'int padding', 'moduleEnd'] },
+		]);
+
+		const nextMemory = new Uint8Array(65536);
+		test.getMemoryBytes.mockReturnValue(nextMemory);
+		const { compiled, inputRevision } = await compileCurrentProject(test.state);
+		expect(compiled.memoryPlan.modules.player.memory.buffer.byteAddress).toBe(player.byteAddress);
+		expect(compiled.memoryPlan.modules.preview.memory.buffer.byteAddress).toBe(preview.byteAddress);
+		expect(compiled.memoryPlan.modules.preview.memory.padding.byteAddress).toBeGreaterThan(preview.byteAddress);
+		test.publishCompileResult(compiled, inputRevision, { memoryGeneration: 2 });
+		expect([...nextMemory.slice(player.byteAddress, player.byteAddress + 6)]).toEqual([1, 2, 3, 4, 5, 6]);
+		expect([...nextMemory.slice(preview.byteAddress, preview.byteAddress + 3)]).toEqual([9, 8, 7]);
+		expect(test.memory[player.byteAddress]).toBe(42);
+		expect(test.memory[preview.byteAddress]).toBe(43);
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+	});
+
+	it('preserves default and runtime writes to populated destinations until the memory layout changes', async () => {
+		const source = SOURCE.replace(
+			'; @config bin.sound.memory player:buffer',
+			'; @config bin.sound.memory player:buffer\n; @config bin.sound.memories.preview preview:buffer'
+		);
+		const test = await setup({ source });
+		await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6'));
+		const player = test.state.compiler.result.memoryPlan.modules.player.memory.buffer;
+		const preview = test.state.compiler.result.memoryPlan.modules.preview.memory.buffer;
+		expect([...test.memory.slice(player.byteAddress, player.byteAddress + 6)]).toEqual([1, 2, 3, 4, 5, 6]);
+		expect([...test.memory.slice(preview.byteAddress, preview.byteAddress + 6)]).toEqual([1, 2, 3, 4, 5, 6]);
+		test.memory[preview.byteAddress] = 42;
+
+		const playerBlock = test.state.project.rootLevel.blocks.find(block => block.name === 'player')!;
+		applyCodeBlockSourceEdits(test.store, [
+			{ codeBlock: playerBlock, code: ['module player', 'int[] buffer 4 7', 'moduleEnd'] },
+		]);
+		const { compiled, inputRevision } = await compileCurrentProject(test.state);
+		expect(compiled.memoryPlan.modules.player.memory.buffer.byteAddress).toBe(player.byteAddress);
+		expect(compiled.memoryPlan.modules.player.memory.buffer.allocatedByteLength).toBe(player.allocatedByteLength);
+		// Simulate the worker's default patch before it publishes the accepted result.
+		new DataView(test.memory.buffer).setInt32(player.byteAddress, 7, true);
+		test.publishCompileResult(compiled, inputRevision, { memoryGeneration: 1 });
+		expect([...test.memory.slice(player.byteAddress, player.byteAddress + 6)]).toEqual([7, 0, 0, 0, 5, 6]);
+		expect([...test.memory.slice(preview.byteAddress, preview.byteAddress + 6)]).toEqual([42, 2, 3, 4, 5, 6]);
+
+		test.memory[player.byteAddress] = 99;
+		test.publishCompileResult(compiled, inputRevision, { memoryGeneration: 1 });
+		expect(test.memory[player.byteAddress]).toBe(99);
+		expect(test.memory[preview.byteAddress]).toBe(42);
+
+		const nextMemory = new Uint8Array(65536);
+		test.getMemoryBytes.mockReturnValue(nextMemory);
+		test.publishCompileResult(compiled, inputRevision, { memoryGeneration: 2 });
+		expect([...nextMemory.slice(player.byteAddress, player.byteAddress + 6)]).toEqual([1, 2, 3, 4, 5, 6]);
+		expect([...nextMemory.slice(preview.byteAddress, preview.byteAddress + 6)]).toEqual([1, 2, 3, 4, 5, 6]);
+		expect(fetchMock).toHaveBeenCalledOnce();
+	});
+
+	it('reapplies an exposed destination that disappeared and returned in the same generation', async () => {
+		const source = SOURCE.replace('player:buffer', 'audio:publicBuffer').replace(
+			'module player\nint[] buffer 4\nmoduleEnd',
+			'group audio\nexpose publicBuffer &player:buffer\nentry main\nmodule player\nint[] buffer 4\nmoduleEnd\nentryEnd\ngroupEnd'
+		);
+		const test = await setup({ source });
+		await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6'));
+		const target = test.state.compiler.result.memoryPlan.modules['audio/player'].memory.buffer;
+		expect(test.memory[target.byteAddress]).toBe(1);
+		test.memory[target.byteAddress] = 42;
+		const group = test.state.project.rootLevel.blocks.find(block => block.name === 'audio')!;
+		const originalCode = [...group.code];
+		applyCodeBlockSourceEdits(test.store, [
+			{ codeBlock: group, code: originalCode.filter(line => !line.startsWith('expose publicBuffer')) },
+		]);
+		const removed = await compileCurrentProject(test.state);
+		expect(removed.compiled.projectMemoryExposuresByGroupPath.audio).toBeUndefined();
+		expect(removed.compiled.memoryPlan.modules['audio/player'].memory.buffer.byteAddress).toBe(target.byteAddress);
+		test.publishCompileResult(removed.compiled, removed.inputRevision, { memoryGeneration: 1 });
+		expect(test.memory[target.byteAddress]).toBe(42);
+
+		applyCodeBlockSourceEdits(test.store, [{ codeBlock: group, code: originalCode }]);
+		const restored = await compileCurrentProject(test.state);
+		expect(restored.compiled.memoryPlan.modules['audio/player'].memory.buffer.byteAddress).toBe(target.byteAddress);
+		test.publishCompileResult(restored.compiled, restored.inputRevision, { memoryGeneration: 1 });
+		expect(test.memory[target.byteAddress]).toBe(1);
 		expect(fetchMock).toHaveBeenCalledOnce();
 	});
 
@@ -487,6 +756,44 @@ describe('binary assets plugin', () => {
 		);
 		const target = test.state.compiler.result.memoryPlan.modules['audio/player'].memory.buffer;
 		expect(test.memory[target.byteAddress]).toBe(1);
+	});
+
+	it('recopies all assets when a configured alias redirects in reused memory without overwriting its old target', async () => {
+		const source = SOURCE.replace('player:buffer', 'audio:publicBuffer')
+			.replace(
+				'noteEnd',
+				'; @config bin.stable.url https://example.com/stable.pcm\n; @config bin.stable.memory stable:buffer\nnoteEnd'
+			)
+			.replace('module player', 'group audio\nexpose publicBuffer &player:buffer\nentry main\nmodule player')
+			.replace(
+				'moduleEnd\nentryEnd',
+				'moduleEnd\nentryEnd\ngroupEnd\nmodule stable\nint[] buffer 4\nmoduleEnd\nentryEnd'
+			);
+		const test = await setup({ source });
+		await vi.waitFor(() => {
+			expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6');
+			expect(test.env().code).toContain('const ASSET_STABLE_SIZE 6');
+		});
+		const { modules } = test.state.compiler.result.memoryPlan;
+		const player = modules['audio/player'].memory.buffer;
+		const preview = modules['audio/preview'].memory.buffer;
+		const stable = modules.stable.memory.buffer;
+		expect(test.memory[player.byteAddress]).toBe(1);
+		expect(test.memory[stable.byteAddress]).toBe(1);
+		test.memory[player.byteAddress] = 42;
+		test.memory[preview.byteAddress] = 99;
+		test.memory[stable.byteAddress] = 77;
+
+		const group = test.state.project.rootLevel.blocks.find(block => block.name === 'audio')!;
+		applyCodeBlockSourceEdits(test.store, [
+			{ codeBlock: group, code: group.code.map(line => line.replace('&player:buffer', '&preview:buffer')) },
+		]);
+		const { compiled, inputRevision } = await compileCurrentProject(test.state);
+		test.publishCompileResult(compiled, inputRevision, { memoryGeneration: 1 });
+		expect(test.memory[player.byteAddress]).toBe(42);
+		expect([...test.memory.slice(preview.byteAddress, preview.byteAddress + 6)]).toEqual([1, 2, 3, 4, 5, 6]);
+		expect([...test.memory.slice(stable.byteAddress, stable.byteAddress + 6)]).toEqual([1, 2, 3, 4, 5, 6]);
+		expect(fetchMock).toHaveBeenCalledTimes(2);
 	});
 
 	it('ignores stale fetches after a project change', async () => {

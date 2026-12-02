@@ -34,6 +34,7 @@ plugin is installed.
   Source-line consumers compare it with `state.compilerInputRevision` to suppress outdated positions while edits compile.
 - `state.compiler.result.compiledModules` and `compiledFunctions` provide compiler lookups.
 - `state.compiler.result.memoryPlan`, `memoryDefaultsByModuleId`, and `projectMemoryExposuresByGroupPath` support memory consumers.
+- `state.compiler.result.memoryGeneration` identifies the shared memory allocation, or is null before the first result.
 - `state.info.compiler` is undefined until the compiler plugin accepts a successful result. It contains compilation
   duration, bytecode size, memory usage, and cache statistics from the last accepted result and is cleared on disposal.
 - `state.codeErrors.compiler` contains diagnostics mapped to project blocks and source lines.
@@ -52,8 +53,11 @@ The plugin updates its live artifact handles and emits `compilationSucceeded` wi
 before publishing metadata and runtime readiness. Core consumes that event to refresh memory views; bytecode stays
 on the compiler getter. The input revision and all compiler metadata are published atomically
 in one `state.compiler.result` replacement while `isCompiling` remains true. After metadata subscribers finish, `compiler.isCompiling` becomes false to resume runtimes.
-`memoryAction` distinguishes recreated and reused memory. The binary-assets plugin observes new memory plans and
-reloads its retained bytes into current targets before runtimes resume. Editor state stores no binary asset metadata.
+The published memory generation identifies the allocation, including one created during a superseded attempt.
+The editor reports whether memory was recreated by comparing consecutive accepted generations. The binary-assets
+plugin restores all retained assets after project replacement or when the memory generation or resolved destination
+layout changes, before runtimes resume.
+Editor state stores no binary asset metadata.
 
 Runtime environment constants arrive as source through `envConstantContributions`; the generic env-block renderer
 treats every contributor uniformly. Runtime plugins receive compiler artifact getters through their factories.

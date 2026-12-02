@@ -164,6 +164,7 @@ export function createMockState(overrides: StateOverrides = {}): State {
 			isCompiling: false,
 			result: {
 				inputRevision: null,
+				memoryGeneration: null,
 				compiledModules: {},
 				memoryPlan: {
 					modules: {},

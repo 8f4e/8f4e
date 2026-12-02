@@ -1,30 +1,22 @@
 import { compileProject } from '@8f4e/compiler';
 import type {
 	CompileOptions,
-	MemoryDefaults,
-	MemoryLayoutPlan,
+	MemoryDefaultValue,
 	ProjectIncludeResolver,
 	ProjectObjectModel,
 } from '@8f4e/language-spec';
-import { ALLOCATION_UNIT_BYTE_SIZE, IGNORED_ASSERTION_IMPORTS } from '@8f4e/language-spec';
+import { IGNORED_ASSERTION_IMPORTS } from '@8f4e/language-spec';
 import { createASTCache } from './astCache';
-import getMemoryValueChanges from './getMemoryValueChanges';
+import getMemoryValueChanges, { type ProgramMemoryDefaults } from './getMemoryValueChanges';
 import getOrCreateMemory from './getOrCreateMemory';
-import type { MemoryValueChange } from './memoryTypes';
 import type { CompileAndUpdateMemoryResult } from './messages';
 
-interface PreviousCompileState {
-	compiledModules: CompileAndUpdateMemoryResult['compiledModules'];
-	memoryPlan: MemoryLayoutPlan;
-	memoryDefaultsByModuleId: Record<string, MemoryDefaults>;
-}
-
-let previousCompileState: PreviousCompileState | undefined;
+let previousCompileState: ProgramMemoryDefaults | undefined;
 const astCache = createASTCache();
 
 type MemoryBufferView = Int8Array | Int16Array | Int32Array | Float32Array | Float64Array;
 
-function patchElements(view: MemoryBufferView, firstElementIndex: number, value: MemoryValueChange['value']): void {
+function patchElements(view: MemoryBufferView, firstElementIndex: number, value: MemoryDefaultValue): void {
 	if (typeof value === 'object') {
 		Object.entries(value).forEach(([index, item]) => {
 			view[firstElementIndex + parseInt(index, 10)] = item;
@@ -57,25 +49,21 @@ export default async function compileAndUpdateMemory(
 		resolveInclude,
 	});
 	const currentCompileState = {
-		compiledModules,
 		memoryPlan,
 		memoryDefaultsByModuleId,
 	};
-	const { memoryRef, memoryAction } = getOrCreateMemory(memoryImportLimits, currentCompileState, previousCompileState);
+	const { memoryRef, recreated, memoryGeneration } = getOrCreateMemory(
+		memoryImportLimits,
+		memoryPlan,
+		previousCompileState?.memoryPlan
+	);
 
-	const memoryWasRecreated = memoryAction.action === 'recreated';
 	const { instance } = await WebAssembly.instantiate(new Uint8Array(codeBuffer), {
 		host: { memory: memoryRef, ...IGNORED_ASSERTION_IMPORTS },
 	});
 	const initDefaults = instance.exports.initDefaults as CallableFunction;
 
-	// Memory needs initialization when:
-	// - First compilation (!previousCompileState)
-	// - Memory structure changed
-	// - Memory was recreated
-	const needsInitialization = !previousCompileState || memoryWasRecreated;
-
-	if (needsInitialization) {
+	if (recreated) {
 		initDefaults();
 	} else {
 		// Narrow integer arrays are packed by element width, so a declaration must be patched through a view
@@ -85,25 +73,24 @@ export default async function compileAndUpdateMemory(
 		const memoryBufferInt = new Int32Array(memoryRef.buffer);
 		const memoryBufferFloat = new Float32Array(memoryRef.buffer);
 		const memoryBufferFloat64 = new Float64Array(memoryRef.buffer);
-		const memoryValueChanges = getMemoryValueChanges(currentCompileState, previousCompileState);
+		const memoryValueChanges = getMemoryValueChanges(currentCompileState, previousCompileState!);
 
-		memoryValueChanges.forEach(change => {
-			// Allocation-unit addresses are 4-byte based; converting to a byte address and dividing by the
-			// element width yields the first element index inside the matching typed view.
-			const firstElementIndex = (change.allocationUnitAddress * ALLOCATION_UNIT_BYTE_SIZE) / change.elementWordSize;
+		for (const { declaration, value } of memoryValueChanges) {
+			const { byteAddress, elementWordSize, isInteger } = declaration;
+			const firstElementIndex = byteAddress / elementWordSize;
 
-			if (change.isInteger && change.elementWordSize === 1) {
-				patchElements(memoryBufferInt8, firstElementIndex, change.value);
-			} else if (change.isInteger && change.elementWordSize === 2) {
-				patchElements(memoryBufferInt16, firstElementIndex, change.value);
-			} else if (change.isInteger) {
-				patchElements(memoryBufferInt, firstElementIndex, change.value);
-			} else if (change.elementWordSize === 8) {
-				patchElements(memoryBufferFloat64, firstElementIndex, change.value);
+			if (isInteger && elementWordSize === 1) {
+				patchElements(memoryBufferInt8, firstElementIndex, value);
+			} else if (isInteger && elementWordSize === 2) {
+				patchElements(memoryBufferInt16, firstElementIndex, value);
+			} else if (isInteger) {
+				patchElements(memoryBufferInt, firstElementIndex, value);
+			} else if (elementWordSize === 8) {
+				patchElements(memoryBufferFloat64, firstElementIndex, value);
 			} else {
-				patchElements(memoryBufferFloat, firstElementIndex, change.value);
+				patchElements(memoryBufferFloat, firstElementIndex, value);
 			}
-		});
+		}
 	}
 
 	previousCompileState = currentCompileState;
@@ -121,6 +108,6 @@ export default async function compileAndUpdateMemory(
 		allocatedMemoryBytes: memoryRef.buffer.byteLength,
 		astCacheStats: astCache.getStats(),
 		memoryRef,
-		memoryAction,
+		memoryGeneration,
 	};
 }

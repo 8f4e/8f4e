@@ -219,8 +219,8 @@ describe('compileAndUpdateMemory live code updates', () => {
 
 		project.execution.reverse();
 		const second = await compileAndUpdateMemory(project, compilerOptions);
-		expect(second.memoryAction).toEqual({ action: 'reused' });
 		expect(second.memoryRef).toBe(first.memoryRef);
+		expect(second.memoryGeneration).toBe(first.memoryGeneration);
 		expect(memory[out]).toBe(247);
 		expect(memory[sentinel]).toBe(456);
 		await run(second);
@@ -228,8 +228,8 @@ describe('compileAndUpdateMemory live code updates', () => {
 
 		project.execution.reverse();
 		const restored = await compileAndUpdateMemory(project, compilerOptions);
-		expect(restored.memoryAction).toEqual({ action: 'reused' });
 		expect(restored.memoryRef).toBe(first.memoryRef);
+		expect(restored.memoryGeneration).toBe(first.memoryGeneration);
 		await run(restored);
 		expect(memory[out]).toBe(497);
 		expect(memory[sentinel]).toBe(456);
@@ -243,12 +243,29 @@ describe('compileAndUpdateMemory live code updates', () => {
 
 		getProjectModules(project)[0].code = 'module voice\nint[] state 2\nmoduleEnd'.split('\n');
 		const second = await compileAndUpdateMemory(project, compilerOptions);
-		expect(second.memoryAction).toEqual({ action: 'recreated', reason: { kind: 'memory-structure-changed' } });
 		expect(second.memoryRef).not.toBe(first.memoryRef);
+		expect(second.memoryGeneration).toBe(first.memoryGeneration + 1);
 		const state = second.memoryPlan.modules.voice!.memory.state!;
 		expect(Array.from(new Int32Array(second.memoryRef.buffer, state.byteAddress, state.numberOfElements))).toEqual([
 			0, 0,
 		]);
+	});
+
+	it('advances the memory generation when another declaration is added after an unchanged buffer', async () => {
+		const project = createInput([{ code: ['module voice', 'int8[] buffer 4', 'moduleEnd'] }]);
+		const first = await compileAndUpdateMemory(project, compilerOptions);
+		const buffer = first.memoryPlan.modules.voice.memory.buffer;
+		new Uint8Array(first.memoryRef.buffer)[buffer.byteAddress] = 123;
+
+		getProjectModules(project)[0].code = ['module voice', 'int8[] buffer 4', 'int unrelated', 'moduleEnd'];
+		const second = await compileAndUpdateMemory(project, compilerOptions);
+		const nextBuffer = second.memoryPlan.modules.voice.memory.buffer;
+		expect(nextBuffer.byteAddress).toBe(buffer.byteAddress);
+		expect(nextBuffer.allocatedByteLength).toBe(buffer.allocatedByteLength);
+		expect(second.allocatedMemoryBytes).toBe(first.allocatedMemoryBytes);
+		expect(second.memoryRef).not.toBe(first.memoryRef);
+		expect(second.memoryGeneration).toBe(first.memoryGeneration + 1);
+		expect(new Uint8Array(second.memoryRef.buffer)[nextBuffer.byteAddress]).toBe(0);
 	});
 
 	it('keeps anonymous declaration IDs and live memory when source lines move', async () => {
@@ -267,9 +284,48 @@ describe('compileAndUpdateMemory live code updates', () => {
 			firstDeclarations.map(({ id, byteAddress }) => ({ id, byteAddress }))
 		);
 		expect(secondDeclarations.map(({ lineNumber }) => lineNumber)).toEqual([2, 3]);
-		expect(second.memoryAction).toEqual({ action: 'reused' });
+		expect(second.memoryRef).toBe(first.memoryRef);
+		expect(second.memoryGeneration).toBe(first.memoryGeneration);
 		expect(memory[firstCell.allocationUnitAddress]).toBe(99);
 		expect(memory[secondCell.allocationUnitAddress]).toBe(8);
+	});
+});
+
+describe('compileAndUpdateMemory memory generation', () => {
+	const compile = (values: string, marker: number, size = 4) =>
+		compileAndUpdateMemory(
+			createInput([
+				{ code: ['module sample', `int8[] values ${size} ${values}`, `int marker ${marker}`, 'moduleEnd'] },
+			]),
+			compilerOptions
+		);
+
+	it('keeps the generation while changing and reverting defaults in reused memory', async () => {
+		const first = await compile('1 2 3 4', 7);
+		const { values, marker } = first.memoryPlan.modules.sample.memory;
+		const markerAddress = marker.allocationUnitAddress;
+		const bytes = new Int8Array(first.memoryRef.buffer, values.byteAddress, 4);
+		const words = new Int32Array(first.memoryRef.buffer);
+		expect([...bytes]).toEqual([1, 2, 3, 4]);
+		expect(words[markerAddress]).toBe(7);
+
+		const changed = await compile('4 3 2 1', 7);
+		expect([...bytes]).toEqual([4, 3, 2, 1]);
+		const unchanged = await compile('4 3 2 1', 7);
+		const reverted = await compile('1 2 3 4', 9);
+		expect([...bytes]).toEqual([1, 2, 3, 4]);
+		expect(words[markerAddress]).toBe(9);
+		for (const result of [changed, unchanged, reverted]) {
+			expect(result.memoryRef).toBe(first.memoryRef);
+			expect(result.memoryGeneration).toBe(first.memoryGeneration);
+		}
+
+		const recreated = await compile('1 2 3 4 5', 9, 5);
+		const reused = await compile('1 2 3 4 5', 10, 5);
+		expect(recreated.memoryRef).not.toBe(first.memoryRef);
+		expect(recreated.memoryGeneration).toBe(first.memoryGeneration + 1);
+		expect(reused.memoryRef).toBe(recreated.memoryRef);
+		expect(reused.memoryGeneration).toBe(recreated.memoryGeneration);
 	});
 });
 
@@ -338,7 +394,8 @@ describe('compileAndUpdateMemory narrow integer incremental patching', () => {
 		const second = await compileModule('int8[] values 4 -7 -128 127 5');
 		const values = second.memoryPlan.modules.mymod!.memory.values!;
 
-		expect(second.memoryAction).toEqual({ action: 'reused' });
+		expect(second.memoryRef).toBe(first.memoryRef);
+		expect(second.memoryGeneration).toBe(first.memoryGeneration);
 		expect(Array.from(new Uint8Array(second.memoryRef.buffer, values.byteAddress, values.elementByteLength))).toEqual([
 			0xf9, 0x80, 0x7f, 0x05,
 		]);
@@ -352,7 +409,8 @@ describe('compileAndUpdateMemory narrow integer incremental patching', () => {
 		const second = await compileModule('int16[] values 4 -12345 258 7 -2');
 		const values = second.memoryPlan.modules.mymod!.memory.values!;
 
-		expect(second.memoryAction).toEqual({ action: 'reused' });
+		expect(second.memoryRef).toBe(first.memoryRef);
+		expect(second.memoryGeneration).toBe(first.memoryGeneration);
 		expect(Array.from(new Int16Array(second.memoryRef.buffer, values.byteAddress, values.numberOfElements))).toEqual([
 			-12345, 258, 7, -2,
 		]);
@@ -372,7 +430,7 @@ moduleEnd`.split('\n'),
 			},
 		];
 
-		await compileAndUpdateMemory(createInput(createModules('1 2 3', '1 2 3')), compilerOptions);
+		const first = await compileAndUpdateMemory(createInput(createModules('1 2 3', '1 2 3')), compilerOptions);
 
 		const second = await compileAndUpdateMemory(
 			createInput(createModules('249 200 1', '54321 65535 1')),
@@ -380,7 +438,8 @@ moduleEnd`.split('\n'),
 		);
 		const { bytes, halves } = second.memoryPlan.modules.mymod!.memory;
 
-		expect(second.memoryAction).toEqual({ action: 'reused' });
+		expect(second.memoryRef).toBe(first.memoryRef);
+		expect(second.memoryGeneration).toBe(first.memoryGeneration);
 		expect(Array.from(new Uint8Array(second.memoryRef.buffer, bytes!.byteAddress, bytes!.elementByteLength))).toEqual([
 			0xf9, 0xc8, 0x01,
 		]);
@@ -403,7 +462,8 @@ moduleEnd`.split('\n'),
 		const second = await compileModule('int8[] values 4 1 2 3 4');
 		const secondView = new Int8Array(second.memoryRef.buffer, values.byteAddress, values.numberOfElements);
 
-		expect(second.memoryAction).toEqual({ action: 'reused' });
+		expect(second.memoryRef).toBe(first.memoryRef);
+		expect(second.memoryGeneration).toBe(first.memoryGeneration);
 		expect(Array.from(secondView)).toEqual([1, 9, 3, 4]);
 	});
 
@@ -433,7 +493,8 @@ moduleEnd`.split('\n'),
 			const second = await compileModule(`${instruction} values 4 ${updatedInitializer}`);
 			const values = second.memoryPlan.modules.mymod!.memory.values!;
 
-			expect(second.memoryAction).toEqual({ action: 'reused' });
+			expect(second.memoryRef).toBe(first.memoryRef);
+			expect(second.memoryGeneration).toBe(first.memoryGeneration);
 			expect(read(second.memoryRef.buffer, values.byteAddress, values.numberOfElements)).toEqual(expected);
 			expect(readMarker(second, marker.byteAddress)).toBe(1234);
 		}

@@ -27,6 +27,7 @@ async function setup(blockType: 'module' | 'function', body = 'push 2\npush 3\na
 	store.set('compiler.result', {
 		...compiled,
 		inputRevision: state.compilerInputRevision,
+		memoryGeneration: 1,
 	});
 	return { store, events, state, block };
 }
@@ -69,7 +70,11 @@ describe.each(['module', 'function'] as const)('current compiled lines in a %s',
 		const compiled = await compileProject(serializeProjectLevel(test.state.project.rootLevel), {
 			includeStackAnalysis: true,
 		});
-		test.store.set('compiler.result', { ...compiled, inputRevision: test.state.compilerInputRevision });
+		test.store.set('compiler.result', {
+			...compiled,
+			inputRevision: test.state.compilerInputRevision,
+			memoryGeneration: 1,
+		});
 		const line = getCurrentCompiledLineForCodeBlock(test.block, test.state)!;
 		expect(line.parsedLine?.lineNumber).toBe(5);
 		expect(line.stackAnalysisLine?.lineNumber).toBe(5);

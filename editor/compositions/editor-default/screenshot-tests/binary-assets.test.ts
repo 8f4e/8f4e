@@ -67,9 +67,11 @@ entryEnd`);
 		editor.pauseRendering();
 		editor.renderFrame();
 		memory = new Uint8Array(65536);
-		store.set('compiler.result.compiledModules', compiled.compiledModules);
-		store.set('compiler.result.memoryDefaultsByModuleId', compiled.memoryDefaultsByModuleId);
-		store.set('compiler.result.memoryPlan', compiled.memoryPlan);
+		store.set('compiler.result', {
+			...compiled,
+			inputRevision: editor.state.compilerInputRevision,
+			memoryGeneration: 1,
+		});
 		finish(new Response(new Uint8Array([1, 2, 3, 4, 5, 6])));
 		await vi.waitFor(() =>
 			expect(editor!.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([])

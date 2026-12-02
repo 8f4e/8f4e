@@ -34,7 +34,8 @@ export class FakeWorker {
 export function createSuccessMessage(
 	codeBuffer: Uint8Array,
 	memoryRef: WebAssembly.Memory,
-	compilationId = 0
+	compilationId = 0,
+	{ memoryGeneration = 1 }: Partial<Pick<CompileAndUpdateMemoryResult, 'memoryGeneration'>> = {}
 ): {
 	type: 'success';
 	compilationId: number;
@@ -46,6 +47,7 @@ export function createSuccessMessage(
 		payload: {
 			assertionSites: [],
 			memoryRef,
+			memoryGeneration,
 			codeBuffer,
 			compiledModules: {},
 			memoryPlan: { modules: {}, moduleList: [] },
@@ -54,7 +56,6 @@ export function createSuccessMessage(
 			requiredMemoryBytes: 0,
 			allocatedMemoryBytes: 65536,
 			astCacheStats: { hits: 0, misses: 0 },
-			memoryAction: { action: 'reused' },
 			compiledFunctions: {},
 		},
 	};

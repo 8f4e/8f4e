@@ -144,12 +144,20 @@ describe('compiler plugin', () => {
 		const test = setup();
 		await startCompilation(test);
 		test.store.set('compilerInputRevision', test.store.getState().compilerInputRevision + 1);
-		test.worker.emitMessage(createSuccessMessage(new Uint8Array([1]), new WebAssembly.Memory({ initial: 1 })));
+		test.worker.emitMessage(
+			createSuccessMessage(new Uint8Array([1]), new WebAssembly.Memory({ initial: 1 }), 0, {
+				memoryGeneration: 2,
+			})
+		);
 		await vi.advanceTimersByTimeAsync(0);
 		expect(test.compiler.getMemory()).toBeNull();
 		expect(test.compiler.getCodeBuffer()).toHaveLength(0);
 		expect(test.compiler.getAssertionSites()).toBeUndefined();
 		expect(test.accepted).not.toHaveBeenCalled();
+		expect(test.store.getState().compiler.result).toMatchObject({
+			inputRevision: null,
+			memoryGeneration: null,
+		});
 		expect(test.store.getState().info.compiler).toBeUndefined();
 		expect(test.store.getState().compiler.isCompiling).toBe(true);
 		expect(test.store.getState().loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
@@ -158,12 +166,53 @@ describe('compiler plugin', () => {
 			{ id: 'compiler', message: 'Compiling...', status: 'loading' },
 		]);
 		const memory = new WebAssembly.Memory({ initial: 1 });
-		test.worker.emitMessage(createSuccessMessage(new Uint8Array([2]), memory, 1));
+		test.worker.emitMessage(
+			createSuccessMessage(new Uint8Array([2]), memory, 1, {
+				memoryGeneration: 2,
+			})
+		);
 		await vi.advanceTimersByTimeAsync(0);
 		expect(test.compiler.getMemory()).toBe(memory);
 		expect(test.accepted).toHaveBeenCalledOnce();
+		expect(test.store.getState().compiler.result).toMatchObject({
+			inputRevision: test.store.getState().compilerInputRevision,
+			memoryGeneration: 2,
+		});
 		expect(test.store.getState().compiler.isCompiling).toBe(false);
 		expect(test.store.getState().loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
+	});
+
+	it('accepts a memory generation recreated by a superseded compilation when the next compilation reuses it', async () => {
+		const test = setup();
+		await startCompilation(test);
+		const firstMemory = new WebAssembly.Memory({ initial: 1 });
+		test.worker.emitMessage(createSuccessMessage(new Uint8Array([1]), firstMemory));
+		await vi.advanceTimersByTimeAsync(0);
+		const previousResult = test.store.getState().compiler.result;
+		expect(previousResult.memoryGeneration).toBe(1);
+		expect(test.store.getState().info.compiler?.memoryReinitialized).toBe(true);
+
+		test.store.set('compilerInputRevision', test.store.getState().compilerInputRevision + 1);
+		await vi.advanceTimersByTimeAsync(500);
+		test.store.set('compilerInputRevision', test.store.getState().compilerInputRevision + 1);
+		const newMemory = new WebAssembly.Memory({ initial: 1 });
+		const superseded = createSuccessMessage(new Uint8Array([2]), newMemory, 1, { memoryGeneration: 2 });
+		test.worker.emitMessage(superseded);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(test.store.getState().compiler.result).toBe(previousResult);
+		expect(test.compiler.getMemory()).toBe(firstMemory);
+
+		await vi.advanceTimersByTimeAsync(500);
+		test.worker.emitMessage(createSuccessMessage(new Uint8Array([3]), newMemory, 2, { memoryGeneration: 2 }));
+		await vi.advanceTimersByTimeAsync(0);
+		expect(test.store.getState().compiler.result).toMatchObject({
+			inputRevision: test.store.getState().compilerInputRevision,
+			memoryGeneration: 2,
+		});
+		expect(test.compiler.getMemory()).toBe(newMemory);
+		expect(test.accepted).toHaveBeenCalledTimes(2);
+		expect(test.store.getState().info.compiler?.memoryReinitialized).toBe(true);
+		expect(test.store.getState().compiler.isCompiling).toBe(false);
 	});
 
 	it.each(['success', 'compilationError'])(

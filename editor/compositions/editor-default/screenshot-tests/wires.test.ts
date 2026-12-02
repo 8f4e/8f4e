@@ -78,7 +78,11 @@ async function setup(text = source, plugins: readonly EditorPlugin[] = [connecto
 		canvas.remove();
 	});
 	context.events.dispatch('compilationSucceeded', { memoryRef: memory });
-	context.store.set('compiler.result', { ...compiled, inputRevision: editor.state.compilerInputRevision });
+	context.store.set('compiler.result', {
+		...compiled,
+		inputRevision: editor.state.compilerInputRevision,
+		memoryGeneration: 1,
+	});
 	const render = () => {
 		editor.pauseRendering();
 		editor.state.viewport.x = 0;
@@ -427,7 +431,11 @@ entryEnd`);
 	const relocated = await compileProject(project, { startingMemoryAllocationUnitAddress: 32 });
 	words.fill(0);
 	await initDefaults(relocated.codeBuffer, memory);
-	context.store.set('compiler.result', { ...relocated, inputRevision: editor.state.compilerInputRevision });
+	context.store.set('compiler.result', {
+		...relocated,
+		inputRevision: editor.state.compilerInputRevision,
+		memoryGeneration: 2,
+	});
 	const relocatedSlot = relocated.memoryPlan.modules['storage/selector'].memory.address;
 	expect(relocatedSlot.byteAddress).not.toBe(slot.byteAddress);
 	words[relocatedSlot.allocationUnitAddress] = relocated.memoryPlan.modules.secondBuffer.memory.samples.byteAddress;

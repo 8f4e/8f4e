@@ -1,9 +1,4 @@
-import type { CompiledModuleLookup, MemoryLayoutPlan, PlannedMemoryDeclaration } from '@8f4e/language-spec';
-
-export interface ProgramMemoryStructure {
-	compiledModules: CompiledModuleLookup;
-	memoryPlan: MemoryLayoutPlan;
-}
+import type { MemoryLayoutPlan, PlannedMemoryDeclaration } from '@8f4e/language-spec';
 
 function didMemoryDeclarationChange(current: PlannedMemoryDeclaration, previous: PlannedMemoryDeclaration): boolean {
 	return (
@@ -32,38 +27,20 @@ function didMemoryStructureChange(
 	);
 }
 
-export default function didProgramOrMemoryStructureChange(
-	current: ProgramMemoryStructure,
-	previous: ProgramMemoryStructure | undefined
-) {
+export default function didMemoryLayoutChange(current: MemoryLayoutPlan, previous?: MemoryLayoutPlan): boolean {
 	if (!previous) {
 		return true;
 	}
 
-	const currentKeys = Object.keys(current.compiledModules);
-	const previousKeys = Object.keys(previous.compiledModules);
-
-	if (currentKeys.length !== previousKeys.length) {
-		return true;
-	}
-
-	for (const id of currentKeys) {
-		const previousModule = previous.compiledModules[id];
-		if (!previousModule) {
-			return true;
-		}
-
-		const plannedModule = current.memoryPlan.modules[id]!;
-		const previousPlannedModule = previous.memoryPlan.modules[id]!;
-
-		if (plannedModule.allocationUnitCount !== previousPlannedModule.allocationUnitCount) {
-			return true;
-		}
-
-		if (didMemoryStructureChange(plannedModule.declarations, previousPlannedModule.declarations)) {
-			return true;
-		}
-	}
-
-	return false;
+	return (
+		current.moduleList.length !== previous.moduleList.length ||
+		current.moduleList.some((module, index) => {
+			const previousModule = previous.moduleList[index]!;
+			return (
+				module.id !== previousModule.id ||
+				module.allocationUnitCount !== previousModule.allocationUnitCount ||
+				didMemoryStructureChange(module.declarations, previousModule.declarations)
+			);
+		})
+	);
 }

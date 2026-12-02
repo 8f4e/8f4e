@@ -54,10 +54,12 @@ pending work. Sequential attempts replace the same ID. Results and finish timest
 For an accepted result, the plugin first updates its artifact handles and emits `compilationSucceeded` with the
 `ProgramArtifacts` needed for rendering: `memoryRef`. Core consumes that event to refresh memory views; bytecode stays
 on the compiler getter. The plugin replaces `state.compiler.result` in one store update containing all compiler lookups,
-memory plans/defaults and project exposures, while `isCompiling` remains true. Every metadata subscriber sees the
-complete result without notifying compilation-progress subscribers. Once those subscribers finish, the plugin sets `compiler.isCompiling` false so runtimes resume,
-then publishes statistics and diagnostics. The binary-assets plugin observes the new memory plan and copies retained
-bytes into current memory before runtimes run, regardless of subscription order.
+memory plans/defaults, project exposures, and memory generation, while `isCompiling` remains true. Every metadata
+subscriber sees the complete result without notifying compilation-progress subscribers.
+Once those subscribers finish, the plugin sets `compiler.isCompiling` false so runtimes resume,
+then publishes statistics and diagnostics. The binary-assets plugin observes the result and restores all retained
+assets after project replacement or when shared memory or the resolved destination layout changes, before runtimes run,
+regardless of subscription order.
 
 The plugin publishes `state.info.compiler` when it first accepts a successful compilation. The record remains undefined
 until then, including when the first compilation fails. Compilation progress is published through `state.compiler.isCompiling`.

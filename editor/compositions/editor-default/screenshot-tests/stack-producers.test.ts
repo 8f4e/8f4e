@@ -55,6 +55,7 @@ entryEnd`);
 		store.set('compiler.result', {
 			...compiled,
 			inputRevision: editor.state.compilerInputRevision,
+			memoryGeneration: 1,
 		});
 		store.set('project.activeLevel.selectedBlock', block);
 		store.set('project.activeLevel.selectedBlock.cursor.row', 11);

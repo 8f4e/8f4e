@@ -48,14 +48,7 @@ describe('automatic memory sizing', () => {
 		expect(smaller.requiredMemoryBytes).toBe(4);
 		expect(smaller.allocatedMemoryBytes).toBe(WASM_MEMORY_PAGE_SIZE);
 		expect(smaller.memoryRef).not.toBe(larger.memoryRef);
-		expect(smaller.memoryAction).toEqual({
-			action: 'recreated',
-			reason: {
-				kind: 'memory-size-changed',
-				prevBytes: 2 * WASM_MEMORY_PAGE_SIZE,
-				nextBytes: WASM_MEMORY_PAGE_SIZE,
-			},
-		});
+		expect(smaller.memoryGeneration).toBe(larger.memoryGeneration + 1);
 		expect(new DataView(smaller.memoryRef.buffer).getInt32(0, true)).toBe(7);
 	});
 });

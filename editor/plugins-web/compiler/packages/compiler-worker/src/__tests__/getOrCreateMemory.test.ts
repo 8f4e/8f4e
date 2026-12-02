@@ -1,7 +1,6 @@
 import { compileProject } from '@8f4e/compiler';
-import { WASM_MEMORY_PAGE_SIZE } from '@8f4e/language-spec';
+import { type MemoryLayoutPlan, WASM_MEMORY_PAGE_SIZE } from '@8f4e/language-spec';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ProgramMemoryStructure } from '../didProgramOrMemoryStructureChange';
 import type getOrCreateMemoryType from '../getOrCreateMemory';
 
 const onePage = { minPages: 1, maxPages: 1 };
@@ -15,7 +14,7 @@ describe('getOrCreateMemory', () => {
 		({ default: getOrCreateMemory } = await import('../getOrCreateMemory'));
 	});
 
-	async function createProgramMemoryStructure(moduleIds = ['module1']): Promise<ProgramMemoryStructure> {
+	async function createMemoryPlan(moduleIds = ['module1']): Promise<MemoryLayoutPlan> {
 		const result = await compileProject(
 			{
 				entries: ['main'],
@@ -36,96 +35,64 @@ describe('getOrCreateMemory', () => {
 			{ startingMemoryAllocationUnitAddress: 0 }
 		);
 
-		return {
-			compiledModules: result.compiledModules,
-			memoryPlan: result.memoryPlan,
-		};
+		return result.memoryPlan;
 	}
 
-	describe('memory action reporting', () => {
-		it('should report "no-instance" reason when memory is created for the first time', async () => {
-			const current = await createProgramMemoryStructure();
+	describe('memory lifecycle', () => {
+		it('creates memory with the first generation', async () => {
+			const current = await createMemoryPlan();
 			const result = getOrCreateMemory(onePage, current);
 
-			expect(result.memoryAction).toEqual({
-				action: 'recreated',
-				reason: { kind: 'no-instance' },
-			});
+			expect(result.recreated).toBe(true);
+			expect(result.memoryGeneration).toBe(1);
 			expect(result.memoryRef).toBeInstanceOf(WebAssembly.Memory);
 		});
 
-		it('should report "memory-size-changed" reason when memory size changes', async () => {
-			// First call creates initial memory
-			const previous = await createProgramMemoryStructure();
-			getOrCreateMemory(onePage, previous);
+		it.each([{ moduleIds: ['module1', 'module2'] }, { moduleIds: ['module2'] }])(
+			'recreates memory when the module set changes to $moduleIds',
+			async ({ moduleIds }) => {
+				const previous = await createMemoryPlan();
+				const first = getOrCreateMemory(onePage, previous);
+				const current = await createMemoryPlan(moduleIds);
+				const result = getOrCreateMemory(onePage, current, previous);
 
-			// Second call with different size
-			const current = await createProgramMemoryStructure();
-			const result = getOrCreateMemory(twoPages, current, previous);
+				expect(result.memoryRef).not.toBe(first.memoryRef);
+				expect(result.recreated).toBe(true);
+				expect(result.memoryGeneration).toBe(first.memoryGeneration + 1);
+			}
+		);
 
-			expect(result.memoryAction).toEqual({
-				action: 'recreated',
-				reason: {
-					kind: 'memory-size-changed',
-					prevBytes: WASM_MEMORY_PAGE_SIZE,
-					nextBytes: 2 * WASM_MEMORY_PAGE_SIZE,
-				},
-			});
-		});
-
-		it('should report "memory-structure-changed" reason when structure changes', async () => {
-			// First call creates initial memory
-			const previous = await createProgramMemoryStructure();
-			getOrCreateMemory(onePage, previous);
-
-			// Second call with same size but structure changed (different module count)
-			const current = await createProgramMemoryStructure(['module1', 'module2']);
-			const result = getOrCreateMemory(onePage, current, previous);
-
-			expect(result.memoryAction).toEqual({
-				action: 'recreated',
-				reason: { kind: 'memory-structure-changed' },
-			});
-		});
-
-		it('should report "reused" action when memory is reused', async () => {
-			// First call creates initial memory
-			const previous = await createProgramMemoryStructure();
+		it('reuses memory when the module layout is unchanged despite source reordering', async () => {
+			const previous = await createMemoryPlan(['module1', 'module2']);
 			const first = getOrCreateMemory(onePage, previous);
 
-			// Second call with same size and no structure change
-			const current = await createProgramMemoryStructure();
+			const current = await createMemoryPlan(['module2', 'module1']);
 			const result = getOrCreateMemory({ ...onePage }, current, previous);
 
 			expect(result.memoryRef).toBe(first.memoryRef);
-			expect(result.memoryAction).toEqual({
-				action: 'reused',
-			});
+			expect(result.recreated).toBe(false);
+			expect(result.memoryGeneration).toBe(first.memoryGeneration);
 		});
 
-		it('should prioritize memory-size-changed over memory-structure-changed when both occur', async () => {
-			// First call creates initial memory
-			const previous = await createProgramMemoryStructure();
-			getOrCreateMemory(onePage, previous);
+		it('keeps the generation on reuse and advances it on each memory creation', async () => {
+			const firstProgram = await createMemoryPlan();
+			const secondProgram = await createMemoryPlan(['module1', 'module2']);
+			const first = getOrCreateMemory(onePage, firstProgram);
+			const reused = getOrCreateMemory(onePage, firstProgram, firstProgram);
+			const changedStructure = getOrCreateMemory(onePage, secondProgram, firstProgram);
+			const changedLimits = getOrCreateMemory(twoPages, secondProgram, secondProgram);
+			const latest = getOrCreateMemory(twoPages, secondProgram, secondProgram);
 
-			// Second call with both size and structure changed
-			const current = await createProgramMemoryStructure(['module1', 'module2']);
-			const result = getOrCreateMemory(twoPages, current, previous);
-
-			expect(result.memoryAction).toEqual({
-				action: 'recreated',
-				reason: {
-					kind: 'memory-size-changed',
-					prevBytes: WASM_MEMORY_PAGE_SIZE,
-					nextBytes: 2 * WASM_MEMORY_PAGE_SIZE,
-				},
-			});
+			expect(reused.memoryGeneration).toBe(first.memoryGeneration);
+			expect(changedStructure.memoryGeneration).toBe(first.memoryGeneration + 1);
+			expect(changedLimits.memoryGeneration).toBe(changedStructure.memoryGeneration + 1);
+			expect(latest.memoryGeneration).toBe(changedLimits.memoryGeneration);
 		});
 	});
 
 	describe('memory creation behavior', () => {
 		it('honors both supplied page limits for shared memory', async () => {
-			const current = await createProgramMemoryStructure();
+			const current = await createMemoryPlan();
 			const { memoryRef } = getOrCreateMemory({ minPages: 2, maxPages: 3 }, current);
 
 			expect(memoryRef.buffer).toBeInstanceOf(SharedArrayBuffer);
@@ -138,19 +105,14 @@ describe('getOrCreateMemory', () => {
 			{ minPages: 2, maxPages: 2 },
 			{ minPages: 1, maxPages: 3 },
 		])('recreates memory when its import limits change to $minPages–$maxPages', async limits => {
-			const program = await createProgramMemoryStructure();
+			const program = await createMemoryPlan();
 			const first = getOrCreateMemory({ minPages: 1, maxPages: 2 }, program);
 			const next = getOrCreateMemory(limits, program, program);
 
 			expect(next.memoryRef).not.toBe(first.memoryRef);
-			expect(next.memoryAction).toEqual({
-				action: 'recreated',
-				reason: {
-					kind: 'memory-size-changed',
-					prevBytes: WASM_MEMORY_PAGE_SIZE,
-					nextBytes: limits.minPages * WASM_MEMORY_PAGE_SIZE,
-				},
-			});
+			expect(next.recreated).toBe(true);
+			expect(next.memoryGeneration).toBe(first.memoryGeneration + 1);
+			expect(next.memoryRef.buffer.byteLength).toBe(limits.minPages * WASM_MEMORY_PAGE_SIZE);
 		});
 	});
 });
