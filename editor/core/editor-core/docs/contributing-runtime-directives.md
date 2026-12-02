@@ -1,12 +1,12 @@
-# Contributing Editor Directives
+# Contributing Runtime Directives
 
-This document describes how to add or refactor code-block-local editor directives in the editor codebase.
+This document describes how to add or refactor code-block-local runtime directive handlers in the editor codebase.
 
-For user-facing editor directive syntax and semantics, see [editor-directives.md](./editor-directives.md).
+For user-facing runtime directive syntax and semantics, see [runtime-directives.md](./runtime-directives.md).
 
 ## Goal
 
-Editor directives should be interpreted by the feature they affect.
+Runtime directives should be interpreted by the feature they affect.
 
 That means each directive should keep its:
 
@@ -76,7 +76,7 @@ positions for syntax highlighting. Layout and rendering reuse those positions ra
 Keep directive interpretation with the owning feature. Shared source rewriting primitives belong in `directives/editing/`.
 
 Optional directive interpretation belongs in editor plugin packages. Generic parsing remains in core. Plugins can
-use `matchEditorDirectives(codeBlock.parsedDirectives, [{ name, aliases }])` to select their directives.
+use `matchRuntimeDirectives(codeBlock.parsedDirectives, [{ name, aliases }])` to select their directives.
 Core keeps these records current when source changes, including directives whose plugins are not installed.
 The matcher selects names, normalizes aliases, and preserves source order, duplicates, and source context
 (`sourceLineIndex` and `isTrailing`). It does not scan source or interpret feature arguments.
@@ -164,10 +164,10 @@ Layout types live separately in
 
 Add interpretation in the package that owns the feature:
 
-1. Select cached records with `matchEditorDirectives` and interpret their arguments.
+1. Select cached records with `matchRuntimeDirectives` and interpret their arguments.
 2. Keep the derived feature data private and use the layout service if the feature needs space or geometry.
 3. Add tests alongside the feature.
-4. Update the user-facing docs in [editor-directives.md](./editor-directives.md).
+4. Update the user-facing docs in [runtime-directives.md](./runtime-directives.md).
 
 Core-owned source semantics belong in the source metadata preparation path; more involved interpretation can use
 helpers under `directives/block/`.
@@ -210,7 +210,7 @@ Plugins may use source context for feature-specific interpretation, such as infe
 Directives should not re-parse their own comment syntax.
 
 Use the shared argument validators in
-`editor/core/editor-state/src/directives/editorDirectiveArgumentTypes.ts` for the
+`editor/core/editor-state/src/directives/runtimeDirectiveArgumentTypes.ts` for the
 canonical memory-id, memory-address, pointer-source, numeric, and element-count forms. This keeps argument contracts
 consistent across directives instead of accepting ad hoc string variants in individual directive files.
 
@@ -249,7 +249,7 @@ across owners; minimum widths combine by maximum. Core maps source lines to disp
 Subscribe with `layout.subscribe(({ codeBlock, state }) => { ... })`. The callback runs for the current visible blocks
 immediately and whenever their layout is calculated, including source, font, metadata, and contribution changes.
 Dimensions, display rows, gaps, cursor coordinates, and cached directive records are current. Match records through
-`matchEditorDirectives` if your feature uses directives; other features can derive requests from different inputs.
+`matchRuntimeDirectives` if your feature uses directives; other features can derive requests from different inputs.
 
 Subscribers may replace their own requests. An unchanged value is a no-op; changed values cause another calculation
 before rendering. Keep geometry in a private map shared by drawing and hit testing. Coordinates are relative to the

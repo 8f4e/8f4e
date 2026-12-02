@@ -1,10 +1,10 @@
-import type { EditorDirectiveLinePresentation } from '@8f4e/editor-state-types';
-import highlightEditorDirective from './highlightEditorDirective';
+import type { RuntimeDirectiveLinePresentation } from '@8f4e/editor-state-types';
+import highlightRuntimeDirective from './highlightRuntimeDirective';
 import type { SyntaxFonts, SyntaxHighlighting } from './types';
 
 export default function highlightSyntaxNote<T>(
 	code: readonly string[],
-	directiveLines: readonly EditorDirectiveLinePresentation[],
+	directiveLines: readonly RuntimeDirectiveLinePresentation[],
 	fonts: SyntaxFonts<T>
 ): SyntaxHighlighting<T> {
 	return code.map((line, sourceLineIndex) => {
@@ -18,7 +18,7 @@ export default function highlightSyntaxNote<T>(
 		}
 		if (line.length > 0) colors[0] = fonts.fontCodeComment;
 		const { directiveMarkerPositions } = directiveLines[sourceLineIndex];
-		highlightEditorDirective(directiveMarkerPositions, colors, fonts.fontCode, fonts.fontCodeComment);
+		highlightRuntimeDirective(directiveMarkerPositions, colors, fonts.fontCode, fonts.fontCodeComment);
 		return colors;
 	});
 }

@@ -1,5 +1,5 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
-import { matchEditorDirectives } from '@8f4e/editor-state';
+import { matchRuntimeDirectives } from '@8f4e/editor-state';
 import {
 	getCodeBlockMemoryScope,
 	type PreparedAddressBinding,
@@ -27,14 +27,14 @@ export function createTextureBindings(store: EditorPluginContext['store']) {
 				const access = prepareMemoryAccess(state, scope, address);
 				return access && prepareAddressBinding(access);
 			};
-			for (const directive of matchEditorDirectives(block.parsedDirectives, [{ name: 'textureUpload' }])) {
+			for (const directive of matchRuntimeDirectives(block.parsedDirectives, [{ name: 'textureUpload' }])) {
 				const data = parseTextureUploadDirective(directive.args);
 				if (!data) continue;
 				const binding = prepare(data.address);
 				bindings.set(data.address, binding);
 				uploads.push({ ...data, binding });
 			}
-			for (const directive of matchEditorDirectives(block.parsedDirectives, [{ name: 'texture' }])) {
+			for (const directive of matchRuntimeDirectives(block.parsedDirectives, [{ name: 'texture' }])) {
 				const data = parseTextureDirective(directive.args);
 				if (data && !bindings.has(data.address)) bindings.set(data.address, prepare(data.address));
 			}

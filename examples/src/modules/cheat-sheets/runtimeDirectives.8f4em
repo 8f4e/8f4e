@@ -3,13 +3,13 @@
 entry main
 entryEnd
 
-constants editorDirectives
+constants runtimeDirectives
 ; @public
-; Editor directives cheat sheet.
+; Runtime directives cheat sheet.
 ; Literal examples below use "@ name" so they stay visible as text.
 ; @tab 82
 ;
-; Global editor directives
+; Global runtime directives
 ; @ config color.<path> <value>	Override a named editor color.
 ; @ config font <font>	Change the editor font.
 ; @ config export.fileName <fileName>	Set the export file name for the project.

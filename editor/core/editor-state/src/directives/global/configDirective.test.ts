@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import getCodeBlockNameFromSource from '../../project/blocks/getCodeBlockNameFromSource';
 import getCodeBlockTypeFromSource from '../../project/blocks/getCodeBlockTypeFromSource';
 import { parseBlockDirectives } from '../parseBlockDirectives';
-import { resolveGlobalEditorDirectives } from './resolveGlobalEditorDirectives';
+import { resolveGlobalRuntimeDirectives } from './resolveGlobalRuntimeDirectives';
 
 function createParsedBlock(code: string[], name?: string, projectPath = '') {
 	return {
@@ -16,7 +16,7 @@ function createParsedBlock(code: string[], name?: string, projectPath = '') {
 
 describe('@config directive', () => {
 	it('records config entries for validation and resolution', () => {
-		const result = resolveGlobalEditorDirectives([
+		const result = resolveGlobalRuntimeDirectives([
 			createParsedBlock([
 				'module a',
 				'; @config testSetting sample',
@@ -35,7 +35,7 @@ describe('@config directive', () => {
 	});
 
 	it('records config entries with dash continuation arguments', () => {
-		const result = resolveGlobalEditorDirectives([
+		const result = resolveGlobalRuntimeDirectives([
 			createParsedBlock(['module a', '; @config', '; - settings.target', '; - frame:buffer', 'moduleEnd']),
 		]);
 
@@ -46,7 +46,7 @@ describe('@config directive', () => {
 	});
 
 	it('records the current module for config entries', () => {
-		const result = resolveGlobalEditorDirectives([
+		const result = resolveGlobalRuntimeDirectives([
 			createParsedBlock(['module example', '; @config custom.target buffer', 'moduleEnd'], 'example', 'outer'),
 		]);
 
@@ -63,7 +63,7 @@ describe('@config directive', () => {
 	});
 
 	it('lets validators handle path-specific meaning', () => {
-		const result = resolveGlobalEditorDirectives([
+		const result = resolveGlobalRuntimeDirectives([
 			createParsedBlock([
 				'module a',
 				'; @config testSetting tiny',
@@ -82,7 +82,7 @@ describe('@config directive', () => {
 	});
 
 	it('requires exactly a path and value', () => {
-		const result = resolveGlobalEditorDirectives([
+		const result = resolveGlobalRuntimeDirectives([
 			createParsedBlock([
 				'module a',
 				'; @config',

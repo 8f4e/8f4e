@@ -139,10 +139,10 @@ entryEnd`);
 			keyCodeMemory: 'keys:code',
 			keyPressedMemory: 'keys:pressed',
 		});
-		expect(editor.store.getState().codeErrors['editor-directives']).toEqual([]);
+		expect(editor.store.getState().codeErrors['runtime-directives']).toEqual([]);
 		editor.dispose();
 		expect(editor.store.getState().editorConfig.keyboard).toBeUndefined();
-		expect(editor.store.getState().codeErrors['editor-directives']).toContainEqual(
+		expect(editor.store.getState().codeErrors['runtime-directives']).toContainEqual(
 			expect.objectContaining({ message: expect.stringContaining("unknown config path 'keyboard.keyCodeMemory'") })
 		);
 	});

@@ -1,5 +1,5 @@
 ---
-title: 'TODO: Add url editor directive for clickable links'
+title: 'TODO: Add url runtime directive for clickable links'
 priority: Medium
 effort: 4-8h
 created: 2026-03-12
@@ -8,7 +8,7 @@ status: Open
 completed: null
 ---
 
-# TODO: Add url editor directive for clickable links
+# TODO: Add url runtime directive for clickable links
 
 ## Problem Description
 
@@ -18,7 +18,7 @@ That makes it awkward to associate a module or project with documentation, demos
 
 ## Proposed Solution
 
-Add a new editor-only directive:
+Add a new runtime directive supported by the editor:
 
 ```txt
 ; @url 8f4e.com
@@ -45,7 +45,7 @@ Key requirements:
 
 ### Step 1: Parse and store the directive
 - Add parser support for `; @url <host-or-path>` in editor-state.
-- Store the raw directive value in code block graphic data alongside other editor directive extras.
+- Store the raw directive value in code block graphic data alongside other runtime directive extras.
 - Reject inputs that already include a protocol or otherwise fail the chosen validation rules.
 
 ### Step 2: Render clickable URL UI
@@ -61,7 +61,7 @@ Key requirements:
 ### Step 4: Add tests and docs
 - Add parser and graphic-data tests in editor-state.
 - Add interaction or integration coverage in web-ui where practical.
-- Document the directive in the editor directives docs.
+- Document the directive in the runtime directives docs.
 
 ## Validation Checkpoints
 
@@ -71,18 +71,18 @@ Key requirements:
 
 ## Success Criteria
 
-- [ ] `; @url 8f4e.com` is recognized as an editor directive.
+- [ ] `; @url 8f4e.com` is recognized as a runtime directive.
 - [ ] The URL renders as a clickable element in the editor.
 - [ ] Activating the element opens `https://` plus the directive value in a new browser tab.
 - [ ] Unsupported or malformed URLs fail safely without breaking rendering.
 - [ ] The compiler continues to ignore the directive.
-- [ ] The directive is documented in the editor directives docs.
+- [ ] The directive is documented in the runtime directives docs.
 
 ## Affected Components
 
 - `editor/core/editor-state/src/directives/` - URL directive parsing and graphic-data integration
 - `editor/core/web-ui/src/drawers/codeBlocks` - URL rendering and interaction handling
-- `editor/docs/editor-directives.md` - directive documentation
+- `editor/core/editor-core/docs/runtime-directives.md` - directive documentation
 
 ## Risks & Considerations
 

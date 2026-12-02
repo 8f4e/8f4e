@@ -1,5 +1,5 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
-import { displayRowToGridRow, matchEditorDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
+import { displayRowToGridRow, matchRuntimeDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
 import { getCodeBlockMemoryScope, prepareDeclarationRead, resolveMemoryAddress } from '@8f4e/editor-state/memory';
 import type { EditorCodeBlock, EditorLayoutRegistry, State } from '@8f4e/editor-state-types';
 import type { SliderDirectiveData } from '../helpers/data';
@@ -54,7 +54,7 @@ export function registerSliderPreparation(
 ): () => void {
 	const contribution = layout.createContribution();
 	const unsubscribe = subscribeToBlockPreparation(store, layout, 'compiler.result', ({ codeBlock, state }, reason) => {
-		const items = matchEditorDirectives(codeBlock.parsedDirectives, [{ name: 'slider' }]).flatMap(directive => {
+		const items = matchRuntimeDirectives(codeBlock.parsedDirectives, [{ name: 'slider' }]).flatMap(directive => {
 			const data = createSliderDirectiveData(directive.args, directive.sourceLineIndex);
 			return data ? [data] : [];
 		});

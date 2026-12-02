@@ -8,7 +8,7 @@ import type { StateManager } from '@8f4e/state-manager';
 import { resolveEditorConfigEntries } from '../../editor-config/resolveConfigEntries';
 import compareCodeBlocksByPosition from '../../project/blocks/compareCodeBlocksByPosition';
 import deepEqual from '../../utils/deepEqual';
-import { resolveGlobalEditorDirectives } from './resolveGlobalEditorDirectives';
+import { resolveGlobalRuntimeDirectives } from './resolveGlobalRuntimeDirectives';
 
 function collectProjectCodeBlocks(codeBlocks: EditorCodeBlock[]): EditorCodeBlock[] {
 	return [...codeBlocks]
@@ -17,13 +17,13 @@ function collectProjectCodeBlocks(codeBlocks: EditorCodeBlock[]): EditorCodeBloc
 }
 
 /**
- * Resolve global editor directives after source metadata has been refreshed.
+ * Resolve global runtime directives after source metadata has been refreshed.
  *
- * Scans the complete recursive project tree in spatial order for global `; @<name>` editor directives and
+ * Scans the complete recursive project tree in spatial order for global `; @<name>` runtime directives and
  * updates project configuration and returns the initial mode for project replacement. The rendered project slice
  * is intentionally ignored so navigating into a project group cannot change global configuration.
  *
- * Conflicting directive values are written to `state.codeErrors['editor-directives']`.
+ * Conflicting directive values are written to `state.codeErrors['runtime-directives']`.
  */
 export default function resolveProjectDirectives(
 	store: Pick<StateManager<State>, 'getState' | 'set'>,
@@ -34,7 +34,7 @@ export default function resolveProjectDirectives(
 	const root = state.project.rootLevel;
 	// The generated environment depends on resolved configuration, never the reverse.
 	const projectCodeBlocks = collectProjectCodeBlocks(root.blocks.filter(block => block !== environment));
-	const { initialMode, configEntries, errors } = resolveGlobalEditorDirectives(projectCodeBlocks);
+	const { initialMode, configEntries, errors } = resolveGlobalRuntimeDirectives(projectCodeBlocks);
 	const { config: nextEditorConfig, errors: configErrors } = resolveEditorConfigEntries(configEntries, schemas);
 	const nextErrors = [...errors, ...configErrors];
 
@@ -42,8 +42,8 @@ export default function resolveProjectDirectives(
 		store.set('editorConfig', nextEditorConfig);
 	}
 
-	if (!deepEqual(nextErrors, state.codeErrors['editor-directives'])) {
-		store.set('codeErrors.editor-directives', nextErrors);
+	if (!deepEqual(nextErrors, state.codeErrors['runtime-directives'])) {
+		store.set('codeErrors.runtime-directives', nextErrors);
 	}
 	return initialMode;
 }

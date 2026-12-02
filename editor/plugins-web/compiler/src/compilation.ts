@@ -20,7 +20,7 @@ export interface CompilerDiagnostics {
 	completedRevision: number | null;
 	status: 'pending' | 'compiling' | 'ready' | 'disposed';
 	compilationErrors: CompilerDiagnostic[];
-	editorDirectiveErrors: CodeError[];
+	runtimeDirectiveErrors: CodeError[];
 }
 
 export default function installCompilation(
@@ -177,7 +177,7 @@ export default function installCompilation(
 					: 'pending',
 		compilationErrors:
 			!disposed && completedRevision === state.compilerInputRevision ? structuredClone(compilationErrors) : [],
-		editorDirectiveErrors: structuredClone(state.codeErrors['editor-directives'] ?? []),
+		runtimeDirectiveErrors: structuredClone(state.codeErrors['runtime-directives'] ?? []),
 	});
 	return { dispose, getDiagnostics };
 }

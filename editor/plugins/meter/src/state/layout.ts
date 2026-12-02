@@ -1,5 +1,5 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
-import { displayRowToGridRow, matchEditorDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
+import { displayRowToGridRow, matchRuntimeDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
 import {
 	getCodeBlockMemoryScope,
 	getMemoryTargetAtSourceLine,
@@ -26,7 +26,7 @@ export function registerMeterPreparation(
 		'compiler.result',
 		({ codeBlock: graphicData, state }, reason) => {
 			const scope = getCodeBlockMemoryScope(graphicData);
-			const items = matchEditorDirectives(graphicData.parsedDirectives, [{ name: 'meter' }]).flatMap(directive => {
+			const items = matchRuntimeDirectives(graphicData.parsedDirectives, [{ name: 'meter' }]).flatMap(directive => {
 				const data = createMeterDirectiveData(directive.args, directive.sourceLineIndex);
 				if (!data) return [];
 				const declaration =

@@ -3,7 +3,7 @@ import { noDirectiveLine, syntaxFonts } from './__tests__/testUtils';
 import highlightSyntax8f4e from './highlightSyntax8f4e';
 
 describe('highlightSyntax8f4e', () => {
-	it('highlights instructions, binary literals, comments, and editor directives', () => {
+	it('highlights instructions, binary literals, comments, and runtime directives', () => {
 		const line = 'push 0b10 ; @watch value';
 		const [colors] = highlightSyntax8f4e([line], [{ commentStart: 10, directiveMarkerPositions: [12] }], syntaxFonts);
 

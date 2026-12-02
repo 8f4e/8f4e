@@ -7,7 +7,7 @@ import {
 } from '@8f4e/language-spec';
 import { parseLine, prepareSourceLines } from '@8f4e/tokenizer';
 import parsePositionDirective from '../../directives/block/positionDirective';
-import { prepareEditorDirectives } from '../../directives/directiveRecords';
+import { prepareRuntimeDirectives } from '../../directives/directiveRecords';
 import { clampSourcePosition } from '../../layout/text-geometry/clampSourcePosition';
 import { getTabStopsByLine } from '../../layout/text-geometry/tabLayout';
 import { updateProjectGroupMemoryExposureDeclarations } from '../../memory/projectGroupMemoryExposures';
@@ -47,7 +47,7 @@ export function rememberEntry(project: ProjectLevel, block: EditorCodeBlock): vo
 
 /** Refresh source-owned metadata without clearing the last valid position during incomplete edits. */
 export function refreshBlockSourceMetadata(block: EditorCodeBlock): void {
-	const { records, directiveLines } = prepareEditorDirectives(block.code);
+	const { records, directiveLines } = prepareRuntimeDirectives(block.code);
 	block.sourcePreparation = prepareBlockSource(block.code, directiveLines);
 	const [row, col] = clampSourcePosition(block.code, block.cursor.row, block.cursor.col);
 	block.cursor.row = row;

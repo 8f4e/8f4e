@@ -1,5 +1,5 @@
 ---
-title: 'TODO: Add jump editor directive for code block navigation'
+title: 'TODO: Add jump runtime directive for code block navigation'
 priority: Medium
 effort: 4-8h
 created: 2026-03-14
@@ -8,7 +8,7 @@ status: Open
 completed: null
 ---
 
-# TODO: Add jump editor directive for code block navigation
+# TODO: Add jump runtime directive for code block navigation
 
 ## Problem Description
 
@@ -18,7 +18,7 @@ That makes it awkward to build navigable projects where one block acts as an ent
 
 ## Proposed Solution
 
-Add a new editor-only directive:
+Add a new runtime directive supported by the editor:
 
 ```txt
 ; @jump foo
@@ -44,7 +44,7 @@ Key requirements:
 ## Implementation Plan
 
 ### Step 1: Add directive-owned jump parsing
-- Create a `jump` directive feature under the central editor directive system.
+- Create a `jump` directive feature under the central runtime directive system.
 - Parse `; @jump <code-block-id>` and reject missing-argument forms.
 - Represent the directive as clickable row-level widget metadata tied to the directive line.
 
@@ -56,7 +56,7 @@ Key requirements:
 ### Step 3: Add interaction tests and docs
 - Add parser, hit-testing, and click-to-jump tests in editor-state.
 - Verify that the selected block and viewport update correctly after clicking a valid jump directive.
-- Document `@jump` in the editor directives docs with at least one example.
+- Document `@jump` in the runtime directives docs with at least one example.
 
 ## Validation Checkpoints
 
@@ -66,18 +66,18 @@ Key requirements:
 
 ## Success Criteria
 
-- [ ] `; @jump foo` is recognized as an editor directive.
+- [ ] `; @jump foo` is recognized as a runtime directive.
 - [ ] Clicking a valid `@jump` directive selects the target code block with id `foo`.
 - [ ] The viewport centers on the target block after the jump.
 - [ ] Missing targets fail safely without throwing or breaking interaction.
 - [ ] The compiler continues to ignore the directive.
-- [ ] The directive is documented in the editor directives docs.
+- [ ] The directive is documented in the runtime directives docs.
 
 ## Affected Components
 
 - `editor/core/editor-state/src/directives/` - jump directive parsing, widget registration, and interaction
 - `editor/core/editor-state/src/input/blockNavigation.ts` - reused jump navigation path
-- `editor/docs/editor-directives.md` - directive documentation
+- `editor/core/editor-core/docs/runtime-directives.md` - directive documentation
 
 ## Risks & Considerations
 

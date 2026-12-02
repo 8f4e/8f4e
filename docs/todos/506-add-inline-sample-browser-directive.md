@@ -17,7 +17,7 @@ and switching between samples would be easier with a file selector inside the ed
 
 ## Proposed Idea
 
-Add an editor directive that renders a directory browser within a code block, for example:
+Add a runtime directive that renders a directory browser within a code block, for example:
 
 ```txt
 ; @browser https://baseurl.com/folder/samples/ bin.amen

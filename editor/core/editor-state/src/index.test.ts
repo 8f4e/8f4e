@@ -72,12 +72,12 @@ describe('editor state lifecycle', () => {
 				.map(block => block.code)
 		).toEqual([code]);
 		const state = store.getState();
-		expect(state.codeErrors['editor-directives'][0]?.message).toContain("unknown config path 'testSetting'");
+		expect(state.codeErrors['runtime-directives'][0]?.message).toContain("unknown config path 'testSetting'");
 		const projectRevision = state.projectChange.revision;
 		const compilerRevision = state.compilerInputRevision;
 		store.registerConfigSchemas({ test: { root: 'testSetting', schema: { type: 'string' } } });
 		expect(store.getState().editorConfig.testSetting).toBe('sample');
-		expect(state.codeErrors['editor-directives']).toEqual([]);
+		expect(state.codeErrors['runtime-directives']).toEqual([]);
 		expect(state.projectChange.revision).toBe(projectRevision);
 		expect(state.compilerInputRevision).toBe(compilerRevision);
 

@@ -2,7 +2,7 @@ import type { CodeError, EditorCodeBlock, EditorConfigEntry, EditorMode } from '
 import { createProjectModuleId } from '@8f4e/language-spec';
 
 /** Collect core-owned project directives in the caller's source and spatial order. */
-export function resolveGlobalEditorDirectives(
+export function resolveGlobalRuntimeDirectives(
 	codeBlocks: Pick<EditorCodeBlock, 'parsedDirectives' | 'projectPath' | 'creationIndex' | 'name' | 'blockType'>[]
 ) {
 	const configEntries: EditorConfigEntry[] = [];

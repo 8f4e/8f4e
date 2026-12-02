@@ -16,7 +16,7 @@ store.set('codeErrors.my-plugin', [{
 Use zero-based source lines. Group declarations use the same `codeBlockId` and `lineNumber` as other blocks. An error with only a
 `message` has no source target and remains visible in the canvas error banner. Errors with missing blocks or invalid
 source rows also appear in that banner. Compiler errors use
-the `compiler` key, core directive validation uses `editor-directives`, and test-runtime publishes failed source
+the `compiler` key, core directive validation uses `runtime-directives`, and test-runtime publishes failed source
 assertions under `test-runtime`. Contributors clear or remove their own lists; display-plugin disposal preserves raw errors.
 
 The plugin owns wrapping, the `Error:` heading, colors, source-to-display mapping, the persistent banner, and prepared pixel coordinates.

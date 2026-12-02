@@ -2,7 +2,7 @@ import type { EditorPluginContext } from '@8f4e/editor-core';
 import {
 	displayRowToGridRow,
 	getVisualLineWidth,
-	matchEditorDirectives,
+	matchRuntimeDirectives,
 	subscribeToBlockPreparation,
 } from '@8f4e/editor-state';
 import { getCodeBlockMemoryScope, getMemoryTargetAtSourceLine } from '@8f4e/editor-state/memory';
@@ -21,7 +21,7 @@ export function registerWatchPreparation(
 		layout,
 		'compiler.result',
 		({ codeBlock: graphicData, state }) => {
-			const items = matchEditorDirectives(graphicData.parsedDirectives, [{ name: 'watch', aliases: ['w'] }])
+			const items = matchRuntimeDirectives(graphicData.parsedDirectives, [{ name: 'watch', aliases: ['w'] }])
 				.map(directive => createWatchDirectiveData(directive.args, directive.sourceLineIndex))
 				.filter(data => data !== undefined);
 			watchesByBlock.set(graphicData, []);

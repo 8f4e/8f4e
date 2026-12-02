@@ -12,7 +12,7 @@ export function parseDirectiveLineRecords(
 	if (commentStart === -1) return { commentStart, records };
 
 	const isTrailing = !/^\s*;/.test(line);
-	// Function documentation is highlighted but never interpreted as an editor directive.
+	// Function documentation is highlighted but never interpreted as a runtime directive.
 	let parseRecords = isTrailing || !parseFunctionDocumentationTagLine(line);
 	let current: DirectiveLineRecord | undefined;
 	for (const { 0: token, index } of line.slice(commentStart + 1).matchAll(/\S+/g)) {

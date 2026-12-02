@@ -1,4 +1,4 @@
-import { displayRowToGridRow, matchEditorDirectives } from '@8f4e/editor-state';
+import { displayRowToGridRow, matchRuntimeDirectives } from '@8f4e/editor-state';
 import type { EditorCodeBlock, EditorLayoutRegistry } from '@8f4e/editor-state-types';
 import { parseTextureDirective, type TextureDirective } from './directive';
 
@@ -11,7 +11,7 @@ export function createTextureLayout(layout: EditorLayoutRegistry) {
 	const viewsByBlock = new WeakMap<EditorCodeBlock, BlockTexture[]>();
 	const contribution = layout.createContribution();
 	const unsubscribe = layout.subscribe(({ codeBlock, state }) => {
-		const items = matchEditorDirectives(codeBlock.parsedDirectives, [{ name: 'texture' }]).flatMap(directive => {
+		const items = matchRuntimeDirectives(codeBlock.parsedDirectives, [{ name: 'texture' }]).flatMap(directive => {
 			const data = parseTextureDirective(directive.args);
 			const displayRow = codeBlock.displayModel.sourceLineIndexToDisplayRow[directive.sourceLineIndex];
 			return data && displayRow !== undefined ? [{ data, line: directive.sourceLineIndex, displayRow }] : [];

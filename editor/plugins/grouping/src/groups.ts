@@ -1,4 +1,4 @@
-import { matchEditorDirectives } from '@8f4e/editor-state';
+import { matchRuntimeDirectives } from '@8f4e/editor-state';
 import type { EditorCodeBlock, ParsedDirectiveRecord, State } from '@8f4e/editor-state-types';
 
 export interface Group {
@@ -7,7 +7,7 @@ export interface Group {
 }
 
 export function getGroup(directives: ParsedDirectiveRecord[]): Group | undefined {
-	const directive = matchEditorDirectives(directives, [{ name: 'group' }]).find(record => record.args[0]);
+	const directive = matchRuntimeDirectives(directives, [{ name: 'group' }]).find(record => record.args[0]);
 	return directive ? { name: directive.args[0], nonstick: directive.args[1] === 'nonstick' } : undefined;
 }
 

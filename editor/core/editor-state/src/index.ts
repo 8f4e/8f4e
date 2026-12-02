@@ -10,12 +10,13 @@ export { getStackOperandProducerRows } from './compiler-metadata/getStackOperand
 export { projectCompilerResult } from './compiler-metadata/projectCompilerResult';
 export { createCodeErrorBlockLookup, default as getCodeBlockErrors } from './diagnostics/getCodeBlockErrors';
 export { error as logError, log as logMessage } from './diagnostics/logging';
-export { matchEditorDirectives } from './directives/directiveRecords';
+export { matchRuntimeDirectives } from './directives/directiveRecords';
 export {
 	removeDirective,
 	updateDirectiveArgs,
 	upsertDirective,
 } from './directives/editing/index';
+export { parseBlockDirectives } from './directives/parseBlockDirectives';
 export {
 	isMemoryAddress,
 	isMemoryId,
@@ -24,8 +25,7 @@ export {
 	parseElementCount,
 	parseFiniteNumber,
 	parseInteger,
-} from './directives/editorDirectiveArgumentTypes';
-export { parseBlockDirectives } from './directives/parseBlockDirectives';
+} from './directives/runtimeDirectiveArgumentTypes';
 export { default as getExportBaseName } from './editor-config/getExportBaseName';
 export {
 	collectSchemaConfigPaths,

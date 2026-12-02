@@ -75,7 +75,7 @@ test('applies project appearance settings and restores defaults after project re
 		expect(state.viewport.hGrid).toBe(10);
 		const block = state.project.rootLevel.blocks.find(block => block.name === 'sample')!;
 		expect({ x: block.x, y: block.y }).toEqual({ x: 24, y: 20 });
-		expect(state.codeErrors['editor-directives']).toEqual([]);
+		expect(state.codeErrors['runtime-directives']).toEqual([]);
 		expect(readInk()).toEqual([54, 24, 69, 255]);
 		const settings = state.project.rootLevel.blocks.find(block => block.name === 'settings')!;
 		applyCodeBlockSourceEdits(store, [

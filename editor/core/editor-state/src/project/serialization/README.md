@@ -73,7 +73,7 @@ compiler rediscover it from source text. Project groups are rendered as ordinary
 optional `childLevel` field owns a child `ProjectLevel`. Export recursively traverses its `blocks` and preserves
 its `entries` from `rootLevel`, regardless of which level `activeLevel` references. Level paths and browser-memory viewport positions
 are runtime data and are excluded from project exports and session storage. A group's `code` retains all source lines
-owned by its visible wrapper, including comments and editor directives, while its nested blocks stay in the recursive
+owned by its visible wrapper, including comments and runtime directives, while its nested blocks stay in the recursive
 collections. Compilation recursively composes those collections into one program.
 
 The editor's source pass records each group exposure's name, target, and zero-based row in the group's wrapper

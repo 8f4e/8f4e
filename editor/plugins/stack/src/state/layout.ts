@@ -4,7 +4,7 @@ import {
 	getCompiledFunctionForCodeBlock,
 	getCompiledModuleForCodeBlock,
 	getVisualLineWidth,
-	matchEditorDirectives,
+	matchRuntimeDirectives,
 	subscribeToBlockPreparation,
 } from '@8f4e/editor-state';
 import type { EditorCodeBlock, EditorLayoutRegistry, State } from '@8f4e/editor-state-types';
@@ -50,7 +50,7 @@ export function registerStackPreparation(
 		layout,
 		'compiler.result',
 		({ codeBlock: graphicData, state }) => {
-			const items = matchEditorDirectives(graphicData.parsedDirectives, [{ name: 'stack', aliases: ['s'] }]).filter(
+			const items = matchRuntimeDirectives(graphicData.parsedDirectives, [{ name: 'stack', aliases: ['s'] }]).filter(
 				directive => directive.args.length === 0
 			);
 			labelsByBlock.set(graphicData, []);

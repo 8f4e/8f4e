@@ -87,7 +87,7 @@ describe('binary assets plugin', () => {
 		);
 		const test = await setup({ source });
 		await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6'));
-		expect(test.state.codeErrors['editor-directives']).toEqual([]);
+		expect(test.state.codeErrors['runtime-directives']).toEqual([]);
 		expect(fetchMock).toHaveBeenCalledExactlyOnceWith(url, { signal: expect.any(AbortSignal) });
 		expect(test.env().code).toContain("; 'sample.pcm'");
 		const target = test.state.compiler.result.memoryPlan.modules.player.memory.buffer;
@@ -103,7 +103,7 @@ describe('binary assets plugin', () => {
 		);
 		const test = await setup({ source });
 		await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6'));
-		expect(test.state.codeErrors['editor-directives']).toEqual([]);
+		expect(test.state.codeErrors['runtime-directives']).toEqual([]);
 		const indicator = test.state.loadingIndicators[0];
 		test.editConfig(code => code.map(line => line.replace('cdn.example.com', 'other.example.com')));
 		await Promise.resolve();
@@ -851,7 +851,7 @@ describe('binary assets plugin', () => {
 
 	it('validates bin config through its contributed schema', async () => {
 		const test = await setup({ source: SOURCE.replace('player:buffer', 'invalid-memory') });
-		expect(test.state.codeErrors['editor-directives'].length).toBeGreaterThan(0);
+		expect(test.state.codeErrors['runtime-directives'].length).toBeGreaterThan(0);
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
 

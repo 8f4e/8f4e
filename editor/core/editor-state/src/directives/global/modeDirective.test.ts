@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import getCodeBlockNameFromSource from '../../project/blocks/getCodeBlockNameFromSource';
 import getCodeBlockTypeFromSource from '../../project/blocks/getCodeBlockTypeFromSource';
 import { parseBlockDirectives } from '../parseBlockDirectives';
-import { resolveGlobalEditorDirectives } from './resolveGlobalEditorDirectives';
+import { resolveGlobalRuntimeDirectives } from './resolveGlobalRuntimeDirectives';
 
 function block(code: string[], creationIndex = 0) {
 	return {
@@ -20,14 +20,14 @@ describe('@mode directive', () => {
 			[`module test ; @mode ${mode}`, 'moduleEnd'],
 			['note mode', `; @mode ${mode}`, 'noteEnd'],
 		]) {
-			const result = resolveGlobalEditorDirectives([block(code)]);
+			const result = resolveGlobalRuntimeDirectives([block(code)]);
 			expect(result.initialMode).toBe(mode);
 			expect(result.errors).toEqual([]);
 		}
 	});
 
 	it.each(['', 'other', 'EDIT', 'edit view'])('reports invalid arguments: %s', args => {
-		const result = resolveGlobalEditorDirectives([block(['note mode', `; @mode ${args}`, 'noteEnd'], 8)]);
+		const result = resolveGlobalRuntimeDirectives([block(['note mode', `; @mode ${args}`, 'noteEnd'], 8)]);
 		expect(result.initialMode).toBeUndefined();
 		expect(result.errors).toEqual([
 			{ codeBlockId: 8, lineNumber: 1, message: '@mode requires exactly 1 argument: edit or view' },
@@ -35,7 +35,7 @@ describe('@mode directive', () => {
 	});
 
 	it.each(['edit', 'view', 'invalid'])('invalidates duplicates across blocks after %s', first => {
-		const result = resolveGlobalEditorDirectives([
+		const result = resolveGlobalRuntimeDirectives([
 			block(['note first', `; @mode ${first}`, 'noteEnd']),
 			block(['note second', '; @mode edit', '; @mode view', 'noteEnd'], 12),
 		]);

@@ -1,4 +1,4 @@
-import { isPointerSource, matchEditorDirectives, parseFiniteNumber } from '@8f4e/editor-state';
+import { isPointerSource, matchRuntimeDirectives, parseFiniteNumber } from '@8f4e/editor-state';
 import type { ParsedDirectiveRecord } from '@8f4e/editor-state-types';
 
 /** Faster interval requests did not increase sustained browser sampling throughput. */
@@ -80,7 +80,7 @@ export function createScopeDirectiveReader(): ScopeDirectiveReader {
 		if (previous) return previous;
 		const scopes: ScopeDirectiveData[] = [];
 		const diagnostics: ScopeDirectiveDiagnostic[] = [];
-		for (const directive of matchEditorDirectives(directives, [{ name: 'scope' }])) {
+		for (const directive of matchRuntimeDirectives(directives, [{ name: 'scope' }])) {
 			const result = interpretScopeDirective(directive.args, directive.sourceLineIndex);
 			if (result?.kind === 'scope') scopes.push(result.data);
 			else if (result?.kind === 'error') diagnostics.push(result.diagnostic);

@@ -39,7 +39,7 @@ describe('project initial mode', () => {
 			expect(state.editorMode).toBe('edit');
 			load(`8f4e/v1\nnote mode\n${declaration}\nnoteEnd`);
 			expect(state.editorMode).toBe('view');
-			expect(state.codeErrors['editor-directives']).toHaveLength(declaration ? 1 : 0);
+			expect(state.codeErrors['runtime-directives']).toHaveLength(declaration ? 1 : 0);
 			events.dispatch('enterEditMode');
 			events.dispatch('loadProject', { project: EMPTY_DEFAULT_PROJECT });
 			expect(serializeToProject(state)).toMatchObject({ ...EMPTY_DEFAULT_PROJECT, constants: expect.any(Array) });
@@ -84,12 +84,12 @@ describe('project initial mode', () => {
 		const block = state.project.rootLevel.blocks.find(block => block.blockType === 'note')!;
 		const original = store.projectTransactions.capture();
 		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: ['note mode', '; @mode invalid', 'noteEnd'] }]);
-		expect(state.codeErrors['editor-directives']).toEqual([
+		expect(state.codeErrors['runtime-directives']).toEqual([
 			{ codeBlockId: block.creationIndex, lineNumber: 1, message: '@mode requires exactly 1 argument: edit or view' },
 		]);
 		expect(state.editorMode).toBe('edit');
 		store.projectTransactions.restore(original);
-		expect(state.codeErrors['editor-directives']).toEqual([]);
+		expect(state.codeErrors['runtime-directives']).toEqual([]);
 		expect(state.editorMode).toBe('edit');
 	});
 });

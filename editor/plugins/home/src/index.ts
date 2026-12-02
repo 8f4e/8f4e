@@ -1,7 +1,7 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
 import {
 	centerViewportOnCodeBlock,
-	matchEditorDirectives,
+	matchRuntimeDirectives,
 	updateViewport,
 	walkProjectLevels,
 } from '@8f4e/editor-state';
@@ -25,7 +25,7 @@ function parseAlignment(args: string[]): ViewportBlockAlignment | undefined {
 function findHome(level: ProjectLevel) {
 	for (const codeBlock of level.blocks) {
 		let alignment: ViewportBlockAlignment | undefined;
-		for (const directive of matchEditorDirectives(codeBlock.parsedDirectives, directiveDefinitions)) {
+		for (const directive of matchRuntimeDirectives(codeBlock.parsedDirectives, directiveDefinitions)) {
 			alignment = parseAlignment(directive.args) ?? alignment;
 		}
 		if (alignment !== undefined) return { codeBlock, alignment };
@@ -38,7 +38,7 @@ function findDuplicateHomeErrors(rootLevel: ProjectLevel): CodeError[] {
 		let seenHome = false;
 		// Diagnostic ownership must not follow the mutable draw order used by navigation.
 		for (const block of [...level.blocks].sort((a, b) => a.creationIndex - b.creationIndex)) {
-			for (const directive of matchEditorDirectives(block.parsedDirectives, directiveDefinitions)) {
+			for (const directive of matchRuntimeDirectives(block.parsedDirectives, directiveDefinitions)) {
 				if (seenHome) {
 					errors.push({
 						codeBlockId: block.creationIndex,

@@ -115,7 +115,7 @@ test('installs a complete offline cache and cold-starts with lazy plugins and a 
 	await expect.poll(() => offlinePage.evaluate(() => window.state.info.testRuntime?.status)).toBe('passed');
 	expect(await offlinePage.evaluate(() => window.state.codeErrors)).toMatchObject({
 		compiler: [],
-		'editor-directives': [],
+		'runtime-directives': [],
 	});
 	await offlinePage.reload();
 	await waitForEditor(offlinePage);

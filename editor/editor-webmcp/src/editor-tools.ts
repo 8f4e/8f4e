@@ -280,7 +280,7 @@ export function createEditorTools(
 			name: 'get_compiler_diagnostics',
 			title: 'Read 8f4e compiler diagnostics',
 			description:
-				'Read compiler and editor-directive diagnostics for the bound project. pending or compiling results are not final; completedRevision identifies the compiler input that produced the errors.',
+				'Read compiler and runtime-directive diagnostics for the bound project. pending or compiling results are not final; completedRevision identifies the compiler input that produced the errors.',
 			inputSchema: emptyInput,
 			readOnly: true,
 			run: () => {

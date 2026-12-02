@@ -7,7 +7,7 @@ describe('parseBlockDirectives', () => {
 		expect(parseBlockDirectives(['module test', 'push 1', 'moduleEnd'])).toEqual([]);
 	});
 
-	it('should parse an editor directive (@)', () => {
+	it('should parse a runtime directive (@)', () => {
 		expect(parseBlockDirectives(['; @pos 10 20'])).toEqual([
 			{
 				name: 'pos',
@@ -18,7 +18,7 @@ describe('parseBlockDirectives', () => {
 		]);
 	});
 
-	it('should parse unknown editor directive names', () => {
+	it('should parse unknown runtime directive names', () => {
 		expect(parseBlockDirectives(['; @custom'])).toEqual([
 			{ name: 'custom', args: [], sourceLineIndex: 0, isTrailing: false },
 		]);
@@ -76,7 +76,7 @@ describe('parseBlockDirectives', () => {
 		]);
 	});
 
-	it('should parse trailing inline editor directives', () => {
+	it('should parse trailing inline runtime directives', () => {
 		expect(parseBlockDirectives(['int foo 1 ; @watch'])).toEqual([
 			{ name: 'watch', args: [], sourceLineIndex: 0, isTrailing: true },
 		]);

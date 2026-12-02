@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { formatDidYouMeanSuffix, getDidYouMeanSuggestion } from './suggestions';
 
-describe('global editor directive suggestions', () => {
+describe('global runtime directive suggestions', () => {
 	it('returns the closest matching candidate for a small typo', () => {
 		expect(getDidYouMeanSuggestion('terminus8x16bld', ['terminus8x16bold', 'terminus8x16'])).toBe('terminus8x16bold');
 	});

@@ -73,7 +73,7 @@ it('resolves project font and palette settings when loading a compiled fixture',
 	);
 
 	expect(fixture.state.editorConfig).toEqual({ font: 'spleen5x8', color: { ink: '#361845' } });
-	expect(fixture.state.codeErrors['editor-directives']).toEqual([]);
+	expect(fixture.state.codeErrors['runtime-directives']).toEqual([]);
 });
 
 it('draws only the selected block, clears earlier draw calls, and keeps services during plugin uninstall', async () => {

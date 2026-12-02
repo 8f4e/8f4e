@@ -85,7 +85,7 @@ describe('editor config schema registration', () => {
 
 		release();
 		expect(state.editorConfig.settings).toBeUndefined();
-		expect(state.codeErrors['editor-directives'][0]?.message).toContain("unknown config path 'settings'");
+		expect(state.codeErrors['runtime-directives'][0]?.message).toContain("unknown config path 'settings'");
 		store.registerConfigSchemas({ second: createSchema('settings') });
 		expect(state.editorConfig.settings).toBe('42');
 	});

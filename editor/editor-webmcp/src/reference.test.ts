@@ -34,7 +34,7 @@ describe('bundled documentation and examples', () => {
 		expect(directive).toContain('## Module-Scoped Directives');
 		expect(directive).toContain('#skipExecution');
 		expect(directive).not.toContain('### `#impure`');
-		const pos = searchDocs('@pos').results.find(result => result.topic === 'editor/editor-directives#pos')!;
+		const pos = searchDocs('@pos').results.find(result => result.topic === 'editor/runtime-directives#pos')!;
 		expect(await getDocs(pos.topic)).toContain('; @pos');
 		expect(searchDocs('pointer').total).toBeGreaterThan(0);
 	});
@@ -95,7 +95,7 @@ describe('bundled documentation and examples', () => {
 		expect(topics).toHaveLength(searchDocs('').total);
 		expect(new Set(topics).size).toBe(topics.length);
 		expect(topics).toContain('compiler/source-syntax');
-		expect(topics).toContain('editor/editor-directives');
+		expect(topics).toContain('editor/runtime-directives');
 		expect(searchDocs('noSuchDocumentation9823')).toEqual({ results: [], total: 0, nextOffset: null });
 	});
 

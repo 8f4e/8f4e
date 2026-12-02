@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { resolveGlobalEditorDirectives } from './resolveGlobalEditorDirectives';
+import { resolveGlobalRuntimeDirectives } from './resolveGlobalRuntimeDirectives';
 
-describe('global editor directives', () => {
+describe('global runtime directives', () => {
 	it('ignores unrelated block directives', () => {
-		const result = resolveGlobalEditorDirectives([
+		const result = resolveGlobalRuntimeDirectives([
 			{
 				projectPath: '',
 				creationIndex: 0,

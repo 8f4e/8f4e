@@ -82,7 +82,7 @@ entryEnd`
 				keyPressedMemory: 'keys:pressed',
 			})
 		);
-		expect(editor.state.codeErrors['editor-directives']).toEqual([]);
+		expect(editor.state.codeErrors['runtime-directives']).toEqual([]);
 		await vi.waitFor(() => expect(editor.getCompilerDiagnostics()?.status).toBe('ready'));
 		const memory = editor.getMemoryViews().int32;
 		const targets = editor.state.compiler.result.memoryPlan.modules.keys.memory;
@@ -146,7 +146,7 @@ entryEnd`,
 		'./__snapshots__/lazy-watch-stack-after-group-navigation.viewport.snap'
 	);
 	expect(editor.state.codeErrors.compiler).toEqual([]);
-	expect(editor.state.codeErrors['editor-directives']).toEqual([]);
+	expect(editor.state.codeErrors['runtime-directives']).toEqual([]);
 });
 
 test('recompiles with asset size constants after a lazy asset fetch completes', async () => {
@@ -188,7 +188,7 @@ entryEnd`,
 	expect([...editor.getMemoryViews().uint8.slice(memory.byteAddress, memory.byteAddress + 6)]).toEqual([
 		1, 2, 3, 4, 5, 6,
 	]);
-	expect(editor.state.codeErrors['editor-directives']).toEqual([]);
+	expect(editor.state.codeErrors['runtime-directives']).toEqual([]);
 	expect(editor.state.codeErrors.compiler).toEqual([]);
 	expect(editor.state.loadingIndicators).toContainEqual(expect.objectContaining({ id: 'asset:sound', status: 'done' }));
 	expect(editor.state.dialogStack).toEqual([]);
@@ -305,7 +305,7 @@ functionEnd`);
 	);
 	expect(requestAccess).toHaveBeenCalledOnce();
 	expect(editor.state.info.midi).toEqual({ '0': 'Keys (in)' });
-	expect(editor.state.codeErrors['editor-directives']).toEqual([]);
+	expect(editor.state.codeErrors['runtime-directives']).toEqual([]);
 	const memory = editor.getMemoryViews().int32;
 	const address = editor.state.compiler.result.memoryPlan.modules.received.memory.status.allocationUnitAddress;
 	editor.dispose();

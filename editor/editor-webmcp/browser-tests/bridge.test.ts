@@ -91,8 +91,8 @@ test('ships documentation and examples through the built bridge without changing
 	const help = (await call('get_help')) as string;
 	expect(help).toContain('stack-based programming language');
 	const docs = (await call('search_docs', { query: '@pos' })) as { results: Array<{ topic: string }> };
-	expect(docs.results.some(result => result.topic === 'editor/editor-directives#pos')).toBe(true);
-	expect(await call('get_docs', { topic: 'editor/editor-directives#pos' })).toContain('; @pos');
+	expect(docs.results.some(result => result.topic === 'editor/runtime-directives#pos')).toBe(true);
+	expect(await call('get_docs', { topic: 'editor/runtime-directives#pos' })).toContain('; @pos');
 	const slider = (await call('search_docs', { query: 'slider' })) as { results: Array<{ summary: string }> };
 	expect(slider.results[0].summary).toMatch(/^Render a slider/);
 	const pointers = (await call('search_docs', { query: 'float*' })) as {
