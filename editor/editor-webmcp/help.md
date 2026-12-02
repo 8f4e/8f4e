@@ -44,3 +44,7 @@ Searches return up to 20 matches with `total` and `nextOffset`. Pass `offset: ne
 3. Use `patch_block` for one unique literal replacement, `update_block` for a complete source replacement, or `apply_edits` for a batch of inserts, updates, and deletions. Positions come from `; @pos` in the source. Every successful write applies immediately.
 4. The bridge tracks revisions. Fetch live source before the first write. Consecutive bridge writes work without another fetch. If another actor changes the project, re-fetch with `get_project` or `get_block` before retrying. Help, documentation, example, metadata, and navigation reads do not acknowledge live source changes.
 5. If `get_compiler_diagnostics` is available, use it after editing. `pending` and `compiling` mean the compiler result is not final; `ready` identifies a completed compilation. `runtimeDirectiveErrors` always reports current directive errors. Read both before assuming new code works.
+
+Source reads can contain `[long:n]` labels for long runtime directive arguments in loaded projects. Their original values
+are not exposed through live source tools. Treat labels as opaque and preserve them when editing unrelated code.
+`patch_block` matches the visible label rather than its underlying value.

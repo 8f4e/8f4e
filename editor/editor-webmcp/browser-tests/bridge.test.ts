@@ -140,6 +140,31 @@ test('ships documentation and examples through the built bridge without changing
 	);
 });
 
+test('keeps loaded long directive arguments opaque in live source tools and preserves them when patching other source', async () => {
+	const tools = siteTools();
+	const argument = `https://example.com/${'a'.repeat(100)}`;
+	const view = setup({
+		longArguments: async () => new Response(source.replace('int value 1', `; @future ${argument}\nint value 1`)),
+	});
+	const editor = await view.mounted();
+	const call = (name: string, args = {}) => tools.get(name)!.execute(args);
+	const selector = { type: 'module', name: 'counter' };
+	const projectSource = (await call('get_project')) as string;
+	const blockSource = (await call('get_block', selector)) as string;
+	const label = blockSource.match(/\[long:\d+\]/)![0];
+	expect(projectSource).toContain(label);
+	expect(projectSource).not.toContain(argument);
+	expect(blockSource).not.toContain(argument);
+	expect(await call('patch_block', { ...selector, oldText: argument, newText: 'replacement' })).toMatchObject({
+		error: { code: 'match_not_found' },
+	});
+	expect(await call('patch_block', { ...selector, oldText: 'int value 1', newText: 'int value 2' })).toBe(
+		'Block patched.'
+	);
+	expect(await call('get_block', selector)).toContain(label);
+	expect(getProjectModules(serializeToProject(editor.state))[0].code).toContain(`; @future ${argument}`);
+});
+
 test('reports current runtime-directive errors independently of pending compilation', async () => {
 	const tools = siteTools();
 	const view = setup({ diagnostics: async () => new Response(source) });

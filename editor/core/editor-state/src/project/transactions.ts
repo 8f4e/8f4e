@@ -17,7 +17,6 @@ import { createChildProjectGroupPath, type ProjectObjectModel, ROOT_PROJECT_GROU
 import type { StateManager } from '@8f4e/state-manager';
 import { isOrdinaryCommentLine } from '../directives/directiveRecords';
 import resolveProjectDirectives from '../directives/global/resolveProjectDirectives';
-import { LongDirectiveArguments } from '../directives/longDirectiveArguments';
 import type { LayoutCoordinator } from '../layout/blockLayoutCoordinator';
 import {
 	cancelPendingProjectViewport,
@@ -43,7 +42,6 @@ import { reconstructProject } from './reconstruction';
 import { captureProjectSnapshot, snapshotFromProjectModel } from './snapshots';
 import { walkProjectBlocks, walkProjectLevels } from './tree';
 
-type RestoreKind = 'replace' | 'restore';
 const generatedChange = { kind: 'generated' } as const satisfies ProjectChangeDetails;
 
 /** A structural plan conflict detected before beginning a mutation. */
@@ -121,16 +119,10 @@ export function createProjectTransactionService(
 ): ProjectTransactionService & { refreshConfig: () => void } {
 	const state = store.getState();
 	const projectState = state.project;
-	let longArguments = new LongDirectiveArguments();
-	projectState.longDirectiveArguments = longArguments.values;
 	let projectLoaded = false;
 	let active = false;
 	let configPending = false;
 	let environmentPending = false;
-	const reserveSourceReferences = (source: ProjectSourceBlock): void => {
-		longArguments.reserveMissingReferences(source.code);
-		for (const child of source.childLevel?.blocks ?? []) reserveSourceReferences(child);
-	};
 
 	const collectChanges = (mutation: Mutation) => {
 		let compilation = mutation.collections.size > 0;
@@ -269,7 +261,7 @@ export function createProjectTransactionService(
 	};
 
 	const createBlock = (source: ProjectSourceBlock, project: ProjectLevel): EditorCodeBlock => {
-		const code = longArguments.compact([...source.code]);
+		const code = [...source.code];
 		const name = getCodeBlockNameFromSource(code);
 		const block = createEditorCodeBlock({
 			code,
@@ -341,14 +333,7 @@ export function createProjectTransactionService(
 				candidates.delete(block);
 				continue;
 			}
-			if (update.code) longArguments.reserveMissingReferences(update.code);
-		}
-		for (const { source } of inserts) reserveSourceReferences(source);
-		for (const [block, update] of candidates) {
-			if (update.code) {
-				update.code = longArguments.compact(update.code);
-				if (sameSource(update.code, block.code)) delete update.code;
-			}
+			if (update.code && sameSource(update.code, block.code)) delete update.code;
 			if (update.code === undefined && !supportsExecutionEntry(block)) delete update.entry;
 			if (update.entry === block.entry) delete update.entry;
 			if (update.code === undefined && update.entry === undefined) candidates.delete(block);
@@ -374,7 +359,7 @@ export function createProjectTransactionService(
 				let groupScopesChanged = removedLevels.size > 0;
 				for (const block of editedBlocks) {
 					const previousPath = block.childLevel?.path;
-					refreshBlockSourceMetadata(block, longArguments.values);
+					refreshBlockSourceMetadata(block, projectState.longDirectiveArguments);
 					if (block.childLevel && block.childLevel.path !== previousPath) groupScopesChanged = true;
 				}
 				for (const [block, update] of candidates) {
@@ -407,7 +392,7 @@ export function createProjectTransactionService(
 				}
 				if (mutation.collections.size > 0) membership.reset(projectState.rootLevel);
 				for (const [level, blocks] of insertedByLevel) {
-					prepareProjectSourceMetadata(level, blocks, longArguments.values);
+					prepareProjectSourceMetadata(level, blocks, projectState.longDirectiveArguments);
 					// A hidden project's usable positions are still derived from authored grid coordinates.
 					for (const block of blocks.flatMap(block => [
 						block,
@@ -436,22 +421,21 @@ export function createProjectTransactionService(
 		);
 	};
 
-	const install = (kind: RestoreKind, snapshot: EditorProjectSnapshot): void => {
+	const install = (snapshot: EditorProjectSnapshot, replacementArguments?: ReadonlyMap<string, string>): void => {
+		const kind = replacementArguments === undefined ? 'restore' : 'replace';
 		finishMutation(
 			mutation => {
-				if (kind === 'replace') {
+				if (replacementArguments !== undefined) {
 					events.dispatch('projectWillReplace');
-					longArguments = new LongDirectiveArguments();
-					projectState.longDirectiveArguments = longArguments.values;
+					projectState.longDirectiveArguments = replacementArguments;
 				}
-				for (const source of snapshot.rootLevel.blocks) reserveSourceReferences(source);
 				const sameProject = kind !== 'replace';
 				if (sameProject) rememberCurrentProjectViewport(state);
 				cancelPendingProjectViewport(state);
 				const reconstructed = reconstructProject(
 					snapshot,
 					state.viewport,
-					longArguments,
+					projectState.longDirectiveArguments,
 					sameProject ? projectState : undefined
 				);
 				const { rootLevel, activeLevel, nextCodeBlockCreationIndex } = reconstructed;
@@ -470,9 +454,12 @@ export function createProjectTransactionService(
 			{ kind }
 		);
 	};
-	const load = (project: ProjectObjectModel): void => install('replace', snapshotFromProjectModel(project));
+	const load = (project: ProjectObjectModel): void => {
+		const { snapshot, longDirectiveArguments } = snapshotFromProjectModel(project);
+		install(snapshot, longDirectiveArguments);
+	};
 	const capture = () => captureProjectSnapshot(projectState);
-	const restore = (snapshot: EditorProjectSnapshot): void => install('restore', snapshot);
+	const restore = (snapshot: EditorProjectSnapshot): void => install(snapshot);
 
 	const refreshConfig = () => {
 		if (active) {

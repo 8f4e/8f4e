@@ -91,6 +91,20 @@ describe('keyboard editing', () => {
 		expect(test.state.projectChange.revision).toBe(before + 5);
 		expect(test.state.compilerInputRevision).toBe(compilerBefore + 5);
 	});
+	it('keeps typing and pasting into a directive beyond the long-argument threshold', () => {
+		const test = setup(plugin);
+		const initial = 'a'.repeat(64);
+		const line = `; @config export.fileName ${initial}`;
+		applyCodeBlockSourceEdits(test.store, [{ codeBlock: test.block, code: ['module main', line, 'moduleEnd'] }]);
+		test.block.cursor = { row: 1, col: line.length, y: 0 };
+		test.key('b');
+		test.key('c');
+		test.paste('de');
+		expect(test.block.code[1]).toBe(`${line}bcde`);
+		expect(test.block.cursor).toMatchObject({ row: 1, col: line.length + 4 });
+		expect(test.block.parsedDirectives[0].args).toEqual(['export.fileName', `${initial}bcde`]);
+		expect(test.state.project.longDirectiveArguments.size).toBe(0);
+	});
 	it('skips compilation for ordinary comment text but invalidates it when Enter adds a line', () => {
 		const test = setup(plugin);
 		applyCodeBlockSourceEdits(test.store, [

@@ -136,4 +136,14 @@ describe('source edit compilation invalidation', () => {
 		expect(JSON.stringify(worker.postedMessages[1])).toContain(directive);
 		expect(JSON.stringify(worker.postedMessages[1])).not.toContain(argument);
 	});
+
+	it('forwards newly authored long arguments as ordinary source until project reload', async () => {
+		const argument = 'a'.repeat(100);
+		const { store, worker, block } = await setup(['; @future short', 'push 1']);
+		const directive = `; @future ${argument}`;
+		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: ['module test', directive, 'push 1', 'moduleEnd'] }]);
+		await vi.advanceTimersByTimeAsync(500);
+		expect(worker.postedMessages).toHaveLength(2);
+		expect(JSON.stringify(worker.postedMessages[1])).toContain(directive);
+	});
 });

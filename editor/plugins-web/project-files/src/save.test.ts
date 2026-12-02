@@ -27,7 +27,9 @@ describe('project file saving', () => {
 	it('writes original long directive arguments rather than editor-local labels', async () => {
 		const test = setup();
 		const argument = 'abcd'.repeat(1024);
-		test.setCode(`@future ${argument}`);
+		test.store.projectTransactions.load(
+			parseProjectSource(`8f4e/v1\nentry main\nmodule test\n; @future ${argument}\nmoduleEnd\nentryEnd`)
+		);
 		const block = test.state.project.rootLevel.blocks.find(block => block.name === 'test')!;
 		expect(block.code[1]).toMatch(/^; @future \[long:\d+\]$/);
 		await test.dispatchAsync('saveProject');

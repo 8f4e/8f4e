@@ -12,7 +12,17 @@ describe('code-block copy and paste', () => {
 	it('copies original directive arguments so a different project can paste them without the old bucket', async () => {
 		const test = setup();
 		const argument = 'a'.repeat(200);
-		await test.paste(['module data', `; @future ${argument}`, 'moduleEnd'].join('\n'));
+		test.store.projectTransactions.load({
+			entries: ['main'],
+			execution: [
+				{ id: 0, type: 'module', entry: 'main', code: ['module data', `; @future ${argument}`, 'moduleEnd'] },
+			],
+			notes: [],
+			functions: [],
+			constants: [],
+			includes: [],
+			unknown: [],
+		});
 		const block = test.state.project.activeLevel.blocks.find(block => block.name === 'data')!;
 		expect(block.code.join('\n')).not.toContain(argument);
 		await test.dispatchAsync('copyCodeBlock', { codeBlock: block });
@@ -31,6 +41,8 @@ describe('code-block copy and paste', () => {
 		test.store.set('editorMode', 'edit');
 		await test.paste(text);
 		const pasted = test.state.project.activeLevel.blocks.find(block => block.name === 'data')!;
+		expect(pasted.code).toContain(`; @future ${argument}`);
+		expect(test.state.project.longDirectiveArguments.size).toBe(0);
 		expect(pasted.parsedDirectives.find(directive => directive.name === 'future')?.args).toEqual([argument]);
 	});
 	it('pastes plain source at the requested position without changing names, groups or references', async () => {

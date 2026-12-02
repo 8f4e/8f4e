@@ -6,7 +6,6 @@ import type {
 	ProjectLevel,
 	Viewport,
 } from '@8f4e/editor-state-types';
-import type { LongDirectiveArguments } from '../directives/longDirectiveArguments';
 import { createEditorCodeBlock } from './blocks/createEditorCodeBlock';
 import getCodeBlockNameFromSource from './blocks/getCodeBlockNameFromSource';
 import { prepareProjectSourceMetadata } from './blocks/refreshSourceMetadata';
@@ -17,7 +16,7 @@ import { walkProjectLevels } from './tree';
 export function reconstructProject(
 	snapshot: EditorProjectSnapshot,
 	viewport: Pick<Viewport, 'vGrid' | 'hGrid'>,
-	longArguments: LongDirectiveArguments,
+	longArguments: ReadonlyMap<string, string>,
 	previous?: EditorProjectState
 ) {
 	let activeLevel: ProjectLevel | undefined;
@@ -28,7 +27,7 @@ export function reconstructProject(
 		let selectedBlock: EditorCodeBlock | undefined;
 		const blocks = level.blocks.map(block => {
 			const previousBlock = previousBlocks.get(block.creationIndex);
-			const code = longArguments.compact([...block.code]);
+			const code = [...block.code];
 			const editorBlock = createEditorCodeBlock({
 				code,
 				name: getCodeBlockNameFromSource(code),
@@ -60,7 +59,7 @@ export function reconstructProject(
 		return project;
 	};
 	const rootLevel = createProjectLevel(snapshot.rootLevel, previous?.rootLevel);
-	prepareProjectSourceMetadata(rootLevel, rootLevel.blocks, longArguments.values);
+	prepareProjectSourceMetadata(rootLevel, rootLevel.blocks, longArguments);
 	for (const level of walkProjectLevels(rootLevel)) {
 		for (const block of level.blocks) {
 			block.x = block.gridX * viewport.vGrid;

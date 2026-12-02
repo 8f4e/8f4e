@@ -9,7 +9,11 @@ import {
 	toolError,
 } from './tool.js';
 
-const code = { type: 'string', description: 'Complete source of the block, with newline characters between lines.' };
+const code = {
+	type: 'string',
+	description:
+		'Complete source of the block, with newline characters between lines. Preserve opaque [long:n] labels when editing unrelated source.',
+};
 const entry = { type: 'string', minLength: 1, pattern: '^\\S+$' };
 const blockTypeInput = {
 	type: 'string',
@@ -39,6 +43,8 @@ const editsInput = objectInput({ edits: { type: 'array', minItems: 1, items: { o
 	'edits',
 ]);
 const helpHint = ' If you are unfamiliar with 8f4e, start with get_help.';
+const longArgumentHint =
+	' Loaded [long:n] labels are opaque references; their original values are not exposed through live source tools.';
 const normalizeNewlines = (text: string) => text.replace(/\r\n|\r/g, '\n');
 export function createEditorTools(
 	editor: Pick<Editor, 'editing' | 'navigation' | 'state'>,
@@ -99,7 +105,8 @@ export function createEditorTools(
 			name: 'get_project',
 			title: 'Read the open 8f4e project',
 			description:
-				'Return only the currently expanded group or root as one 8f4e source string. A successful source fetch refreshes the bridge revision baseline for writes. Child groups are shown as declarations without their contents. Navigate with expand_group, go_to_parent, or go_to_root, then read again. Location and editability are available through get_project_metadata; metadata reads do not refresh the write baseline.',
+				'Return only the currently expanded group or root as one 8f4e source string. A successful source fetch refreshes the bridge revision baseline for writes. Child groups are shown as declarations without their contents. Navigate with expand_group, go_to_parent, or go_to_root, then read again. Location and editability are available through get_project_metadata; metadata reads do not refresh the write baseline.' +
+				longArgumentHint,
 			inputSchema: emptyInput,
 			readOnly: true,
 			run: () => {
@@ -158,7 +165,8 @@ export function createEditorTools(
 			name: 'get_block',
 			title: 'Read an 8f4e block',
 			description:
-				'Read a block by its type and name only within the currently expanded group or root. Returns its source as a string and refreshes the bridge revision baseline for writes. Duplicate matches produce an ambiguous_block error.',
+				'Read a block by its type and name only within the currently expanded group or root. Returns its source as a string and refreshes the bridge revision baseline for writes. Duplicate matches produce an ambiguous_block error.' +
+				longArgumentHint,
 			inputSchema: blockInput,
 			readOnly: true,
 			run: args => {
@@ -201,7 +209,7 @@ export function createEditorTools(
 						type: 'string',
 						minLength: 1,
 						description:
-							'Exact source text to replace. Must occur exactly once in this block; include surrounding context if needed.',
+							'Exact visible source text to replace, including [long:n] labels rather than their underlying values. Must occur exactly once in this block; include surrounding context if needed.',
 					},
 					newText: {
 						type: 'string',
