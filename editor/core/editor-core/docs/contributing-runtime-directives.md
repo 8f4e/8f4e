@@ -180,6 +180,8 @@ The editor registers built-in schemas during setup before host and plugin contri
 Editor-state keeps the schema registry private; consumers read global resolved values in `state.editorConfig`.
 A schema can opt into owner-local configuration with `scope: 'group'`. Its settings resolve independently in
 `state.editorConfigByGroupPath` for each canonical project group path (including the empty root path).
+The map is sparse: a group with no overrides has no entry. Pass that missing entry to `resolveSchemaConfigRoot`
+to use the schema defaults without inheriting overrides from other groups.
 Group declaration directives belong to that group. Consumers should resolve group-local memory targets using
 their owning scope.
 Schema fields with `format: 'memory-address'` resolve numeric addresses and memory references to compiled word addresses

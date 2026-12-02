@@ -480,7 +480,8 @@ Configure editor settings with `; @config <path> <value>`.
 - Web-ui contributes the schemas and validation for `font` and color overrides. Editor-state handles their
   `@config` directives through the same generic configuration registry used by plugins.
 - Resolved `editorConfig` contains global authored settings. Schemas declaring `scope: 'group'` instead resolve
-  their roots independently into `state.editorConfigByGroupPath` (the empty path is the root). Temporary font selections belong to
+  their roots independently into `state.editorConfigByGroupPath` (the empty path is the root). Levels without group-scoped
+  overrides have no entry. Temporary font selections belong to
   `state.appearance.fontOverride`; web-ui selects the override without changing or re-resolving project configuration.
 - Runtime plugins own their independent `audioRuntime.enabled`, `workerRuntime.enabled`, `testRuntime.enabled`, and `textureRuntime.enabled` settings.
 - Extensions can contribute schema-backed config roots; runtime packages use this for paths like `; @config audioRuntime.sampleRate 48000` and `; @config audioRuntime.audioOutBufferLAddress audioout:buffer`.

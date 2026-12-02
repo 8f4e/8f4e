@@ -43,8 +43,8 @@ function deepMergeConfigRoot(
 	return merged;
 }
 
-function getEditorConfigRoot(config: EditorConfig, root: string): EditorConfigObject | undefined {
-	const value = config[root];
+function getEditorConfigRoot(config: EditorConfig | undefined, root: string): EditorConfigObject | undefined {
+	const value = config?.[root];
 
 	return isRecord(value) ? (value as EditorConfigObject) : undefined;
 }
@@ -126,7 +126,7 @@ function resolveFormattedConfigValues(
 /** Merge defaults and resolve formatted values, evaluating memory references in the supplied owning group. */
 export function resolveSchemaConfigRoot(
 	contribution: EditorConfigSchemaContribution,
-	editorConfig: EditorConfig,
+	editorConfig: EditorConfig | undefined,
 	state?: State,
 	groupPath: ProjectGroupPath = ROOT_PROJECT_GROUP_PATH
 ): Record<string, unknown> {

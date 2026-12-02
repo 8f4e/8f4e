@@ -27,6 +27,9 @@ export interface EditorConfig extends EditorConfigObject {
 	};
 }
 
+/** Authored overrides, present only for project levels with group-scoped configuration. */
+export type EditorConfigByGroupPath = Partial<Record<ProjectGroupPath, EditorConfig>>;
+
 export interface EditorConfigSchemaContribution {
 	readonly root: string;
 	/** Group-scoped roots resolve independently in each project level, including the root. */

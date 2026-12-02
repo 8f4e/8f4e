@@ -1,6 +1,7 @@
 import type {
 	CodeError,
 	EditorConfig,
+	EditorConfigByGroupPath,
 	EditorConfigEntry,
 	EditorConfigSchemaContribution,
 	EditorConfigSchemaContributionRegistry,
@@ -41,7 +42,7 @@ function unknownPath(path: string, knownPaths: string[]): Resolution {
 export function resolveEditorConfigEntries(
 	entries: EditorConfigEntry[],
 	registry: EditorConfigSchemaContributionRegistry
-): { config: EditorConfig; configByGroupPath: Record<ProjectGroupPath, EditorConfig>; errors: CodeError[] } {
+): { config: EditorConfig; configByGroupPath: EditorConfigByGroupPath; errors: CodeError[] } {
 	const config: EditorConfig = {};
 	const scopedConfigs = new Map<ProjectGroupPath, EditorConfig>();
 	const errors: CodeError[] = [];

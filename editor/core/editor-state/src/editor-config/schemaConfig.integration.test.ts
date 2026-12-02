@@ -63,3 +63,40 @@ entryEnd`),
 		store.dispose();
 	}
 });
+
+it('uses schema defaults for groups without authored configuration', () => {
+	const settings = {
+		root: 'settings',
+		scope: 'group',
+		defaults: { value: 42 },
+		schema: { type: 'object', properties: { value: { type: 'integer' } } },
+	} as const;
+	const emitter = new EventEmitter();
+	const events = { on: emitter.on.bind(emitter), off: emitter.off.bind(emitter), dispatch: emitter.emit.bind(emitter) };
+	const store = initState(events, { callbacks: {}, editorConfigSchemaContributions: { settings } });
+	try {
+		events.dispatch('loadProject', {
+			project: parseProjectSource(`8f4e/v1
+note settings
+; @config settings.value 99
+noteEnd
+entry main
+group patch
+entry main
+module player
+int buffer 0
+moduleEnd
+entryEnd
+groupEnd
+entryEnd`),
+		});
+		const state = store.getState();
+		expect(state.editorConfigByGroupPath).toEqual({ '': { settings: { value: 99 } } });
+		expect(resolveSchemaConfigRoot(settings, state.editorConfigByGroupPath[''], state)).toEqual({ value: 99 });
+		expect(resolveSchemaConfigRoot(settings, state.editorConfigByGroupPath.patch, state, 'patch')).toEqual({
+			value: 42,
+		});
+	} finally {
+		store.dispose();
+	}
+});

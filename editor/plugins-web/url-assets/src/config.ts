@@ -1,4 +1,4 @@
-import type { EditorConfig, EditorConfigSchemaContribution } from '@8f4e/editor-state-types';
+import type { EditorConfig, EditorConfigByGroupPath, EditorConfigSchemaContribution } from '@8f4e/editor-state-types';
 import type { ProjectGroupPath } from '@8f4e/language-spec';
 
 const MODULE_MEMORY_ID_SCHEMA = {
@@ -56,10 +56,8 @@ function resolveScopeRequests(groupPath: ProjectGroupPath, config: EditorConfig[
 }
 
 /** Resolves each scope's assets, including its own optional base URL, independently. */
-export function resolveUrlAssetLoadRequests(
-	configByGroupPath: Record<ProjectGroupPath, EditorConfig>
-): UrlAssetLoadRequest[] {
+export function resolveUrlAssetLoadRequests(configByGroupPath: EditorConfigByGroupPath): UrlAssetLoadRequest[] {
 	return Object.entries(configByGroupPath).flatMap(([groupPath, config]) =>
-		resolveScopeRequests(groupPath, config.urlAssets)
+		resolveScopeRequests(groupPath, config?.urlAssets)
 	);
 }

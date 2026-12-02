@@ -23,6 +23,7 @@ import type {
 import type { ActivateDialogButtonEvent, DialogButton, DialogContent } from './features/dialog/types';
 import type {
 	EditorConfig,
+	EditorConfigByGroupPath,
 	EditorConfigSchemaContributionRegistry,
 	JSONSchemaLike,
 } from './features/editor-config/types';
@@ -185,7 +186,7 @@ export interface State {
 	editorMode: EditorMode;
 	editorConfig: EditorConfig;
 	/** Authored configuration from group-scoped schemas, keyed by canonical project group path. */
-	editorConfigByGroupPath: Record<ProjectGroupPath, EditorConfig>;
+	editorConfigByGroupPath: EditorConfigByGroupPath;
 	/** Transient renderer settings, separate from the project's resolved configuration. */
 	appearance: { fontOverride?: string };
 	/** Source lines contributed by each plugin, keyed by canonical project group path (empty path for the root). */
