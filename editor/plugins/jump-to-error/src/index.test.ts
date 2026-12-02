@@ -116,6 +116,16 @@ it('centers the error source line with reserved rows above it and preserves sour
 	expect(release.stopPropagation).toBe(true);
 });
 
+it('releases a claimed overlay press on project replacement', () => {
+	const test = setup();
+	test.addError();
+	expect(test.press().stopPropagation).toBe(true);
+	test.events.dispatch('projectWillReplace');
+	const release = { stopPropagation: false } as InternalPointerEvent;
+	test.events.dispatch('pointerup', release);
+	expect(release.stopPropagation).toBe(false);
+});
+
 it('ignores outside presses, non-primary presses, and stale errors', () => {
 	const test = setup();
 	test.addError();

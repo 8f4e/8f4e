@@ -14,7 +14,8 @@ and current grid size. It works independently of inline error-message presentati
 The overlay respects `canvasOverlays` and leaves input to open modal dialogs and context menus. It subscribes to
 normalized pointer events in capture with its supplied `layer`. Higher layers run first; handlers in the same layer
 run in reverse registration order. Claimed movement and release are consumed to prevent viewport dragging or
-release snapping. Clearing the errors hides the button; stale locations are skipped.
+release snapping. A project replacement clears any claimed press before the new project tree is published.
+Clearing the errors hides the button; stale locations are skipped.
 
 Target bookkeeping stays private and refreshes on error or project changes. Each refresh indexes the project tree
 once and scans errors in contributor/list order. Rendering reads the cached target. Disposal removes the drawer,

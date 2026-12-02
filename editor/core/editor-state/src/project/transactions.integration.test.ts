@@ -28,6 +28,110 @@ function setup(source: string, { grid = false } = {}) {
 }
 
 describe('project source transactions', () => {
+	it.each(['loadProject', 'transaction'] as const)(
+		'announces replacement through %s before publishing the replacement tree or derived state',
+		entryPoint => {
+			const { store, state, events, load, block } = setup('8f4e/v1\nnote settings\n; @config test 10\nnoteEnd');
+			store.subscribe('editorConfig.test', () => {
+				store.set('envConstantContributions.test', [`const TEST ${state.editorConfig.test}`]);
+			});
+			load();
+			const previousRoot = state.project.rootLevel;
+			const previousProjectChange = state.projectChange;
+			const previousCompilerRevision = state.compilerInputRevision;
+			const order: string[] = [];
+			const willReplace = vi.fn(() => {
+				order.push('willReplace');
+				expect(state.project.rootLevel).toBe(previousRoot);
+				expect(state.editorConfig.test).toBe(10);
+				expect(block('env').code).toContain('const TEST 10');
+				expect(state.compilerInputRevision).toBe(previousCompilerRevision);
+				expect(state.projectChange).toBe(previousProjectChange);
+			});
+			events.on('projectWillReplace', willReplace);
+			store.subscribe('project.rootLevel', () => order.push('rootLevel'));
+			store.subscribe('editorConfig.test', () => order.push('config'));
+			store.subscribe('compilerInputRevision', () => order.push('compilerRevision'));
+			store.subscribe('projectChange', () => {
+				order.push('projectChange');
+				expect(state.project.rootLevel).not.toBe(previousRoot);
+				expect(block('settings').code).toContain('; @config test 20');
+				expect(state.editorConfig.test).toBe(20);
+				expect(block('env').code).toContain('const TEST 20');
+				expect(state.compilerInputRevision).toBe(previousCompilerRevision + 1);
+				expect(state.projectChange).toEqual({ revision: previousProjectChange.revision + 1, kind: 'replace' });
+			});
+
+			const project = parseProjectSource('8f4e/v1\nnote settings\n; @config test 20\nnoteEnd');
+			if (entryPoint === 'loadProject') events.dispatch('loadProject', { project });
+			else store.projectTransactions.load(project);
+
+			expect(willReplace).toHaveBeenCalledOnce();
+			expect(order).toEqual(['willReplace', 'rootLevel', 'config', 'compilerRevision', 'projectChange']);
+		}
+	);
+
+	it('settles synchronous environment cleanup with the replacement instead of publishing the outgoing project', () => {
+		const { store, state, events, load, block, projectChanged, compilerChanged } = setup(
+			'8f4e/v1\nnote outgoing\nnoteEnd'
+		);
+		store.set('envConstantContributions', { outgoing: ['const OUTGOING 10'], retained: ['const RETAINED 20'] });
+		load();
+		const previousRoot = state.project.rootLevel;
+		const previousEnvironment = block('env');
+		const previousProjectChange = state.projectChange;
+		const previousCompilerRevision = state.compilerInputRevision;
+		projectChanged.mockClear();
+		compilerChanged.mockClear();
+
+		const willReplace = vi.fn(() => {
+			expect(state.project.rootLevel).toBe(previousRoot);
+			expect(block('env')).toBe(previousEnvironment);
+			expect(previousEnvironment.code).toContain('const OUTGOING 10');
+			store.set('envConstantContributions.outgoing', []);
+			expect(state.projectChange).toBe(previousProjectChange);
+			expect(state.compilerInputRevision).toBe(previousCompilerRevision);
+			expect(previousEnvironment.code).toContain('const OUTGOING 10');
+		});
+		events.on('projectWillReplace', willReplace);
+		events.dispatch('loadProject', { project: parseProjectSource('8f4e/v1\nnote incoming\nnoteEnd') });
+
+		expect(willReplace).toHaveBeenCalledOnce();
+		expect(state.project.rootLevel).not.toBe(previousRoot);
+		expect(block('incoming')).toBeDefined();
+		expect(block('env').code).not.toContain('const OUTGOING 10');
+		expect(block('env').code).toContain('const RETAINED 20');
+		expect(state.projectChange).toEqual({ revision: previousProjectChange.revision + 1, kind: 'replace' });
+		expect(state.compilerInputRevision).toBe(previousCompilerRevision + 1);
+		expect(projectChanged).toHaveBeenCalledOnce();
+		expect(compilerChanged).toHaveBeenCalledOnce();
+		expect(projectChanged.mock.results[0].value).toEqual(serializeToProject(state));
+		expect(compilerChanged.mock.results[0].value).toEqual(serializeToProject(state));
+	});
+
+	it('announces every explicit replacement but not edits or history restoration', () => {
+		const source = '8f4e/v1\nnote settings\n; @config test 10\nnoteEnd';
+		const { store, events, load, block } = setup(source);
+		const willReplace = vi.fn();
+		events.on('projectWillReplace', willReplace);
+		load();
+		expect(willReplace).toHaveBeenCalledTimes(1);
+		load();
+		expect(willReplace).toHaveBeenCalledTimes(2);
+		store.projectTransactions.load(parseProjectSource(source));
+		expect(willReplace).toHaveBeenCalledTimes(3);
+
+		const original = store.projectTransactions.capture();
+		store.projectTransactions.apply(
+			{ updates: [{ codeBlock: block('settings'), code: ['note settings', '; @config test 20', 'noteEnd'] }] },
+			{ history: 'checkpoint' }
+		);
+		const edited = store.projectTransactions.capture();
+		store.projectTransactions.restore(original);
+		store.projectTransactions.restore(edited);
+		expect(willReplace).toHaveBeenCalledTimes(3);
+	});
+
 	it('settles synchronous generated source with an authored config edit before publishing either revision, without a grid', () => {
 		const test = setup(`8f4e/v1
 note settings

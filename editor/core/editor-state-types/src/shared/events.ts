@@ -11,6 +11,8 @@ export interface EditorLifecycleEvents {
 	ready: void;
 	dispose: void;
 	beforeProjectEdit: void;
+	/** Start of replacement; the outgoing tree and derived configuration are current. Synchronous contributions settle with the replacement. */
+	projectWillReplace: void;
 	compilationSucceeded: ProgramArtifacts;
 	codeBlockLayoutContributionsChanged: { codeBlock?: EditorCodeBlock };
 	codeBlockLayoutsChanged: CodeBlockLayoutsChangedEvent;

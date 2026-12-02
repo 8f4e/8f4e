@@ -114,7 +114,7 @@ export function createJumpToErrorPlugin({ layer }: { layer: number }): EditorPlu
 			events.on('pointermove', onPointerMove, { capture: true, layer });
 			events.on('pointerup', release, { capture: true, layer });
 			events.on('pointercancel', release, { capture: true, layer });
-			events.on('loadProject', reset);
+			events.on('projectWillReplace', reset);
 			return () => {
 				removeDrawer();
 				store.unsubscribe('codeErrors', refreshTarget);
@@ -124,7 +124,7 @@ export function createJumpToErrorPlugin({ layer }: { layer: number }): EditorPlu
 				events.off('pointermove', onPointerMove);
 				events.off('pointerup', release);
 				events.off('pointercancel', release);
-				events.off('loadProject', reset);
+				events.off('projectWillReplace', reset);
 				reset();
 			};
 		},

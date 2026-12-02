@@ -122,12 +122,18 @@ describe('font credit notice', () => {
 		expect(test.characters().map(call => call[2])).toEqual(Array.from({ length: 256 }, (_, index) => index));
 	});
 
-	it('clears the notice on project replacement and releases timers, listeners and drawing on disposal', () => {
+	it('clears the notice on project replacement', () => {
 		const test = setupNotice();
 		test.events.dispatch('fontChanged', { font: 'pixelcode6x12' });
+		test.render();
+		expect(test.draw.drawFill).toHaveBeenCalledOnce();
 		test.events.dispatch('loadProject', { project: project() });
 		test.render();
 		expect(test.draw.drawFill).not.toHaveBeenCalled();
+	});
+
+	it('releases timers, listeners and drawing on disposal', () => {
+		const test = setupNotice();
 		test.events.dispatch('fontChanged', { font: 'pixelcode6x12' });
 		test.disposePlugin();
 		expect(vi.getTimerCount()).toBe(0);

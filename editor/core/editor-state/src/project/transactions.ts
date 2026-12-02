@@ -374,6 +374,7 @@ export function createProjectTransactionService(
 	const install = (kind: RestoreKind, snapshot: EditorProjectSnapshot): void => {
 		finishMutation(
 			mutation => {
+				if (kind === 'replace') events.dispatch('projectWillReplace');
 				const sameProject = kind !== 'replace';
 				if (sameProject) rememberCurrentProjectViewport(state);
 				cancelPendingProjectViewport(state);

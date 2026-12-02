@@ -103,7 +103,8 @@ export function createBinaryAssetsPlugin({
 				appliedMemoryLayoutSignature = layout.signature;
 			}
 
-			function onLoadProject() {
+			function onProjectWillReplace() {
+				// Replacement config and download completions must not write through the outgoing memory layout.
 				waitingForProjectCompile = true;
 				resolvedLayout = undefined;
 				appliedMemoryLayoutSignature = undefined;
@@ -214,15 +215,14 @@ export function createBinaryAssetsPlugin({
 				}
 			}
 
-			// Invalidate before core replaces the project and publishes its configuration.
-			events.on('loadProject', onLoadProject, { capture: true });
+			events.on('projectWillReplace', onProjectWillReplace);
 			store.subscribe('editorConfig.bin', syncConfig);
 			store.subscribe('compiler.result', syncCompilerResult);
 			syncConfig();
 
 			return () => {
 				disposed = true;
-				events.off('loadProject', onLoadProject);
+				events.off('projectWillReplace', onProjectWillReplace);
 				store.unsubscribe('editorConfig.bin', syncConfig);
 				store.unsubscribe('compiler.result', syncCompilerResult);
 				for (const asset of assets) finishDownload(asset, 'cancelled');
