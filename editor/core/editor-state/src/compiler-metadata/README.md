@@ -54,7 +54,7 @@ before publishing metadata and runtime readiness. Core consumes that event to re
 on the compiler getter. The input revision and all compiler metadata are published atomically
 in one `state.compiler.result` replacement while `isCompiling` remains true. After metadata subscribers finish, `compiler.isCompiling` becomes false to resume runtimes.
 The published memory generation identifies the allocation, including one created during a superseded attempt.
-The editor reports whether memory was recreated by comparing consecutive accepted generations. The binary-assets
+The editor reports whether memory was recreated by comparing consecutive accepted generations. The url-assets
 plugin restores all retained assets after project replacement or when the memory generation or resolved destination
 layout changes, before runtimes resume.
 Editor state stores no binary asset metadata.

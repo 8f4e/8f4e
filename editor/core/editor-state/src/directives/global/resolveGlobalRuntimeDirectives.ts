@@ -1,16 +1,19 @@
 import type { CodeError, EditorCodeBlock, EditorConfigEntry, EditorMode } from '@8f4e/editor-state-types';
-import { createProjectModuleId } from '@8f4e/language-spec';
+import { createProjectModuleId, type ProjectGroupPath } from '@8f4e/language-spec';
+
+export interface RuntimeDirectiveSource {
+	block: Pick<EditorCodeBlock, 'parsedDirectives' | 'projectPath' | 'creationIndex' | 'name' | 'blockType'>;
+	groupPath: ProjectGroupPath | undefined;
+}
 
 /** Collect core-owned project directives in the caller's source and spatial order. */
-export function resolveGlobalRuntimeDirectives(
-	codeBlocks: Pick<EditorCodeBlock, 'parsedDirectives' | 'projectPath' | 'creationIndex' | 'name' | 'blockType'>[]
-) {
+export function resolveGlobalRuntimeDirectives(sources: RuntimeDirectiveSource[]) {
 	const configEntries: EditorConfigEntry[] = [];
 	const errors: CodeError[] = [];
 	let initialMode: EditorMode | undefined;
 	let seenMode = false;
 
-	for (const block of codeBlocks) {
+	for (const { block, groupPath } of sources) {
 		for (const { name, args, sourceLineIndex } of block.parsedDirectives) {
 			const codeBlockId = block.creationIndex;
 			if (name === 'config') {
@@ -25,7 +28,7 @@ export function resolveGlobalRuntimeDirectives(
 				const [path, value] = args;
 				const moduleId =
 					block.blockType === 'module' && block.name ? createProjectModuleId(block.projectPath, block.name) : undefined;
-				configEntries.push({ path, value, sourceLineIndex, codeBlockId, ...(moduleId ? { moduleId } : {}) });
+				configEntries.push({ path, value, groupPath, sourceLineIndex, codeBlockId, ...(moduleId ? { moduleId } : {}) });
 			} else if (name === 'mode') {
 				if (seenMode) {
 					initialMode = undefined;

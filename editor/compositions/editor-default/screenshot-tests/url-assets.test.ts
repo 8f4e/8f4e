@@ -1,7 +1,7 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import initEditor, { type Editor, type EditorPluginContext } from '@8f4e/editor-core';
-import { createBinaryAssetsPlugin } from '@8f4e/editor-plugin-binary-assets';
 import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
+import { createUrlAssetsPlugin } from '@8f4e/editor-plugin-url-assets';
 import { createAsciiCanvasRenderer, readAsciiViewport } from '@8f4e/web-ui-testing';
 import { expect, test, vi } from 'vitest';
 
@@ -18,8 +18,8 @@ constants env
 constantsEnd
 note config
 ; @pos 4 40
-; @config bin.sound.url https://example.com/sample.pcm
-; @config bin.sound.memory player:buffer
+; @config urlAssets.sound.url https://example.com/sample.pcm
+; @config urlAssets.sound.memory player:buffer
 noteEnd
 entry main
 module player
@@ -41,7 +41,7 @@ entryEnd`);
 	vi.stubGlobal('caches', undefined);
 	let memory: Uint8Array | undefined;
 	let store!: EditorPluginContext['store'];
-	const plugin = createBinaryAssetsPlugin({ getMemoryBytes: () => memory });
+	const plugin = createUrlAssetsPlugin({ getMemoryBytes: () => memory });
 	let editor: Editor | undefined;
 	try {
 		editor = await initEditor(canvas, {
@@ -82,7 +82,7 @@ entryEnd`);
 			'const ASSET_SOUND_SIZE 6'
 		);
 		editor.renderFrame();
-		await expect(readAsciiViewport(canvas)).toMatchFileSnapshot('./__snapshots__/binary-assets-loaded.viewport.snap');
+		await expect(readAsciiViewport(canvas)).toMatchFileSnapshot('./__snapshots__/url-assets-loaded.viewport.snap');
 	} finally {
 		editor?.dispose();
 		canvas.remove();

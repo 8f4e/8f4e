@@ -6,11 +6,14 @@ import { resolveGlobalRuntimeDirectives } from './resolveGlobalRuntimeDirectives
 
 function createParsedBlock(code: string[], name?: string, projectPath = '') {
 	return {
-		projectPath,
-		creationIndex: 0,
-		parsedDirectives: parseBlockDirectives(code),
-		name: name ?? getCodeBlockNameFromSource(code),
-		blockType: getCodeBlockTypeFromSource(code),
+		groupPath: projectPath,
+		block: {
+			projectPath,
+			creationIndex: 0,
+			parsedDirectives: parseBlockDirectives(code),
+			name: name ?? getCodeBlockNameFromSource(code),
+			blockType: getCodeBlockTypeFromSource(code),
+		},
 	};
 }
 
@@ -27,9 +30,9 @@ describe('@config directive', () => {
 		]);
 
 		expect(result.configEntries).toEqual([
-			{ path: 'testSetting', value: 'sample', sourceLineIndex: 1, codeBlockId: 0, moduleId: 'a' },
-			{ path: 'settings.first', value: '#112233', sourceLineIndex: 2, codeBlockId: 0, moduleId: 'a' },
-			{ path: 'settings.second', value: '#010203', sourceLineIndex: 3, codeBlockId: 0, moduleId: 'a' },
+			{ path: 'testSetting', value: 'sample', groupPath: '', sourceLineIndex: 1, codeBlockId: 0, moduleId: 'a' },
+			{ path: 'settings.first', value: '#112233', groupPath: '', sourceLineIndex: 2, codeBlockId: 0, moduleId: 'a' },
+			{ path: 'settings.second', value: '#010203', groupPath: '', sourceLineIndex: 3, codeBlockId: 0, moduleId: 'a' },
 		]);
 		expect(result.errors).toEqual([]);
 	});
@@ -40,7 +43,14 @@ describe('@config directive', () => {
 		]);
 
 		expect(result.configEntries).toEqual([
-			{ path: 'settings.target', value: 'frame:buffer', sourceLineIndex: 1, codeBlockId: 0, moduleId: 'a' },
+			{
+				path: 'settings.target',
+				value: 'frame:buffer',
+				groupPath: '',
+				sourceLineIndex: 1,
+				codeBlockId: 0,
+				moduleId: 'a',
+			},
 		]);
 		expect(result.errors).toEqual([]);
 	});
@@ -54,6 +64,7 @@ describe('@config directive', () => {
 			{
 				path: 'custom.target',
 				value: 'buffer',
+				groupPath: 'outer',
 				sourceLineIndex: 1,
 				codeBlockId: 0,
 				moduleId: 'outer/example',
@@ -74,9 +85,9 @@ describe('@config directive', () => {
 		]);
 
 		expect(result.configEntries).toEqual([
-			{ path: 'testSetting', value: 'tiny', sourceLineIndex: 1, codeBlockId: 0, moduleId: 'a' },
-			{ path: 'blockScale', value: '4', sourceLineIndex: 2, codeBlockId: 0, moduleId: 'a' },
-			{ path: 'settings.first', value: '???', sourceLineIndex: 3, codeBlockId: 0, moduleId: 'a' },
+			{ path: 'testSetting', value: 'tiny', groupPath: '', sourceLineIndex: 1, codeBlockId: 0, moduleId: 'a' },
+			{ path: 'blockScale', value: '4', groupPath: '', sourceLineIndex: 2, codeBlockId: 0, moduleId: 'a' },
+			{ path: 'settings.first', value: '???', groupPath: '', sourceLineIndex: 3, codeBlockId: 0, moduleId: 'a' },
 		]);
 		expect(result.errors).toEqual([]);
 	});

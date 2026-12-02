@@ -184,6 +184,8 @@ export interface State {
 	featureFlags: FeatureFlags;
 	editorMode: EditorMode;
 	editorConfig: EditorConfig;
+	/** Authored configuration from group-scoped schemas, keyed by canonical project group path. */
+	editorConfigByGroupPath: Record<ProjectGroupPath, EditorConfig>;
 	/** Transient renderer settings, separate from the project's resolved configuration. */
 	appearance: { fontOverride?: string };
 	/** Source lines contributed by each plugin, keyed by canonical project group path (empty path for the root). */

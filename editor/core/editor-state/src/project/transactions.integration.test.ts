@@ -28,6 +28,46 @@ function setup(source: string, { grid = false } = {}) {
 }
 
 describe('project source transactions', () => {
+	it('resolves group-scoped config independently while keeping ordinary config global', () => {
+		const test = setup(`8f4e/v1
+note settings
+; @config local.value 1
+; @config test 10
+noteEnd
+entry main
+group left
+; @config local.value 2
+note override
+; @config local.value 3
+; @config test 20
+noteEnd
+groupEnd
+group right
+; @config local.value 4
+groupEnd
+entryEnd`);
+		const { state, store, block } = test;
+		const unregister = store.registerConfigSchemas({
+			local: { root: 'local', scope: 'group', schema: { type: 'object', properties: { value: { type: 'integer' } } } },
+		});
+		test.load();
+		expect(state.editorConfig).toEqual({ test: 20 });
+		expect(state.editorConfigByGroupPath).toEqual({
+			'': { local: { value: 1 } },
+			left: { local: { value: 3 } },
+			right: { local: { value: 4 } },
+		});
+		expect(state.codeErrors['runtime-directives']).toEqual([]);
+		store.projectTransactions.apply({ updates: [{ codeBlock: block('left'), code: ['group', 'groupEnd'] }] });
+		expect(state.editorConfigByGroupPath).toEqual({
+			'': { local: { value: 1 } },
+			right: { local: { value: 4 } },
+		});
+		expect(state.editorConfig).toEqual({ test: 20 });
+		unregister();
+		expect(state.editorConfigByGroupPath).toEqual({});
+	});
+
 	it.each(['loadProject', 'transaction'] as const)(
 		'announces replacement through %s before publishing the replacement tree or derived state',
 		entryPoint => {

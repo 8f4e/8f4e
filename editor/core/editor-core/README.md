@@ -355,7 +355,7 @@ Their factories receive the input target or navigator and compiler-resource gett
 owns its configuration schema and cleanup. MIDI also owns its WASM instance and export cache; there is no separate
 environment-plugin manager in core.
 
-The binary-assets plugin owns `bin` configuration, browser fetching and caching, private asset bytes/metadata,
+The URL-assets plugin owns group-scoped `urlAssets` configuration, browser fetching and caching, private asset bytes/metadata,
 memory copies, download-indicator lifecycle, and generated asset-size constants. Its factory receives a getter for current
 runtime memory bytes; the shared plugin context carries no browser resources or binary asset fields.
 
@@ -479,7 +479,8 @@ Configure editor settings with `; @config <path> <value>`.
 
 - Web-ui contributes the schemas and validation for `font` and color overrides. Editor-state handles their
   `@config` directives through the same generic configuration registry used by plugins.
-- Resolved `editorConfig` contains authored settings. Temporary font selections belong to
+- Resolved `editorConfig` contains global authored settings. Schemas declaring `scope: 'group'` instead resolve
+  their roots independently into `state.editorConfigByGroupPath` (the empty path is the root). Temporary font selections belong to
   `state.appearance.fontOverride`; web-ui selects the override without changing or re-resolving project configuration.
 - Runtime plugins own their independent `audioRuntime.enabled`, `workerRuntime.enabled`, `testRuntime.enabled`, and `textureRuntime.enabled` settings.
 - Extensions can contribute schema-backed config roots; runtime packages use this for paths like `; @config audioRuntime.sampleRate 48000` and `; @config audioRuntime.audioOutBufferLAddress audioout:buffer`.

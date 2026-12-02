@@ -5,18 +5,21 @@ describe('global runtime directives', () => {
 	it('ignores unrelated block directives', () => {
 		const result = resolveGlobalRuntimeDirectives([
 			{
-				projectPath: '',
-				creationIndex: 0,
-				name: 'test',
-				blockType: 'note',
-				parsedDirectives: [
-					{
-						name: 'unknown',
-						args: ['x'],
-						sourceLineIndex: 0,
-						isTrailing: false,
-					},
-				],
+				groupPath: '',
+				block: {
+					projectPath: '',
+					creationIndex: 0,
+					name: 'test',
+					blockType: 'note',
+					parsedDirectives: [
+						{
+							name: 'unknown',
+							args: ['x'],
+							sourceLineIndex: 0,
+							isTrailing: false,
+						},
+					],
+				},
 			},
 		]);
 

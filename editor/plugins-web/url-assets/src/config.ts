@@ -1,11 +1,12 @@
 import type { EditorConfig, EditorConfigSchemaContribution } from '@8f4e/editor-state-types';
+import type { ProjectGroupPath } from '@8f4e/language-spec';
 
 const MODULE_MEMORY_ID_SCHEMA = {
 	type: 'string' as const,
 	format: 'module-memory-id',
 };
 
-const BINARY_ASSET_SCHEMA = {
+const URL_ASSET_SCHEMA = {
 	type: 'object' as const,
 	properties: {
 		url: { type: 'string' as const, pattern: '^\\S+$' },
@@ -19,21 +20,26 @@ const BINARY_ASSET_SCHEMA = {
 	additionalProperties: false,
 };
 
-export const binaryAssetsEditorConfigSchemaContribution: EditorConfigSchemaContribution = {
-	root: 'bin',
+export const urlAssetsEditorConfigSchemaContribution: EditorConfigSchemaContribution = {
+	root: 'urlAssets',
+	scope: 'group',
 	schema: {
 		type: 'object',
 		properties: {
 			baseUrl: { type: 'string', pattern: '^\\S+$' },
 		},
-		additionalProperties: BINARY_ASSET_SCHEMA,
+		additionalProperties: URL_ASSET_SCHEMA,
 	},
 };
 
-/** Resolves standalone URLs first, otherwise joining asset paths to the optional base URL. */
-export function resolveBinaryAssetLoadRequests(
-	config: EditorConfig['bin']
-): Array<{ id: string; url: string; memoryIds: string[] }> {
+export interface UrlAssetLoadRequest {
+	groupPath: ProjectGroupPath;
+	id: string;
+	url: string;
+	memoryIds: string[];
+}
+
+function resolveScopeRequests(groupPath: ProjectGroupPath, config: EditorConfig['urlAssets']): UrlAssetLoadRequest[] {
 	const { baseUrl, ...assets } = (config ?? {}) as { baseUrl?: string };
 	const entries = assets as Record<
 		string,
@@ -45,6 +51,15 @@ export function resolveBinaryAssetLoadRequests(
 			(asset.path && (baseUrl ? `${baseUrl.replace(/\/+$/, '')}/${asset.path.replace(/^\/+/, '')}` : asset.path));
 		if (!url) return [];
 		const targets = [...(asset.memory ? [asset.memory] : []), ...Object.values(asset.memories ?? {})];
-		return targets.length ? [{ id, url, memoryIds: [...new Set(targets)] }] : [];
+		return targets.length ? [{ groupPath, id, url, memoryIds: [...new Set(targets)] }] : [];
 	});
+}
+
+/** Resolves each scope's assets, including its own optional base URL, independently. */
+export function resolveUrlAssetLoadRequests(
+	configByGroupPath: Record<ProjectGroupPath, EditorConfig>
+): UrlAssetLoadRequest[] {
+	return Object.entries(configByGroupPath).flatMap(([groupPath, config]) =>
+		resolveScopeRequests(groupPath, config.urlAssets)
+	);
 }

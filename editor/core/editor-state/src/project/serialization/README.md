@@ -92,4 +92,4 @@ group's source or layout being refreshed in the active view.
 ## Notes & Limitations
 
 - Compiled data is excluded from history snapshots to save memory
-- Binary assets are declared with `@config bin...` values and loaded by `@8f4e/editor-plugin-binary-assets`; exported projects do not embed binary payloads
+- URL assets are declared with group-scoped `@config urlAssets...` values and loaded by `@8f4e/editor-plugin-url-assets`; exported projects do not embed binary payloads

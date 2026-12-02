@@ -10,7 +10,7 @@ includesEnd
 entry main
 module assets
 ; @pos -107 -70
-; @config bin.amen.url https://static.8f4e.com/assets/we_need_jungle_8s_44100.pcm
+; @config urlAssets.amen.url https://static.8f4e.com/assets/we_need_jungle_8s_44100.pcm
 
 moduleEnd
 module projectConfig
@@ -35,7 +35,7 @@ module pcmTimestretch8bit
 use env
 
 int8[] buffer ASSET_AMEN_SIZE
-; @config bin.amen.memory buffer
+; @config urlAssets.amen.memory buffer
 
 float stretch 7.0
 int cycleLength 1024
@@ -250,7 +250,7 @@ constants env
 const SAMPLE_RATE 44100
 const AUDIO_BUFFER_SIZE 128
 
-; Binary asset sizes in bytes
+; URL asset sizes in bytes
 ; 'we_need_jungle_8s_44100.pcm'
 const ASSET_AMEN_SIZE 87256
 

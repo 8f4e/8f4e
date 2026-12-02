@@ -117,12 +117,12 @@ export function createLazyPluginRegistry({
 				),
 		},
 		{
-			id: 'binary-assets',
+			id: 'url-assets',
 			scope: 'project',
-			matches: directives => hasConfig(directives, 'bin'),
+			matches: directives => hasConfig(directives, 'urlAssets'),
 			load: () =>
-				import('@8f4e/editor-plugin-binary-assets').then(module =>
-					module.createBinaryAssetsPlugin({
+				import('@8f4e/editor-plugin-url-assets').then(module =>
+					module.createUrlAssetsPlugin({
 						getMemoryBytes: () => {
 							const memory = getMemory();
 							return memory ? new Uint8Array(memory.buffer) : undefined;

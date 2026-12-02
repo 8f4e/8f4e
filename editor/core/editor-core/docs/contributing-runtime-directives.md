@@ -177,11 +177,15 @@ registered through `store.registerConfigSchemas({ id: { root, schema } })` inste
 The first registration owns its root and descendants. Duplicate IDs and overlapping roots are rejected.
 Register a plugin's schemas during setup and use the returned function to release them on disposal.
 The editor registers built-in schemas during setup before host and plugin contributions, using the same rule.
-Editor-state keeps the schema registry private; consumers read the resolved values in `state.editorConfig`.
+Editor-state keeps the schema registry private; consumers read global resolved values in `state.editorConfig`.
+A schema can opt into owner-local configuration with `scope: 'group'`. Its settings resolve independently in
+`state.editorConfigByGroupPath` for each canonical project group path (including the empty root path).
+Group declaration directives belong to that group. Consumers should resolve group-local memory targets using
+their owning scope.
 Schema fields with `format: 'memory-address'` resolve numeric addresses and memory references to compiled word addresses
 when read through `resolveSchemaConfigRoot(...)` with state. When a config directive appears in a module block,
 memory-formatted values can use a local memory name; the config parser normalizes it to `module:memory` before consumers
-receive `state.editorConfig`.
+receive the resolved configuration.
 
 If you need to insert or update the directive in source code (e.g., from an effect or action), use the `directives/editing/` helpers rather than writing inline regex logic.
 

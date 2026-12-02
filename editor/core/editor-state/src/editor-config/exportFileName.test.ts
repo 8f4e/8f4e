@@ -4,13 +4,20 @@ import { EXPORT_FILE_NAME_CONFIG_PATH, exportFileNameSchemaContribution } from '
 import { resolveEditorConfigEntries } from './resolveConfigEntries';
 
 const resolve = (value: string) =>
-	resolveEditorConfigEntries([{ path: EXPORT_FILE_NAME_CONFIG_PATH, value, sourceLineIndex: 1, codeBlockId: 0 }], {
-		export: exportFileNameSchemaContribution,
-	});
+	resolveEditorConfigEntries(
+		[{ path: EXPORT_FILE_NAME_CONFIG_PATH, value, groupPath: '', sourceLineIndex: 1, codeBlockId: 0 }],
+		{
+			export: exportFileNameSchemaContribution,
+		}
+	);
 
 describe('export file name editor config', () => {
 	it('validates export file name config path', () => {
-		expect(resolve('samplePlayer')).toEqual({ config: { export: { fileName: 'samplePlayer' } }, errors: [] });
+		expect(resolve('samplePlayer')).toEqual({
+			config: { export: { fileName: 'samplePlayer' } },
+			configByGroupPath: {},
+			errors: [],
+		});
 	});
 
 	it('rejects empty export file names', () => {

@@ -56,14 +56,6 @@ constants env
 ; Auto-generated environment constants
 ; Changes will be overwritten
 
-; Binary asset sizes in bytes
-; 'piano-48khz-16s.pcm'
-const ASSET_PIANO_SIZE 55301318
-; 'mezzo-48khz-16s.pcm'
-const ASSET_MEZZO_SIZE 47498866
-; 'forte-48khz-16s.pcm'
-const ASSET_FORTE_SIZE 55096884
-
 const SAMPLE_RATE 48000
 const AUDIO_BUFFER_SIZE 128
 
@@ -311,7 +303,21 @@ expose out &oneShotSampler:out
 init &trigger &clock:out
 init &note &quantizer:out
 init &velocity &velocityLfo:out
-pass env outerEnv
+
+constants env
+; @pos 0 0
+; Auto-generated environment constants
+; Changes will be overwritten
+
+; URL asset sizes in bytes
+; 'piano-48khz-16s.pcm'
+const ASSET_PIANO_SIZE 55301318
+; 'mezzo-48khz-16s.pcm'
+const ASSET_MEZZO_SIZE 47498866
+; 'forte-48khz-16s.pcm'
+const ASSET_FORTE_SIZE 55096884
+
+constantsEnd
 
 template oneShotSampler
 template sampleVoice
@@ -828,7 +834,7 @@ note credits
 ; Original recordings: Tom Guder.
 ; Fuchs & Moehr Felt Piano, public domain.
 ; https://www.polyphone.io/en/forum/your-creations/850-acoustic-felt-piano-upright-fuchs-mohr
-; @config bin.baseUrl https://static.8f4e.com/assets/samples/piano/
+; @config urlAssets.baseUrl https://static.8f4e.com/assets/samples/piano/
 noteEnd
 entry samples
 module sampleBuffers
@@ -837,19 +843,19 @@ module sampleBuffers
 ; concatenated PCM at 48 kHz,
 ; signed 16-bit little-endian.
 ; Each holds MIDI notes 21-108.
-use outerEnv
+use env
 int16[] piano ASSET_PIANO_SIZE/2
 ; @wave2 &piano count(piano)
-; @config bin.piano.path piano-48khz-16s.pcm
-; @config bin.piano.memory piano
+; @config urlAssets.piano.path piano-48khz-16s.pcm
+; @config urlAssets.piano.memory piano
 int16[] mezzo ASSET_MEZZO_SIZE/2
 ; @wave2 &mezzo count(mezzo)
-; @config bin.mezzo.path mezzo-48khz-16s.pcm
-; @config bin.mezzo.memory mezzo
+; @config urlAssets.mezzo.path mezzo-48khz-16s.pcm
+; @config urlAssets.mezzo.memory mezzo
 int16[] forte ASSET_FORTE_SIZE/2
 ; @wave2 &forte count(forte)
-; @config bin.forte.path forte-48khz-16s.pcm
-; @config bin.forte.memory forte
+; @config urlAssets.forte.path forte-48khz-16s.pcm
+; @config urlAssets.forte.memory forte
 moduleEnd
 entryEnd
 entry main
@@ -874,7 +880,7 @@ module sampleMap
 ; followed by the bank's end.
 ; Lengths come from the next
 ; offset minus the current one.
-use outerEnv
+use env
 use pianoSettings
 
 int[] piano NOTES_PER_LAYER+1

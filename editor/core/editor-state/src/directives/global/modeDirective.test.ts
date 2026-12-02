@@ -6,11 +6,14 @@ import { resolveGlobalRuntimeDirectives } from './resolveGlobalRuntimeDirectives
 
 function block(code: string[], creationIndex = 0) {
 	return {
-		projectPath: '',
-		creationIndex,
-		name: getCodeBlockNameFromSource(code),
-		blockType: getCodeBlockTypeFromSource(code),
-		parsedDirectives: parseBlockDirectives(code),
+		groupPath: '',
+		block: {
+			projectPath: '',
+			creationIndex,
+			name: getCodeBlockNameFromSource(code),
+			blockType: getCodeBlockTypeFromSource(code),
+			parsedDirectives: parseBlockDirectives(code),
+		},
 	};
 }
 

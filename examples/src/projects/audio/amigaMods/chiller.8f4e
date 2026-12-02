@@ -618,7 +618,7 @@ constants env
 const SAMPLE_RATE 48000
 const AUDIO_BUFFER_SIZE 128
 
-; Binary asset sizes in bytes
+; URL asset sizes in bytes
 ; 'patterns_ch1.bin'
 const ASSET_CH1_SIZE 2560
 ; 'patterns_ch2.bin'
@@ -867,28 +867,28 @@ note
 ; @pos 9 -115
 ; Assets
 ; @tab 22
-; @config bin.baseUrl https://static.8f4e.com/assets/mods/chiller/
-; @config bin.sample1.path sample_1.pcm
-; @config bin.sample2.path sample_2.pcm
-; @config bin.sample3.path sample_3.pcm
-; @config bin.sample4.path sample_4.pcm
-; @config bin.sample5.path sample_5.pcm
-; @config bin.sample6.path sample_6.pcm
-; @config bin.sample7.path sample_7.pcm
-; @config bin.sample8.path sample_8.pcm
-; @config bin.sample9.path sample_9.pcm
-; @config bin.sample10.path sample_10.pcm
-; @config bin.sample11.path sample_11.pcm
-; @config bin.sample12.path sample_12.pcm
-; @config bin.sample13.path sample_13.pcm
-; @config bin.sample14.path sample_14.pcm
-; @config bin.sample15.path sample_15.pcm
-; @config bin.sample16.path sample_16.pcm
-; @config bin.sample17.path sample_17.pcm
-; @config bin.ch1.path patterns_ch1.bin
-; @config bin.ch2.path patterns_ch2.bin
-; @config bin.ch3.path patterns_ch3.bin
-; @config bin.ch4.path patterns_ch4.bin
+; @config urlAssets.baseUrl https://static.8f4e.com/assets/mods/chiller/
+; @config urlAssets.sample1.path sample_1.pcm
+; @config urlAssets.sample2.path sample_2.pcm
+; @config urlAssets.sample3.path sample_3.pcm
+; @config urlAssets.sample4.path sample_4.pcm
+; @config urlAssets.sample5.path sample_5.pcm
+; @config urlAssets.sample6.path sample_6.pcm
+; @config urlAssets.sample7.path sample_7.pcm
+; @config urlAssets.sample8.path sample_8.pcm
+; @config urlAssets.sample9.path sample_9.pcm
+; @config urlAssets.sample10.path sample_10.pcm
+; @config urlAssets.sample11.path sample_11.pcm
+; @config urlAssets.sample12.path sample_12.pcm
+; @config urlAssets.sample13.path sample_13.pcm
+; @config urlAssets.sample14.path sample_14.pcm
+; @config urlAssets.sample15.path sample_15.pcm
+; @config urlAssets.sample16.path sample_16.pcm
+; @config urlAssets.sample17.path sample_17.pcm
+; @config urlAssets.ch1.path patterns_ch1.bin
+; @config urlAssets.ch2.path patterns_ch2.bin
+; @config urlAssets.ch3.path patterns_ch3.bin
+; @config urlAssets.ch4.path patterns_ch4.bin
 
 noteEnd
 
@@ -1170,7 +1170,7 @@ int* row &rowCount1:out
 ; @hide
 use env
 int[] _dat ASSET_CH1_SIZE/4
-; @config bin.ch1.memory _dat
+; @config urlAssets.ch1.memory _dat
 
 loop 8
 push &this
@@ -1234,7 +1234,7 @@ int* row &rowCount1:out
 ; @hide
 use env
 int[] _dat ASSET_CH2_SIZE/4
-; @config bin.ch2.memory _dat
+; @config urlAssets.ch2.memory _dat
 
 loop 8
 push &this
@@ -1298,7 +1298,7 @@ int* row &rowCount1:out
 ; @hide
 use env
 int[] _dat ASSET_CH3_SIZE/4
-; @config bin.ch3.memory _dat
+; @config urlAssets.ch3.memory _dat
 
 loop 8
 push &this
@@ -1362,7 +1362,7 @@ int* row &rowCount1:out
 ; @hide
 use env
 int[] _dat ASSET_CH4_SIZE/4
-; @config bin.ch4.memory _dat
+; @config urlAssets.ch4.memory _dat
 
 loop 8
 push &this
@@ -2138,59 +2138,59 @@ module samplePack1
 use env
 int8[] sample0 1
 int8[] sample1 ASSET_SAMPLE1_SIZE
-; @config bin.sample1.memory sample1
+; @config urlAssets.sample1.memory sample1
 ; @wave &sample1 count(sample1)
 int8[] sample2 ASSET_SAMPLE2_SIZE
-; @config bin.sample2.memory sample2
+; @config urlAssets.sample2.memory sample2
 ; @wave &sample2 count(sample2)
 int8[] sample3 ASSET_SAMPLE3_SIZE
-; @config bin.sample3.memory sample3
+; @config urlAssets.sample3.memory sample3
 ; @wave &sample3 count(sample3)
 int8[] sample4 ASSET_SAMPLE4_SIZE
-; @config bin.sample4.memory sample4
+; @config urlAssets.sample4.memory sample4
 ; @wave &sample4 count(sample4)
 int8[] sample5 ASSET_SAMPLE5_SIZE
-; @config bin.sample5.memory sample5
+; @config urlAssets.sample5.memory sample5
 ; @wave &sample5 count(sample5)
 int8[] sample6 ASSET_SAMPLE6_SIZE
-; @config bin.sample6.memory sample6
+; @config urlAssets.sample6.memory sample6
 ; @wave &sample6 count(sample6)
 int8[] sample7 ASSET_SAMPLE7_SIZE
-; @config bin.sample7.memory sample7
+; @config urlAssets.sample7.memory sample7
 ; @wave &sample7 count(sample7)
 int8[] sample8 ASSET_SAMPLE8_SIZE
-; @config bin.sample8.memory sample8
+; @config urlAssets.sample8.memory sample8
 ; @wave &sample8 count(sample8)
 int8[] sample9 ASSET_SAMPLE9_SIZE
-; @config bin.sample9.memory sample9
+; @config urlAssets.sample9.memory sample9
 ; @wave &sample9 count(sample9)
 int8[] sample10 ASSET_SAMPLE10_SIZE
-; @config bin.sample10.memory sample10
+; @config urlAssets.sample10.memory sample10
 ; @wave &sample10 count(sample10)
 int8[] sample11 ASSET_SAMPLE11_SIZE
-; @config bin.sample11.memory sample11
+; @config urlAssets.sample11.memory sample11
 ; @wave &sample11 count(sample11)
 int8[] sample12 ASSET_SAMPLE12_SIZE
-; @config bin.sample12.memory sample12
+; @config urlAssets.sample12.memory sample12
 ; @wave &sample12 count(sample12)
 int8[] sample13 ASSET_SAMPLE13_SIZE
-; @config bin.sample13.memory sample13
+; @config urlAssets.sample13.memory sample13
 ; @wave &sample13 count(sample13)
 int8[] sample14 ASSET_SAMPLE14_SIZE
-; @config bin.sample14.memory sample14
+; @config urlAssets.sample14.memory sample14
 ; @wave &sample14 count(sample14)
 int8[] sample15 ASSET_SAMPLE15_SIZE
-; @config bin.sample15.memory sample15
+; @config urlAssets.sample15.memory sample15
 ; @wave &sample15 count(sample15)
 moduleEnd
 module samplePack2
 ; @pos 491 -7
 use env
 int8[] sample16 ASSET_SAMPLE16_SIZE
-; @config bin.sample16.memory sample16
+; @config urlAssets.sample16.memory sample16
 ; @wave &sample16 count(sample16)
 int8[] sample17 ASSET_SAMPLE17_SIZE
-; @config bin.sample17.memory sample17
+; @config urlAssets.sample17.memory sample17
 ; @wave &sample17 count(sample17)
 moduleEnd
 module samplePlayer1

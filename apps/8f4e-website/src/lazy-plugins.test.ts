@@ -149,50 +149,66 @@ entryEnd`,
 	expect(editor.state.codeErrors['runtime-directives']).toEqual([]);
 });
 
-test('recompiles with asset size constants after a lazy asset fetch completes', async () => {
-	const assetUrl = 'https://example.com/lazy-sized.pcm';
-	let finish!: (response: Response) => void;
-	const pending = new Promise<Response>(resolve => {
-		finish = resolve;
-	});
-	const fetchAsset = vi.fn(() => pending);
-	const { editor } = await setup(
-		`8f4e/v1
+test.each([false, true])(
+	'recompiles with URL asset size constants after a lazy fetch completes (nested=%s)',
+	async nested => {
+		const assetUrl = `https://example.com/lazy-sized-${nested ? 'group' : 'root'}.pcm`;
+		const config = `; @config urlAssets.sound.url ${assetUrl}
+; @config urlAssets.sound.memory player:buffer`;
+		const moduleId = nested ? 'sampler/player' : 'player';
+		const assetId = nested ? 'sampler/sound' : 'sound';
+		let finish!: (response: Response) => void;
+		const pending = new Promise<Response>(resolve => {
+			finish = resolve;
+		});
+		const fetchAsset = vi.fn(() => pending);
+		const { editor } = await setup(
+			`8f4e/v1
 note settings
 ; @config recompileDebounceDelay 10
-; @config bin.sound.url ${assetUrl}
-; @config bin.sound.memory player:buffer
+${nested ? '' : config}
 noteEnd
 entry main
+${nested ? `group sampler\n${config}\nentry main` : ''}
 module player
 use env
 int8[] buffer ASSET_SOUND_SIZE
 moduleEnd
+${nested ? 'entryEnd\ngroupEnd' : ''}
 entryEnd`,
-		{ [assetUrl]: fetchAsset }
-	);
-	await vi.waitFor(() => expect(fetchAsset).toHaveBeenCalledOnce());
-	await vi.waitFor(() => expect(editor.state.codeErrors.compiler.length).toBeGreaterThan(0), {
-		timeout: 10000,
-	});
-	expect(editor.state.loadingIndicators).toContainEqual(
-		expect.objectContaining({ id: 'asset:sound', message: 'Loading sound...', status: 'loading' })
-	);
-	finish(new Response(new Uint8Array([1, 2, 3, 4, 5, 6])));
-	await vi.waitFor(
-		() => expect(editor.state.compiler.result.memoryPlan.modules.player?.memory.buffer.numberOfElements).toBe(6),
-		{ timeout: 10000 }
-	);
-	await vi.waitFor(() => expect(editor.getCompilerDiagnostics()?.status).toBe('ready'));
-	const memory = editor.state.compiler.result.memoryPlan.modules.player.memory.buffer;
-	expect([...editor.getMemoryViews().uint8.slice(memory.byteAddress, memory.byteAddress + 6)]).toEqual([
-		1, 2, 3, 4, 5, 6,
-	]);
-	expect(editor.state.codeErrors['runtime-directives']).toEqual([]);
-	expect(editor.state.codeErrors.compiler).toEqual([]);
-	expect(editor.state.loadingIndicators).toContainEqual(expect.objectContaining({ id: 'asset:sound', status: 'done' }));
-	expect(editor.state.dialogStack).toEqual([]);
-});
+			{ [assetUrl]: fetchAsset }
+		);
+		await vi.waitFor(() => expect(fetchAsset).toHaveBeenCalledOnce());
+		await vi.waitFor(() => expect(editor.state.codeErrors.compiler.length).toBeGreaterThan(0), {
+			timeout: 10000,
+		});
+		expect(editor.state.loadingIndicators).toContainEqual(
+			expect.objectContaining({ id: `asset:${assetId}`, message: `Loading ${assetId}...`, status: 'loading' })
+		);
+		finish(new Response(new Uint8Array([1, 2, 3, 4, 5, 6])));
+		await vi.waitFor(
+			() => expect(editor.state.compiler.result.memoryPlan.modules[moduleId]?.memory.buffer.numberOfElements).toBe(6),
+			{ timeout: 10000 }
+		);
+		await vi.waitFor(() => expect(editor.getCompilerDiagnostics()?.status).toBe('ready'));
+		const memory = editor.state.compiler.result.memoryPlan.modules[moduleId].memory.buffer;
+		expect([...editor.getMemoryViews().uint8.slice(memory.byteAddress, memory.byteAddress + 6)]).toEqual([
+			1, 2, 3, 4, 5, 6,
+		]);
+		expect(editor.state.codeErrors['runtime-directives']).toEqual([]);
+		expect(editor.state.codeErrors.compiler).toEqual([]);
+		expect(editor.state.loadingIndicators).toContainEqual(
+			expect.objectContaining({ id: `asset:${assetId}`, status: 'done' })
+		);
+		expect(editor.state.project.activeLevel).toBe(editor.state.project.rootLevel);
+		if (nested) {
+			expect(editor.state.project.rootLevel.blocks.find(block => block.name === 'env')?.code).not.toContain(
+				'const ASSET_SOUND_SIZE 6'
+			);
+		}
+		expect(editor.state.dialogStack).toEqual([]);
+	}
+);
 
 test('automatically activates assets added after compilation and reloads them into grown memory', async () => {
 	const assetUrl = 'https://example.com/lazy-existing-memory.pcm';
@@ -223,8 +239,8 @@ entryEnd`,
 				blockId: getEditorBlockId(config),
 				code: [
 					...config.code.slice(0, -1),
-					`; @config bin.sound.url ${assetUrl}`,
-					'; @config bin.sound.memory player:buffer',
+					`; @config urlAssets.sound.url ${assetUrl}`,
+					'; @config urlAssets.sound.memory player:buffer',
 					'noteEnd',
 				],
 			},

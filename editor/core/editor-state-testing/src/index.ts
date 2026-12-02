@@ -34,7 +34,9 @@ type ProjectOverrides = Omit<Partial<State['project']>, 'rootLevel' | 'activeLev
 
 // EditorConfig already accepts partial JSON; expanding its recursive values adds no useful constraints.
 type StateOverrides = {
-	[K in Exclude<keyof State, 'project'>]?: K extends 'editorConfig' ? State[K] : DeepPartial<State[K]>;
+	[K in Exclude<keyof State, 'project'>]?: K extends 'editorConfig' | 'editorConfigByGroupPath'
+		? State[K]
+		: DeepPartial<State[K]>;
 } & { project?: ProjectOverrides };
 
 function createMockFunction<T extends (...args: unknown[]) => unknown>(): T {
@@ -195,6 +197,7 @@ export function createMockState(overrides: StateOverrides = {}): State {
 		},
 		editorMode: 'edit',
 		editorConfig: {},
+		editorConfigByGroupPath: {},
 		appearance: {},
 		envConstantContributions: {},
 		codeErrors: {},

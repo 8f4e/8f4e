@@ -153,24 +153,29 @@ it('loads MIDI from unopened groups while deferring plot until its project level
 	expect(plot.load).toHaveBeenCalledOnce();
 });
 
-it('loads binary assets from a restored session and announces their size as compiler input', async () => {
-	const fetch = vi.fn(async () => new Response(new Uint8Array([1, 2, 3, 4, 5, 6])));
-	vi.stubGlobal('fetch', fetch);
-	vi.stubGlobal('caches', undefined);
-	const { state, entries } = restoreSession(
-		'config bin.sound.url https://example.com/lazy.pcm\n; @config bin.sound.memory audio:points'
-	);
-	const revision = state.compilerInputRevision;
-	await vi.waitFor(() =>
-		expect(state.project.rootLevel.blocks.find(block => block.name === 'env')!.code).toContain(
-			'const ASSET_SOUND_SIZE 6'
-		)
-	);
-	expect(state.compilerInputRevision).toBeGreaterThan(revision);
-	expect(state.codeErrors['runtime-directives']).toEqual([]);
-	expect(fetch).toHaveBeenCalledExactlyOnceWith('https://example.com/lazy.pcm', { signal: expect.any(AbortSignal) });
-	expect(entries.filter(entry => entry.load.mock.calls.length).map(entry => entry.id)).toEqual(['binary-assets']);
-});
+it.each([false, true])(
+	'loads URL assets from a restored session (nested=%s) and announces their size as compiler input',
+	async nested => {
+		const fetch = vi.fn(async () => new Response(new Uint8Array([1, 2, 3, 4, 5, 6])));
+		vi.stubGlobal('fetch', fetch);
+		vi.stubGlobal('caches', undefined);
+		const { state, entries, inner } = restoreSession(
+			'config urlAssets.sound.url https://example.com/lazy.pcm\n; @config urlAssets.sound.memory audio:points',
+			nested
+		);
+		const revision = state.compilerInputRevision;
+		await vi.waitFor(() =>
+			expect(
+				(nested ? inner!.childLevel! : state.project.rootLevel).blocks.find(block => block.name === 'env')?.code
+			).toContain('const ASSET_SOUND_SIZE 6')
+		);
+		expect(state.compilerInputRevision).toBeGreaterThan(revision);
+		expect(state.project.activeLevel).toBe(state.project.rootLevel);
+		expect(state.codeErrors['runtime-directives']).toEqual([]);
+		expect(fetch).toHaveBeenCalledExactlyOnceWith('https://example.com/lazy.pcm', { signal: expect.any(AbortSignal) });
+		expect(entries.filter(entry => entry.load.mock.calls.length).map(entry => entry.id)).toEqual(['url-assets']);
+	}
+);
 
 it.each([
 	['raw configuration', 'config textureRuntime.enabled true', { enabled: true }],

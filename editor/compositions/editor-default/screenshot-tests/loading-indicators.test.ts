@@ -1,10 +1,10 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import initEditor, { type Editor, type EditorPlugin, type EditorPluginContext } from '@8f4e/editor-core';
-import { createBinaryAssetsPlugin } from '@8f4e/editor-plugin-binary-assets';
 import { codeBlockBackgroundPlugin } from '@8f4e/editor-plugin-code-block-background';
 import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
 import { createDeferredPluginLoaderPlugin, createLazyPluginLoaderPlugin } from '@8f4e/editor-plugin-lazy-loader';
 import { createLoadingIndicatorsPlugin } from '@8f4e/editor-plugin-loading-indicators';
+import { createUrlAssetsPlugin } from '@8f4e/editor-plugin-url-assets';
 import { createAsciiCanvasRenderer, readAsciiViewport } from '@8f4e/web-ui-testing';
 import { expect, test, vi } from 'vitest';
 
@@ -25,10 +25,10 @@ constants env
 constantsEnd
 note config
 ; @pos 80 50
-; @config bin.sound.url https://example.com/sound.pcm
-; @config bin.sound.memory player:buffer
-; @config bin.missing.url https://example.com/missing.pcm
-; @config bin.missing.memory player:buffer
+; @config urlAssets.sound.url https://example.com/sound.pcm
+; @config urlAssets.sound.memory player:buffer
+; @config urlAssets.missing.url https://example.com/missing.pcm
+; @config urlAssets.missing.memory player:buffer
 noteEnd
 entry main
 module player
@@ -64,7 +64,7 @@ entryEnd`);
 				codeBlockBackgroundPlugin,
 				codeRenderingPlugin,
 				loadingIndicatorsPlugin,
-				createBinaryAssetsPlugin({ getMemoryBytes: () => memory }),
+				createUrlAssetsPlugin({ getMemoryBytes: () => memory }),
 				createLazyPluginLoaderPlugin([
 					{ id: 'plot plugin', scope: 'view', matches: () => true, load: () => pendingPlugin },
 				]),
