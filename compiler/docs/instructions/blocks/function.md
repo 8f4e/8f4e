@@ -59,7 +59,7 @@ functionEnd float
 
 Use adjacent `; -` comments to continue any documentation tag across multiple source lines. Their text is joined
 with spaces, and the tooltip wraps it for display. A blank line, other comment, instruction, or new tag ends the
-continuation. Each tag takes the remainder of its line as prose; `@` words in the prose are not runtime directives.
+continuation. Each tag takes the remainder of its line as prose.
 
 All tags are optional. An unknown parameter name or an empty tag is ignored, and the last nonempty description for
 the same tag (or parameter) wins. Use one `@returns` description for multiple return values in stack order.

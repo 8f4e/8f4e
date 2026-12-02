@@ -50,7 +50,7 @@ One active bridge is allowed per document. It keeps the supplied editor referenc
 | `patch_block` | `{ type, name, oldText, newText }` | Replaces exactly one matching source span in the current scope and returns a confirmation string. |
 | `get_block_metadata` | `{ type, name }` | Current revision and the block's group path, execution entry, type, name, and grid position. |
 | `apply_edits` | `{ edits }` | Confirmation string after one atomic edit batch. |
-| `get_compiler_diagnostics` | `{}` | Project revision, compiler input revision, and diagnostics from the optional host-provided read handle. |
+| `get_compiler_diagnostics` | `{}` | Project revision, compiler input revision, compiler `diagnostics` from the optional host-provided read handle, and current `runtimeDirectiveErrors` from editor state. |
 
 The five reference tools are always included when the bridge registers its tools. `get_help` is the starting point for agents unfamiliar with 8f4e. Search results contain up to 20 matches; repeat the same query and optional kind with `offset: nextOffset` to continue. Use the returned topic or example kind/path for exact reads:
 
@@ -68,7 +68,7 @@ Example searches return `kind`, `path`, `title`, `category`, `summary`, and `dep
 
 Help, documentation, and examples are bundled with `@8f4e/editor-webmcp`. Hosts supply no reference catalog or URLs. The build imports Markdown, `.8f4em`, and `.8f4e` collections through `@8f4e/vite-plugin-sources`, generates the search catalog, and ships full content as lazy modules inside the package. Searches use the bundled index; exact document and example reads load only their requested content. These tools do not change editor state or navigation, insert or open examples, or refresh the live-source revision baseline.
 
-`get_compiler_diagnostics` is registered only when the host supplies `getCompilerDiagnostics`. The compiler plugin owns that handle. Its `status` is `pending`, `compiling`, `ready`, or `disposed`; `completedRevision` identifies the compiler input that produced a final result. Pending compilations do not expose errors from a previous input as current errors.
+`get_compiler_diagnostics` is registered only when the host supplies `getCompilerDiagnostics`. The compiler plugin owns that handle. Its `status` is `pending`, `compiling`, `ready`, or `disposed`; `completedRevision` identifies the compiler input that produced a final result. Pending compilations do not expose errors from a previous input as current errors. The bridge reads `runtimeDirectiveErrors` separately from editor state on each call, regardless of compilation status.
 
 `get_project` returns the source string directly, with no envelope, block index, identifiers, or line ranges. It always reads the editor's current location and takes no group selector. To inspect a child group, navigate with `expand_group({ name })`, then call `get_project` again. Use `go_to_parent` or `go_to_root` to leave a group. Navigation changes the same editor view the user sees and returns no source. Human navigation also changes the scope used by subsequent tools.
 

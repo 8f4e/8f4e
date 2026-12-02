@@ -137,6 +137,7 @@ describe('single-editor WebMCP bridge', () => {
 			revision: 'editor-one:1',
 			compilerInputRevision: 1,
 			diagnostics: { status: 'pending', completedRevision: null },
+			runtimeDirectiveErrors: [],
 		});
 		for (const tool of view.tools.values())
 			expect(JSON.stringify(tool.inputSchema)).not.toMatch(/blockId|createdBlockIds|expectedRevision/);

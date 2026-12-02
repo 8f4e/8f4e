@@ -22,7 +22,6 @@ constants runtimeDirectives
 ; Code block directives
 ; @ button <memoryAddress> [offValue] [onValue]	Add a momentary button widget.
 ; @ bars <pointerSource> <elementCount> [minValue maxValue]	Draw vertical bars over a typed pointer range.
-; @ disabled	Mark the block as disabled.
 ; @ favorite	Mark the block as a favorite.
 ; @ group <name> [nonstick]	Group blocks together for dragging behavior.
 ; @ hide	Collapse the rest of the block behind "...".

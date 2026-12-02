@@ -50,10 +50,6 @@ Memory-related arguments use distinct forms:
 
 Runtime directives are not compiler instructions. The compiler ignores them; hosts interpret the directives they support.
 
-Older projects may contain `; @disabled`. It no longer excludes a block from compilation. Remove the block if it
-must be excluded, or use the compiler's [`#skipExecution`](../../../../compiler/docs/directives.md#skipexecution) to
-skip a module's execution while retaining its memory.
-
 ## Group Memory References
 
 Memory-based editor features and input/output connectors share memory-target resolution. A directive on a group block

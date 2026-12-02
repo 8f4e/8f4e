@@ -77,7 +77,6 @@ that contribution on disposal. Included-source errors target the include declara
 and symbol in the message. Internal failures and document errors without an editor target remain global errors.
 Exposure failures arrive with their owning group path and source row and map directly to scope errors. Diagnostic
 presentation does not need editor state or source text to locate declarations.
-Core directive validation owns `codeErrors['runtime-directives']`; other plugins can publish their own lists.
 Inline message layout and drawing belong to `editor-plugin-error-messages`.
 
 ## Wasm optimization
