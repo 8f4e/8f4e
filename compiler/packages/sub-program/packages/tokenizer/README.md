@@ -4,9 +4,6 @@
 
 ```ts
 const syntax = parseSourceBlock(sourceLines);
-const ast = compileToAST(sourceLines, {
-	kind: 'block', projectBlockId: 7, projectGroupPath: '',
-});
 ```
 
 The tokenizer owns source-to-AST parsing and syntax-level validation that can be decided from tokens, block placement, or argument shape alone. It also exports focused syntax helpers for argument parsing, memory-reference token classification, block classification, and instruction argument validation.
@@ -24,11 +21,9 @@ Source-editing tools can use the same quote and escape rules as the tokenizer wi
 Public syntax validation helpers return `{ ok: true, value }` or `{ ok: false, issue }`. The issue contains a syntax code,
 message and a source-relative line when available. Source-owning callers construct diagnostics from that failure
 data. `parseSourceBlock` returns a `SourceBlockParseResult`, which guarantees a block-relative line on failure even
-for empty source. It does not bind source ownership.
-`compileToAST` requires the source owner and throws a located `CompilerError` on invalid source. It accepts an optional
-`SourceBlockParser` callback instead of the default `parseSourceBlock`. Callbacks supply document-relative syntax,
-treated as immutable. Each AST line retains its `diagnosticSource`; `compileToAST` binds syntax to its current block
-or include without changing the supplied syntax or earlier source bindings.
+for empty source. It does not bind source ownership. The returned document-relative syntax is immutable and can
+be supplied to the compiler through a `SourceBlockParser` callback. The program composer binds the current block or
+include ownership and turns syntax failure data into located compiler diagnostics.
 
 This package owns:
 

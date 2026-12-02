@@ -25,6 +25,10 @@ function signature, including calls to generated entry dispatchers.
 The Wasm IR contracts describe a complete module with symbolic function and data references. The compiler result
 carries the emitted Wasm binary alongside source and semantic metadata for functions and modules.
 
+Source ASTs, including parsed operands, line and block metadata, and function signatures, are read-only contracts.
+The compiler may share syntax objects across parsed and compiled results. Consumers read these objects without
+mutating them; compiler stages construct new metadata when a transformation needs a different value.
+
 This package does not own:
 
 - Parsing source text into ASTs. That belongs to `@8f4e/tokenizer`.

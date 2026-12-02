@@ -78,12 +78,10 @@ function toCompiledStackAnalysisLine(
 	};
 }
 
-function getResultTypes(line: CompilerASTLine): Array<'int' | 'float'> {
-	const pairedLine = line as CompilerASTLine & {
-		blockBlock?: { resultTypes: Array<'int' | 'float'> };
-		ifBlock?: { resultTypes: Array<'int' | 'float'> };
-	};
-	return pairedLine.blockBlock?.resultTypes ?? pairedLine.ifBlock?.resultTypes ?? [];
+function getResultTypes(line: CompilerASTLine): readonly ('int' | 'float')[] {
+	if (line.instruction === 'block') return line.blockBlock?.resultTypes ?? [];
+	if (line.instruction === 'if') return line.ifBlock?.resultTypes ?? [];
+	return [];
 }
 
 function applyLoopLine(_line: CompilerASTLine, context: CompilationContext): void {

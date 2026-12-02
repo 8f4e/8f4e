@@ -189,7 +189,7 @@ export interface PlannedMemoryDeclaration extends MemoryDeclarationLayout {
 	/** Source name when the declaration is named. */
 	name?: string;
 	/** Declaration line with array sizes and other constant arguments resolved. */
-	source: MemoryDeclarationLine;
+	readonly source: MemoryDeclarationLine;
 }
 
 export interface PlannedMemoryModule {

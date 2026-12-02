@@ -32,96 +32,99 @@ export type ReferenceKind =
 	| 'intermodular-element-min';
 
 export type ArgumentLiteral = {
-	type: typeof ArgumentType.LITERAL;
-	value: number;
-	isInteger: boolean;
-	isFloat64?: boolean;
-	isHex?: boolean;
+	readonly type: typeof ArgumentType.LITERAL;
+	readonly value: number;
+	readonly isInteger: boolean;
+	readonly isFloat64?: boolean;
+	readonly isHex?: boolean;
 };
 
 type IdentifierBase<K extends ReferenceKind, S extends 'local' | 'intermodule'> = {
-	type: typeof ArgumentType.IDENTIFIER;
-	value: string;
-	referenceKind: K;
-	scope: S;
+	readonly type: typeof ArgumentType.IDENTIFIER;
+	readonly value: string;
+	readonly referenceKind: K;
+	readonly scope: S;
 };
 
 type PlainIdentifier = IdentifierBase<'plain', 'local'>;
 type ConstantIdentifier = IdentifierBase<'constant', 'local'>;
 export type MemoryPointerIdentifier = IdentifierBase<'memory-pointer', 'local'> & {
-	targetMemoryId: string;
-	dereferenceDepth: number;
+	readonly targetMemoryId: string;
+	readonly dereferenceDepth: number;
 };
 type MemoryReferenceIdentifier = IdentifierBase<'memory-reference', 'local'> & {
-	targetMemoryId: string;
+	readonly targetMemoryId: string;
 };
 type ElementCountIdentifier = IdentifierBase<'element-count', 'local'> & {
-	targetMemoryId: string;
+	readonly targetMemoryId: string;
 };
-type ElementWordSizeIdentifier = IdentifierBase<'element-word-size', 'local'> & { targetMemoryId: string };
+type ElementWordSizeIdentifier = IdentifierBase<'element-word-size', 'local'> & { readonly targetMemoryId: string };
 type ElementMaxIdentifier = IdentifierBase<'element-max', 'local'> & {
-	targetMemoryId: string;
+	readonly targetMemoryId: string;
 };
 type ElementMinIdentifier = IdentifierBase<'element-min', 'local'> & {
-	targetMemoryId: string;
+	readonly targetMemoryId: string;
 };
 type PointeeElementCountIdentifier = IdentifierBase<'pointee-element-count', 'local'> & {
-	targetMemoryId: string;
-	isPointee: true;
+	readonly targetMemoryId: string;
+	readonly isPointee: true;
 };
 type PointeeElementWordSizeIdentifier = IdentifierBase<'pointee-element-word-size', 'local'> & {
-	targetMemoryId: string;
-	isPointee: true;
+	readonly targetMemoryId: string;
+	readonly isPointee: true;
 };
 type PointeeElementMaxIdentifier = IdentifierBase<'pointee-element-max', 'local'> & {
-	targetMemoryId: string;
-	isPointee: true;
+	readonly targetMemoryId: string;
+	readonly isPointee: true;
 };
 type PointeeElementMinIdentifier = IdentifierBase<'pointee-element-min', 'local'> & {
-	targetMemoryId: string;
-	isPointee: true;
+	readonly targetMemoryId: string;
+	readonly isPointee: true;
 };
 /** An explicit exclusive-end query, independent of start-address reference syntax. */
 export type EndAddressIdentifier =
-	| (IdentifierBase<'end-address', 'local'> & { targetKind: 'memory' | 'pointee'; targetMemoryId: string })
-	| (IdentifierBase<'end-address', 'intermodule'> & { targetKind: 'module'; targetModuleId: string })
+	| (IdentifierBase<'end-address', 'local'> & {
+			readonly targetKind: 'memory' | 'pointee';
+			readonly targetMemoryId: string;
+	  })
+	| (IdentifierBase<'end-address', 'intermodule'> & { readonly targetKind: 'module'; readonly targetModuleId: string })
 	| (IdentifierBase<'end-address', 'intermodule'> & {
-			targetKind: 'memory';
-			targetModuleId: string;
-			targetMemoryId: string;
+			readonly targetKind: 'memory';
+			readonly targetModuleId: string;
+			readonly targetMemoryId: string;
 	  })
 	| (IdentifierBase<'end-address', 'intermodule'> & {
-			targetKind: 'indexed-memory';
-			targetModuleId: string;
-			targetMemoryIndex: number;
+			readonly targetKind: 'indexed-memory';
+			readonly targetModuleId: string;
+			readonly targetMemoryIndex: number;
 	  });
 
 type IntermodularReferenceIdentifier = IdentifierBase<'intermodular-reference', 'intermodule'> & {
-	targetModuleId: string;
-	targetMemoryId: string;
+	readonly targetModuleId: string;
+	readonly targetMemoryId: string;
 };
 type IntermodularModuleReferenceIdentifier = IdentifierBase<'intermodular-module-reference', 'intermodule'> & {
-	targetModuleId: string;
+	readonly targetModuleId: string;
 };
 type IntermodularModuleNthReferenceIdentifier = IdentifierBase<'intermodular-module-nth-reference', 'intermodule'> & {
-	targetModuleId: string;
-	targetMemoryIndex: number;
+	readonly targetModuleId: string;
+	readonly targetMemoryIndex: number;
 };
 type IntermodularElementCountIdentifier = IdentifierBase<'intermodular-element-count', 'intermodule'> & {
-	targetModuleId: string;
-	targetMemoryId: string;
+	readonly targetModuleId: string;
+	readonly targetMemoryId: string;
 };
 type IntermodularElementWordSizeIdentifier = IdentifierBase<'intermodular-element-word-size', 'intermodule'> & {
-	targetModuleId: string;
-	targetMemoryId: string;
+	readonly targetModuleId: string;
+	readonly targetMemoryId: string;
 };
 type IntermodularElementMaxIdentifier = IdentifierBase<'intermodular-element-max', 'intermodule'> & {
-	targetModuleId: string;
-	targetMemoryId: string;
+	readonly targetModuleId: string;
+	readonly targetMemoryId: string;
 };
 type IntermodularElementMinIdentifier = IdentifierBase<'intermodular-element-min', 'intermodule'> & {
-	targetModuleId: string;
-	targetMemoryId: string;
+	readonly targetModuleId: string;
+	readonly targetMemoryId: string;
 };
 
 export type ArgumentIdentifier =
@@ -147,8 +150,8 @@ export type ArgumentIdentifier =
 	| IntermodularElementMinIdentifier;
 
 export type ArgumentStringLiteral = {
-	type: typeof ArgumentType.STRING_LITERAL;
-	value: string;
+	readonly type: typeof ArgumentType.STRING_LITERAL;
+	readonly value: string;
 };
 
 /**
@@ -169,19 +172,19 @@ export const CompileTimeRounding = {
 export type CompileTimeRoundingValue = (typeof CompileTimeRounding)[keyof typeof CompileTimeRounding];
 
 export type ArgumentCompileTimeBinaryExpression = {
-	type: typeof ArgumentType.COMPILE_TIME_EXPRESSION;
-	left: CompileTimeOperand;
-	operator: CompileTimeOperator;
-	right: CompileTimeOperand;
-	rounding?: CompileTimeRoundingValue;
+	readonly type: typeof ArgumentType.COMPILE_TIME_EXPRESSION;
+	readonly left: CompileTimeOperand;
+	readonly operator: CompileTimeOperator;
+	readonly right: CompileTimeOperand;
+	readonly rounding?: CompileTimeRoundingValue;
 };
 
 export type ArgumentCompileTimeRoundedOperand = {
-	type: typeof ArgumentType.COMPILE_TIME_EXPRESSION;
-	left: CompileTimeOperand;
-	operator?: never;
-	right?: never;
-	rounding: CompileTimeRoundingValue;
+	readonly type: typeof ArgumentType.COMPILE_TIME_EXPRESSION;
+	readonly left: CompileTimeOperand;
+	readonly operator?: never;
+	readonly right?: never;
+	readonly rounding: CompileTimeRoundingValue;
 };
 
 export type ArgumentCompileTimeExpression = ArgumentCompileTimeBinaryExpression | ArgumentCompileTimeRoundedOperand;

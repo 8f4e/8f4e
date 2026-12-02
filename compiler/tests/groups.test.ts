@@ -9,7 +9,7 @@ async function readProject(relativePath: string) {
 	return parseProjectSource(await fs.readFile(new URL(relativePath, import.meta.url), 'utf8'));
 }
 
-describe('group compiler metadata and cache', () => {
+describe('group compiler metadata and reused syntax', () => {
 	it('rejects duplicate sibling names across entries but permits matching names under different parents', async () => {
 		const project = parseProjectSource(`8f4e/v1
 entry main
@@ -45,7 +45,7 @@ entryEnd`);
 		});
 	});
 
-	it('preserves mixed declaration order per entry when reusing cached module ASTs', async () => {
+	it('preserves mixed declaration order per entry when reusing module ASTs', async () => {
 		const project = parseProjectSource(`8f4e/v1
 entry main
 module rootA
@@ -71,7 +71,7 @@ groupEnd
 module alternateRoot
 moduleEnd
 entryEnd`);
-		const parser = createTestBlockParser();
+		const parser = createTestBlockParser(project);
 		const first = await compileProject(project, { parseBlock: parser.parseBlock });
 		const order = (result: typeof first) =>
 			Object.values(result.compiledModules)
@@ -96,19 +96,16 @@ entryEnd`);
 			['other/voiceA', 'other/main'],
 			['alternateRoot', 'alternate'],
 		]);
-		expect(parser.stats.hits).toBeGreaterThan(0);
 	});
 	it('re-resolves scalar initializers and restores declaration defaults when removed', async () => {
 		const project = await readProject('./groups/scalar-initializers.test.8f4e');
 		const group = getProjectGroups(project)[0]!;
-		const parser = createTestBlockParser();
+		const parser = createTestBlockParser(project);
 		const first = await compileProject(project, { parseBlock: parser.parseBlock });
-		const previousHits = parser.stats.hits;
 		const initializerRow = group.code.findIndex(line => line.startsWith('init &foo '));
 		group.code[initializerRow] = 'init &foo 22';
 
 		const second = await compileProject(project, { parseBlock: parser.parseBlock });
-		expect(parser.stats.hits).toBeGreaterThan(previousHits);
 		expect(
 			first.memoryDefaultsByModuleId['values/processor']![first.memoryPlan.modules['values/processor'].memory.foo.id]!
 				.value
@@ -128,17 +125,15 @@ entryEnd`);
 		).toBe(3);
 	});
 
-	it('re-resolves group initializers without changing cached declaration source', async () => {
+	it('re-resolves group initializers without changing reused declaration syntax', async () => {
 		const project = await readProject('./groups/pointer-initializers.test.8f4e');
 		const group = getProjectGroups(project)[0]!;
-		const parser = createTestBlockParser();
+		const parser = createTestBlockParser(project);
 		const first = await compileProject(project, { parseBlock: parser.parseBlock });
-		const previousHits = parser.stats.hits;
 		const initializerRow = group.code.findIndex(line => line.startsWith('init '));
 		group.code[initializerRow] = 'init &input &source:alternate';
 
 		const second = await compileProject(project, { parseBlock: parser.parseBlock });
-		expect(parser.stats.hits).toBeGreaterThan(previousHits);
 		expect(
 			second.memoryDefaultsByModuleId['synth/processor']![second.memoryPlan.modules['synth/processor'].memory.input.id]!
 				.value
@@ -170,11 +165,10 @@ entryEnd`);
 		).toBe(2);
 	});
 
-	it('re-resolves passed namespaces when cached child ASTs are unchanged', async () => {
+	it('re-resolves passed namespaces when child ASTs are reused', async () => {
 		const project = await readProject('./groups/constant-namespace-passes.test.8f4e');
-		const parser = createTestBlockParser();
-		await compileProject(project, { parseBlock: parser.parseBlock });
-		const previousHits = parser.stats.hits;
+		const parser = createTestBlockParser(project);
+		const first = await compileProject(project, { parseBlock: parser.parseBlock });
 		project.constants[0]!.code = [
 			'constants env',
 			'const SAMPLE_RATE 96000',
@@ -184,7 +178,9 @@ entryEnd`);
 
 		const second = await compileProject(project, { parseBlock: parser.parseBlock });
 
-		expect(parser.stats.hits).toBeGreaterThan(previousHits);
+		expect(
+			first.memoryDefaultsByModuleId['audio/voice']![first.memoryPlan.modules['audio/voice'].memory.rate.id]!.value
+		).toBe(48_000);
 		expect(
 			second.memoryDefaultsByModuleId['audio/voice']![second.memoryPlan.modules['audio/voice'].memory.rate.id]!.value
 		).toBe(96_000);

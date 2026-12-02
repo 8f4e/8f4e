@@ -11,7 +11,7 @@ import type { StackAnalysisResult } from './semantic';
 /** The concrete overload selected for a call, also available for generated entry dispatchers. */
 export interface ResolvedCall {
 	targetFunctionId: string;
-	signature: FunctionSignature;
+	readonly signature: FunctionSignature;
 }
 
 export type CompiledStackAnalysisLine = {
@@ -29,7 +29,7 @@ export interface CompiledModule {
 	index: number;
 	id: string;
 	executionEntryName: string;
-	ast: ComposedModuleAST;
+	readonly ast: ComposedModuleAST;
 	stackAnalysis?: CompiledStackAnalysisLine[];
 	skipExecutionInCycle?: boolean;
 }
@@ -48,7 +48,7 @@ export interface FunctionMetadata {
 	id: string;
 	/** Source-level callable name written by the user. */
 	name: string;
-	signature: FunctionSignature;
+	readonly signature: FunctionSignature;
 	import?: FunctionImportMetadata;
 	exportName?: string;
 	isImpure?: boolean;
@@ -79,7 +79,7 @@ export interface FunctionRegistry {
 
 /** Source and semantic metadata for a compiled function. */
 export interface CompiledFunction extends FunctionMetadata {
-	ast: ComposedFunctionAST;
+	readonly ast: ComposedFunctionAST;
 	stackAnalysis?: CompiledStackAnalysisLine[];
 }
 
@@ -109,9 +109,9 @@ export type CompileResult = {
 
 /** Source origin for blocks expanded from built-in or external includes. */
 export interface IncludedSourceMetadata {
-	kind: 'include';
-	includeId: string;
-	symbolName: string;
+	readonly kind: 'include';
+	readonly includeId: string;
+	readonly symbolName: string;
 }
 
 /** Source origin metadata carried with source blocks. */

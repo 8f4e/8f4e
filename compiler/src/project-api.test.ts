@@ -107,7 +107,9 @@ entryEnd`);
 
 		const { minPages, maxPages } = relocatedResult.memoryImportLimits;
 		const memory = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
-		const { instance } = await WebAssembly.instantiate(relocatedResult.codeBuffer, { host: { memory } });
+		const { instance } = await WebAssembly.instantiate(new Uint8Array(relocatedResult.codeBuffer), {
+			host: { memory },
+		});
 		(instance.exports.initDefaults as CallableFunction)();
 		(instance.exports.main as CallableFunction)();
 

@@ -101,14 +101,14 @@ export const INIT_DEFAULTS_EXPORT_NAME = 'initDefaults';
 
 /** A named parameter in declaration order. */
 export interface FunctionParameter {
-	name: string;
-	type: FunctionValueType;
+	readonly name: string;
+	readonly type: FunctionValueType;
 }
 
 /** Language-level function parameters and return value types. */
 export interface FunctionSignature {
-	parameters: FunctionParameter[];
-	returns: FunctionValueType[];
+	readonly parameters: readonly FunctionParameter[];
+	readonly returns: readonly FunctionValueType[];
 }
 
 /** Optional source documentation for one concrete function declaration. */

@@ -17,8 +17,8 @@
 - Choose diagnostic domains by detection phase. Public tokenizer helpers return `SyntaxResult` failure data for
   token or argument shape. Use `syntaxErrorAt` or `getError` from `@8f4e/compiler-diagnostics` to construct a
   located `CompilerError`. Keep default wording in the syntax and semantic registries.
-- Preserve each line's required `diagnosticSource` through compiler passes. Bind parser-provided syntax to the current
-  source without mutating the parser's result. Hosts own any syntax reuse policy.
+- Preserve each line's required `diagnosticSource` through compiler passes. Keep published syntax read-only, including
+  nested operands and signatures. The composer binds parser-provided syntax to the current source; hosts own reuse policy.
 - Downstream stages rely on tokenizer validation and semantic normalization. Keep diagnostics block-relative.
 - Extend `tests/**/*.test.8f4e` for language and generated-program behavior and
   `tests/errors/**/*.error.8f4e` for diagnostics. Use TypeScript tests for host APIs, generated inputs and

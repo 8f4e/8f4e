@@ -2,7 +2,7 @@ import { type CompileResult, ErrorCode, getProjectModules } from '@8f4e/language
 import { composeProgram } from '@8f4e/program-composer/internal';
 import { compileSubProgram } from '@8f4e/sub-program/internal';
 import { describe, expect, it, vi } from 'vitest';
-import { compileProject, parseProjectSource } from '../src';
+import { compileProject, parseProjectSource, parseSourceBlock } from '../src';
 import { createTestBlockParser } from './testBlockParser';
 import { createMemory } from './testUtils';
 
@@ -32,12 +32,25 @@ describe('native compiler assertions', () => {
 		'keeps typed callbacks distinct for %s assertions on the same source line',
 		async (type, start, end, entry) => {
 			const program = composeProgram(
-				parseProjectSource(`8f4e/v1\n${start}\npush 7\nassertEqual 7\npush 0.5\nassertEqual 0.5\n${end}`)
+				parseProjectSource(`8f4e/v1\n${start}\npush 7\nassertEqual 7\npush 0.5\nassertEqual 0.5\n${end}`),
+				code => {
+					const parsed = parseSourceBlock(code);
+					if (!parsed.ok) return parsed;
+					const [first, second] = parsed.value.lines.filter(line => line.instruction === 'assertEqual');
+					// Simulate two generated operations sharing a source location without changing the parsed AST.
+					return {
+						ok: true,
+						value: {
+							...parsed.value,
+							lines: parsed.value.lines.map(line =>
+								line === second ? { ...line, lineNumber: first.lineNumber } : line
+							),
+						},
+					};
+				}
 			);
 			const [block] = type === 'module' ? program.ast.modules : program.ast.functions;
-			const [first, second] = block.lines.filter(line => line.instruction === 'assertEqual');
-			// Simulate two generated operations sharing a source location.
-			second.lineNumber = first.lineNumber;
+			const [first] = block.lines.filter(line => line.instruction === 'assertEqual');
 
 			const result = compileSubProgram(program, { enableAssertions: true });
 			expect(result.assertionSites?.map(({ siteId, lineNumber }) => [siteId, lineNumber])).toEqual([
@@ -334,7 +347,7 @@ entryEnd`,
 		expect(equal).toHaveBeenCalledWith(2, 2, 1);
 	});
 
-	it('tracks physical lines, nested names, skipped sites, and repeated invocations across cached compilations', async () => {
+	it('tracks physical lines, nested names, skipped sites, and repeated invocations across compilations with reused syntax', async () => {
 		const project = parseProjectSource(`8f4e/v1
 entry main
 group parent
@@ -368,20 +381,19 @@ moduleEnd
 entryEnd
 groupEnd
 entryEnd`);
-		const parser = createTestBlockParser();
+		const parser = createTestBlockParser(project);
 		const options = { enableAssertions: true, parseBlock: parser.parseBlock };
 		const result = await compileProject(project, options);
-		const cached = await compileProject(project, options);
-		expect(parser.stats.hits).toBeGreaterThan(0);
-		expect(cached.codeBuffer).toEqual(result.codeBuffer);
-		expect(cached.assertionSites).toEqual(result.assertionSites);
+		const reused = await compileProject(project, options);
+		expect(reused.codeBuffer).toEqual(result.codeBuffer);
+		expect(reused.assertionSites).toEqual(result.assertionSites);
 		expect(result.assertionSites).toMatchObject([
 			{ siteId: 0, codeBlockId: 'repeated', projectGroupPath: 'parent/child', lineNumber: 6 },
 			{ siteId: 1, codeBlockId: 'repeated', projectGroupPath: 'parent', lineNumber: 2 },
 			{ siteId: 2, codeBlockId: 'helper', codeBlockType: 'function', projectGroupPath: 'parent/child', lineNumber: 4 },
 		]);
 		const condition = vi.fn();
-		const runtime = await instantiate(cached, { assertCondition: condition });
+		const runtime = await instantiate(reused, { assertCondition: condition });
 		runtime.exports.main();
 		expect(condition.mock.calls).toEqual([
 			[1, 2],

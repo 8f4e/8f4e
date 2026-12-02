@@ -104,7 +104,7 @@ function toSplitByteTokens(arg: Argument): SplitByteToken[] {
  * Collects all arguments from position `start` onward as split-byte tokens.
  * Throws SPLIT_HEX_MIXED_TOKENS if any argument is not a valid split-byte candidate.
  */
-function collectSplitByteTokens(args: Array<Argument>, start: number): SplitByteToken[] {
+function collectSplitByteTokens(args: readonly Argument[], start: number): SplitByteToken[] {
 	const tokens: SplitByteToken[] = [];
 	for (let i = start; i < args.length; i++) {
 		if (!isSplitByteCandidate(args[i])) {
@@ -134,7 +134,7 @@ function collectSplitByteTokens(args: Array<Argument>, start: number): SplitByte
  * @returns Parsed memory instruction arguments with shape information
  * @throws {SyntaxIssue} If required arguments are missing or the token sequence is invalid
  */
-export function parseMemoryInstructionArgumentsShape(args: Array<Argument>): ParsedMemoryInstructionArguments {
+export function parseMemoryInstructionArgumentsShape(args: readonly Argument[]): ParsedMemoryInstructionArguments {
 	if (!args[0]) {
 		throw new SyntaxIssue(SyntaxErrorCode.MISSING_ARGUMENT);
 	}

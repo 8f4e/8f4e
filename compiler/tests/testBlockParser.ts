@@ -1,3 +1,5 @@
+import type { ProjectObjectModel } from '@8f4e/language-spec';
+import { vi } from 'vitest';
 import { parseSourceBlock, type SourceBlockParser } from '../src';
 
 function freezeSyntax(value: unknown): void {
@@ -6,24 +8,33 @@ function freezeSyntax(value: unknown): void {
 	Object.freeze(value);
 }
 
-/** Supplies reusable syntax without depending on the editor's cache policy. */
-export function createTestBlockParser() {
-	const syntax = new Map<string, Extract<ReturnType<SourceBlockParser>, { ok: true }>>();
-	const stats = { hits: 0, misses: 0 };
-	const parseBlock: SourceBlockParser = code => {
-		const key = JSON.stringify(code);
-		const previous = syntax.get(key);
-		if (previous) {
-			stats.hits++;
-			return previous;
-		}
-		stats.misses++;
+function authoredSourceBlocks(project: ProjectObjectModel): string[][] {
+	return [
+		...project.constants.map(block => block.code),
+		...project.functions.map(block => block.code),
+		...project.execution.flatMap(block => (block.type === 'group' ? authoredSourceBlocks(block) : [block.code])),
+	];
+}
+
+/** Supplies the same pre-parsed immutable fixtures for unchanged source; changed blocks use the normal parser. */
+export function createTestBlockParser(
+	project: ProjectObjectModel,
+	additionalBlocks: readonly (readonly string[])[] = []
+) {
+	const fixtures = new Map<string, Extract<ReturnType<SourceBlockParser>, { ok: true }>>();
+	for (const code of [...authoredSourceBlocks(project), ...additionalBlocks]) {
 		const result = parseSourceBlock(code);
-		if (result.ok) {
-			freezeSyntax(result.value);
-			syntax.set(key, result);
-		}
-		return result;
+		if (!result.ok) throw new Error(result.issue.message);
+		freezeSyntax(result);
+		fixtures.set(JSON.stringify(code), result);
+	}
+	const parseBlock = vi.fn<SourceBlockParser>(code => fixtures.get(JSON.stringify(code)) ?? parseSourceBlock(code));
+	return {
+		parseBlock,
+		getAST(code: readonly string[]) {
+			const fixture = fixtures.get(JSON.stringify(code));
+			if (!fixture) throw new Error('Expected pre-parsed source fixture');
+			return fixture.value;
+		},
 	};
-	return { parseBlock, stats, getAST: (code: readonly string[]) => syntax.get(JSON.stringify(code))?.value };
 }

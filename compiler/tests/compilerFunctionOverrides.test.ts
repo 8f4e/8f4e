@@ -6,7 +6,7 @@ import { createTestBlockParser } from './testBlockParser';
 import { createMemory, getExportedFunction, instantiateFixtureProgramSource } from './testUtils';
 
 describe('function override metadata', () => {
-	test('updates the winner when declarations move or are removed with a reused cache', async () => {
+	test('updates the winner when declarations move or are removed with reused syntax', async () => {
 		const project = parseProjectSource(`8f4e/v1
 function selected
 #export
@@ -18,7 +18,7 @@ function selected
 push 2
 functionEnd int
 `);
-		const parser = createTestBlockParser();
+		const parser = createTestBlockParser(project);
 		const selectedValue = async () => {
 			const saved = structuredClone(project);
 			const compiled = await compileProject(project, { parseBlock: parser.parseBlock });

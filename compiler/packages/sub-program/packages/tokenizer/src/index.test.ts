@@ -1,28 +1,30 @@
-import { CompilerError } from '@8f4e/compiler-diagnostics';
 import { ArgumentType, isCompilerDirectiveLine, isMemoryDeclarationLine } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
-import { compileToAST } from './index';
+import { parseValidSourceBlock } from '../tests/helpers';
+import { parseSourceBlock } from './index';
 import { SyntaxErrorCode } from './syntax/syntaxError';
 
 /** Compiles source through the production AST path and returns the parsed instruction stream. */
 function compileLinesFromAST(code: string[]) {
-	return compileToAST(code, { kind: 'document' }).lines;
+	return parseValidSourceBlock(code).lines;
 }
 
-describe('compileToAST', () => {
+describe('parseSourceBlock', () => {
 	it('rejects project-scope pass declarations inside compiler source blocks', () => {
-		expect(() => compileToAST(['module synth', 'pass SAMPLE_RATE', 'moduleEnd'], { kind: 'document' })).toThrow(
-			expect.objectContaining({
-				diagnostic: expect.objectContaining({ code: SyntaxErrorCode.UNRECOGNISED_INSTRUCTION }),
-			})
-		);
+		expect(parseSourceBlock(['module synth', 'pass SAMPLE_RATE', 'moduleEnd'])).toMatchObject({
+			ok: false,
+			issue: { code: SyntaxErrorCode.UNRECOGNISED_INSTRUCTION },
+		});
 	});
 
 	it('constructs module metadata from the source-block parse path', () => {
-		const ast = compileToAST(
-			['module target', '#skipExecution', 'int counter', 'int sourceStart &source:buffer', 'moduleEnd'],
-			{ kind: 'document' }
-		);
+		const ast = parseValidSourceBlock([
+			'module target',
+			'#skipExecution',
+			'int counter',
+			'int sourceStart &source:buffer',
+			'moduleEnd',
+		]);
 
 		expect(ast).toMatchObject({
 			type: 'module',
@@ -35,9 +37,9 @@ describe('compileToAST', () => {
 		expect(ast.lines.find(line => line.instruction === '#skipExecution')).toMatchObject({
 			instruction: '#skipExecution',
 		});
-		expect(ast.lines.filter(isMemoryDeclarationLine).map(line => line.arguments[0].value)).toEqual([
-			'counter',
-			'sourceStart',
+		expect(ast.lines.filter(isMemoryDeclarationLine).map(line => line.arguments[0])).toMatchObject([
+			{ type: ArgumentType.IDENTIFIER, value: 'counter' },
+			{ type: ArgumentType.IDENTIFIER, value: 'sourceStart' },
 		]);
 	});
 
@@ -51,24 +53,22 @@ describe('compileToAST', () => {
 		{ moduleName: 'voice:left', errorCode: SyntaxErrorCode.INVALID_IDENTIFIER },
 		{ moduleName: 'voice.left', errorCode: SyntaxErrorCode.INVALID_IDENTIFIER },
 	])('rejects the invalid module name $moduleName through the production AST path', ({ moduleName, errorCode }) => {
-		expect(() => compileToAST([`module ${moduleName}`, 'moduleEnd'], { kind: 'document' })).toThrow(
-			expect.objectContaining({ diagnostic: expect.objectContaining({ code: errorCode }) })
-		);
+		expect(parseSourceBlock([`module ${moduleName}`, 'moduleEnd'])).toMatchObject({
+			ok: false,
+			issue: { code: errorCode },
+		});
 	});
 
 	it('constructs function metadata from the source-block parse path', () => {
-		const ast = compileToAST(
-			[
-				'const SCALE 2',
-				'function mix',
-				'#export mixExport',
-				'param int left',
-				'param float right',
-				'push left',
-				'functionEnd int float',
-			],
-			{ kind: 'document' }
-		);
+		const ast = parseValidSourceBlock([
+			'const SCALE 2',
+			'function mix',
+			'#export mixExport',
+			'param int left',
+			'param float right',
+			'push left',
+			'functionEnd int float',
+		]);
 
 		expect(ast).toMatchObject({
 			type: 'function',
@@ -88,15 +88,10 @@ describe('compileToAST', () => {
 	});
 
 	it('rejects memory declarations in function blocks', () => {
-		expect(() => compileToAST(['function mix', 'int value', 'functionEnd'], { kind: 'document' })).toThrow(
-			expect.objectContaining({
-				diagnostic: expect.objectContaining({
-					code: SyntaxErrorCode.INSTRUCTION_NOT_ALLOWED_IN_BLOCK,
-					instruction: 'int',
-					location: expect.objectContaining({ lineNumber: 1 }),
-				}),
-			})
-		);
+		expect(parseSourceBlock(['function mix', 'int value', 'functionEnd'])).toMatchObject({
+			ok: false,
+			issue: { code: SyntaxErrorCode.INSTRUCTION_NOT_ALLOWED_IN_BLOCK, line: { instruction: 'int', lineNumber: 1 } },
+		});
 	});
 
 	it('rejects source blocks nested inside source blocks', () => {
@@ -106,40 +101,27 @@ describe('compileToAST', () => {
 			['module synth', 'constants values', 'constantsEnd', 'moduleEnd'],
 			['constants env', 'module synth', 'moduleEnd', 'constantsEnd'],
 		]) {
-			expect(() => compileToAST(code, { kind: 'document' })).toThrow(
-				expect.objectContaining({
-					diagnostic: expect.objectContaining({ code: SyntaxErrorCode.INSTRUCTION_NOT_ALLOWED_IN_BLOCK }),
-				})
-			);
+			expect(parseSourceBlock(code)).toMatchObject({
+				ok: false,
+				issue: { code: SyntaxErrorCode.INSTRUCTION_NOT_ALLOWED_IN_BLOCK },
+			});
 		}
 	});
 
 	it('rejects instructions that are not allowed in constants blocks', () => {
-		expect(() => compileToAST(['constants values', 'push 1', 'constantsEnd'], { kind: 'document' })).toThrow(
-			expect.objectContaining({
-				diagnostic: expect.objectContaining({
-					code: SyntaxErrorCode.INSTRUCTION_NOT_ALLOWED_IN_BLOCK,
-					instruction: 'push',
-					location: expect.objectContaining({ lineNumber: 1 }),
-				}),
-			})
-		);
+		expect(parseSourceBlock(['constants values', 'push 1', 'constantsEnd'])).toMatchObject({
+			ok: false,
+			issue: { code: SyntaxErrorCode.INSTRUCTION_NOT_ALLOWED_IN_BLOCK, line: { instruction: 'push', lineNumber: 1 } },
+		});
 	});
 
 	it('rejects instructions that are not allowed in map blocks', () => {
-		expect(() =>
-			compileToAST(['module synth', 'mapBegin int', 'push 1', 'map 0 10', 'mapEnd int', 'moduleEnd'], {
-				kind: 'document',
-			})
-		).toThrow(
-			expect.objectContaining({
-				diagnostic: expect.objectContaining({
-					code: SyntaxErrorCode.INSTRUCTION_NOT_ALLOWED_IN_BLOCK,
-					instruction: 'push',
-					location: expect.objectContaining({ lineNumber: 2 }),
-				}),
-			})
-		);
+		expect(
+			parseSourceBlock(['module synth', 'mapBegin int', 'push 1', 'map 0 10', 'mapEnd int', 'moduleEnd'])
+		).toMatchObject({
+			ok: false,
+			issue: { code: SyntaxErrorCode.INSTRUCTION_NOT_ALLOWED_IN_BLOCK, line: { instruction: 'push', lineNumber: 2 } },
+		});
 	});
 
 	it('rejects instructions outside their required parser block placement', () => {
@@ -148,43 +130,41 @@ describe('compileToAST', () => {
 			['module synth', 'return', 'moduleEnd'],
 			['function helper', 'exitIfTrue', 'functionEnd'],
 		]) {
-			expect(() => compileToAST(code, { kind: 'document' })).toThrow(
-				expect.objectContaining({
-					diagnostic: expect.objectContaining({ code: SyntaxErrorCode.INSTRUCTION_NOT_ALLOWED_IN_BLOCK }),
-				})
-			);
+			expect(parseSourceBlock(code)).toMatchObject({
+				ok: false,
+				issue: { code: SyntaxErrorCode.INSTRUCTION_NOT_ALLOWED_IN_BLOCK },
+			});
 		}
 	});
 
 	it('rejects nested map blocks', () => {
-		expect(() =>
-			compileToAST(
-				['module synth', 'mapBegin int', 'mapBegin int', 'map 0 10', 'mapEnd int', 'mapEnd int', 'moduleEnd'],
-				{ kind: 'document' }
-			)
-		).toThrow(
-			expect.objectContaining({
-				diagnostic: expect.objectContaining({
-					code: SyntaxErrorCode.INSTRUCTION_NOT_ALLOWED_IN_BLOCK,
-					instruction: 'mapBegin',
-					location: expect.objectContaining({ lineNumber: 2 }),
-				}),
-			})
-		);
+		expect(
+			parseSourceBlock([
+				'module synth',
+				'mapBegin int',
+				'mapBegin int',
+				'map 0 10',
+				'mapEnd int',
+				'mapEnd int',
+				'moduleEnd',
+			])
+		).toMatchObject({
+			ok: false,
+			issue: {
+				code: SyntaxErrorCode.INSTRUCTION_NOT_ALLOWED_IN_BLOCK,
+				line: { instruction: 'mapBegin', lineNumber: 2 },
+			},
+		});
 	});
 
 	it('allows loop nesting under modules, functions, and loops', () => {
-		expect(() =>
-			compileToAST(['function helper', 'loop', 'loop', 'loopIndex', 'loopEnd', 'loopEnd', 'functionEnd'], {
-				kind: 'document',
-			})
-		).not.toThrow();
+		expect(
+			parseSourceBlock(['function helper', 'loop', 'loop', 'loopIndex', 'loopEnd', 'loopEnd', 'functionEnd'])
+		).toMatchObject({ ok: true });
 	});
 
 	it('constructs imported function metadata from the source-block parse path', () => {
-		const ast = compileToAST(['function hostLog', '#import "log.value"', 'param int value', 'functionEnd'], {
-			kind: 'document',
-		});
+		const ast = parseValidSourceBlock(['function hostLog', '#import "log.value"', 'param int value', 'functionEnd']);
 
 		expect(ast).toMatchObject({
 			type: 'function',
@@ -194,7 +174,7 @@ describe('compileToAST', () => {
 	});
 
 	it('constructs constants metadata from the source-block parse path', () => {
-		const ast = compileToAST(['constants sizes', 'const COUNT 4', 'constantsEnd'], { kind: 'document' });
+		const ast = parseValidSourceBlock(['constants sizes', 'const COUNT 4', 'constantsEnd']);
 
 		expect(ast).toMatchObject({
 			type: 'constants',
@@ -204,7 +184,7 @@ describe('compileToAST', () => {
 	});
 });
 
-describe('compileToAST line parsing', () => {
+describe('parseSourceBlock line parsing', () => {
 	it('folds dash argument continuation lines into the previous instruction', () => {
 		const split = compileLinesFromAST(['module test', 'float*', '- readHead', '- &source:samples', 'moduleEnd']);
 		const singleLine = compileLinesFromAST(['module test', 'float* readHead &source:samples', 'moduleEnd']);
@@ -252,15 +232,14 @@ describe('compileToAST line parsing', () => {
 	});
 
 	it('rejects bare dash argument continuation lines', () => {
-		expect(() => compileLinesFromAST(['module test', 'push 1', '-', 'moduleEnd'])).toThrow(
-			expect.objectContaining({ diagnostic: expect.objectContaining({ code: SyntaxErrorCode.MISSING_ARGUMENT }) })
-		);
+		expect(parseSourceBlock(['module test', 'push 1', '-', 'moduleEnd'])).toMatchObject({
+			ok: false,
+			issue: { code: SyntaxErrorCode.MISSING_ARGUMENT },
+		});
 	});
 
 	it('rejects dash argument continuation lines without a previous instruction', () => {
-		expect(() => compileLinesFromAST(['- 1'])).toThrow(
-			expect.objectContaining({ diagnostic: expect.objectContaining({ code: SyntaxErrorCode.INVALID_ARGUMENT }) })
-		);
+		expect(parseSourceBlock(['- 1'])).toMatchObject({ ok: false, issue: { code: SyntaxErrorCode.INVALID_ARGUMENT } });
 	});
 
 	it('uses actual line numbers', () => {
@@ -292,37 +271,31 @@ describe('compileToAST line parsing', () => {
 	});
 
 	it('rejects module directives after the module prologue', () => {
-		expect(() => compileLinesFromAST(['module test', 'int counter', '#skipExecution', 'moduleEnd'])).toThrow(
-			expect.objectContaining({
-				diagnostic: expect.objectContaining({ code: SyntaxErrorCode.COMPILER_DIRECTIVE_MUST_BE_PROLOGUE }),
-			})
-		);
+		expect(parseSourceBlock(['module test', 'int counter', '#skipExecution', 'moduleEnd'])).toMatchObject({
+			ok: false,
+			issue: { code: SyntaxErrorCode.COMPILER_DIRECTIVE_MUST_BE_PROLOGUE },
+		});
 	});
 
 	it('rejects function directives after the function prologue', () => {
-		expect(() =>
-			compileLinesFromAST(['function readValue', 'param int address', '#impure', 'functionEnd int'])
-		).toThrow(
-			expect.objectContaining({
-				diagnostic: expect.objectContaining({ code: SyntaxErrorCode.COMPILER_DIRECTIVE_MUST_BE_PROLOGUE }),
-			})
-		);
+		expect(parseSourceBlock(['function readValue', 'param int address', '#impure', 'functionEnd int'])).toMatchObject({
+			ok: false,
+			issue: { code: SyntaxErrorCode.COMPILER_DIRECTIVE_MUST_BE_PROLOGUE },
+		});
 	});
 
 	it('rejects directives nested inside non-prologue blocks', () => {
-		expect(() => compileLinesFromAST(['module test', 'if', '#loopCap 20', 'ifEnd', 'moduleEnd'])).toThrow(
-			expect.objectContaining({
-				diagnostic: expect.objectContaining({ code: SyntaxErrorCode.COMPILER_DIRECTIVE_MUST_BE_PROLOGUE }),
-			})
-		);
+		expect(parseSourceBlock(['module test', 'if', '#loopCap 20', 'ifEnd', 'moduleEnd'])).toMatchObject({
+			ok: false,
+			issue: { code: SyntaxErrorCode.COMPILER_DIRECTIVE_MUST_BE_PROLOGUE },
+		});
 	});
 
 	it('rejects directives before any module or function prologue', () => {
-		expect(() => compileLinesFromAST(['#skipExecution'])).toThrow(
-			expect.objectContaining({
-				diagnostic: expect.objectContaining({ code: SyntaxErrorCode.COMPILER_DIRECTIVE_MUST_BE_PROLOGUE }),
-			})
-		);
+		expect(parseSourceBlock(['#skipExecution'])).toMatchObject({
+			ok: false,
+			issue: { code: SyntaxErrorCode.COMPILER_DIRECTIVE_MUST_BE_PROLOGUE },
+		});
 	});
 
 	it('pairs if with ifEnd metadata without rewriting source arguments', () => {
@@ -387,19 +360,18 @@ describe('compileToAST line parsing', () => {
 			'moduleEnd',
 		]);
 
-		expect(ast[2].ifBlock).toMatchObject({
-			matchingIfEndIndex: 6,
-			resultTypes: [],
-			hasElse: true,
+		expect(ast[2]).toMatchObject({
+			instruction: 'if',
+			ifBlock: { matchingIfEndIndex: 6, resultTypes: [], hasElse: true },
 		});
 	});
 
 	it('rejects else without an open if block', () => {
-		expect(() => compileLinesFromAST(['else'])).toThrow(CompilerError);
+		expect(parseSourceBlock(['else'])).toMatchObject({ ok: false });
 	});
 
 	it('rejects unclosed if blocks', () => {
-		expect(() => compileLinesFromAST(['module test', 'push 1', 'if', 'push 10'])).toThrow(CompilerError);
+		expect(parseSourceBlock(['module test', 'push 1', 'if', 'push 10'])).toMatchObject({ ok: false });
 	});
 
 	it('pairs block with blockEnd metadata without rewriting source arguments', () => {
@@ -425,56 +397,49 @@ describe('compileToAST line parsing', () => {
 	it('pairs block with blockEnd float metadata', () => {
 		const ast = compileLinesFromAST(['module test', 'block', 'push 1.0', 'blockEnd float', 'moduleEnd']);
 
-		expect(ast[1].blockBlock).toMatchObject({
-			matchingBlockEndIndex: 3,
-			resultTypes: ['float'],
+		expect(ast[1]).toMatchObject({
+			instruction: 'block',
+			blockBlock: { matchingBlockEndIndex: 3, resultTypes: ['float'] },
 		});
-		expect(ast[3].blockEndBlock).toMatchObject({
-			matchingBlockIndex: 1,
-			resultTypes: ['float'],
+		expect(ast[3]).toMatchObject({
+			instruction: 'blockEnd',
+			blockEndBlock: { matchingBlockIndex: 1, resultTypes: ['float'] },
 		});
 	});
 
 	it('pairs bare block with bare blockEnd as no-result', () => {
 		const ast = compileLinesFromAST(['module test', 'block', 'push 1', 'blockEnd', 'moduleEnd']);
 
-		expect(ast[1].blockBlock).toMatchObject({
-			matchingBlockEndIndex: 3,
-			resultTypes: [],
+		expect(ast[1]).toMatchObject({
+			instruction: 'block',
+			blockBlock: { matchingBlockEndIndex: 3, resultTypes: [] },
 		});
-		expect(ast[3].blockEndBlock).toMatchObject({
-			matchingBlockIndex: 1,
-			resultTypes: [],
+		expect(ast[3]).toMatchObject({
+			instruction: 'blockEnd',
+			blockEndBlock: { matchingBlockIndex: 1, resultTypes: [] },
 		});
 	});
 
 	it('rejects block with a type argument', () => {
-		expect(() => compileLinesFromAST(['block int'])).toThrow(CompilerError);
+		expect(parseSourceBlock(['block int'])).toMatchObject({ ok: false });
 	});
 
 	it('rejects blockEnd with an invalid type argument', () => {
-		expect(() => compileLinesFromAST(['module test', 'block', 'blockEnd void', 'moduleEnd'])).toThrowError(
-			CompilerError
-		);
+		expect(parseSourceBlock(['module test', 'block', 'blockEnd void', 'moduleEnd'])).toMatchObject({ ok: false });
 	});
 
 	it('rejects unexpected blockEnd without a matching block', () => {
-		expect(() => compileLinesFromAST(['blockEnd'])).toThrow(CompilerError);
+		expect(parseSourceBlock(['blockEnd'])).toMatchObject({ ok: false });
 	});
 
 	it('rejects unclosed block blocks', () => {
-		expect(() => compileLinesFromAST(['module test', 'block', 'push 1'])).toThrow(CompilerError);
+		expect(parseSourceBlock(['module test', 'block', 'push 1'])).toMatchObject({ ok: false });
 	});
 
 	it('exposes the source location in block structure diagnostics', () => {
-		let thrownError: CompilerError | undefined;
-		try {
-			compileLinesFromAST(['module test', 'push 1', 'if', 'push 10']);
-		} catch (error) {
-			thrownError = error as CompilerError;
-		}
-		expect(thrownError).toBeInstanceOf(CompilerError);
-		expect(thrownError?.diagnostic.location).toEqual({ kind: 'document', lineNumber: 2 });
-		expect(thrownError?.diagnostic.instruction).toBe('if');
+		expect(parseSourceBlock(['module test', 'push 1', 'if', 'push 10'])).toMatchObject({
+			ok: false,
+			issue: { line: { lineNumber: 2, instruction: 'if' } },
+		});
 	});
 });

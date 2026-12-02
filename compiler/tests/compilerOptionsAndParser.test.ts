@@ -1,11 +1,41 @@
 import { createFunctionId, isMemoryDeclarationLine } from '@8f4e/language-spec';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, expectTypeOf, test } from 'vitest';
 
-import { compileProject, parseProjectSource } from '../src';
+import { compileProject, parseProjectSource, type SourceBlockParseResult } from '../src';
 import { createTestBlockParser } from './testBlockParser';
 import { compileFixtureProgramSource, createMemory, getExportedFunction } from './testUtils';
 
 describe('compiler options and injected block parser', () => {
+	test('exposes immutable shared syntax through the parser and compiler APIs', () => {
+		// Compile the contract without executing its deliberately invalid assignments.
+		const check = (
+			parsed: Extract<SourceBlockParseResult, { ok: true }>,
+			compiled: Awaited<ReturnType<typeof compileProject>>
+		) => {
+			// @ts-expect-error Parsed syntax lines are read-only.
+			parsed.value.lines.push(parsed.value.lines[0]);
+			const parsedPush = parsed.value.lines.find(line => line.instruction === 'push');
+			if (parsedPush?.arguments[0].type === 'literal') {
+				// @ts-expect-error A shared parsed operand cannot be edited.
+				parsedPush.arguments[0].value = 7;
+			}
+			const module = compiled.compiledModules.example.ast;
+			// @ts-expect-error Compiled syntax lines are read-only as well.
+			module.lines[0] = module.lines[1];
+			const compiledPush = module.lines.find(line => line.instruction === 'push');
+			if (compiledPush?.arguments[0].type === 'literal') {
+				// @ts-expect-error A compiled operand may share its parser's syntax.
+				compiledPush.arguments[0].value = 7;
+			}
+			const fn = compiled.compiledFunctions!.example;
+			// @ts-expect-error Published signature parameter objects and return arrays are immutable.
+			fn.signature.parameters[0].name = 'edited';
+			// @ts-expect-error Compiled AST signature arrays are read-only.
+			fn.ast.signature.returns.push('int');
+		};
+		expectTypeOf(check).toBeFunction();
+	});
+
 	test('always exposes AST and exposes stack analysis only when requested', async () => {
 		const source = `
 8f4e/v1
@@ -97,7 +127,7 @@ constantsEnd
 		]);
 	});
 
-	test('reuses cached AST entries when recompiling unchanged source', async () => {
+	test('uses the supplied parser for modules and functions', async () => {
 		const source = `
 8f4e/v1
 
@@ -111,17 +141,14 @@ function cachedFunction
 push 1
 functionEnd int
 `;
-		const parser = createTestBlockParser();
-		const first = await compileFixtureProgramSource(source, { parseBlock: parser.parseBlock });
-		const cachedModuleAst = parser.getAST(first.project.execution[0].code);
-		const cachedFunctionAst = parser.getAST(first.project.functions[0].code);
-		const second = await compileFixtureProgramSource(source, { parseBlock: parser.parseBlock });
+		const project = parseProjectSource(source.trimStart());
+		const parser = createTestBlockParser(project);
+		const expected = await compileProject(project);
+		const result = await compileProject(project, { parseBlock: parser.parseBlock });
 
-		expect(parser.getAST(second.project.execution[0].code)).toBe(cachedModuleAst);
-		expect(parser.getAST(second.project.functions[0].code)).toBe(cachedFunctionAst);
-		expect(parser.stats).toEqual({ hits: 2, misses: 2 });
-		expect(second.compileResult.codeBuffer).toEqual(first.compileResult.codeBuffer);
-		expect(second.compileResult).not.toHaveProperty('cache');
+		expect(parser.parseBlock).toHaveBeenCalledWith(project.execution[0].code);
+		expect(parser.parseBlock).toHaveBeenCalledWith(project.functions[0].code);
+		expect(result.codeBuffer).toEqual(expected.codeBuffer);
 	});
 
 	test('binds reused source-relative syntax to each current group', async () => {
@@ -139,7 +166,7 @@ ${moduleCode.join('\n')}
 entryEnd
 groupEnd
 entryEnd`);
-		const parser = createTestBlockParser();
+		const parser = createTestBlockParser(project);
 		const result = await compileProject(project, { parseBlock: parser.parseBlock });
 		const left = result.compiledModules['left/state'].ast;
 		const right = result.compiledModules['right/state'].ast;
@@ -154,8 +181,7 @@ entryEnd`);
 			projectGroupPath: 'right',
 			projectBlockId: right.projectBlockId,
 		});
-		expect(parser.getAST(moduleCode)?.lines[1].diagnosticSource).toEqual({ kind: 'document' });
-		expect(parser.stats).toEqual({ hits: 1, misses: 1 });
+		expect(parser.getAST(moduleCode).lines[1].diagnosticSource).toEqual({ kind: 'document' });
 	});
 
 	test('binds reused include syntax to the current alias and include site', async () => {
@@ -184,7 +210,8 @@ moduleEnd
 entryEnd
 groupEnd
 entryEnd`);
-		const parser = createTestBlockParser();
+		const includedCode = ['function value', '', 'push 1', 'functionEnd int'];
+		const parser = createTestBlockParser(project, [includedCode]);
 		const result = await compileProject(project, {
 			parseBlock: parser.parseBlock,
 			resolveInclude: () => 'function value\n#export\npush 1\nfunctionEnd int',
@@ -206,10 +233,10 @@ entryEnd`);
 			includeSite: { projectBlockId: right.projectBlockId },
 		});
 		expect(left.projectBlockId).not.toBe(right.projectBlockId);
-		expect(parser.stats).toEqual({ hits: 1, misses: 3 });
+		expect(parser.parseBlock).toHaveBeenCalledWith(includedCode);
 	});
 
-	test('keeps function signatures detached from parser-owned syntax', async () => {
+	test('preserves function signatures from shared immutable parser syntax', async () => {
 		const project = parseProjectSource(`8f4e/v1
 function helper
 param float* source
@@ -217,20 +244,22 @@ param float64 factor
 push source
 push factor
 functionEnd float* float64`);
-		const parser = createTestBlockParser();
+		const parser = createTestBlockParser(project);
 		const id = createFunctionId('helper', ['float*', 'float64']);
+		const syntax = parser.getAST(project.functions[0].code);
+		if (syntax.type !== 'function') throw new Error('Expected function syntax');
 		const first = (await compileProject(project, { parseBlock: parser.parseBlock })).compiledFunctions![id];
-		first.signature.parameters[0].name = 'edited';
-		first.ast.signature.returns[0] = 'int';
 		const next = (await compileProject(project, { parseBlock: parser.parseBlock })).compiledFunctions![id];
-		expect(parser.stats).toEqual({ hits: 1, misses: 1 });
-		expect(next.signature).toEqual({
+		const signature = {
 			parameters: [
 				{ name: 'source', type: 'float*' },
 				{ name: 'factor', type: 'float64' },
 			],
 			returns: ['float*', 'float64'],
-		});
+		};
+		expect(first.signature).toEqual(signature);
+		expect(next.signature).toEqual(signature);
+		expect(syntax.signature).toEqual(signature);
 	});
 
 	test('recompiles an exported function after an in-place source edit', async () => {
@@ -239,7 +268,7 @@ function example
 #export
 push 1
 functionEnd int`);
-		const parser = createTestBlockParser();
+		const parser = createTestBlockParser(project);
 		await compileProject(project, { parseBlock: parser.parseBlock });
 		project.functions[0]!.code[2] = 'push 2';
 		const second = await compileProject(project, { parseBlock: parser.parseBlock });
@@ -250,7 +279,7 @@ functionEnd int`);
 		expect(getExportedFunction(instance.exports, 'example')()).toBe(2);
 	});
 
-	test('re-resolves constants when reusing an unchanged module AST from cache', async () => {
+	test('re-resolves constants when reusing an unchanged module AST', async () => {
 		const createSource = (size: number) => `
 8f4e/v1
 
@@ -265,23 +294,22 @@ constants config
 const SIZE ${size}
 constantsEnd
 `;
-		const parser = createTestBlockParser();
+		const parser = createTestBlockParser(parseProjectSource(createSource(2).trimStart()));
 		const first = await compileFixtureProgramSource(createSource(2), { parseBlock: parser.parseBlock });
-		const cachedModuleAst = parser.getAST(first.project.execution[0].code);
+		const moduleSyntax = parser.getAST(first.project.execution[0].code);
 		const second = await compileFixtureProgramSource(createSource(4), { parseBlock: parser.parseBlock });
 
-		expect(parser.stats.hits).toBe(1);
-		expect(parser.getAST(second.project.execution[0].code)).toBe(cachedModuleAst);
+		expect(parser.parseBlock).toHaveBeenCalledWith(second.project.execution[0].code);
 		const before = first.compileResult.memoryPlan.modules.cachedConstants.memory.buffer;
 		const after = second.compileResult.memoryPlan.modules.cachedConstants.memory.buffer;
 		expect(after.numberOfElements).toBe(4);
 		expect(before.source.arguments[1]).toMatchObject({ value: 2 });
 		expect(after.source.arguments[1]).toMatchObject({ value: 4 });
-		const cachedMemoryDeclaration = cachedModuleAst?.lines.find(isMemoryDeclarationLine);
-		expect(cachedMemoryDeclaration?.arguments[1]).toEqual(expect.objectContaining({ value: 'SIZE' }));
+		const syntaxMemoryDeclaration = moduleSyntax.lines.find(isMemoryDeclarationLine);
+		expect(syntaxMemoryDeclaration?.arguments[1]).toEqual(expect.objectContaining({ value: 'SIZE' }));
 	});
 
-	test('re-resolves overrides after reordering and removing constants blocks with a cached consumer', async () => {
+	test('re-resolves overrides after reordering and removing constants blocks with reused consumer syntax', async () => {
 		const project = parseProjectSource(`8f4e/v1
 constants preset
 const SIZE 2
@@ -300,15 +328,12 @@ int[] buffer SIZE
 int kept KEPT
 moduleEnd
 entryEnd`);
-		const parser = createTestBlockParser();
+		const parser = createTestBlockParser(project);
 		const first = await compileProject(project, { parseBlock: parser.parseBlock });
-		const cachedModuleAst = parser.getAST(project.execution[0].code);
 		expect(first.memoryPlan.modules.consumer!.memory.buffer!.numberOfElements).toBe(4);
 
 		project.constants.reverse();
 		const reordered = await compileProject(project, { parseBlock: parser.parseBlock });
-		expect(parser.stats.hits).toBe(3);
-		expect(parser.getAST(project.execution[0].code)).toBe(cachedModuleAst);
 		expect(reordered.memoryPlan.modules.consumer!.memory.buffer!.numberOfElements).toBe(2);
 		expect(
 			reordered.memoryDefaultsByModuleId.consumer![reordered.memoryPlan.modules.consumer.memory.kept.id]!.value
@@ -323,7 +348,7 @@ entryEnd`);
 		);
 	});
 
-	test('selects module replacements after reordering and removing definitions with a cached consumer', async () => {
+	test('selects module replacements after reordering and removing definitions with reused consumer syntax', async () => {
 		const project = parseProjectSource(`8f4e/v1
 entry main
 module voice
@@ -344,16 +369,13 @@ int[] buffer SIZE
 int value 22
 moduleEnd
 entryEnd`);
-		const parser = createTestBlockParser();
+		const parser = createTestBlockParser(project);
 		const first = await compileProject(project, { parseBlock: parser.parseBlock });
-		const cachedConsumer = parser.getAST(project.execution[1].code);
 		expect(first.memoryPlan.modules.voice!.memory.buffer!.numberOfElements).toBe(4);
 		expect(first.memoryDefaultsByModuleId.voice![first.memoryPlan.modules.voice.memory.value.id]!.value).toBe(22);
 
 		project.execution.reverse();
 		const reordered = await compileProject(project, { parseBlock: parser.parseBlock });
-		expect(parser.stats.hits).toBe(3);
-		expect(parser.getAST(project.execution[1].code)).toBe(cachedConsumer);
 		expect(reordered.compiledModules.voice!.ast.projectBlockId).toBe(project.execution[2]!.id);
 		expect(reordered.memoryPlan.modules.voice!.memory.buffer!.numberOfElements).toBe(2);
 		expect(reordered.memoryPlan.modules.consumer!.memory.buffer!.numberOfElements).toBe(2);

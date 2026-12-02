@@ -1,7 +1,7 @@
 import { parseInstructionTokens } from './parseLine';
 import isComment from './syntax/isComment';
 import isInstructionLikeLine from './syntax/isInstructionLikeLine';
-import { SyntaxErrorCode, SyntaxIssue } from './syntax/syntaxError';
+import { LocatedSyntaxIssue, SyntaxErrorCode } from './syntax/syntaxError';
 
 export type SourceLine = {
 	line: string;
@@ -52,7 +52,7 @@ function foldSourceLines(
 		const instruction = '-';
 		if (!previousSourceLine) {
 			if (strict) {
-				throw new SyntaxIssue(SyntaxErrorCode.INVALID_ARGUMENT, 'Argument continuation has no instruction.', {
+				throw new LocatedSyntaxIssue(SyntaxErrorCode.INVALID_ARGUMENT, 'Argument continuation has no instruction.', {
 					lineNumber,
 					instruction,
 				});
@@ -62,7 +62,7 @@ function foldSourceLines(
 
 		if (tokens.length < 2) {
 			if (strict) {
-				throw new SyntaxIssue(SyntaxErrorCode.MISSING_ARGUMENT, 'Missing argument for continuation.', {
+				throw new LocatedSyntaxIssue(SyntaxErrorCode.MISSING_ARGUMENT, 'Missing argument for continuation.', {
 					lineNumber,
 					instruction,
 				});

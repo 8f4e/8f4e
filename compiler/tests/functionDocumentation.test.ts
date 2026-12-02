@@ -59,8 +59,9 @@ function f
 param int input
 push input
 functionEnd int`;
-		const parser = createTestBlockParser();
-		const initial = await compileProject(parseProjectSource(source), {
+		const project = parseProjectSource(source);
+		const parser = createTestBlockParser(project);
+		const initial = await compileProject(project, {
 			includeStackAnalysis: true,
 			parseBlock: parser.parseBlock,
 		});
@@ -68,7 +69,6 @@ functionEnd int`;
 			parseBlock: parser.parseBlock,
 			includeStackAnalysis: true,
 		});
-		expect(parser.stats.hits).toBe(1);
 		const id = createFunctionId('f', ['int']);
 		expect(updated.compiledFunctions![id].ast.documentation).toEqual({ description: 'New text.' });
 		expect(initial.compiledFunctions![id].ast.documentation).toEqual({ description: 'Old text.' });

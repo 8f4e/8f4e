@@ -1,35 +1,62 @@
+import { syntaxErrorAt } from '@8f4e/compiler-diagnostics';
 import type {
+	CompilerASTLine,
 	DiagnosticSource,
 	ProjectBlock,
 	ProjectGroupPath,
 	SourceMetadata,
 	ValidatedAST,
 } from '@8f4e/language-spec';
-import { compileToAST, type SourceBlockParser } from '@8f4e/tokenizer';
+import type { SourceBlockParser } from '@8f4e/tokenizer';
 import type { CompilerDerivedSource } from './types';
 
 type CompilerSource = {
-	code: string[];
-	diagnosticSource: DiagnosticSource;
+	code: readonly string[];
+	diagnosticSource: Extract<DiagnosticSource, { kind: 'block' | 'include' }>;
 	projectBlockId: number;
 	source?: SourceMetadata;
 };
 
-function attachSourceMetadataToAst<TAst extends ValidatedAST>(ast: TAst, source: CompilerSource): TAst {
-	return {
-		...ast,
+/** Bind current ownership without modifying the parser's reusable, immutable syntax. */
+function bindSource(ast: ValidatedAST, source: CompilerSource): ValidatedAST {
+	const metadata = {
 		projectBlockId: source.projectBlockId,
 		...(source.source !== undefined ? { source: source.source } : {}),
-	} as TAst;
+	};
+	const boundLines = new Map<CompilerASTLine, CompilerASTLine>();
+	const lines = ast.lines.map(line => {
+		const bound = { ...line, diagnosticSource: source.diagnosticSource };
+		boundLines.set(line, bound);
+		return bound;
+	});
+	const boundLine = <TLine extends CompilerASTLine>(line: TLine): TLine => boundLines.get(line) as TLine;
+	switch (ast.type) {
+		case 'module':
+			return { ...ast, ...metadata, lines, moduleLine: boundLine(ast.moduleLine) };
+		case 'constants':
+			return { ...ast, ...metadata, lines, constantsLine: boundLine(ast.constantsLine) };
+		case 'function':
+			return {
+				...ast,
+				...metadata,
+				lines,
+				functionLine: boundLine(ast.functionLine),
+				functionEndLine: boundLine(ast.functionEndLine),
+				...(ast.exportLine ? { exportLine: boundLine(ast.exportLine) } : {}),
+				...(ast.importLine ? { importLine: boundLine(ast.importLine) } : {}),
+			};
+	}
 }
 
-/** Parses one compiler source block and attaches its project diagnostic metadata. */
+/** Parses one compiler source block and binds its project or include ownership. */
 export function compileSourceToAST<TAst extends ValidatedAST>(
 	source: CompilerSource,
 	parseBlock: SourceBlockParser
 ): TAst {
-	const ast = compileToAST(source.code, source.diagnosticSource, parseBlock) as TAst;
-	return attachSourceMetadataToAst(ast, source);
+	const result = parseBlock(source.code);
+	if (result.ok) return bindSource(result.value, source) as TAst;
+	const { issue } = result;
+	throw syntaxErrorAt(issue.code, issue.message, source.diagnosticSource, issue.line);
 }
 
 /** Creates a source block with diagnostics scoped to its owning canonical project-group path. */

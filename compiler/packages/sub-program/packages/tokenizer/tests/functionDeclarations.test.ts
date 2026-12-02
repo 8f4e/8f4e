@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { compileToAST, SyntaxErrorCode } from '../src';
+import { parseSourceBlock, SyntaxErrorCode } from '../src';
+import { parseValidSourceBlock } from './helpers';
 
 describe('function declaration syntax', () => {
 	it.each([
@@ -16,15 +17,10 @@ describe('function declaration syntax', () => {
 			instruction: 'param',
 		},
 	])('rejects $name', ({ body, parameter, instruction }) => {
-		expect(() => compileToAST(['function example', body, parameter, 'functionEnd'], { kind: 'document' })).toThrowError(
-			expect.objectContaining({
-				diagnostic: expect.objectContaining({
-					code: SyntaxErrorCode.PARAM_AFTER_FUNCTION_BODY,
-					instruction: instruction,
-					location: expect.objectContaining({ lineNumber: 2 }),
-				}),
-			})
-		);
+		expect(parseSourceBlock(['function example', body, parameter, 'functionEnd'])).toMatchObject({
+			ok: false,
+			issue: { code: SyntaxErrorCode.PARAM_AFTER_FUNCTION_BODY, line: { instruction: instruction, lineNumber: 2 } },
+		});
 	});
 
 	it.each([
@@ -32,45 +28,30 @@ describe('function declaration syntax', () => {
 		{ first: '#export first', second: '#export second' },
 		{ first: '#export same', second: '#export same' },
 	])('rejects $first followed by $second', ({ first, second }) => {
-		expect(() => compileToAST(['function example', first, second, 'functionEnd'], { kind: 'document' })).toThrowError(
-			expect.objectContaining({
-				diagnostic: expect.objectContaining({
-					code: SyntaxErrorCode.DUPLICATE_FUNCTION_EXPORT,
-					instruction: '#export',
-					location: expect.objectContaining({ lineNumber: 2 }),
-				}),
-			})
-		);
+		expect(parseSourceBlock(['function example', first, second, 'functionEnd'])).toMatchObject({
+			ok: false,
+			issue: { code: SyntaxErrorCode.DUPLICATE_FUNCTION_EXPORT, line: { instruction: '#export', lineNumber: 2 } },
+		});
 	});
 
 	it.each([
 		{ first: '#import first', second: '#import second' },
 		{ first: '#import "host.read"', second: '#import "host.read"' },
 	])('rejects $first followed by $second', ({ first, second }) => {
-		expect(() => compileToAST(['function example', first, second, 'functionEnd'], { kind: 'document' })).toThrowError(
-			expect.objectContaining({
-				diagnostic: expect.objectContaining({
-					code: SyntaxErrorCode.DUPLICATE_FUNCTION_IMPORT,
-					instruction: '#import',
-					location: expect.objectContaining({ lineNumber: 2 }),
-				}),
-			})
-		);
+		expect(parseSourceBlock(['function example', first, second, 'functionEnd'])).toMatchObject({
+			ok: false,
+			issue: { code: SyntaxErrorCode.DUPLICATE_FUNCTION_IMPORT, line: { instruction: '#import', lineNumber: 2 } },
+		});
 	});
 
 	it.each([
 		{ first: '#import read', second: '#export read', instruction: '#export' },
 		{ first: '#export read', second: '#import read', instruction: '#import' },
 	])('rejects $first followed by $second', ({ first, second, instruction }) => {
-		expect(() => compileToAST(['function example', first, second, 'functionEnd'], { kind: 'document' })).toThrowError(
-			expect.objectContaining({
-				diagnostic: expect.objectContaining({
-					code: SyntaxErrorCode.IMPORT_EXPORT_CONFLICT,
-					instruction: instruction,
-					location: expect.objectContaining({ lineNumber: 2 }),
-				}),
-			})
-		);
+		expect(parseSourceBlock(['function example', first, second, 'functionEnd'])).toMatchObject({
+			ok: false,
+			issue: { code: SyntaxErrorCode.IMPORT_EXPORT_CONFLICT, line: { instruction: instruction, lineNumber: 2 } },
+		});
 	});
 
 	it.each([
@@ -80,33 +61,23 @@ describe('function declaration syntax', () => {
 		{ body: ['local int temporary'], instruction: 'local' },
 		{ body: ['loop', 'loopEnd'], instruction: 'loop' },
 	])('rejects $instruction in an imported function', ({ body, instruction }) => {
-		expect(() =>
-			compileToAST(['function example', '#import read', ...body, 'functionEnd'], { kind: 'document' })
-		).toThrowError(
-			expect.objectContaining({
-				diagnostic: expect.objectContaining({
-					code: SyntaxErrorCode.IMPORTED_FUNCTION_BODY,
-					instruction: instruction,
-					location: expect.objectContaining({ lineNumber: 2 }),
-				}),
-			})
-		);
+		expect(parseSourceBlock(['function example', '#import read', ...body, 'functionEnd'])).toMatchObject({
+			ok: false,
+			issue: { code: SyntaxErrorCode.IMPORTED_FUNCTION_BODY, line: { instruction: instruction, lineNumber: 2 } },
+		});
 	});
 
 	it('preserves export metadata with parameters before locals and executable instructions', () => {
-		const ast = compileToAST(
-			[
-				'function increment',
-				'#export addOne',
-				'param int value',
-				'local int temporary',
-				'push value',
-				'push 1',
-				'add',
-				'functionEnd int',
-			],
-			{ kind: 'document' }
-		);
+		const ast = parseValidSourceBlock([
+			'function increment',
+			'#export addOne',
+			'param int value',
+			'local int temporary',
+			'push value',
+			'push 1',
+			'add',
+			'functionEnd int',
+		]);
 		expect(ast).toMatchObject({
 			type: 'function',
 			name: 'increment',
@@ -116,18 +87,15 @@ describe('function declaration syntax', () => {
 	});
 
 	it('accepts an imported signature with prologue directives and pointer parameters', () => {
-		const ast = compileToAST(
-			[
-				'function read',
-				'#import "host.read"',
-				'#impure',
-				'#loopCap 4',
-				'param int address',
-				'param int* state',
-				'functionEnd int',
-			],
-			{ kind: 'document' }
-		);
+		const ast = parseValidSourceBlock([
+			'function read',
+			'#import "host.read"',
+			'#impure',
+			'#loopCap 4',
+			'param int address',
+			'param int* state',
+			'functionEnd int',
+		]);
 		expect(ast).toMatchObject({
 			type: 'function',
 			importLine: { instruction: '#import', arguments: [{ value: 'host.read' }] },
@@ -146,16 +114,14 @@ describe('function declaration syntax', () => {
 	});
 
 	it('accepts parameters after constant declarations that do not start the function body', () => {
-		expect(() =>
-			compileToAST(['function example', 'const VALUE 1', 'param int value', 'push value', 'functionEnd int'], {
-				kind: 'document',
-			})
-		).not.toThrow();
+		expect(
+			parseSourceBlock(['function example', 'const VALUE 1', 'param int value', 'push value', 'functionEnd int'])
+		).toMatchObject({ ok: true });
 	});
 
 	it('leaves export-name uniqueness between functions to namespace validation', () => {
-		const first = compileToAST(['function first', '#export shared', 'functionEnd'], { kind: 'document' });
-		const second = compileToAST(['function second', '#export shared', 'functionEnd'], { kind: 'document' });
+		const first = parseValidSourceBlock(['function first', '#export shared', 'functionEnd']);
+		const second = parseValidSourceBlock(['function second', '#export shared', 'functionEnd']);
 		expect(first).toMatchObject({ name: 'first', exportLine: { arguments: [{ value: 'shared' }] } });
 		expect(second).toMatchObject({ name: 'second', exportLine: { arguments: [{ value: 'shared' }] } });
 	});

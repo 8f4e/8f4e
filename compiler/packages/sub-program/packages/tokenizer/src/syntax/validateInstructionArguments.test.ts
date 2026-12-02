@@ -1,4 +1,4 @@
-import { ArgumentType, referenceSlotInstructions } from '@8f4e/language-spec';
+import { type Argument, type ArgumentLiteral, ArgumentType, referenceSlotInstructions } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
 
 import { classifyIdentifier } from './parseArgument';
@@ -317,21 +317,21 @@ describe('validateInstructionArguments', () => {
 		'requires one non-negative integer literal argument for %s',
 		instruction => {
 			for (const validArg of [
-				{ type: ArgumentType.LITERAL as const, value: 0, isInteger: true },
-				{ type: ArgumentType.LITERAL as const, value: 1, isInteger: true },
-				{ type: ArgumentType.LITERAL as const, value: 0x10, isInteger: true, isHex: true },
-				{ type: ArgumentType.LITERAL as const, value: 0b10, isInteger: true },
-			]) {
+				{ type: ArgumentType.LITERAL, value: 0, isInteger: true },
+				{ type: ArgumentType.LITERAL, value: 1, isInteger: true },
+				{ type: ArgumentType.LITERAL, value: 0x10, isInteger: true, isHex: true },
+				{ type: ArgumentType.LITERAL, value: 0b10, isInteger: true },
+			] satisfies ArgumentLiteral[]) {
 				expect(() => validateInstructionArguments(instruction, [validArg])).not.toThrow();
 			}
 
 			for (const invalidArg of [
-				{ type: ArgumentType.LITERAL as const, value: -1, isInteger: true },
-				{ type: ArgumentType.LITERAL as const, value: 0.5, isInteger: false },
-				{ type: ArgumentType.LITERAL as const, value: 1, isInteger: false },
-				{ type: ArgumentType.LITERAL as const, value: 1, isInteger: false, isFloat64: true },
+				{ type: ArgumentType.LITERAL, value: -1, isInteger: true },
+				{ type: ArgumentType.LITERAL, value: 0.5, isInteger: false },
+				{ type: ArgumentType.LITERAL, value: 1, isInteger: false },
+				{ type: ArgumentType.LITERAL, value: 1, isInteger: false, isFloat64: true },
 				classifyIdentifier('DEPTH'),
-			]) {
+			] satisfies Argument[]) {
 				expect(() => validateInstructionArguments(instruction, [invalidArg])).toThrow(
 					expect.objectContaining({ code: SyntaxErrorCode.INVALID_ARGUMENT })
 				);

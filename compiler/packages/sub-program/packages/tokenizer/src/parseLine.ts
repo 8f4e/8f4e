@@ -1,6 +1,6 @@
 import type { Argument, CompilerASTLine } from '@8f4e/language-spec';
 import { parseArgument } from './syntax/parseArgument';
-import { SyntaxErrorCode, SyntaxIssue } from './syntax/syntaxError';
+import { LocatedSyntaxIssue, SyntaxErrorCode, SyntaxIssue } from './syntax/syntaxError';
 import validateInstructionArguments from './syntax/validateInstructionArguments';
 
 /** Scans one line, collecting tokens when called by the strict parser. */
@@ -54,8 +54,8 @@ function tokenizeInstruction(line: string): string[] {
 }
 
 /** Recreates a syntax error with source line metadata from the parser context. */
-export function withSyntaxLine(error: SyntaxIssue, lineNumber: number, instruction?: string): SyntaxIssue {
-	return new SyntaxIssue(error.code, error.message, {
+export function withSyntaxLine(error: SyntaxIssue, lineNumber: number, instruction?: string): LocatedSyntaxIssue {
+	return new LocatedSyntaxIssue(error.code, error.message, {
 		lineNumber,
 		instruction,
 	});

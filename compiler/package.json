@@ -54,7 +54,7 @@
         "command": "rm -rf dist && concurrently -k -n types,bundle \"tsc --emitDeclarationOnly --watch\" \"vite build --watch\""
       },
       "test": { "executor": "@nx/vitest:test" },
-      "typecheck": { "command": "tsc --noEmit" }
+      "typecheck": {}
     },
     "tags": ["type:library", "scope:core"]
   }

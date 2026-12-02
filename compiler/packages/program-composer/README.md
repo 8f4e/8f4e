@@ -14,8 +14,9 @@ Each selected module retains its own entry and declaration position; earlier def
 or executable code. Removing a replacement restores the preceding definition.
 Every composed module AST carries a required numeric `projectBlockId` identifying its original source block.
 The composer uses the supplied source-block parser (or the default tokenizer) for constants, functions, and modules.
-It binds source ownership and qualifies names separately on each composition, so callers may reuse unqualified syntax
-without changing the identities or diagnostics of the resulting program.
+It binds source ownership to the resulting AST lines, including their linked declaration lines, and locates syntax
+failures in the current project block or included function. The parser supplies immutable, document-relative syntax;
+binding and name qualification happen separately on each composition, so callers may safely reuse it.
 
 Group names form canonical encoded paths. The root project keeps unqualified symbols, while nested symbols use readable
 identities such as `audio/counter` and `audio/voices/counter`; these identities flow unchanged into compiler result maps.
