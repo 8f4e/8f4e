@@ -1,8 +1,8 @@
 {
-  "name": "@8f4e/editor-plugin-binary-assets",
+  "name": "@8f4e/editor-plugin-url-assets",
   "version": "0.3.15",
   "private": true,
-  "description": "Binary asset fetching, caching and memory loading for the 8f4e editor",
+  "description": "URL asset fetching, caching and memory loading for the 8f4e editor",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -18,7 +18,8 @@
   "dependencies": {
     "@8f4e/editor-core": "*",
     "@8f4e/editor-state": "*",
-    "@8f4e/editor-state-types": "*"
+    "@8f4e/editor-state-types": "*",
+    "@8f4e/language-spec": "*"
   },
   "devDependencies": {
     "@8f4e/config": "*",

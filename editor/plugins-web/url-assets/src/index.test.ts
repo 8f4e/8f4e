@@ -4,14 +4,14 @@ import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
 import { resolveMemoryTarget } from '@8f4e/editor-state/memory';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createBinaryAssetsPlugin } from './index';
+import { createUrlAssetsPlugin } from './index';
 
 vi.mock('@8f4e/editor-state/memory', { spy: true });
 
 const SOURCE = `8f4e/v1
 note config
-; @config bin.sound.url https://example.com/sample.pcm
-; @config bin.sound.memory player:buffer
+; @config urlAssets.sound.url https://example.com/sample.pcm
+; @config urlAssets.sound.memory player:buffer
 noteEnd
 entry main
 module player
@@ -31,7 +31,7 @@ async function setup({ source = SOURCE, installed = true, withMemory = true, com
 	events.dispatch('enterEditMode');
 	const memory = new Uint8Array(65536);
 	const getMemoryBytes = vi.fn<() => Uint8Array | undefined>(() => (withMemory ? memory : undefined));
-	const disposePlugin = installed ? install(createBinaryAssetsPlugin({ getMemoryBytes })) : () => {};
+	const disposePlugin = installed ? install(createUrlAssetsPlugin({ getMemoryBytes })) : () => {};
 	const project = parseProjectSource(source);
 	events.dispatch('loadProject', { project });
 	events.dispatch('enterEditMode');
@@ -71,7 +71,202 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-describe('binary assets plugin', () => {
+describe('URL assets plugin', () => {
+	it('loads identical asset IDs into independent root, group and nested environments', async () => {
+		fetchMock.mockImplementation(async url => {
+			const bytes = String(url).includes('root.example.com') ? [1, 2] : [3, 4, 5];
+			return new Response(new Uint8Array(bytes));
+		});
+		const test = await setup({
+			compile: false,
+			source: `8f4e/v1
+note settings
+; @config urlAssets.baseUrl https://root.example.com/
+; @config urlAssets.sound.path sample.pcm
+; @config urlAssets.sound.memory player:buffer
+noteEnd
+entry main
+module player
+use env
+int8[] buffer ASSET_SOUND_SIZE
+moduleEnd
+group left
+; @config urlAssets.baseUrl https://left.example.com/
+entry main
+module player
+; @config urlAssets.sound.path sample.pcm
+; @config urlAssets.sound.memory buffer
+use env
+int8[] buffer ASSET_SOUND_SIZE
+moduleEnd
+group nested
+entry main
+module player
+; @config urlAssets.sound.url https://left.example.com/sample.pcm
+; @config urlAssets.sound.memory player:buffer
+use env
+int8[] buffer ASSET_SOUND_SIZE
+moduleEnd
+entryEnd
+groupEnd
+entryEnd
+groupEnd
+entryEnd`,
+		});
+		await vi.waitFor(() =>
+			expect(test.state.loadingIndicators.every(indicator => indicator.status === 'done')).toBe(true)
+		);
+		const root = test.state.project.rootLevel;
+		const left = root.blocks.find(block => block.name === 'left')!.childLevel!;
+		const nested = left.blocks.find(block => block.name === 'nested')!.childLevel!;
+		expect(test.env().code.filter(line => line.startsWith('const ASSET_'))).toEqual(['const ASSET_SOUND_SIZE 2']);
+		expect(left.blocks.find(block => block.name === 'env')!.code).toContain('const ASSET_SOUND_SIZE 3');
+		expect(nested.blocks.find(block => block.name === 'env')!.code).toContain('const ASSET_SOUND_SIZE 3');
+		expect(Object.keys(test.state.envConstantContributions.urlAssets)).toEqual(['', 'left', 'left/nested']);
+		expect(test.state.codeErrors['runtime-directives']).toEqual([]);
+		expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+			'https://root.example.com/sample.pcm',
+			'https://left.example.com/sample.pcm',
+		]);
+		expect(test.state.loadingIndicators.map(indicator => indicator.id)).toEqual([
+			'asset:sound',
+			'asset:left/sound',
+			'asset:left/nested/sound',
+		]);
+		const { compiled, inputRevision } = await compileCurrentProject(test.state);
+		test.publishCompileResult(compiled, inputRevision);
+		for (const [moduleId, bytes] of [
+			['player', [1, 2]],
+			['left/player', [3, 4, 5]],
+			['left/nested/player', [3, 4, 5]],
+		] as const) {
+			const target = compiled.memoryPlan.modules[moduleId].memory.buffer;
+			expect(target.numberOfElements).toBe(bytes.length);
+			expect([...test.memory.slice(target.byteAddress, target.byteAddress + bytes.length)]).toEqual(bytes);
+		}
+	});
+
+	it('resolves group-local memory exposures and does not inherit a parent base URL', async () => {
+		vi.stubGlobal('location', { href: 'https://example.com/editor/' });
+		const test = await setup({
+			source: `8f4e/v1
+note settings
+; @config urlAssets.baseUrl https://root.example.com/
+noteEnd
+entry main
+group outer
+note config
+; @config urlAssets.sound.path sample.pcm
+; @config urlAssets.sound.memory inner:out
+noteEnd
+entry main
+group inner
+expose out &player:buffer
+entry main
+module player
+int8[] buffer 16
+moduleEnd
+entryEnd
+groupEnd
+entryEnd
+groupEnd
+entryEnd`,
+		});
+		await vi.waitFor(() => expect(test.state.loadingIndicators[0]?.status).toBe('done'));
+		expect(fetchMock).toHaveBeenCalledExactlyOnceWith('sample.pcm', { signal: expect.any(AbortSignal) });
+		const target = test.state.compiler.result.memoryPlan.modules['outer/inner/player'].memory.buffer;
+		expect([...test.memory.slice(target.byteAddress, target.byteAddress + 6)]).toEqual([1, 2, 3, 4, 5, 6]);
+		expect(Object.keys(test.state.envConstantContributions.urlAssets)).toEqual(['outer']);
+	});
+
+	it('lets reusable group instances configure the same asset ID independently', async () => {
+		fetchMock.mockImplementation(
+			async url => new Response(new Uint8Array(String(url).includes('left.pcm') ? [1] : [2, 3]))
+		);
+		const test = await setup({
+			compile: false,
+			source: `8f4e/v1
+template sampler
+entry main
+module player
+; @config urlAssets.sound.memory buffer
+use env
+int8[] buffer ASSET_SOUND_SIZE
+moduleEnd
+entryEnd
+templateEnd
+entry main
+group left use sampler
+; @config urlAssets.sound.url https://example.com/left.pcm
+groupEnd
+group right use sampler
+; @config urlAssets.sound.url https://example.com/right.pcm
+groupEnd
+entryEnd`,
+		});
+		await vi.waitFor(() => {
+			expect(test.state.envConstantContributions.urlAssets?.left).toContain('const ASSET_SOUND_SIZE 1');
+			expect(test.state.envConstantContributions.urlAssets?.right).toContain('const ASSET_SOUND_SIZE 2');
+		});
+		const { compiled, inputRevision } = await compileCurrentProject(test.state);
+		test.publishCompileResult(compiled, inputRevision);
+		for (const [moduleId, bytes] of [
+			['left/player', [1]],
+			['right/player', [2, 3]],
+		] as const) {
+			const target = compiled.memoryPlan.modules[moduleId].memory.buffer;
+			expect(target.numberOfElements).toBe(bytes.length);
+			expect([...test.memory.slice(target.byteAddress, target.byteAddress + bytes.length)]).toEqual(bytes);
+		}
+	});
+
+	it('cancels only the removed group asset and reuses bytes on a surviving group rename', async () => {
+		let finish!: (response: Response) => void;
+		fetchMock.mockImplementationOnce(
+			() =>
+				new Promise(resolve => {
+					finish = resolve;
+				})
+		);
+		const groupSource = (name: string) => `group ${name}
+note config
+; @config urlAssets.sound.url https://example.com/shared.pcm
+; @config urlAssets.sound.memory player:buffer
+noteEnd
+entry main
+module player
+int8[] buffer 16
+moduleEnd
+entryEnd
+groupEnd`;
+		const test = await setup({
+			source: `8f4e/v1\nentry main\n${groupSource('left')}\n${groupSource('right')}\nentryEnd`,
+		});
+		const root = test.state.project.rootLevel;
+		const left = root.blocks.find(block => block.name === 'left')!;
+		const right = root.blocks.find(block => block.name === 'right')!;
+		test.store.projectTransactions.apply({ deletes: [left] });
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(fetchMock.mock.calls[0][1]?.signal?.aborted).toBe(false);
+		expect(test.state.loadingIndicators).toMatchObject([
+			{ id: 'asset:left/sound', status: 'cancelled' },
+			{ id: 'asset:right/sound', status: 'loading' },
+		]);
+		finish(new Response(new Uint8Array([9, 8, 7])));
+		await vi.waitFor(() =>
+			expect(test.state.envConstantContributions.urlAssets?.right).toContain('const ASSET_SOUND_SIZE 3')
+		);
+		expect(test.state.envConstantContributions.urlAssets.left).toBeUndefined();
+		test.store.projectTransactions.apply({ updates: [{ codeBlock: right, code: ['group renamed', 'groupEnd'] }] });
+		expect(test.state.envConstantContributions.urlAssets.right).toBeUndefined();
+		expect(test.state.envConstantContributions.urlAssets.renamed).toContain('const ASSET_SOUND_SIZE 3');
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		const { compiled, inputRevision } = await compileCurrentProject(test.state);
+		test.publishCompileResult(compiled, inputRevision);
+		const target = compiled.memoryPlan.modules['renamed/player'].memory.buffer;
+		expect([...test.memory.slice(target.byteAddress, target.byteAddress + 3)]).toEqual([9, 8, 7]);
+	});
+
 	it.each([
 		['https://example.com/samples', 'sample.pcm', 'https://example.com/samples/sample.pcm'],
 		['https://example.com/samples/', 'sample.pcm', 'https://example.com/samples/sample.pcm'],
@@ -82,8 +277,10 @@ describe('binary assets plugin', () => {
 	])('loads a path using base URL %s and path %s', async (baseUrl, path, url) => {
 		vi.stubGlobal('location', { href: 'https://example.com/editor/' });
 		const source = SOURCE.replace(
-			'; @config bin.sound.url https://example.com/sample.pcm',
-			[...(baseUrl ? [`; @config bin.baseUrl ${baseUrl}`] : []), `; @config bin.sound.path ${path}`].join('\n')
+			'; @config urlAssets.sound.url https://example.com/sample.pcm',
+			[...(baseUrl ? [`; @config urlAssets.baseUrl ${baseUrl}`] : []), `; @config urlAssets.sound.path ${path}`].join(
+				'\n'
+			)
 		);
 		const test = await setup({ source });
 		await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6'));
@@ -98,8 +295,8 @@ describe('binary assets plugin', () => {
 		const source = SOURCE.replace(
 			'note config',
 			`note config
-; @config bin.baseUrl https://cdn.example.com/samples/
-; @config bin.sound.path other.pcm`
+; @config urlAssets.baseUrl https://cdn.example.com/samples/
+; @config urlAssets.sound.path other.pcm`
 		);
 		const test = await setup({ source });
 		await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6'));
@@ -118,16 +315,16 @@ describe('binary assets plugin', () => {
 		const completions = new Map<string, (response: Response) => void>();
 		fetchMock.mockImplementation(url => new Promise(resolve => completions.set(String(url), resolve)));
 		const source = SOURCE.replace(
-			'; @config bin.sound.url https://example.com/sample.pcm',
-			`; @config bin.baseUrl https://example.com/samples/
-; @config bin.sound.path sample.pcm`
+			'; @config urlAssets.sound.url https://example.com/sample.pcm',
+			`; @config urlAssets.baseUrl https://example.com/samples/
+; @config urlAssets.sound.path sample.pcm`
 		);
 		const test = await setup({ source });
 		const oldIndicator = test.state.loadingIndicators[0];
 		test.editConfig(code =>
 			action === 'changed'
 				? code.map(line => line.replace('https://example.com/samples/', 'https://cdn.example.com/'))
-				: code.filter(line => !line.includes('@config bin.baseUrl'))
+				: code.filter(line => !line.includes('@config urlAssets.baseUrl'))
 		);
 		const url = action === 'changed' ? 'https://cdn.example.com/sample.pcm' : 'sample.pcm';
 		await vi.waitFor(() =>
@@ -145,10 +342,10 @@ describe('binary assets plugin', () => {
 
 	it('retains completed assets when only another asset URL is edited', async () => {
 		const source = SOURCE.replace(
-			'; @config bin.sound.memory player:buffer',
-			`; @config bin.sound.memory player:buffer
-; @config bin.preview.url https://example.com/preview.pcm
-; @config bin.preview.memory preview:buffer`
+			'; @config urlAssets.sound.memory player:buffer',
+			`; @config urlAssets.sound.memory player:buffer
+; @config urlAssets.preview.url https://example.com/preview.pcm
+; @config urlAssets.preview.memory preview:buffer`
 		);
 		const test = await setup({ source });
 		await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_PREVIEW_SIZE 6'));
@@ -179,10 +376,10 @@ describe('binary assets plugin', () => {
 		const completions = new Map<string, (response: Response) => void>();
 		fetchMock.mockImplementation(url => new Promise(resolve => completions.set(String(url), resolve)));
 		const source = SOURCE.replace(
-			'; @config bin.sound.memory player:buffer',
-			`; @config bin.sound.memory player:buffer
-; @config bin.preview.url https://example.com/preview.pcm
-; @config bin.preview.memory preview:buffer`
+			'; @config urlAssets.sound.memory player:buffer',
+			`; @config urlAssets.sound.memory player:buffer
+; @config urlAssets.preview.url https://example.com/preview.pcm
+; @config urlAssets.preview.memory preview:buffer`
 		);
 		const test = await setup({ source });
 		const oldSoundIndicator = test.state.loadingIndicators.find(indicator => indicator.id === 'asset:sound');
@@ -229,14 +426,14 @@ describe('binary assets plugin', () => {
 		}
 		test.editConfig(code => [
 			...code.slice(0, -1),
-			'; @config bin.preview.url https://example.com/sample.pcm',
-			'; @config bin.preview.memory preview:buffer',
+			'; @config urlAssets.preview.url https://example.com/sample.pcm',
+			'; @config urlAssets.preview.memory preview:buffer',
 			code.at(-1)!,
 		]);
 		await Promise.resolve();
 		expect(fetchMock).toHaveBeenCalledOnce();
 		if (!completed) {
-			test.editConfig(code => code.filter(line => !line.includes('@config bin.sound.')));
+			test.editConfig(code => code.filter(line => !line.includes('@config urlAssets.sound.')));
 			expect(fetchMock.mock.calls[0][1]?.signal?.aborted).toBe(false);
 			finish(new Response(new Uint8Array([7, 8])));
 		}
@@ -261,7 +458,7 @@ describe('binary assets plugin', () => {
 		const indicator = test.state.loadingIndicators[0];
 		test.editConfig(code =>
 			action === 'remove'
-				? code.filter(line => !line.includes('@config bin.sound.'))
+				? code.filter(line => !line.includes('@config urlAssets.sound.'))
 				: code.map(line => line.replace('sample.pcm', 'new.pcm'))
 		);
 		expect(signal?.aborted).toBe(true);
@@ -290,8 +487,8 @@ describe('binary assets plugin', () => {
 		await new Promise(resolve => setTimeout(resolve, 0));
 		test.editConfig(code => [
 			...code.slice(0, -1),
-			'; @config bin.preview.url https://example.com/sample.pcm',
-			'; @config bin.preview.memory preview:buffer',
+			'; @config urlAssets.preview.url https://example.com/sample.pcm',
+			'; @config urlAssets.preview.memory preview:buffer',
 			code.at(-1)!,
 		]);
 		requests[1].finish(new Response(new Uint8Array(20)));
@@ -306,10 +503,10 @@ describe('binary assets plugin', () => {
 		const completions = new Map<string, (response: Response) => void>();
 		fetchMock.mockImplementation(url => new Promise(resolve => completions.set(String(url), resolve)));
 		const source = SOURCE.replace(
-			'; @config bin.sound.memory player:buffer',
-			`; @config bin.sound.memory player:buffer
-; @config bin.preview.url https://example.com/preview.pcm
-; @config bin.preview.memory preview:buffer`
+			'; @config urlAssets.sound.memory player:buffer',
+			`; @config urlAssets.sound.memory player:buffer
+; @config urlAssets.preview.url https://example.com/preview.pcm
+; @config urlAssets.preview.memory preview:buffer`
 		);
 		const test = await setup({ source });
 		const resolveTargets = vi.mocked(resolveMemoryTarget);
@@ -370,10 +567,10 @@ describe('binary assets plugin', () => {
 
 	it('ends shared-URL download indicators before either asset has runtime memory', async () => {
 		const source = SOURCE.replace(
-			'; @config bin.sound.memory player:buffer',
-			`; @config bin.sound.memory player:buffer
-; @config bin.preview.url https://example.com/sample.pcm
-; @config bin.preview.memory preview:buffer`
+			'; @config urlAssets.sound.memory player:buffer',
+			`; @config urlAssets.sound.memory player:buffer
+; @config urlAssets.preview.url https://example.com/sample.pcm
+; @config urlAssets.preview.memory preview:buffer`
 		);
 		const test = await setup({ source, withMemory: false });
 		await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_PREVIEW_SIZE 6'));
@@ -407,8 +604,8 @@ describe('binary assets plugin', () => {
 
 	it('fetches a shared URL once and emits one constant for multiple memory targets', async () => {
 		const source = SOURCE.replace(
-			'; @config bin.sound.memory player:buffer',
-			'; @config bin.sound.memory player:buffer\n; @config bin.sound.memories.preview preview:buffer'
+			'; @config urlAssets.sound.memory player:buffer',
+			'; @config urlAssets.sound.memory player:buffer\n; @config urlAssets.sound.memories.preview preview:buffer'
 		);
 		const test = await setup({ source });
 		await vi.waitFor(() =>
@@ -445,11 +642,11 @@ describe('binary assets plugin', () => {
 
 	it('ends indicators on fetch completion and copies destinations independently afterward', async () => {
 		const source = SOURCE.replace(
-			'; @config bin.sound.memory player:buffer',
-			`; @config bin.sound.memory player:buffer
-; @config bin.sound.memories.preview preview:buffer
-; @config bin.broken.url https://example.com/missing.pcm
-; @config bin.broken.memory preview:buffer`
+			'; @config urlAssets.sound.memory player:buffer',
+			`; @config urlAssets.sound.memory player:buffer
+; @config urlAssets.sound.memories.preview preview:buffer
+; @config urlAssets.broken.url https://example.com/missing.pcm
+; @config urlAssets.broken.memory preview:buffer`
 		);
 		fetchMock.mockImplementation(async url => {
 			if (url === 'https://example.com/missing.pcm') throw new Error('offline');
@@ -539,7 +736,7 @@ describe('binary assets plugin', () => {
 	it('recopies all retained assets when an identical project is reopened and compiled', async () => {
 		const source = SOURCE.replace(
 			'noteEnd',
-			'; @config bin.preview.url https://example.com/preview.pcm\n; @config bin.preview.memory preview:buffer\nnoteEnd'
+			'; @config urlAssets.preview.url https://example.com/preview.pcm\n; @config urlAssets.preview.memory preview:buffer\nnoteEnd'
 		);
 		fetchMock.mockImplementation(
 			async url => new Response(new Uint8Array(String(url).includes('preview.pcm') ? [9, 8, 7] : [1, 2, 3, 4, 5, 6]))
@@ -606,13 +803,13 @@ describe('binary assets plugin', () => {
 	);
 
 	it('waits for the replacement compilation when installed after the project changes', async () => {
-		const test = await setup({ source: SOURCE.replace(/^; @config bin.*\n/gm, ''), installed: false });
+		const test = await setup({ source: SOURCE.replace(/^; @config urlAssets.*\n/gm, ''), installed: false });
 		const previous = test.state.compiler.result;
 		const target = previous.memoryPlan.modules.player.memory.buffer;
 		test.memory[target.byteAddress] = 42;
 
 		test.events.dispatch('loadProject', { project: parseProjectSource(SOURCE) });
-		test.install(createBinaryAssetsPlugin({ getMemoryBytes: test.getMemoryBytes }));
+		test.install(createUrlAssetsPlugin({ getMemoryBytes: test.getMemoryBytes }));
 		await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6'));
 		expect(test.state.compiler.result).toBe(previous);
 		expect(test.memory[target.byteAddress]).toBe(42);
@@ -627,7 +824,7 @@ describe('binary assets plugin', () => {
 	it('recopies all retained assets when memory is added after unchanged targets', async () => {
 		const source = SOURCE.replace(
 			'noteEnd',
-			'; @config bin.preview.url https://example.com/preview.pcm\n; @config bin.preview.memory preview:buffer\nnoteEnd'
+			'; @config urlAssets.preview.url https://example.com/preview.pcm\n; @config urlAssets.preview.memory preview:buffer\nnoteEnd'
 		);
 		fetchMock.mockImplementation(
 			async url => new Response(new Uint8Array(String(url).includes('preview.pcm') ? [9, 8, 7] : [1, 2, 3, 4, 5, 6]))
@@ -662,8 +859,8 @@ describe('binary assets plugin', () => {
 
 	it('preserves default and runtime writes to populated destinations until the memory layout changes', async () => {
 		const source = SOURCE.replace(
-			'; @config bin.sound.memory player:buffer',
-			'; @config bin.sound.memory player:buffer\n; @config bin.sound.memories.preview preview:buffer'
+			'; @config urlAssets.sound.memory player:buffer',
+			'; @config urlAssets.sound.memory player:buffer\n; @config urlAssets.sound.memories.preview preview:buffer'
 		);
 		const test = await setup({ source });
 		await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6'));
@@ -762,7 +959,7 @@ describe('binary assets plugin', () => {
 		const source = SOURCE.replace('player:buffer', 'audio:publicBuffer')
 			.replace(
 				'noteEnd',
-				'; @config bin.stable.url https://example.com/stable.pcm\n; @config bin.stable.memory stable:buffer\nnoteEnd'
+				'; @config urlAssets.stable.url https://example.com/stable.pcm\n; @config urlAssets.stable.memory stable:buffer\nnoteEnd'
 			)
 			.replace('module player', 'group audio\nexpose publicBuffer &player:buffer\nentry main\nmodule player')
 			.replace(
@@ -832,7 +1029,9 @@ describe('binary assets plugin', () => {
 	it('removes its constants and retains completed results when asset config is removed', async () => {
 		const test = await setup();
 		await vi.waitFor(() => expect(test.env().code).toContain('const ASSET_SOUND_SIZE 6'));
-		test.events.dispatch('loadProject', { project: parseProjectSource(SOURCE.replace(/^; @config bin.*\n/gm, '')) });
+		test.events.dispatch('loadProject', {
+			project: parseProjectSource(SOURCE.replace(/^; @config urlAssets.*\n/gm, '')),
+		});
 		await vi.waitFor(() => expect(test.env().code).not.toContain('const ASSET_SOUND_SIZE 6'));
 		expect(test.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
 	});
@@ -849,7 +1048,7 @@ describe('binary assets plugin', () => {
 		expect(test.env().code.some(line => line.startsWith('const ASSET_'))).toBe(false);
 	});
 
-	it('validates bin config through its contributed schema', async () => {
+	it('validates URL asset config through its contributed schema', async () => {
 		const test = await setup({ source: SOURCE.replace('player:buffer', 'invalid-memory') });
 		expect(test.state.codeErrors['runtime-directives'].length).toBeGreaterThan(0);
 		expect(fetchMock).not.toHaveBeenCalled();
@@ -879,6 +1078,7 @@ describe('binary assets plugin', () => {
 		expect(test.state.loadingIndicators).toMatchObject([{ id: 'asset:sound', status: 'cancelled' }]);
 		expect(test.state.envConstantContributions).toEqual({});
 		expect(test.state.editorConfig).toEqual({ export: { fileName: 'sample' } });
+		expect(test.state.editorConfigByGroupPath).toEqual({});
 		expect(test.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
 		test.store.set('compiler.result.memoryPlan', test.state.compiler.result.memoryPlan);
 		expect(test.memory.every(value => value === 0)).toBe(true);
@@ -903,7 +1103,7 @@ describe('binary assets plugin', () => {
 		finishSecond(new Response(new Uint8Array(6)));
 		await vi.waitFor(() => expect(second.env().code).toContain('const ASSET_SOUND_SIZE 6'));
 		expect(second.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
-		expect(second.state.envConstantContributions.binaryAssets?.['']).toContain('const ASSET_SOUND_SIZE 6');
+		expect(second.state.envConstantContributions.urlAssets?.['']).toContain('const ASSET_SOUND_SIZE 6');
 		second.getMemoryBytes.mockReturnValue(second.memory);
 		second.store.set('compiler.result.memoryPlan', second.state.compiler.result.memoryPlan);
 		expect(second.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);

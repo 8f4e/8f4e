@@ -1,3 +1,5 @@
+import type { ProjectGroupPath } from '@8f4e/language-spec';
+
 export interface JSONSchemaLike {
 	type?: 'object' | 'array' | 'string' | 'number' | 'integer' | 'boolean' | 'null';
 	format?: string;
@@ -25,8 +27,13 @@ export interface EditorConfig extends EditorConfigObject {
 	};
 }
 
+/** Authored overrides, present only for project levels with group-scoped configuration. */
+export type EditorConfigByGroupPath = Partial<Record<ProjectGroupPath, EditorConfig>>;
+
 export interface EditorConfigSchemaContribution {
 	readonly root: string;
+	/** Group-scoped roots resolve independently in each project level, including the root. */
+	readonly scope?: 'group';
 	defaults?: Record<string, unknown>;
 	schema: JSONSchemaLike;
 	/** Return a diagnostic for a feature-specific constraint before ordinary schema validation. */
@@ -43,6 +50,8 @@ export type RegisterEditorConfigSchemas = (contributions: EditorConfigSchemaCont
 export interface EditorConfigEntry {
 	path: string;
 	value: string;
+	/** Canonical owning group path, or undefined while its declaration is incomplete. */
+	groupPath: ProjectGroupPath | undefined;
 	sourceLineIndex: number;
 	codeBlockId: number;
 	moduleId?: string;

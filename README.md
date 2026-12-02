@@ -108,7 +108,6 @@ The 8f4e project is organized as an Nx monorepo with the following project hiera
 │       ├── <a href="./editor/plugins-web/audio-runtime">audio-runtime</a> (Audio execution, configuration, and lifecycle management)
 │       │   └── packages/
 │       │       └── <a href="./editor/plugins-web/audio-runtime/packages/runtime-audio-worklet/README.md">runtime-audio-worklet</a> (AudioWorklet execution and message protocol)
-│       ├── <a href="./editor/plugins-web/binary-assets">binary-assets</a> (Binary asset fetching, caching, and memory loading)
 │       ├── <a href="./editor/plugins-web/compiler">compiler</a> (Live compilation, artifacts, diagnostics, and memory access)
 │       │   └── packages/
 │       │       └── <a href="./editor/plugins-web/compiler/packages/compiler-worker/README.md">compiler-worker</a> (Web Worker wrapper around the compiler for live coding)
@@ -132,6 +131,7 @@ The 8f4e project is organized as an Nx monorepo with the following project hiera
 │       │       └── <a href="./editor/plugins-web/test-runtime/packages/runtime-test-runner/README.md">runtime-test-runner</a> (Executes compiled test entries in a worker)
 │       ├── <a href="./editor/plugins-web/texture-runtime">texture-runtime</a> (Per-frame WebAssembly execution and inline framebuffer textures)
 │       ├── <a href="./editor/plugins-web/touch-input">touch-input</a> (Touch input and viewport gestures)
+│       ├── <a href="./editor/plugins-web/url-assets">url-assets</a> (Group-scoped URL fetching, caching, and memory loading)
 │       ├── <a href="./editor/plugins-web/viewport-mouse-input">viewport-mouse-input</a> (Desktop mouse drag capture outside the canvas)
 │       ├── <a href="./editor/plugins-web/wasm-export">wasm-export</a> (WebAssembly export action)
 │       ├── <a href="./editor/plugins-web/wires">wires</a> (WebGL wire rendering)

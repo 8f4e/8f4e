@@ -19,7 +19,7 @@ constants env
 const SAMPLE_RATE 44100
 const AUDIO_BUFFER_SIZE 128
 
-; Binary asset sizes in bytes
+; URL asset sizes in bytes
 ; 'amen-170bpm-8s.pcm'
 const ASSET_AMEN_SIZE 62258
 
@@ -27,7 +27,7 @@ constantsEnd
 
 note
 ; @pos -89 -60
-; @config bin.amen.url https://static.8f4e.com/assets/amen-170bpm-8s.pcm
+; @config urlAssets.amen.url https://static.8f4e.com/assets/amen-170bpm-8s.pcm
 
 noteEnd
 
@@ -73,7 +73,7 @@ module pcmPlayer8bit
 use env
 
 int8[] buffer ASSET_AMEN_SIZE
-; @config bin.amen.memory buffer
+; @config urlAssets.amen.memory buffer
 int8* playhead &buffer
 float out
 

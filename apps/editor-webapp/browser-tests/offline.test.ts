@@ -125,7 +125,7 @@ test('installs a complete offline cache and cold-starts with lazy plugins and a 
 	await offlinePage.screenshot({ path: '.playwright-results/offline-editor.png' });
 });
 
-test('downloads an update in the background and preserves the saved project and binary cache on reload', async ({
+test('downloads an update in the background and preserves the saved project and URL asset cache on reload', async ({
 	context,
 	page,
 }) => {
@@ -135,8 +135,8 @@ test('downloads an update in the background and preserves the saved project and 
 	await waitForEditor(otherPage);
 	await expect.poll(() => otherPage.evaluate(() => window.pwaUpdateChecks)).toBe(1);
 	await page.evaluate(async () => {
-		const binaryCache = await caches.open('8f4e-binary-assets');
-		await binaryCache.put('/sample.bin', new Response(new Uint8Array([1, 2, 3])));
+		const urlAssetCache = await caches.open('8f4e-url-assets');
+		await urlAssetCache.put('/sample.bin', new Response(new Uint8Array([1, 2, 3])));
 	});
 	const worker = await readFile('dist/sw.js', 'utf8');
 	const manifestPath = '/manifest.webmanifest';
@@ -235,7 +235,7 @@ test('downloads an update in the background and preserves the saved project and 
 		expect(await call(otherPage, 'get_project')).toContain('module savedBeforeUpdate');
 		expect(
 			await page.evaluate(async () => {
-				const response = await (await caches.open('8f4e-binary-assets')).match('/sample.bin');
+				const response = await (await caches.open('8f4e-url-assets')).match('/sample.bin');
 				return Array.from(new Uint8Array(await response!.arrayBuffer()));
 			})
 		).toEqual([1, 2, 3]);

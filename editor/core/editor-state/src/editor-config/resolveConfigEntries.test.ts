@@ -10,6 +10,7 @@ function entry(path: string, value: string): EditorConfigEntry {
 	return {
 		path,
 		value,
+		groupPath: '',
 		sourceLineIndex: 1,
 		codeBlockId: 0,
 	};
@@ -79,6 +80,7 @@ describe('editor config schema resolution', () => {
 					label: 'example',
 				},
 			},
+			configByGroupPath: {},
 			errors: [
 				{ lineNumber: 4, message: "unsupported language 'invalid'", codeBlockId: 7 },
 				{
@@ -136,6 +138,7 @@ describe('editor config schema resolution', () => {
 		const invalidEntry = entry('settings.count', 'invalid');
 		expect(resolveEditorConfigEntries([validEntry, invalidEntry], typedRegistry)).toEqual({
 			config: { settings: { count: 120 } },
+			configByGroupPath: {},
 			errors: [{ lineNumber: 1, message: 'invalid count', codeBlockId: 0 }],
 		});
 		expect(count).toHaveBeenCalledTimes(2);
@@ -164,7 +167,7 @@ describe('editor config schema resolution', () => {
 			resolveEditorConfigEntries([entry('plugin.nested.option', 'true')], {
 				plugin: { root: 'plugin', schema: { type: 'object' } },
 			})
-		).toEqual({ config: { plugin: { nested: { option: 'true' } } }, errors: [] });
+		).toEqual({ config: { plugin: { nested: { option: 'true' } } }, configByGroupPath: {}, errors: [] });
 	});
 });
 

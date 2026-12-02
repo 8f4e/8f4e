@@ -16,7 +16,7 @@ The compiler already restores source-declared defaults through passive Wasm data
 does not accept caller-supplied bytes for that reset image. A caller producing a self-contained Wasm artifact cannot
 currently bundle the bytes for an externally sourced array so that the artifact restores them on its own.
 
-The [editor's binary-assets plugin](../../editor/plugins-web/binary-assets/README.md) already fetches, caches, and
+The [editor's url-assets plugin](../../editor/plugins-web/url-assets/README.md) already fetches, caches, and
 copies assets directly into shared memory. That runtime loading path is independent and is not being migrated by this TODO.
 
 ## Proposed Solution
@@ -105,7 +105,7 @@ High-level behavior:
 ## Related Items
 
 - [Compiler memory initialization design](../../compiler/docs/compiler-design.md#memory-initialization)
-- [Editor binary asset loading](../../editor/plugins-web/binary-assets/README.md) (separate runtime path)
+- [Editor binary asset loading](../../editor/plugins-web/url-assets/README.md) (separate runtime path)
 
 ## References
 

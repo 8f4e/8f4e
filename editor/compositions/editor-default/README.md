@@ -160,7 +160,7 @@ Plot, scope, wave, meter, bars, watch, stack, switch, button, piano, slider, and
 `@8f4e/editor-plugin-lazy-loader`. The per-editor registry in `src/lazy-plugins.ts` matches cached parsed directives
 and dynamically imports their implementations. Wave matches `@wave`, `@wave2`, and `@wave4`;
 watch matches `@watch` and `@w`, and stack matches `@stack` and `@s`.
-MIDI input and binary assets load when raw `@config midi.*` or `@config bin.*` directives appear, before their
+MIDI input and URL assets load when raw `@config midi.*` or `@config urlAssets.*` directives appear, before their
 schemas are registered. The registry supplies the canvas's navigator and live compiler getters to those factories,
 and the compiler's live memory writer to control factories after importing them.
 The loader scans automatically after project changes, including typing, paste, undo/redo, URL and session loads.
@@ -171,7 +171,7 @@ Imports finish in the background; mounting and initial-project notifications do 
 The `plugins` option replaces the default feature set: pass `[]` to omit feature plugins, or a custom array to select and extend it. The compiler remains installed first. Use `initEditor` from editor-core for a composition without a compiler or with a different compiler plugin.
 Each editor installs and disposes its own plugin effects. See the [plugin contract](../../core/editor-core/README.md#plugins).
 
-`@8f4e/editor-plugin-binary-assets` loads on demand from `bin` configuration. It owns fetching, caching, memory
+`@8f4e/editor-plugin-url-assets` loads on demand from group-scoped `urlAssets` configuration. It owns fetching, caching, memory
 copies, loading-indicator lifecycle, and generated size constants. The default editor supplies a getter for current compiler memory
 bytes, so memory replacement and growth are visible to the plugin without sharing browser-specific context fields.
 

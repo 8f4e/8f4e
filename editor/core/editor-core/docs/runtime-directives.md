@@ -138,9 +138,9 @@ Supported paths:
 - `compiler.memoryGuards.enabled` - [Memory access guards](../../../plugins-web/compiler/README.md#wasm-optimization).
 - `color.<path>` - editor base palette color. See [Color Paths](./color-paths.md) for the full list of color paths.
 - `export.fileName` - base file name used by editor export actions.
-- `bin.<id>.url` / `bin.<id>.memory` - binary asset URL and memory load target.
-- `bin.baseUrl` / `bin.<id>.path` - shared URL prefix and per-asset path. `url` takes precedence over `path`.
-- `bin.<id>.memories.<name>` - additional memory load targets for the same binary asset.
+- `urlAssets.<id>.url` / `urlAssets.<id>.memory` - binary asset URL and memory load target.
+- `urlAssets.baseUrl` / `urlAssets.<id>.path` - shared URL prefix and per-asset path. `url` takes precedence over `path`.
+- `urlAssets.<id>.memories.<name>` - additional memory load targets for the same binary asset.
 - `keyboard.keyCodeMemory` / `keyboard.keyPressedMemory` - memory ids for browser keyboard state.
 - `midi.inputs.<id>.port` / `midi.inputs.<id>.callback` - browser MIDI input bindings.
 - `textureRuntime.enabled` / `textureRuntime.entry` - opt-in execution once per editor frame, independent of texture display.
@@ -153,8 +153,8 @@ Examples:
 ; @config export.fileName samplePlayer
 ; @config color.ink #cccccc
 ; @config color.surface #101820
-; @config bin.amen.url https://static.example.com/amen.pcm
-; @config bin.amen.memory pcmPlayer:buffer
+; @config urlAssets.amen.url https://static.example.com/amen.pcm
+; @config urlAssets.amen.memory pcmPlayer:buffer
 ; @config keyboard.keyCodeMemory keyboard:keyCode
 ; @config keyboard.keyPressedMemory keyboard:keyPressed
 ; @config midi.inputs.0.port 0
@@ -163,8 +163,10 @@ Examples:
 
 #### Configuration precedence
 
-Configuration is global to the whole project, including nested project groups. When multiple valid directives set
-the same path, the last one in spatial order wins:
+Configuration is global to the whole project by default, including nested project groups. A feature can opt its
+schema into group-local configuration; `urlAssets` is one such feature. Group-local settings resolve independently
+in the root and every nested group, without inheriting parent settings. When multiple valid directives set
+the same path in its applicable scope, the last one in spatial order wins:
 
 - Blocks are processed from left to right by their grid position, then top to bottom at the same horizontal position.
 - Blocks at the same grid position are processed in creation order, so the later-created block wins.
@@ -590,20 +592,24 @@ int\tbar
 moduleEnd
 ```
 
-### Binary Asset Config
+### URL Asset Config
 
-`@8f4e/editor-plugin-binary-assets`, included by the default editor, defines named binary asset URLs and loads them
-into runtime memory. The plugin owns fetching, CacheStorage, the loading dialog, and generated size constants.
+`@8f4e/editor-plugin-url-assets`, included by the default editor, defines named URLs and loads their bytes
+into runtime memory. The plugin owns fetching, CacheStorage, loading indicators, and generated size constants.
 
 ```txt
-; @config bin.<id>.url <url>
-; @config bin.<id>.memory <memoryId>
+; @config urlAssets.<id>.url <url>
+; @config urlAssets.<id>.memory <memoryId>
 ```
 
 Notes:
 
-- Asset size constants are auto-generated in the env block as `ASSET_<ID>_SIZE`.
-- `memory` may use a local memory id inside a module block, or a module-qualified memory id from any block.
+- Asset IDs, their load targets and size constants are scoped to the group containing the directive, including
+  directives on the group declaration itself. Root assets belong to the root.
+- Asset size constants are auto-generated in the owning scope's `env` block as `ASSET_<ID>_SIZE`.
+- `memory` may use a local memory id inside a module block, or a module-qualified memory id relative to the owning group.
+- Use `use env` for local asset sizes. To import the parent environment under a separate name, use
+  `pass env outerEnv` on the group and `use outerEnv` in the consuming block.
 - Invalid paths/values are reported through config validation.
 - Binary payloads stay outside serialized project models; generated size constants are available to compilation.
 - Assets with a `url` but no load target are not fetched.
@@ -614,20 +620,20 @@ Notes:
 Use `baseUrl` and per-asset `path` values for assets that share a URL prefix:
 
 ```txt
-; @config bin.baseUrl https://example.com/samples/
-; @config bin.kick.path drums/kick.pcm
-; @config bin.kick.memory player:buffer
+; @config urlAssets.baseUrl https://example.com/samples/
+; @config urlAssets.kick.path drums/kick.pcm
+; @config urlAssets.kick.memory player:buffer
 ```
 
 This fetches `https://example.com/samples/drums/kick.pcm`. The base and path are joined with one slash at their
 boundary, including when `path` starts with a slash. Without `baseUrl`, `path` is used directly and may be relative
 to the editor page. A configured `url` takes precedence over `path` and is used unchanged. Assets with a `path`
-also require a memory load target to be fetched.
+also require a memory load target to be fetched. The base URL is local to the same group as the asset.
 
 Multiple loads for one asset are supported with named load targets:
 
 ```txt
-; @config bin.<id>.memories.<name> <memoryId>
+; @config urlAssets.<id>.memories.<name> <memoryId>
 ```
 
 The recommended pattern is one load per asset and sharing that memory from other modules to reduce memory usage.

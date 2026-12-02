@@ -61,7 +61,7 @@ const state = createMockState({
 });
 
 function entry(path: string, value: string, moduleId?: string) {
-	return { path, value, moduleId, sourceLineIndex: 1, codeBlockId: 0 };
+	return { path, value, moduleId, groupPath: '', sourceLineIndex: 1, codeBlockId: 0 };
 }
 
 describe('editor config schema contributions', () => {
@@ -74,6 +74,7 @@ describe('editor config schema contributions', () => {
 	])('resolves numeric and symbolic authored addresses ($value)', ({ value, moduleId, expected }) => {
 		expect(resolve([entry('settings.scale', '2'), entry('settings.targetAddress', value, moduleId)])).toEqual({
 			config: { settings: { scale: 2, targetAddress: expected } },
+			configByGroupPath: {},
 			errors: [],
 		});
 	});

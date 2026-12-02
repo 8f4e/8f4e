@@ -58,9 +58,9 @@ composition, omitted here.
 Plot, scope, wave, meter, bars, watch, stack, switch, button, piano, slider, crossfade, and audio/worker/test/texture runtimes load through the
 project-signal registry in `src/lazy-plugins.ts`. Watch matches `@watch`/`@w`, and stack matches `@stack`/`@s`.
 Both receive a live reduced-motion preference. Block drawers run in registration order, including later lazy installations.
-MIDI input and binary assets also load through that registry when
-raw `@config midi.*` or `@config bin.*` directives appear. Control factories receive the current editor's live memory
-writer; MIDI receives its browser navigator and live compiler getters, binary assets receive a current-memory getter,
+MIDI input and URL assets also load through that registry when
+raw `@config midi.*` or `@config urlAssets.*` directives appear. Control factories receive the current editor's live memory
+writer; MIDI receives its browser navigator and live compiler getters, URL assets receive a current-memory getter,
 and runtime factories receive compiler artifacts and an optional shared `AudioContext`.
 
 The optional `@8f4e/editor-plugin-selection-animation` draws the circling segment around the selected block. Its entry

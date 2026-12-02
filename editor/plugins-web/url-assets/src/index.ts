@@ -1,31 +1,42 @@
 import type { EditorPlugin, LoadingIndicatorHandle } from '@8f4e/editor-core';
 import { resolveMemoryTarget } from '@8f4e/editor-state/memory';
-import { binaryAssetsEditorConfigSchemaContribution, resolveBinaryAssetLoadRequests } from './config';
-import fetchBinaryAsset from './fetchBinaryAsset';
+import { createProjectModuleId, type ProjectGroupPath } from '@8f4e/language-spec';
+import {
+	resolveUrlAssetLoadRequests,
+	type UrlAssetLoadRequest,
+	urlAssetsEditorConfigSchemaContribution,
+} from './config';
+import fetchUrlAsset from './fetchUrlAsset';
 
-type BinaryAssetSource = Awaited<ReturnType<typeof fetchBinaryAsset>>;
+type UrlAssetSource = Awaited<ReturnType<typeof fetchUrlAsset>>;
 
-type BinaryAsset = {
-	id: string;
-	url: string;
-	source?: BinaryAssetSource;
-	memoryIds: string[];
+type UrlAsset = UrlAssetLoadRequest & {
+	source?: UrlAssetSource;
 	downloadLoading?: LoadingIndicatorHandle;
 };
 
-type AssetMemoryCopy = Pick<BinaryAsset, 'source' | 'memoryIds'>;
+type AssetMemoryCopy = Pick<UrlAsset, 'groupPath' | 'source' | 'memoryIds'>;
+type ScopedMemoryTarget = { groupPath: ProjectGroupPath; memoryId: string };
 
 type MemoryDestination = { byteAddress: number; allocatedByteLength: number };
+
+function scopedKey(groupPath: ProjectGroupPath, id: string): string {
+	return createProjectModuleId(groupPath, encodeURIComponent(id));
+}
+
+function assetKey(asset: Pick<UrlAsset, 'groupPath' | 'id'>): string {
+	return scopedKey(asset.groupPath, asset.id);
+}
 
 function copyAssetsToMemory(
 	bytes: Uint8Array,
 	destinations: ReadonlyMap<string, MemoryDestination | undefined>,
-	copies: readonly AssetMemoryCopy[]
+	copies: Iterable<AssetMemoryCopy>
 ) {
-	for (const { source, memoryIds } of copies) {
+	for (const { groupPath, source, memoryIds } of copies) {
 		if (!source) continue;
 		for (const memoryId of memoryIds) {
-			const memory = destinations.get(memoryId);
+			const memory = destinations.get(scopedKey(groupPath, memoryId));
 			if (!memory) continue;
 			const { byteAddress, allocatedByteLength } = memory;
 			const length = Math.min(source.data.byteLength, allocatedByteLength);
@@ -35,29 +46,30 @@ function copyAssetsToMemory(
 	}
 }
 
-export function createBinaryAssetsPlugin({
+export function createUrlAssetsPlugin({
 	getMemoryBytes,
 }: {
 	getMemoryBytes: () => Uint8Array | undefined;
 }): EditorPlugin {
 	return {
-		id: 'binary-assets',
+		id: 'url-assets',
 		setup: ({ store, loading, events }) => {
 			const state = store.getState();
 			// A lazy installation may occur after a project load but before its compilation is accepted.
 			let waitingForProjectCompile = state.compiler.result.inputRevision !== state.compilerInputRevision;
 			const unregisterSchema = store.registerConfigSchemas({
-				binaryAssets: binaryAssetsEditorConfigSchemaContribution,
+				urlAssets: urlAssetsEditorConfigSchemaContribution,
 			});
-			let assets: BinaryAsset[] = [];
+			let assets = new Map<string, UrlAsset>();
 			const pendingDownloads = new Map<string, AbortController>();
 			let disposed = false;
 			let configSignature = '';
-			let configuredMemoryIds = new Set<string>();
+			let constantsSignature = '{}';
+			let configuredMemoryTargets = new Map<string, ScopedMemoryTarget>();
 			let resolvedLayout: ReturnType<typeof resolveMemoryLayout>;
 			let appliedMemoryLayoutSignature: string | undefined;
 
-			function finishDownload(asset: BinaryAsset, status: 'done' | 'failed' | 'cancelled') {
+			function finishDownload(asset: UrlAsset, status: 'done' | 'failed' | 'cancelled') {
 				const indicator = asset.downloadLoading;
 				asset.downloadLoading = undefined;
 				if (status === 'done') indicator?.done();
@@ -70,8 +82,8 @@ export function createBinaryAssetsPlugin({
 				const { memoryGeneration } = state.compiler.result;
 				if (memoryGeneration === null) return;
 				const destinations = new Map<string, MemoryDestination | undefined>();
-				for (const memoryId of configuredMemoryIds) {
-					destinations.set(memoryId, resolveMemoryTarget(state, { kind: 'project', groupPath: '' }, memoryId)?.memory);
+				for (const [key, { groupPath, memoryId }] of configuredMemoryTargets) {
+					destinations.set(key, resolveMemoryTarget(state, { kind: 'project', groupPath }, memoryId)?.memory);
 				}
 				// A generation change covers physical layout changes; aliases can also redirect in reused memory.
 				const signature = JSON.stringify([
@@ -91,14 +103,13 @@ export function createBinaryAssetsPlugin({
 				const reloadAll = newCopies === undefined || appliedMemoryLayoutSignature === undefined;
 				if (reloadAll && appliedMemoryLayoutSignature === layout.signature) return;
 				// New downloads and config edits copy only the affected destinations when the layout is already populated.
-				const copies = reloadAll ? assets : newCopies;
-				if (reloadAll || copies.length) {
+				if (reloadAll || newCopies.length) {
 					const bytes = getMemoryBytes();
 					if (!bytes) {
 						appliedMemoryLayoutSignature = undefined;
 						return;
 					}
-					copyAssetsToMemory(bytes, layout.destinations, copies);
+					copyAssetsToMemory(bytes, layout.destinations, reloadAll ? assets.values() : newCopies);
 				}
 				appliedMemoryLayoutSignature = layout.signature;
 			}
@@ -117,38 +128,44 @@ export function createBinaryAssetsPlugin({
 			}
 
 			function publishConstants() {
-				const lines: string[] = [];
-				const names = new Set<string>();
-				for (const asset of assets) {
+				const byScope = new Map<ProjectGroupPath, { lines: string[]; names: Set<string> }>();
+				for (const asset of assets.values()) {
 					if (!asset.source) continue;
 					const name = `ASSET_${asset.id.toUpperCase()}_SIZE`;
-					if (names.has(name)) continue;
-					names.add(name);
-					lines.push(`; '${asset.source.fileName}'`, `const ${name} ${asset.source.data.byteLength}`);
+					const scoped = byScope.get(asset.groupPath) ?? {
+						lines: ['; URL asset sizes in bytes'],
+						names: new Set<string>(),
+					};
+					if (scoped.names.has(name)) continue;
+					scoped.names.add(name);
+					scoped.lines.push(`; '${asset.source.fileName}'`, `const ${name} ${asset.source.data.byteLength}`);
+					byScope.set(asset.groupPath, scoped);
 				}
-				store.set('envConstantContributions.binaryAssets', {
-					'': lines.length ? ['; Binary asset sizes in bytes', ...lines] : [],
-				});
+				const contributions = Object.fromEntries([...byScope].map(([path, { lines }]) => [path, lines]));
+				const signature = JSON.stringify(contributions);
+				if (signature === constantsSignature) return;
+				constantsSignature = signature;
+				store.set('envConstantContributions.urlAssets', contributions);
 			}
 
 			async function fetchAssetsForUrl(url: string) {
 				const controller = new AbortController();
 				pendingDownloads.set(url, controller);
-				let source: BinaryAssetSource;
+				let source: UrlAssetSource;
 				try {
-					source = await fetchBinaryAsset(url, controller.signal);
+					source = await fetchUrlAsset(url, controller.signal);
 				} catch (error) {
 					if (disposed || controller.signal.aborted) return;
-					const matchingAssets = assets.filter(asset => asset.url === url);
+					const matchingAssets = [...assets.values()].filter(asset => asset.url === url);
 					if (!matchingAssets.length) return;
-					console.error('Failed to fetch binary asset:', url, error);
+					console.error('Failed to fetch URL asset:', url, error);
 					for (const asset of matchingAssets) finishDownload(asset, 'failed');
 					return;
 				} finally {
 					if (pendingDownloads.get(url) === controller) pendingDownloads.delete(url);
 				}
 				if (disposed || controller.signal.aborted) return;
-				const matchingAssets = assets.filter(asset => asset.url === url);
+				const matchingAssets = [...assets.values()].filter(asset => asset.url === url);
 				if (!matchingAssets.length) return;
 				for (const asset of matchingAssets) {
 					asset.source = source;
@@ -156,81 +173,91 @@ export function createBinaryAssetsPlugin({
 				}
 				publishConstants();
 				if (disposed) return;
-				syncMemory(matchingAssets.filter(asset => assets.includes(asset)));
+				syncMemory(matchingAssets.filter(asset => assets.get(assetKey(asset)) === asset));
 			}
 
 			function syncConfig() {
-				const requests = resolveBinaryAssetLoadRequests(store.getState().editorConfig.bin);
+				const requests = resolveUrlAssetLoadRequests(state.editorConfigByGroupPath);
 				const nextSignature = JSON.stringify(requests);
 				if (nextSignature === configSignature) return;
 				configSignature = nextSignature;
-				const nextMemoryIds = new Set(requests.flatMap(request => request.memoryIds));
+				const nextMemoryTargets = new Map<string, ScopedMemoryTarget>();
+				for (const { groupPath, memoryIds } of requests) {
+					for (const memoryId of memoryIds) {
+						nextMemoryTargets.set(scopedKey(groupPath, memoryId), { groupPath, memoryId });
+					}
+				}
 				if (
-					nextMemoryIds.size !== configuredMemoryIds.size ||
-					[...nextMemoryIds].some(memoryId => !configuredMemoryIds.has(memoryId))
+					nextMemoryTargets.size !== configuredMemoryTargets.size ||
+					[...nextMemoryTargets.keys()].some(key => !configuredMemoryTargets.has(key))
 				) {
-					configuredMemoryIds = nextMemoryIds;
+					configuredMemoryTargets = nextMemoryTargets;
 					resolvedLayout = undefined;
 				}
-				const previousAssets = new Map(assets.map(asset => [asset.id, asset]));
-				const sourcesByUrl = new Map(assets.filter(asset => asset.source).map(asset => [asset.url, asset.source]));
-				const addedTargets = new Map<BinaryAsset, string[]>();
-				assets = requests.map(request => {
-					const previous = previousAssets.get(request.id);
-					const asset: BinaryAsset =
+				const previousAssets = assets;
+				const sourcesByUrl = new Map<string, UrlAssetSource>();
+				for (const asset of previousAssets.values()) {
+					if (asset.source) sourcesByUrl.set(asset.url, asset.source);
+				}
+				const addedTargets = new Map<UrlAsset, string[]>();
+				assets = new Map();
+				for (const request of requests) {
+					const key = assetKey(request);
+					const previous = previousAssets.get(key);
+					const asset: UrlAsset =
 						previous?.url === request.url
 							? previous
-							: { id: request.id, url: request.url, source: sourcesByUrl.get(request.url), memoryIds: [] };
+							: { ...request, source: sourcesByUrl.get(request.url), memoryIds: [] };
 					const previousTargets = new Set(asset.memoryIds);
 					const added = request.memoryIds.filter(memoryId => !previousTargets.has(memoryId));
 					if (added.length) addedTargets.set(asset, added);
 					asset.memoryIds = request.memoryIds;
-					return asset;
-				});
-				for (const asset of previousAssets.values()) {
-					if (!assets.includes(asset)) finishDownload(asset, 'cancelled');
+					assets.set(key, asset);
 				}
-				const activeUrls = new Set(assets.map(asset => asset.url));
+				for (const [key, asset] of previousAssets) {
+					if (assets.get(key) !== asset) finishDownload(asset, 'cancelled');
+				}
+				const activeUrls = new Set(Array.from(assets.values(), asset => asset.url));
 				for (const [url, controller] of pendingDownloads) {
 					if (activeUrls.has(url)) continue;
 					pendingDownloads.delete(url);
 					controller.abort();
 				}
-				for (const asset of assets) {
-					if (!asset.source && previousAssets.get(asset.id) !== asset) {
-						asset.downloadLoading = loading.add({ id: `asset:${asset.id}`, message: `Loading ${asset.id}...` });
+				for (const [key, asset] of assets) {
+					if (!asset.source && previousAssets.get(key) !== asset) {
+						asset.downloadLoading = loading.add({ id: `asset:${key}`, message: `Loading ${key}...` });
 					}
 				}
 				publishConstants();
 				syncMemory(
-					assets.flatMap(asset => {
+					[...assets.values()].flatMap(asset => {
 						const memoryIds = addedTargets.get(asset);
-						return asset.source && memoryIds ? [{ source: asset.source, memoryIds }] : [];
+						return asset.source && memoryIds ? [{ groupPath: asset.groupPath, source: asset.source, memoryIds }] : [];
 					})
 				);
-				for (const asset of assets) {
+				for (const asset of assets.values()) {
 					if (!asset.source && asset.downloadLoading && !pendingDownloads.has(asset.url))
 						void fetchAssetsForUrl(asset.url);
 				}
 			}
 
 			events.on('projectWillReplace', onProjectWillReplace);
-			store.subscribe('editorConfig.bin', syncConfig);
+			store.subscribe('editorConfigByGroupPath', syncConfig);
 			store.subscribe('compiler.result', syncCompilerResult);
 			syncConfig();
 
 			return () => {
 				disposed = true;
 				events.off('projectWillReplace', onProjectWillReplace);
-				store.unsubscribe('editorConfig.bin', syncConfig);
+				store.unsubscribe('editorConfigByGroupPath', syncConfig);
 				store.unsubscribe('compiler.result', syncCompilerResult);
-				for (const asset of assets) finishDownload(asset, 'cancelled');
+				for (const asset of assets.values()) finishDownload(asset, 'cancelled');
 				for (const controller of pendingDownloads.values()) controller.abort();
 				pendingDownloads.clear();
-				assets = [];
+				assets.clear();
 				resolvedLayout = undefined;
 				const constants = { ...store.getState().envConstantContributions };
-				delete constants.binaryAssets;
+				delete constants.urlAssets;
 				store.set('envConstantContributions', constants);
 				unregisterSchema();
 			};

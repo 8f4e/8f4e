@@ -1,6 +1,6 @@
-# Binary Assets Plugin
+# URL Assets Plugin
 
-- Own `bin` configuration, asset downloads, cache access, memory population and generated size constants.
+- Own group-scoped `urlAssets` configuration, asset downloads, cache access, memory population and generated size constants.
   Use live memory from the injected getter. Recopy all retained assets after project replacement, memory recreation,
   or changes to any configured destination's allocation. Wait for the replacement project's accepted compile before
   writing bytes. Copy newly configured sources or destinations separately. Do not recopy on content writes to the

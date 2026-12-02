@@ -1,6 +1,6 @@
-const CACHE_NAME = '8f4e-binary-assets';
+const CACHE_NAME = '8f4e-url-assets';
 
-export default async function fetchBinaryAsset(
+export default async function fetchUrlAsset(
 	url: string,
 	signal?: AbortSignal
 ): Promise<{ data: ArrayBuffer; fileName: string }> {
@@ -18,7 +18,7 @@ export default async function fetchBinaryAsset(
 	signal?.throwIfAborted();
 	if (data === undefined) {
 		const response = await fetch(url, { signal });
-		if (!response.ok) throw new Error(`Failed to fetch binary asset: ${url} (${response.status})`);
+		if (!response.ok) throw new Error(`Failed to fetch URL asset: ${url} (${response.status})`);
 		if (cache) {
 			try {
 				await cache.put(url, response.clone());
@@ -31,6 +31,6 @@ export default async function fetchBinaryAsset(
 	}
 	signal?.throwIfAborted();
 
-	const fileName = new URL(url, globalThis.location?.href).pathname.split('/').filter(Boolean).at(-1) ?? 'binary-asset';
+	const fileName = new URL(url, globalThis.location?.href).pathname.split('/').filter(Boolean).at(-1) ?? 'url-asset';
 	return { data, fileName };
 }

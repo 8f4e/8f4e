@@ -23,7 +23,7 @@ constants env
 const SAMPLE_RATE 48000
 const AUDIO_BUFFER_SIZE 128
 
-; Binary asset sizes in bytes
+; URL asset sizes in bytes
 ; '808-snare-48khz-s16le.pcm'
 const ASSET_SNARE_SIZE 19688
 
@@ -36,10 +36,10 @@ note audioConfig
 ; @config audioRuntime.sampleRate 48000
 ; @config audioRuntime.audioOutBufferLAddress audiooutL:buffer
 ; @config audioRuntime.audioOutBufferRAddress audiooutR:buffer
-; @config bin.baseUrl https://static.8f4e.com/assets/samples/
-; @config bin.snare.path 808-snare-48khz-s16le.pcm
-; @config bin.snare.memory snareA:buffer
-; @config bin.snare.memories.second snareB:buffer
+; @config urlAssets.baseUrl https://static.8f4e.com/assets/samples/
+; @config urlAssets.snare.path 808-snare-48khz-s16le.pcm
+; @config urlAssets.snare.memory snareA:buffer
+; @config urlAssets.snare.memories.second snareB:buffer
 noteEnd
 
 note colors
