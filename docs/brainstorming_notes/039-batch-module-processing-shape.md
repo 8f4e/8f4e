@@ -6,7 +6,7 @@ This note captures a possible future direction for module processing in the comp
 
 The current compiler parses modules individually and only later reasons about them as a batch.
 
-That keeps `compileToAST(...)` simple and local, but it also means some cross-module concerns have to be handled in separate orchestration steps after parsing. A future batch-oriented module-processing pass could simplify those responsibilities and make ownership boundaries more obvious.
+That keeps `parseSourceBlock(...)` simple and local, but it also means some cross-module concerns have to be handled in separate orchestration steps after parsing. A future batch-oriented module-processing pass could simplify those responsibilities and make ownership boundaries more obvious.
 
 This is not a commitment to rewrite the parser into hidden shared mutable state. The cleaner direction would be a batch entry point that still uses the existing per-module parser internally.
 

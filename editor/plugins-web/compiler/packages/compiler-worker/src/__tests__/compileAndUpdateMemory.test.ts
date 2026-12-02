@@ -1,7 +1,9 @@
-import type { CompileAndUpdateMemoryResult, ProjectObjectModel } from '@8f4e/language-spec';
-import { getProjectModules } from '@8f4e/language-spec';
+import { parseProjectSource } from '@8f4e/compiler';
+import type { ProjectObjectModel } from '@8f4e/language-spec';
+import { getProjectGroups, getProjectModules } from '@8f4e/language-spec';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type compileAndUpdateMemoryType from '../compileAndUpdateMemory';
+import type { CompileAndUpdateMemoryResult } from '../messages';
 
 const compilerOptions = { startingMemoryAllocationUnitAddress: 1 };
 let compileAndUpdateMemory: typeof compileAndUpdateMemoryType;
@@ -19,6 +21,67 @@ const createInput = (modules: Array<{ code: string[] }>, entry = 'main'): Projec
 beforeEach(async () => {
 	vi.resetModules();
 	({ default: compileAndUpdateMemory } = await import('../compileAndUpdateMemory'));
+});
+
+describe('compileAndUpdateMemory AST caching', () => {
+	it('shares identical block syntax across groups and binds each use to its own project source', async () => {
+		const project = parseProjectSource(`8f4e/v1
+entry main
+group left
+entry main
+module voice
+int value 1
+moduleEnd
+entryEnd
+groupEnd
+group right
+entry main
+module voice
+int value 1
+moduleEnd
+entryEnd
+groupEnd
+entryEnd`);
+		const first = await compileAndUpdateMemory(project, compilerOptions);
+		expect(first.astCacheStats).toEqual({ hits: 1, misses: 1 });
+		const [left, right] = getProjectGroups(project);
+		for (const group of [left, right]) {
+			const module = getProjectModules(group)[0];
+			const ast = first.compiledModules[`${group.name}/voice`].ast;
+			expect(ast.projectBlockId).toBe(module.id);
+			expect(ast.lines[1].diagnosticSource).toEqual({
+				kind: 'block',
+				projectBlockId: module.id,
+				projectGroupPath: group.name,
+			});
+		}
+		const second = await compileAndUpdateMemory(project, compilerOptions);
+		expect(second.astCacheStats).toEqual({ hits: 3, misses: 1 });
+	});
+
+	it('reparses in-place edits while retaining syntax for the last successful compilation after an error', async () => {
+		const project = createInput([{ code: ['module voice', 'int value 1', 'moduleEnd'] }]);
+		const source = getProjectModules(project)[0];
+		const first = await compileAndUpdateMemory(project, compilerOptions);
+		expect(first.astCacheStats).toEqual({ hits: 0, misses: 1 });
+		const address = first.memoryPlan.modules.voice.memory.value.byteAddress;
+		const memory = new Int32Array(first.memoryRef.buffer);
+		expect(memory[address / 4]).toBe(1);
+
+		source.code[1] = 'int value 2';
+		const edited = await compileAndUpdateMemory(project, compilerOptions);
+		expect(edited.astCacheStats).toEqual({ hits: 0, misses: 2 });
+		expect(memory[address / 4]).toBe(2);
+
+		source.code[1] = 'notAnInstruction';
+		await expect(compileAndUpdateMemory(project, compilerOptions)).rejects.toMatchObject({
+			diagnostic: { kind: 'source', domain: 'syntax', location: { kind: 'block', projectBlockId: source.id } },
+		});
+		source.code[1] = 'int value 2';
+		const restored = await compileAndUpdateMemory(project, compilerOptions);
+		expect(restored.astCacheStats).toEqual({ hits: 1, misses: 3 });
+		expect(memory[address / 4]).toBe(2);
+	});
 });
 
 describe('compileAndUpdateMemory execution entries', () => {

@@ -1,6 +1,7 @@
 import { createFunctionId } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
 import { compileProject, parseProjectSource } from '../src';
+import { createTestBlockParser } from './testBlockParser';
 import { resolveTestInclude } from './testIncludeResolver';
 
 describe('compiled function documentation', () => {
@@ -58,9 +59,14 @@ function f
 param int input
 push input
 functionEnd int`;
-		const initial = await compileProject(parseProjectSource(source), { includeStackAnalysis: true });
+		const project = parseProjectSource(source);
+		const parser = createTestBlockParser(project);
+		const initial = await compileProject(project, {
+			includeStackAnalysis: true,
+			parseBlock: parser.parseBlock,
+		});
 		const updated = await compileProject(parseProjectSource(source.replace('Old text.', 'New text.')), {
-			cache: initial.cache,
+			parseBlock: parser.parseBlock,
 			includeStackAnalysis: true,
 		});
 		const id = createFunctionId('f', ['int']);

@@ -1,7 +1,6 @@
 import type { WasmTypeValue } from '@8f4e/compiler-wasm-utils';
 import type { AssertionSite } from './assertions';
-import type { ComposedFunctionAST, ComposedModuleAST, FunctionAST, ValidatedAST, ValidatedFunctionAST } from './ast';
-import type { ASTCache } from './cache';
+import type { ComposedFunctionAST, ComposedModuleAST, FunctionAST, ValidatedFunctionAST } from './ast';
 import type { DiagnosticLocation } from './diagnostics';
 import type { FunctionImportMetadata, FunctionSignature } from './functionTypes';
 import type { MemoryDefaults, MemoryLayoutPlan, MemoryPointerMetadataMap } from './memory';
@@ -12,7 +11,7 @@ import type { StackAnalysisResult } from './semantic';
 /** The concrete overload selected for a call, also available for generated entry dispatchers. */
 export interface ResolvedCall {
 	targetFunctionId: string;
-	signature: FunctionSignature;
+	readonly signature: FunctionSignature;
 }
 
 export type CompiledStackAnalysisLine = {
@@ -30,7 +29,7 @@ export interface CompiledModule {
 	index: number;
 	id: string;
 	executionEntryName: string;
-	ast: ComposedModuleAST;
+	readonly ast: ComposedModuleAST;
 	stackAnalysis?: CompiledStackAnalysisLine[];
 	skipExecutionInCycle?: boolean;
 }
@@ -49,7 +48,7 @@ export interface FunctionMetadata {
 	id: string;
 	/** Source-level callable name written by the user. */
 	name: string;
-	signature: FunctionSignature;
+	readonly signature: FunctionSignature;
 	import?: FunctionImportMetadata;
 	exportName?: string;
 	isImpure?: boolean;
@@ -80,16 +79,11 @@ export interface FunctionRegistry {
 
 /** Source and semantic metadata for a compiled function. */
 export interface CompiledFunction extends FunctionMetadata {
-	ast: ComposedFunctionAST;
+	readonly ast: ComposedFunctionAST;
 	stackAnalysis?: CompiledStackAnalysisLine[];
 }
 
 export type CompiledFunctionLookup = Record<string, CompiledFunction>;
-
-/** Reusable compiler caches returned from a compile operation. */
-export interface CompilerCache {
-	ast: ASTCache<ValidatedAST>;
-}
 
 /** Page limits encoded in the compiled module's shared memory import. */
 export interface WasmMemoryImportLimits {
@@ -111,14 +105,13 @@ export type CompileResult = {
 	memoryImportLimits: WasmMemoryImportLimits;
 	/** Unrounded footprint of the memory plan, in bytes. */
 	requiredMemoryBytes: number;
-	cache: CompilerCache;
 };
 
 /** Source origin for blocks expanded from built-in or external includes. */
 export interface IncludedSourceMetadata {
-	kind: 'include';
-	includeId: string;
-	symbolName: string;
+	readonly kind: 'include';
+	readonly includeId: string;
+	readonly symbolName: string;
 }
 
 /** Source origin metadata carried with source blocks. */

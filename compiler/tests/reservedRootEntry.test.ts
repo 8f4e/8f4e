@@ -15,10 +15,12 @@ const directProject: ProjectObjectModel = {
 	],
 };
 
+const emptyProject: ProjectObjectModel = { ...directProject, execution: [] };
+
 describe('reserved root entry exports', () => {
 	it.each([
 		['direct project model', directProject],
-		['empty root entry', { ...directProject, execution: [] }],
+		['empty root entry', emptyProject],
 	] as const)('rejects initDefaults in %s', async (_name, project) => {
 		await expect(compileProject(project)).rejects.toMatchObject({
 			message: expect.stringContaining('reserved'),

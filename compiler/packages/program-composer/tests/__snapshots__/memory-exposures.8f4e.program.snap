@@ -237,17 +237,6 @@
       },
     ],
   },
-  "cache": {
-    "keys": [
-      "audio:entry:main:module:0",
-      "audio:entry:main:module:1",
-      "root:entry:main:module:0",
-    ],
-    "stats": {
-      "hits": 3,
-      "misses": 3,
-    },
-  },
   "entries": [
     {
       "exportName": "main",

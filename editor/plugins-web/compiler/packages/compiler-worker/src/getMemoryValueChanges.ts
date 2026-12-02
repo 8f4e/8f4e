@@ -1,5 +1,6 @@
-import type { MemoryDefaults, MemoryLayoutPlan, MemoryValueChange } from '@8f4e/language-spec';
+import type { MemoryDefaults, MemoryLayoutPlan } from '@8f4e/language-spec';
 import compareObject from './compareObject';
+import type { MemoryValueChange } from './memoryTypes';
 
 export interface ProgramMemoryDefaults {
 	memoryPlan: MemoryLayoutPlan;

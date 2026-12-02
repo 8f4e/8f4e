@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseProjectSource } from '@8f4e/project-preparser';
-import { compileToAST } from '@8f4e/tokenizer';
+import { parseSourceBlock } from '@8f4e/tokenizer';
 import { describe, expect, it } from 'vitest';
 
 const stdlibRoot = fileURLToPath(new URL('../std/', import.meta.url));
@@ -20,7 +20,9 @@ describe('standard-library documentation', () => {
 		const { functions } = parseProjectSource(`8f4e/v1\n${source}`);
 		expect(functions.length).toBeGreaterThan(0);
 		for (const { code } of functions) {
-			const ast = compileToAST(code, { kind: 'document' });
+			const parsed = parseSourceBlock(code);
+			if (!parsed.ok) throw new Error(parsed.issue.message);
+			const ast = parsed.value;
 			if (ast.type !== 'function') throw new Error(`Expected a function in ${file}`);
 			const { name, signature, documentation } = ast;
 			const label = `${name}(${signature.parameters.map(parameter => parameter.type).join(', ')})`;

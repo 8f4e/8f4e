@@ -2,13 +2,14 @@ import { ErrorCode, getProjectGroups, getProjectModules } from '@8f4e/language-s
 import { promises as fs } from 'fs';
 import { describe, expect, it } from 'vitest';
 import { compileProject, parseProjectSource } from '../src';
+import { createTestBlockParser } from './testBlockParser';
 import { createMemory } from './testUtils';
 
 async function readProject(relativePath: string) {
 	return parseProjectSource(await fs.readFile(new URL(relativePath, import.meta.url), 'utf8'));
 }
 
-describe('group compiler metadata and cache', () => {
+describe('group compiler metadata and reused syntax', () => {
 	it('rejects duplicate sibling names across entries but permits matching names under different parents', async () => {
 		const project = parseProjectSource(`8f4e/v1
 entry main
@@ -44,7 +45,7 @@ entryEnd`);
 		});
 	});
 
-	it('preserves mixed declaration order per entry when reusing cached module ASTs', async () => {
+	it('preserves mixed declaration order per entry when reusing module ASTs', async () => {
 		const project = parseProjectSource(`8f4e/v1
 entry main
 module rootA
@@ -70,7 +71,8 @@ groupEnd
 module alternateRoot
 moduleEnd
 entryEnd`);
-		const first = await compileProject(project);
+		const parser = createTestBlockParser(project);
+		const first = await compileProject(project, { parseBlock: parser.parseBlock });
 		const order = (result: typeof first) =>
 			Object.values(result.compiledModules)
 				.sort((a, b) => a.index - b.index)
@@ -85,7 +87,7 @@ entryEnd`);
 		]);
 		const [rootA, synth, rootB, ...alternate] = project.execution;
 		project.execution = [rootA!, rootB!, synth!, ...alternate];
-		const second = await compileProject(project, { cache: first.cache });
+		const second = await compileProject(project, { parseBlock: parser.parseBlock });
 		expect(order(second)).toEqual([
 			['rootA', 'main'],
 			['rootB', 'main'],
@@ -94,18 +96,16 @@ entryEnd`);
 			['other/voiceA', 'other/main'],
 			['alternateRoot', 'alternate'],
 		]);
-		expect(second.cache.ast.stats.hits).toBeGreaterThan(0);
 	});
 	it('re-resolves scalar initializers and restores declaration defaults when removed', async () => {
 		const project = await readProject('./groups/scalar-initializers.test.8f4e');
 		const group = getProjectGroups(project)[0]!;
-		const first = await compileProject(project);
-		const previousHits = first.cache.ast.stats.hits;
+		const parser = createTestBlockParser(project);
+		const first = await compileProject(project, { parseBlock: parser.parseBlock });
 		const initializerRow = group.code.findIndex(line => line.startsWith('init &foo '));
 		group.code[initializerRow] = 'init &foo 22';
 
-		const second = await compileProject(project, { cache: first.cache });
-		expect(second.cache.ast.stats.hits).toBeGreaterThan(previousHits);
+		const second = await compileProject(project, { parseBlock: parser.parseBlock });
 		expect(
 			first.memoryDefaultsByModuleId['values/processor']![first.memoryPlan.modules['values/processor'].memory.foo.id]!
 				.value
@@ -117,7 +117,7 @@ entryEnd`);
 		expect(getProjectModules(group)[0]!.code).toContain('int foo 3');
 
 		group.code.splice(initializerRow, 1);
-		const restored = await compileProject(project, { cache: second.cache });
+		const restored = await compileProject(project, { parseBlock: parser.parseBlock });
 		expect(
 			restored.memoryDefaultsByModuleId['values/processor']![
 				restored.memoryPlan.modules['values/processor'].memory.foo.id
@@ -125,16 +125,15 @@ entryEnd`);
 		).toBe(3);
 	});
 
-	it('re-resolves group initializers without changing cached declaration source', async () => {
+	it('re-resolves group initializers without changing reused declaration syntax', async () => {
 		const project = await readProject('./groups/pointer-initializers.test.8f4e');
 		const group = getProjectGroups(project)[0]!;
-		const first = await compileProject(project);
-		const previousHits = first.cache.ast.stats.hits;
+		const parser = createTestBlockParser(project);
+		const first = await compileProject(project, { parseBlock: parser.parseBlock });
 		const initializerRow = group.code.findIndex(line => line.startsWith('init '));
 		group.code[initializerRow] = 'init &input &source:alternate';
 
-		const second = await compileProject(project, { cache: first.cache });
-		expect(second.cache.ast.stats.hits).toBeGreaterThan(previousHits);
+		const second = await compileProject(project, { parseBlock: parser.parseBlock });
 		expect(
 			second.memoryDefaultsByModuleId['synth/processor']![second.memoryPlan.modules['synth/processor'].memory.input.id]!
 				.value
@@ -153,7 +152,7 @@ entryEnd`);
 		);
 
 		group.code.splice(initializerRow, 1);
-		const restored = await compileProject(project, { cache: second.cache });
+		const restored = await compileProject(project, { parseBlock: parser.parseBlock });
 		expect(
 			restored.memoryDefaultsByModuleId['synth/processor']![
 				restored.memoryPlan.modules['synth/processor'].memory.input.id
@@ -166,10 +165,10 @@ entryEnd`);
 		).toBe(2);
 	});
 
-	it('re-resolves passed namespaces when cached child ASTs are unchanged', async () => {
+	it('re-resolves passed namespaces when child ASTs are reused', async () => {
 		const project = await readProject('./groups/constant-namespace-passes.test.8f4e');
-		const first = await compileProject(project);
-		const previousHits = first.cache.ast.stats.hits;
+		const parser = createTestBlockParser(project);
+		const first = await compileProject(project, { parseBlock: parser.parseBlock });
 		project.constants[0]!.code = [
 			'constants env',
 			'const SAMPLE_RATE 96000',
@@ -177,9 +176,11 @@ entryEnd`);
 			'constantsEnd',
 		];
 
-		const second = await compileProject(project, { cache: first.cache });
+		const second = await compileProject(project, { parseBlock: parser.parseBlock });
 
-		expect(second.cache.ast.stats.hits).toBeGreaterThan(previousHits);
+		expect(
+			first.memoryDefaultsByModuleId['audio/voice']![first.memoryPlan.modules['audio/voice'].memory.rate.id]!.value
+		).toBe(48_000);
 		expect(
 			second.memoryDefaultsByModuleId['audio/voice']![second.memoryPlan.modules['audio/voice'].memory.rate.id]!.value
 		).toBe(96_000);

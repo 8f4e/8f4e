@@ -23,11 +23,11 @@ import { isReferenceSlotInstruction, type ReferenceSlotInstruction } from './ref
 
 type ClampAddressInstructionName = 'clampAddress' | 'clampModuleAddress' | 'clampGlobalAddress';
 
-export type ASTLineBase<Instruction extends string, Arguments extends Array<Argument>> = {
+export type ASTLineBase<Instruction extends string, Arguments extends readonly Argument[]> = {
 	readonly diagnosticSource: DiagnosticSource;
-	lineNumber: number;
-	instruction: Instruction;
-	arguments: Arguments;
+	readonly lineNumber: number;
+	readonly instruction: Instruction;
+	readonly arguments: Readonly<Arguments>;
 };
 
 export type CompileTimeValueArgument = ArgumentLiteral | ArgumentIdentifier | ArgumentCompileTimeExpression;
@@ -45,7 +45,7 @@ export type AssertEqualLine = ASTLineBase<'assertEqual', [CompileTimeValueArgume
 
 export const BLOCK_RESULT_TYPE_IDENTIFIERS = ['int', 'float'] as const;
 export type BlockResultType = (typeof BLOCK_RESULT_TYPE_IDENTIFIERS)[number];
-export type BlockResultTypes = BlockResultType[];
+export type BlockResultTypes = readonly BlockResultType[];
 
 const blockResultTypeIdentifierSet: ReadonlySet<string> = new Set(BLOCK_RESULT_TYPE_IDENTIFIERS);
 
@@ -55,47 +55,47 @@ export function isBlockResultTypeIdentifier(type: string): type is BlockResultTy
 
 /** Parser metadata linking an `if` line to its closing line and result shape. */
 export interface IfBlockMetadata {
-	matchingIfEndIndex: number;
-	resultTypes: BlockResultTypes;
-	hasElse: boolean;
+	readonly matchingIfEndIndex: number;
+	readonly resultTypes: BlockResultTypes;
+	readonly hasElse: boolean;
 }
 
 /** Parser metadata linking an `ifEnd` line back to its opening `if`. */
 export interface IfEndBlockMetadata {
-	matchingIfIndex: number;
-	resultTypes: BlockResultTypes;
+	readonly matchingIfIndex: number;
+	readonly resultTypes: BlockResultTypes;
 }
 
 export type IfLine = ASTLineBase<'if', []> & {
-	ifBlock?: IfBlockMetadata;
+	readonly ifBlock?: IfBlockMetadata;
 };
 export type PairedIfLine = IfLine & {
-	ifBlock: IfBlockMetadata;
+	readonly ifBlock: IfBlockMetadata;
 };
 export type IfEndLine = ASTLineBase<'ifEnd', ArgumentIdentifier[]> & {
-	ifEndBlock?: IfEndBlockMetadata;
+	readonly ifEndBlock?: IfEndBlockMetadata;
 };
 
 /** Parser metadata linking a generic `block` line to its closing line. */
 export interface BlockBlockMetadata {
-	matchingBlockEndIndex: number;
-	resultTypes: BlockResultTypes;
+	readonly matchingBlockEndIndex: number;
+	readonly resultTypes: BlockResultTypes;
 }
 
 /** Parser metadata linking a `blockEnd` line back to its opening `block`. */
 export interface BlockEndBlockMetadata {
-	matchingBlockIndex: number;
-	resultTypes: BlockResultTypes;
+	readonly matchingBlockIndex: number;
+	readonly resultTypes: BlockResultTypes;
 }
 
 export type BlockLine = ASTLineBase<'block', []> & {
-	blockBlock?: BlockBlockMetadata;
+	readonly blockBlock?: BlockBlockMetadata;
 };
 export type PairedBlockLine = BlockLine & {
-	blockBlock: BlockBlockMetadata;
+	readonly blockBlock: BlockBlockMetadata;
 };
 export type BlockEndLine = ASTLineBase<'blockEnd', [] | [ArgumentIdentifier]> & {
-	blockEndBlock?: BlockEndBlockMetadata;
+	readonly blockEndBlock?: BlockEndBlockMetadata;
 };
 export type LocalSetLine = ASTLineBase<'localSet', [ArgumentIdentifier]>;
 
@@ -129,7 +129,7 @@ export type MapLine = ASTLineBase<'map', [MapValueArgument] | [MapValueArgument,
 export type DefaultLine = ASTLineBase<'default', [CompileTimeValueArgument]>;
 
 type CompilerDirectivePrologueMetadata = {
-	isBlockPrologue?: true;
+	readonly isBlockPrologue?: true;
 };
 
 export type LoopLine = ASTLineBase<'loop', [] | [CompileTimeValueArgument]>;
@@ -157,7 +157,7 @@ export type ScalarMemoryDeclarationLine = ASTLineBase<
 	[MemoryDeclarationArgument, ...MemoryDeclarationArgument[]]
 >;
 export type NamedScalarMemoryDeclarationLine = Omit<ScalarMemoryDeclarationLine, 'arguments'> & {
-	arguments: [ArgumentIdentifier, ...MemoryDeclarationArgument[]];
+	readonly arguments: readonly [ArgumentIdentifier, ...MemoryDeclarationArgument[]];
 };
 export type ArrayMemoryDeclarationLine = ASTLineBase<
 	ArrayDeclarationInstruction,
@@ -228,44 +228,44 @@ type ExplicitCompilerASTLine = ExplicitCompilerASTLineWithoutGenericNoSource | N
 
 export type CompilerASTLine = ExplicitCompilerASTLine | ASTLineBase<DocumentOnlyInstructionName, Array<Argument>>;
 
-export type CompilerASTLines = CompilerASTLine[];
+export type CompilerASTLines = readonly CompilerASTLine[];
 
 /** Compiler project/source metadata carried with a parsed source block. */
 export interface SourceBlockMetadata {
-	projectBlockId?: number;
-	source?: SourceMetadata;
+	readonly projectBlockId?: number;
+	readonly source?: SourceMetadata;
 }
 
 /** Parsed AST for a module block and its memory declarations. */
 export interface ModuleAST extends SourceBlockMetadata {
-	type: 'module';
-	id: string;
-	lines: CompilerASTLines;
-	moduleLine: ModuleLine;
+	readonly type: 'module';
+	readonly id: string;
+	readonly lines: CompilerASTLines;
+	readonly moduleLine: ModuleLine;
 }
 
 /** Parsed AST for a function block. */
 export interface FunctionAST extends SourceBlockMetadata {
-	type: 'function';
+	readonly type: 'function';
 	/** Source-level callable name written after the `function` instruction. */
-	name: string;
-	lines: CompilerASTLines;
+	readonly name: string;
+	readonly lines: CompilerASTLines;
 	/** Explicit parameters and results collected by the tokenizer. */
-	signature: FunctionSignature;
+	readonly signature: FunctionSignature;
 	/** Documentation comments, kept separate from the instruction stream and signature. */
-	documentation?: FunctionDocumentation;
-	functionLine: FunctionLine;
-	functionEndLine: FunctionEndLine;
-	exportLine?: ExportLine;
-	importLine?: ImportLine;
+	readonly documentation?: FunctionDocumentation;
+	readonly functionLine: FunctionLine;
+	readonly functionEndLine: FunctionEndLine;
+	readonly exportLine?: ExportLine;
+	readonly importLine?: ImportLine;
 }
 
 /** Parsed AST for a constants block. */
 export interface ConstantsAST extends SourceBlockMetadata {
-	type: 'constants';
-	id: string;
-	lines: CompilerASTLines;
-	constantsLine: ConstantsLine;
+	readonly type: 'constants';
+	readonly id: string;
+	readonly lines: CompilerASTLines;
+	readonly constantsLine: ConstantsLine;
 }
 
 export type AST = ModuleAST | FunctionAST | ConstantsAST;
@@ -282,19 +282,19 @@ export type ValidatedConstantsAST = ValidatedAST<ConstantsAST>;
 
 /** Source identity guaranteed by composition, before include renaming and group qualification. */
 export interface SourceBlockIdentity {
-	projectGroupPath: ProjectGroupPath;
-	codeBlockId: string;
+	readonly projectGroupPath: ProjectGroupPath;
+	readonly codeBlockId: string;
 }
 
 /** Validated source block with its original identity preserved by program composition. */
 export type ComposedAST<TAST extends ValidatedAST = ValidatedAST> = TAST & {
-	sourceIdentity: SourceBlockIdentity;
+	readonly sourceIdentity: SourceBlockIdentity;
 };
 export type ComposedModuleAST = ComposedAST<ValidatedModuleAST> & {
 	/** Stable source-block identity supplied by project composition. */
-	projectBlockId: ProjectBlockId;
+	readonly projectBlockId: ProjectBlockId;
 	/** Canonical identity of the owning entry, established by composition. */
-	executionEntryName: string;
+	readonly executionEntryName: string;
 };
 export type ComposedFunctionAST = ComposedAST<ValidatedFunctionAST>;
 export type ComposedConstantsAST = ComposedAST<ValidatedConstantsAST>;

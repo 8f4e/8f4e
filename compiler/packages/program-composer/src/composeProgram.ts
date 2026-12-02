@@ -1,7 +1,6 @@
 import { getError, includeErrorAt, syntaxErrorAt } from '@8f4e/compiler-diagnostics';
 import {
 	type CallLine,
-	type CompilerCache,
 	type ComposedAST,
 	type ComposedEntry,
 	createChildProjectGroupPath,
@@ -22,9 +21,13 @@ import {
 	type ValidatedFunctionAST,
 } from '@8f4e/language-spec';
 import { validateProjectCodeBlock } from '@8f4e/project-preparser';
-import { parseProjectConstantNamespacePassLine, parseProjectMemoryInitializerLine } from '@8f4e/tokenizer';
+import {
+	parseProjectConstantNamespacePassLine,
+	parseProjectMemoryInitializerLine,
+	parseSourceBlock,
+	type SourceBlockParser,
+} from '@8f4e/tokenizer';
 import { compileSourceToAST, createCompilerSource } from './compilerSource';
-import { createCompilerCache } from './createCompilerCache';
 import { qualifyAst } from './qualifyAst';
 import { resolveFunctionPasses } from './resolveFunctionPasses';
 import { selectModuleDefinitions } from './selectModuleDefinitions';
@@ -143,6 +146,7 @@ function appendUnit(
 	project: ProjectObjectModel,
 	projectPath: ProjectGroupPath,
 	program: ComposedProgram,
+	parseBlock: SourceBlockParser,
 	includedFunctionsByProjectPath: IncludedFunctionsByProjectGroupPath
 ): { entries: Map<string, ComposedEntry>; groupTargets: Set<string> } {
 	const entries = new Map<string, ComposedEntry>();
@@ -175,34 +179,21 @@ function appendUnit(
 	const includedFunctions = includedFunctionsByProjectPath.get(projectPath) ?? [];
 
 	program.ast.constants.push(
-		...project.constants.map((constantsBlock, index) =>
-			qualify(
-				compileSourceToAST<ValidatedConstantsAST>(
-					createCompilerSource(constantsBlock, projectPath, `constants:${index}`),
-					program.cache
-				)
-			)
+		...project.constants.map(constantsBlock =>
+			qualify(compileSourceToAST<ValidatedConstantsAST>(createCompilerSource(constantsBlock, projectPath), parseBlock))
 		)
 	);
 	program.ast.functions.push(
-		...includedFunctions.map((func, index) => {
-			const ast = compileSourceToAST<ValidatedFunctionAST>(
-				createCompilerSource(func, projectPath, `include:function:${index}`),
-				program.cache
-			);
+		...includedFunctions.map(func => {
+			const ast = compileSourceToAST<ValidatedFunctionAST>(createCompilerSource(func, projectPath), parseBlock);
 			return qualify(renameIncludedFunction(ast, func.bindings), ast.name);
 		}),
-		...project.functions.map((func, index) =>
-			qualify(
-				compileSourceToAST<ValidatedFunctionAST>(
-					createCompilerSource(func, projectPath, `function:${index}`),
-					program.cache
-				)
-			)
+		...project.functions.map(func =>
+			qualify(compileSourceToAST<ValidatedFunctionAST>(createCompilerSource(func, projectPath), parseBlock))
 		)
 	);
 
-	const selectedModules = selectModuleDefinitions(project.execution, projectPath, program.cache);
+	const selectedModules = selectModuleDefinitions(project.execution, projectPath, parseBlock);
 	// Only names whose last declaration is a group can forward a child exposure.
 	const groupTargets = new Set<string>();
 	for (const block of project.execution) {
@@ -214,7 +205,7 @@ function appendUnit(
 				projectGroupPath: projectPath,
 			};
 			appendGroupDeclarations(block.code, groupPath, projectPath, diagnosticSource, program);
-			const child = appendUnit(block, groupPath, program, includedFunctionsByProjectPath);
+			const child = appendUnit(block, groupPath, program, parseBlock, includedFunctionsByProjectPath);
 			appendMemoryExposureAliases(program, groupPath, block.exposures, child.groupTargets, diagnosticSource);
 			groupTargets.add(block.name);
 			const childMain = child.entries.get('main');
@@ -245,7 +236,7 @@ function appendUnit(
  */
 export function composeProgram(
 	project: ProjectObjectModel,
-	cache: CompilerCache = createCompilerCache(),
+	parseBlock: SourceBlockParser = parseSourceBlock,
 	includedFunctionsByProjectPath: IncludedFunctionsByProjectGroupPath = new Map()
 ): ComposedProgram {
 	const program: ComposedProgram = {
@@ -259,10 +250,9 @@ export function composeProgram(
 		memoryAliases: new Map(),
 		projectConstantNamespaceScopes: [],
 		projectMemoryInitializerScopes: [],
-		cache,
 	};
 
-	appendUnit(project, ROOT_PROJECT_GROUP_PATH, program, includedFunctionsByProjectPath);
+	appendUnit(project, ROOT_PROJECT_GROUP_PATH, program, parseBlock, includedFunctionsByProjectPath);
 	resolveFunctionPasses(program);
 	return program;
 }

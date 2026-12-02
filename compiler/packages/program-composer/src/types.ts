@@ -1,5 +1,4 @@
 import type {
-	CompilerCache,
 	ComposedConstantsAST,
 	ComposedEntry,
 	ComposedFunctionAST,
@@ -48,5 +47,4 @@ export interface ComposedProgram {
 	memoryAliases: ProjectMemoryAliasLookup;
 	projectConstantNamespaceScopes: ProjectConstantNamespaceScope[];
 	projectMemoryInitializerScopes: ProjectMemoryInitializerScope[];
-	cache: CompilerCache;
 }

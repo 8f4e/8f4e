@@ -10,7 +10,6 @@ describe('crossfade plugin', () => {
 	it('rebinds controls after compilation relocates memory without changing layout', async () => {
 		const test = await setup(createCrossfadePlugin, source);
 		const { compiled: replacement, inputRevision } = await compileCurrentProject(test.state, {
-			cache: test.compiled.cache,
 			startingMemoryAllocationUnitAddress: 32,
 		});
 		const layoutsChanged = vi.fn();

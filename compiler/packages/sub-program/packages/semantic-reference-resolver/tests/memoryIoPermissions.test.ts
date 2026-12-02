@@ -1,14 +1,20 @@
-import type { FunctionMetadata, ValidatedFunctionAST } from '@8f4e/language-spec';
+import type { FunctionMetadata } from '@8f4e/language-spec';
 import { ErrorCode } from '@8f4e/language-spec';
-import { compileToAST } from '@8f4e/tokenizer';
+import { parseSourceBlock } from '@8f4e/tokenizer';
 import { describe, expect, it } from 'vitest';
 import { resolveSemanticReferences } from '../src';
 
 function resolveFunction(body: string[], isImpure = false) {
-	const ast = compileToAST(
-		['function caller', ...(isImpure ? ['#impure'] : []), 'param int* pointer', ...body, 'functionEnd'],
-		{ kind: 'document' }
-	) as ValidatedFunctionAST;
+	const parsed = parseSourceBlock([
+		'function caller',
+		...(isImpure ? ['#impure'] : []),
+		'param int* pointer',
+		...body,
+		'functionEnd',
+	]);
+	if (!parsed.ok) throw new Error(parsed.issue.message);
+	if (parsed.value.type !== 'function') throw new Error('Expected function syntax');
+	const ast = parsed.value;
 	const metadata: FunctionMetadata = {
 		id: 'caller__int_p',
 		name: 'caller',

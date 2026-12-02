@@ -97,7 +97,6 @@ describe('piano plugin', () => {
 	it('rebinds drawing and interaction after compilation relocates memory without changing layout', async () => {
 		const test = await setup();
 		const { compiled: replacement, inputRevision } = await compileCurrentProject(test.state, {
-			cache: test.compiled.cache,
 			startingMemoryAllocationUnitAddress: 32,
 		});
 		const layoutsChanged = vi.fn();

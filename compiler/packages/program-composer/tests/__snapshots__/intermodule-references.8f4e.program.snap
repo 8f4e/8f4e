@@ -186,16 +186,6 @@
       },
     ],
   },
-  "cache": {
-    "keys": [
-      "audio:entry:main:module:0",
-      "audio:entry:main:module:1",
-    ],
-    "stats": {
-      "hits": 2,
-      "misses": 2,
-    },
-  },
   "entries": [
     {
       "exportName": "main",

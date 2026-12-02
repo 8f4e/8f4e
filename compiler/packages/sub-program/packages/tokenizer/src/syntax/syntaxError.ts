@@ -82,19 +82,31 @@ const SyntaxErrorMessages: Record<SyntaxErrorCodeValue, string> = {
 };
 
 export interface SyntaxErrorLine {
-	lineNumber: number;
-	instruction?: string;
-	arguments?: unknown[];
+	readonly lineNumber: number;
+	readonly instruction?: string;
+	readonly arguments?: readonly unknown[];
 }
 
 export class SyntaxIssue extends Error {
+	readonly line?: SyntaxErrorLine;
+
 	constructor(
-		public code: SyntaxErrorCodeValue,
-		message?: string,
-		public line?: SyntaxErrorLine
+		public readonly code: SyntaxErrorCodeValue,
+		message?: string
 	) {
 		super(message ?? SyntaxErrorMessages[code]);
 		this.name = 'SyntaxIssue';
+	}
+}
+
+/** Syntax failures raised after a physical source row has been identified. */
+export class LocatedSyntaxIssue extends SyntaxIssue {
+	constructor(
+		code: SyntaxErrorCodeValue,
+		message: string | undefined,
+		public override readonly line: SyntaxErrorLine
+	) {
+		super(code, message);
 	}
 }
 

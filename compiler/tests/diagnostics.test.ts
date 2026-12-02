@@ -1,9 +1,9 @@
 import { CompilerError, serializeDiagnostic } from '@8f4e/compiler-diagnostics';
-import type { CompileProjectOptions, ProjectObjectModel } from '@8f4e/language-spec';
+import type { ProjectObjectModel } from '@8f4e/language-spec';
 import { getProjectGroups, getProjectModules, IncludeErrorCode } from '@8f4e/language-spec';
 import { SyntaxErrorCode } from '@8f4e/tokenizer';
 import { describe, expect, it } from 'vitest';
-import { compileProject, parseProjectSource } from '../src';
+import { type CompileProjectOptions, compileProject, parseProjectSource } from '../src';
 
 async function diagnosticFor(project: ProjectObjectModel, options: CompileProjectOptions = {}) {
 	try {

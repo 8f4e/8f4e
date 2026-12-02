@@ -110,7 +110,7 @@ function mergeFunctionRegistries(...registries: FunctionRegistry[]): FunctionReg
  * @returns The compiled sub-program artifacts.
  */
 export function compileSubProgram(program: ComposedProgram, options: CompileOptions): CompileResult {
-	const { entries, cache } = program;
+	const { entries } = program;
 	const reservedExportNames = withCompilerStage('entry export validation', () => collectReservedExportNames(entries));
 	const entryNames = entries.map(entry => entry.id);
 	const entryFunctionMetadata = createEntryFunctionMetadata(entryNames);
@@ -246,6 +246,5 @@ export function compileSubProgram(program: ComposedProgram, options: CompileOpti
 		projectMemoryExposuresByGroupPath,
 		memoryImportLimits: { minPages, maxPages },
 		requiredMemoryBytes,
-		cache,
 	};
 }

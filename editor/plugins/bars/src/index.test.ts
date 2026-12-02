@@ -73,7 +73,6 @@ describe('bars plugin', () => {
 		const layoutChanged = vi.fn();
 		test.events.on('codeBlockLayoutsChanged', layoutChanged);
 		const { compiled: replacement, inputRevision } = await compileCurrentProject(test.state, {
-			cache: test.compiled.cache,
 			startingMemoryAllocationUnitAddress: 16,
 		});
 		const samples = replacement.memoryPlan.modules.audio.memory.samples;

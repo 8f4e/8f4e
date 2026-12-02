@@ -1,6 +1,3 @@
-import type { CompilerCache } from './compiled';
-import type { ProjectIncludeResolver } from './project';
-
 /** Size limits for function inlining, measured in lowered Wasm operations. */
 export interface FunctionInliningOptions {
 	/** Maximum replacement size, including argument stores and local initialization. Omit for no limit. */
@@ -30,10 +27,4 @@ export interface CompileOptions {
 	startingMemoryAllocationUnitAddress?: number;
 	/** Whether to include per-instruction stack analysis in compiled modules and functions. Default is false. */
 	includeStackAnalysis?: boolean;
-}
-
-/** Public options for compiling a complete {@link ProjectObjectModel}. */
-export interface CompileProjectOptions extends CompileOptions {
-	resolveInclude?: ProjectIncludeResolver;
-	cache?: CompilerCache;
 }

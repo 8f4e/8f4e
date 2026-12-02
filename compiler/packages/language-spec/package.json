@@ -34,7 +34,7 @@
     "targets": {
       "build": { "command": "rm -rf dist && tsc --emitDeclarationOnly && vite build" },
       "test": { "executor": "@nx/vitest:test" },
-      "typecheck": { "command": "tsc --noEmit" }
+      "typecheck": {}
     },
     "tags": ["type:library", "scope:core"]
   }

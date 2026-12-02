@@ -21,6 +21,12 @@ const emptyProject: ProjectObjectModel = {
 	unknown: [],
 };
 
+function freezeSyntax(value: unknown): void {
+	if (value === null || typeof value !== 'object' || Object.isFrozen(value)) return;
+	for (const child of Object.values(value)) freezeSyntax(child);
+	Object.freeze(value);
+}
+
 describe('compileSubProgram', () => {
 	it('reports a signature overflow at the first parameter beyond the limit', () => {
 		const project = createProjectObjectModel();
@@ -61,7 +67,7 @@ describe('compileSubProgram', () => {
 		);
 	});
 
-	it('keeps compiled signatures detached from the cached source AST', () => {
+	it('reuses immutable composed syntax across repeated compilations', () => {
 		const project = createProjectObjectModel();
 		project.functions.push({
 			id: 1,
@@ -76,19 +82,21 @@ describe('compileSubProgram', () => {
 		});
 		const program = composeProgram(project);
 		const functionId = createFunctionId('helper', ['float*', 'float64']);
+		const syntax = program.ast.functions[0]!;
+		freezeSyntax(syntax);
 		const first = compileSubProgram(program, {}).compiledFunctions![functionId];
-		first.signature.parameters[0].name = 'edited';
-		first.ast.signature.returns[0] = 'int';
-
-		const next = compileSubProgram(composeProgram(project, program.cache), {}).compiledFunctions![functionId];
-		expect(program.cache.ast.stats.hits).toBe(1);
-		expect(next.signature).toEqual({
+		const next = compileSubProgram(program, {}).compiledFunctions![functionId];
+		const expectedSignature = {
 			parameters: [
 				{ name: 'source', type: 'float*' },
 				{ name: 'factor', type: 'float64' },
 			],
 			returns: ['float*', 'float64'],
-		});
+		};
+		expect(first.signature).toEqual(expectedSignature);
+		expect(next.signature).toEqual(expectedSignature);
+		expect(first.ast).toEqual(syntax);
+		expect(next.ast).toEqual(syntax);
 	});
 
 	it("retains each module's entry ownership when composed modules are reordered", () => {

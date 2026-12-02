@@ -1,5 +1,6 @@
-import type { GetOrCreateMemoryResult, MemoryReinitReason, WasmMemoryImportLimits } from '@8f4e/language-spec';
+import type { WasmMemoryImportLimits } from '@8f4e/language-spec';
 import didProgramOrMemoryStructureChange, { type ProgramMemoryStructure } from './didProgramOrMemoryStructureChange';
+import type { GetOrCreateMemoryResult, MemoryReinitReason } from './memoryTypes';
 
 let memoryCache: (WasmMemoryImportLimits & { memoryRef: WebAssembly.Memory }) | undefined;
 

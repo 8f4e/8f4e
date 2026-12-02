@@ -50,10 +50,6 @@ instance.exports.main();
 const valueAddress = firstResult.memoryPlan.modules.counter.memory.value.byteAddress;
 console.log(new DataView(memory.buffer).getInt32(valueAddress, true)); // 42
 console.log(instance.exports.double(21)); // 42
-
-const secondResult = await compileProject(project, {
-	cache: firstResult.cache,
-});
 ```
 
 Run it with `node quickstart.mjs`; it prints `42` twice. The compiler reports the emitted memory import limits in
@@ -63,9 +59,6 @@ little-endian reads.
 
 The compiler always imports shared memory. Hosts supply matching memory created with `shared: true` and an explicit
 maximum; ordinary memory cannot satisfy the compiled import.
-
-The second compilation reuses the returned cache. It produces a new compilation result; to execute it, instantiate
-`secondResult.codeBuffer` with suitable memory and initialize that instance's defaults too.
 
 Next, see [standard-library includes](docs/standard-library.md#include-syntax) and supply `resolveInclude` to load their
 source text. For executable assertions, see the [testing instructions](docs/instructions/testing.md) and
@@ -211,16 +204,22 @@ Four details make the example work:
 All compiled programs import shared `host.memory`, so JavaScript hosts must provide memory created with
 `shared: true` and an explicit maximum. This applies to compiler fixtures, CLI execution, and editor runtimes.
 
-Recompiling the same project reuses the returned cache. Pass it back through the `cache` option; there is no need to
-construct stage inputs or cache internals yourself.
+Each call to `compileProject` is independent of previous compilations. Hosts that process repeated source blocks may
+supply a `parseBlock` function of type `SourceBlockParser` in the compiler options. The default `parseSourceBlock`
+parses a single block into validated, document-relative syntax and can be wrapped by the host to reuse that syntax.
 
 ```js
-const recompiled = await compileProject(project, {
-	cache: result.cache,
-});
+import { compileProject, parseSourceBlock } from '@8f4e/compiler';
 
-recompiled.cache.ast.stats.hits; // 2: the module and the function ASTs were reused
+const result = await compileProject(project, { parseBlock: parseSourceBlock });
 ```
+
+The parser returns a `SourceBlockParseResult`: `{ ok: true, value }` with a validated syntax tree or `{ ok: false, issue }`
+with source-relative syntax failure data, including its required line location. Providers may reuse immutable results
+for identical source. Syntax data in both parser and compiler results is read-only, including nested operands and
+function signatures. The composer attaches current project and include locations, and the compiler resolves symbols
+and runs all semantic and emission passes on each invocation. The host owns any reuse policy and its statistics; the
+[editor compiler worker](../editor/plugins-web/compiler/packages/compiler-worker/README.md) supplies its own cached parser.
 
 From here, [`docs/source-syntax.md`](docs/source-syntax.md) covers the document format,
 [`docs/directives.md`](docs/directives.md) covers directives such as `#export`, and
