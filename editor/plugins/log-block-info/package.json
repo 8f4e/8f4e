@@ -1,6 +1,6 @@
 {
   "name": "@8f4e/editor-plugin-log-block-info",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "private": true,
   "description": "Inspect code block information in the browser console",
   "type": "module",
