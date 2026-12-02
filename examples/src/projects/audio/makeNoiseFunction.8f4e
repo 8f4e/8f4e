@@ -148,7 +148,7 @@ init &riseCV &controls:riseCV
 init &fallCV &controls:fallCV
 init &bothCV &controls:bothCV
 
-pass env
+pass env outerEnv
 
 
 
@@ -169,7 +169,7 @@ function functionRate
 ; are limited to 1 ms..750 s.
 ; The compiler requires ensureNonZero
 ; on both computed divisors.
-use env
+use outerEnv
 param float panel
 param float cv
 param float both

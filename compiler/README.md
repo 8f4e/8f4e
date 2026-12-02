@@ -128,10 +128,10 @@ metadata; composition consumes those typed nodes directly. Module/function synta
 boundary. Later stages trust these outputs and consume the established order without reclassifying source blocks or
 reconstructing group structure.
 
-Groups can make a parent constants-block namespace available locally with `pass <namespace>`. The pass is explicit at
-every parent-to-child boundary and preserves the local namespace name; each consuming block still imports it with the
-ordinary `use <namespace>` instruction. The compiler resolves passes as qualified namespace aliases, so it does not
-copy constants or inject declarations into block ASTs.
+Groups can make a parent constants-block namespace available locally with `pass <namespace> [alias]`. The pass is
+explicit at every parent-to-child boundary and preserves the name unless an alias is supplied; each consuming block
+still imports it with the ordinary `use` instruction using the local name. The compiler resolves passes as qualified
+namespace aliases, so it does not copy constants or inject declarations into block ASTs.
 
 Groups publish memory to their enclosing project with `expose <name> &<child>:<memory>`. The target can be a memory
 item on a direct module or a public exposure on a direct child group. If a module and child group share the target

@@ -43,7 +43,11 @@ push; instruction comment
 
 Groups have isolated scopes. Group names must be unique among siblings, including across execution entries;
 groups in different parent scopes may share a name. Use `pass NAME` in a child group to share a function or constant namespace from its
-immediate parent. Repeat the pass at each group boundary when forwarding a name to deeper groups.
+immediate parent, or `pass NAME ALIAS` to make it available under a different local name. Repeat the pass at each group
+boundary when forwarding a name to deeper groups, using the name available in the immediate parent.
+Pass names and aliases must not use a naming pattern reserved for constants (for example, `PARENT_HELPER`).
+For example, `pass env outerEnv` makes the parent's `env` available via `use outerEnv` while leaving `env` available for
+a local constants block.
 
 Outside nested blocks, a group body accepts only `pass`, `expose`, `init`, blank lines, and comments.
 These three declarations are not allowed directly at the project root or inside an entry body.
@@ -52,8 +56,8 @@ Unrecognized or misplaced statements are errors.
 Passed functions are called normally, without `use`. A pass shares the complete overload set and retains the
 definition's original scope, including its helper functions and constants; it does not copy the function into the child.
 A passed function cannot collide with a local function, local entry, or another function pass. If a name identifies both
-a function and a constant namespace in the parent, `pass NAME` forwards both. Passed constant namespaces still require
-`use NAME` in the blocks that consume their constants.
+a function and a constant namespace in the parent, a pass forwards both under the same local name. Passed constant
+namespaces still require `use` with that local name in the blocks that consume their constants.
 
 ```8f4e
 8f4e/v1
@@ -67,12 +71,12 @@ functionEnd int
 
 entry main
 group envelope
-pass double
+pass double parentDouble
 entry main
 module output
 int out
 push &out
-call double 3
+call parentDouble 3
 store
 moduleEnd
 entryEnd

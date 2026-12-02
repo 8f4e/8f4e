@@ -22,20 +22,25 @@ assertEqual 48000
 moduleEnd
 
 group audio
-pass env
+pass env outerEnv
+
+constants env
+const LOCAL_BUFFER_SIZE 16
+constantsEnd
 
 constants derived
-use env
+use outerEnv
 const DOUBLE_BLOCK BLOCK_SIZE*2
 constantsEnd
 
 function getBlockSize
-use env
+use outerEnv
 push BLOCK_SIZE
 functionEnd int
 
 entry main
 module voice
+use outerEnv
 use env
 use derived
 int[] samples BLOCK_SIZE
@@ -51,25 +56,31 @@ push doubleBlock
 assertEqual 96
 push count(samples)
 assertEqual 48
+push LOCAL_BUFFER_SIZE
+assertEqual 16
 call getBlockSize
 assertEqual 48
 moduleEnd
 
 group nested
-pass env
+pass outerEnv
+pass env parentEnv
 pass derived
 
 entry main
 module nestedVoice
-use env
+use outerEnv
 int blockSize BLOCK_SIZE
 use derived
+use parentEnv
 int doubleBlock DOUBLE_BLOCK
 
 push blockSize
 assertEqual 48
 push doubleBlock
 assertEqual 96
+push LOCAL_BUFFER_SIZE
+assertEqual 16
 moduleEnd
 entryEnd
 groupEnd

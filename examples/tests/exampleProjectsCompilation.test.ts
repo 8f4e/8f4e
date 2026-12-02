@@ -17,11 +17,15 @@ const exampleProjects = [
 const additionalProjects = [
 	'projects/audio/formantSynth.8f4e',
 	'projects/audio/keyboardController6OperatorFMSynth.8f4e',
+	'projects/audio/makeNoiseFunction.8f4e',
 	'projects/audio/minBLEP.8f4e',
 	'benchmarks/fmSynth.8f4e',
 	'benchmarks/minBLEP.8f4e',
 	'projects/audio/reverb.8f4e',
+	'projects/audio/selfPlayingPiano.8f4e',
 	'projects/midi/dx7Algorithm5EightVoices.8f4e',
+	'projects/midi/feltPiano.8f4e',
+	'projects/midi/feltPianoOneShot.8f4e',
 	'projects/audio/gridsPatterns.8f4e',
 ] satisfies ProgramSourceId[];
 
