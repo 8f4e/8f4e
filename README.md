@@ -201,16 +201,16 @@ Thanks to everyone who has contributed to 8f4e.
 </tr>
 <tr>
 <td align="center" valign="top" width="25%">
+<a href="https://github.com/rayw-lab"><img src="https://github.com/rayw-lab.png?size=96" width="72" alt="@rayw-lab"><br><sub><b>Ray W.</b></sub></a><br>
+<sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Arayw-lab">🔀 5</a></sub>
+</td>
+<td align="center" valign="top" width="25%">
 <a href="https://github.com/Aaqibhafeezkhan"><img src="https://github.com/Aaqibhafeezkhan.png?size=96" width="72" alt="@Aaqibhafeezkhan"><br><sub><b>Aaqibhafeez Khan</b></sub></a><br>
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3AAaqibhafeezkhan">🔀 4</a></sub>
 </td>
 <td align="center" valign="top" width="25%">
 <a href="https://github.com/mouse-far"><img src="https://github.com/mouse-far.png?size=96" width="72" alt="@mouse-far"><br><sub><b>mouse-far</b></sub></a><br>
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Amouse-far">🔀 4</a></sub>
-</td>
-<td align="center" valign="top" width="25%">
-<a href="https://github.com/rayw-lab"><img src="https://github.com/rayw-lab.png?size=96" width="72" alt="@rayw-lab"><br><sub><b>Ray W.</b></sub></a><br>
-<sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Arayw-lab">🔀 4</a></sub>
 </td>
 <td align="center" valign="top" width="25%">
 <a href="https://github.com/theTemple10"><img src="https://github.com/theTemple10.png?size=96" width="72" alt="@theTemple10"><br><sub><b>Victor Akinremi</b></sub></a><br>
