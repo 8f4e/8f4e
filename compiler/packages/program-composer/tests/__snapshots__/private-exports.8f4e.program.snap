@@ -136,15 +136,6 @@
     ],
     "modules": [],
   },
-  "cache": {
-    "keys": [
-      "helpers:function:0",
-    ],
-    "stats": {
-      "hits": 1,
-      "misses": 1,
-    },
-  },
   "entries": [
     {
       "exportName": "main",

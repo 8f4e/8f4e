@@ -1,6 +1,7 @@
 import { createFunctionId } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
 import { compileProject, parseProjectSource } from '../src';
+import { createTestBlockParser } from './testBlockParser';
 import { resolveTestInclude } from './testIncludeResolver';
 
 describe('compiled function documentation', () => {
@@ -58,11 +59,16 @@ function f
 param int input
 push input
 functionEnd int`;
-		const initial = await compileProject(parseProjectSource(source), { includeStackAnalysis: true });
+		const parser = createTestBlockParser();
+		const initial = await compileProject(parseProjectSource(source), {
+			includeStackAnalysis: true,
+			parseBlock: parser.parseBlock,
+		});
 		const updated = await compileProject(parseProjectSource(source.replace('Old text.', 'New text.')), {
-			cache: initial.cache,
+			parseBlock: parser.parseBlock,
 			includeStackAnalysis: true,
 		});
+		expect(parser.stats.hits).toBe(1);
 		const id = createFunctionId('f', ['int']);
 		expect(updated.compiledFunctions![id].ast.documentation).toEqual({ description: 'New text.' });
 		expect(initial.compiledFunctions![id].ast.documentation).toEqual({ description: 'Old text.' });

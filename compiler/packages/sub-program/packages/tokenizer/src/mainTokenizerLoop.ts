@@ -255,7 +255,7 @@ function getResultTypesFromArguments(line: IfEndLine | BlockEndLine): BlockResul
  * @param code - Source lines to process.
  * @returns Parsed instruction stream plus source-block metadata collected by the tokenizer.
  */
-export function mainTokenizerLoop(code: string[]): MainTokenizerLoopResult {
+export function mainTokenizerLoop(code: readonly string[]): MainTokenizerLoopResult {
 	const ast: CompilerASTLines = [];
 	let astBuilder: SourceBlockASTBuilder | undefined;
 	let onlySemanticLinesBeforeSourceBlock = true;

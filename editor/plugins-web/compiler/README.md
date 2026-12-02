@@ -63,8 +63,9 @@ The plugin publishes `state.info.compiler` when it first accepts a successful co
 until then, including when the first compilation fails. Compilation progress is published through `state.compiler.isCompiling`.
 
 Each input change invalidates outstanding results immediately, including during the next debounce interval. The plugin
-runs one worker compilation at a time because the worker shares memory and caches across requests; edits arriving
-during compilation coalesce into the latest snapshot once its debounce interval has elapsed. Superseded
+runs one worker compilation at a time because the worker shares memory and its host-owned syntax and include caches
+across requests; edits arriving during compilation coalesce into the latest snapshot once its debounce interval has
+elapsed. Superseded
 successes and failures cannot replace handles, rendering artifacts, compiler metadata, or diagnostics. Failed current
 compilations retain the previous memory, bytecode, and statistics and publish the diagnostic instead.
 

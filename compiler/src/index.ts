@@ -1,21 +1,31 @@
 import {
-	type CompileProjectOptions,
+	type CompileOptions,
 	type CompileResult,
 	createChildProjectGroupPath,
 	getProjectGroups,
 	type ProjectGroupPath,
+	type ProjectIncludeResolver,
 	type ProjectObjectModel,
 	ROOT_PROJECT_GROUP_PATH,
 } from '@8f4e/language-spec';
-import { createCompilerCache, type IncludedFunctionsByProjectGroupPath } from '@8f4e/program-composer/internal';
+import type { IncludedFunctionsByProjectGroupPath } from '@8f4e/program-composer/internal';
 import {
 	parseProjectSource,
 	resolveProjectIncludesAsync,
 	validateUniqueSiblingGroupNames,
 } from '@8f4e/project-preparser';
+import type { SourceBlockParser } from '@8f4e/tokenizer';
 import { compileProjectObjectModel } from './compileProjectObjectModel';
 
+export { parseSourceBlock, type SourceBlockParser } from '@8f4e/tokenizer';
 export { parseProjectSource };
+
+/** Public options for compiling a complete project object model. */
+export interface CompileProjectOptions extends CompileOptions {
+	resolveInclude?: ProjectIncludeResolver;
+	/** Source-relative syntax parser, defaulting to {@link parseSourceBlock}. */
+	parseBlock?: SourceBlockParser;
+}
 
 /**
  * Resolves include blocks independently for every project unit in the recursive tree.
@@ -69,8 +79,8 @@ export async function compileProject(
 	options: CompileProjectOptions = {}
 ): Promise<CompileResult> {
 	validateUniqueSiblingGroupNames(project);
-	const { resolveInclude, cache = createCompilerCache(), ...compilerOptions } = options;
+	const { resolveInclude, parseBlock, ...compilerOptions } = options;
 	const memoizedResolveInclude = createMemoizedIncludeResolver(resolveInclude);
 	const includedFunctionsByProjectPath = await resolveRecursiveProjectIncludes(project, memoizedResolveInclude);
-	return compileProjectObjectModel(project, compilerOptions, cache, includedFunctionsByProjectPath);
+	return compileProjectObjectModel(project, compilerOptions, parseBlock, includedFunctionsByProjectPath);
 }

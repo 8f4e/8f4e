@@ -79,7 +79,6 @@ describe('prepared watch rendering', () => {
 		};
 		expect(values()).toEqual(['4', '4']);
 		const { compiled: replacement, inputRevision } = await compileCurrentProject(test.state, {
-			cache: test.compiled.cache,
 			startingMemoryAllocationUnitAddress: 16,
 		});
 		expect(replacement.memoryPlan.modules.source.memory.samples.byteAddress).not.toBe(

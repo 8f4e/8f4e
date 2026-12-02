@@ -61,7 +61,7 @@ describe('compileSubProgram', () => {
 		);
 	});
 
-	it('keeps compiled signatures detached from the cached source AST', () => {
+	it('reconstructs compiled signatures independently on repeated composition', () => {
 		const project = createProjectObjectModel();
 		project.functions.push({
 			id: 1,
@@ -80,8 +80,7 @@ describe('compileSubProgram', () => {
 		first.signature.parameters[0].name = 'edited';
 		first.ast.signature.returns[0] = 'int';
 
-		const next = compileSubProgram(composeProgram(project, program.cache), {}).compiledFunctions![functionId];
-		expect(program.cache.ast.stats.hits).toBe(1);
+		const next = compileSubProgram(composeProgram(project), {}).compiledFunctions![functionId];
 		expect(next.signature).toEqual({
 			parameters: [
 				{ name: 'source', type: 'float*' },

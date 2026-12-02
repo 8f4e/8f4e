@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compileProject, parseProjectSource } from '../src';
+import { createTestBlockParser } from './testBlockParser';
 import { disassembleWasm } from './wasmTestUtils';
 
 describe('fixed reference artifacts', () => {
@@ -96,10 +97,12 @@ push input
 drop
 moduleEnd
 entryEnd`);
-		const first = await compileProject(source(''));
+		const parser = createTestBlockParser();
+		const first = await compileProject(source(''), { parseBlock: parser.parseBlock });
 		const firstSlot = first.compiledModules.sink.referenceSlots.input;
 		const originalAddress = firstSlot.targetMemory.byteAddress;
-		const second = await compileProject(source('int padding'), { cache: first.cache });
+		const second = await compileProject(source('int padding'), { parseBlock: parser.parseBlock });
+		expect(parser.stats.hits).toBe(1);
 		expect(second.compiledModules.sink.referenceSlots.input.targetMemory.byteAddress).toBe(originalAddress + 4);
 		expect(firstSlot.targetMemory.byteAddress).toBe(originalAddress);
 	});
@@ -118,11 +121,13 @@ push *input
 drop
 moduleEnd
 entryEnd`);
-		const first = await compileProject(source(''));
+		const parser = createTestBlockParser();
+		const first = await compileProject(source(''), { parseBlock: parser.parseBlock });
 		const firstSlot = first.compiledModules.sink.referenceSlots.input;
 		const second = await compileProject(source('float padding 2.5'), {
-			cache: first.cache,
+			parseBlock: parser.parseBlock,
 		});
+		expect(parser.stats.hits).toBe(1);
 		expect(second.compiledModules.sink.referenceSlots.input.targetMemory).toBe(
 			second.memoryPlan.modules.source.memory.padding
 		);

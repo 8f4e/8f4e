@@ -13,6 +13,9 @@ The composer syntax-checks all module blocks, then includes only the selected de
 Each selected module retains its own entry and declaration position; earlier definitions contribute no memory, constants,
 or executable code. Removing a replacement restores the preceding definition.
 Every composed module AST carries a required numeric `projectBlockId` identifying its original source block.
+The composer uses the supplied source-block parser (or the default tokenizer) for constants, functions, and modules.
+It binds source ownership and qualifies names separately on each composition, so callers may reuse unqualified syntax
+without changing the identities or diagnostics of the resulting program.
 
 Group names form canonical encoded paths. The root project keeps unqualified symbols, while nested symbols use readable
 identities such as `audio/counter` and `audio/voices/counter`; these identities flow unchanged into compiler result maps.
@@ -27,4 +30,4 @@ diagnostics. Target validation reports ordinary block diagnostics without search
 Group `init` lines remain in their owning group's `code`. The composer validates their syntax with the tokenizer and
 records `projectMemoryInitializerScopes`, including the group's canonical path and its immediate parent's path. These
 scoped records accompany the AST and alias table; memory-aware resolution owns target validation and initialization
-facts. Initializer changes are re-read on every composition even when child ASTs are served from cache.
+facts. Initializer changes are re-read on every composition even when a caller reuses child syntax.

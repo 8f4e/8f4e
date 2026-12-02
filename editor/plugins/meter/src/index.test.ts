@@ -125,9 +125,7 @@ describe('meter plugin', () => {
 
 		const layoutChanged = vi.fn();
 		test.events.on('codeBlockLayoutsChanged', layoutChanged);
-		const { compiled: replacement, inputRevision } = await compileCurrentProject(test.state, {
-			cache: test.compiled.cache,
-		});
+		const { compiled: replacement, inputRevision } = await compileCurrentProject(test.state);
 		test.memoryViews.float32[replacement.memoryPlan.modules.audio.memory.renamed.allocationUnitAddress] = 0.5;
 		test.publishCompileResult(replacement, inputRevision);
 		test.render();

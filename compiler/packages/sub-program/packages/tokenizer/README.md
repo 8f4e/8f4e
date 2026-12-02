@@ -3,9 +3,10 @@
 `@8f4e/tokenizer` parses a single compiler source block into a validated AST.
 
 ```ts
+const syntax = parseSourceBlock(sourceLines);
 const ast = compileToAST(sourceLines, {
 	kind: 'block', projectBlockId: 7, projectGroupPath: '',
-}, cache, cacheKey);
+});
 ```
 
 The tokenizer owns source-to-AST parsing and syntax-level validation that can be decided from tokens, block placement, or argument shape alone. It also exports focused syntax helpers for argument parsing, memory-reference token classification, block classification, and instruction argument validation.
@@ -22,9 +23,11 @@ Source-editing tools can use the same quote and escape rules as the tokenizer wi
 
 Public syntax validation helpers return `{ ok: true, value }` or `{ ok: false, issue }`. The issue contains a syntax code,
 message and a source-relative line when available. Source-owning callers construct diagnostics from that failure
-data. `compileToAST` requires the source owner and throws a located `CompilerError` on invalid source.
-Each AST line retains its `diagnosticSource`. The AST cache stores document-relative syntax, and each compilation
-binds a detached tree to its current block or include without changing earlier compilation results.
+data. `parseSourceBlock` also returns a `SyntaxResult<ValidatedAST>` and does not bind source ownership.
+`compileToAST` requires the source owner and throws a located `CompilerError` on invalid source. It accepts an optional
+`SourceBlockParser` callback instead of the default `parseSourceBlock`. Callbacks supply document-relative syntax,
+treated as immutable. Each AST line retains its `diagnosticSource`; `compileToAST` binds syntax to its current block
+or include without changing the supplied syntax or earlier source bindings.
 
 This package owns:
 
@@ -33,7 +36,6 @@ This package owns:
 - Function parameter ordering, imported declaration structure, and import/export directive uniqueness.
 - Instruction placement and syntax-level argument validation.
 - Literal, identifier, compile-time operand, string literal, pointer-depth, and memory-reference token parsing.
-- Optional AST caching for repeated compilation of unchanged source blocks.
 
 This package does not own:
 
@@ -41,6 +43,7 @@ This package does not own:
 - Constant resolution, memory reference resolution, or memory layout planning.
 - Symbol resolution, scope checks, stack analysis, type compatibility, or code generation.
 - Semantic compiler errors that require compiler state.
+- Caching or reuse policy: callers can supply a parser that retains parsed syntax independently of the tokenizer.
 
 Syntax errors belong to `src/syntax/syntaxError.ts`; semantic errors belong to later compiler phases.
 

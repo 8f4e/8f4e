@@ -1,6 +1,5 @@
-import type { ValidatedAST } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
-import { compileToAST, createASTCache } from '../src';
+import { compileToAST } from '../src';
 
 const source = { kind: 'document' } as const;
 
@@ -90,15 +89,14 @@ describe('function documentation', () => {
 		expect(compileToAST(code, source)).not.toHaveProperty('documentation');
 	});
 
-	it('refreshes documentation on comment-only edits to a cached function', () => {
-		const cache = createASTCache<ValidatedAST>();
+	it('reads current documentation from comment-only edits', () => {
 		const code = ['function example', '; @doc Old text.', '; - Old continuation.', 'functionEnd'];
-		const initial = compileToAST(code, source, cache, 'example');
+		const initial = compileToAST(code, source);
 		code[2] = '; - New continuation.';
-		const updated = compileToAST(code, source, cache, 'example');
+		const updated = compileToAST(code, source);
 		expect(initial).toMatchObject({ documentation: { description: 'Old text. Old continuation.' } });
 		expect(updated).toMatchObject({ documentation: { description: 'Old text. New continuation.' } });
 		expect(updated.lines).toEqual(initial.lines);
-		expect(compileToAST(code, source, cache, 'example')).toBe(updated);
+		expect(compileToAST(code, source)).toEqual(updated);
 	});
 });

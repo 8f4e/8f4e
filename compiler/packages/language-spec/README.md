@@ -4,7 +4,7 @@
 
 This package is the place for data and types that describe the 8f4e language itself:
 
-- AST, argument, diagnostic, cache, and compiled-output contracts.
+- AST, argument, diagnostic, and compiled-output contracts.
 - `ProjectObjectModel` and its project block, group, entry, identity, and include-resolver contracts.
 - Instruction names, instruction specs, source argument shape rules, stack signatures, and instruction effects.
 - Memory declaration types, memory data contracts, and memory layout metadata types.

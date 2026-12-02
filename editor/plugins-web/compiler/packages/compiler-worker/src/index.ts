@@ -38,4 +38,9 @@ self.onmessage = event => {
 	}
 };
 
-export type { ResolveIncludeRequestMessage, ResolveIncludeResultMessage } from './messages';
+export type { ASTCacheStats } from './astCache';
+export type {
+	CompileAndUpdateMemoryResult,
+	ResolveIncludeRequestMessage,
+	ResolveIncludeResultMessage,
+} from './messages';

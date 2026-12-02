@@ -1,8 +1,6 @@
 import { compileProject } from '@8f4e/compiler';
 import type {
-	CompileAndUpdateMemoryResult,
 	CompileOptions,
-	CompilerCache,
 	MemoryDefaults,
 	MemoryLayoutPlan,
 	MemoryValueChange,
@@ -10,8 +8,10 @@ import type {
 	ProjectObjectModel,
 } from '@8f4e/language-spec';
 import { ALLOCATION_UNIT_BYTE_SIZE, IGNORED_ASSERTION_IMPORTS } from '@8f4e/language-spec';
+import { createASTCache } from './astCache';
 import getMemoryValueChanges from './getMemoryValueChanges';
 import getOrCreateMemory from './getOrCreateMemory';
+import type { CompileAndUpdateMemoryResult } from './messages';
 
 interface PreviousCompileState {
 	compiledModules: CompileAndUpdateMemoryResult['compiledModules'];
@@ -20,7 +20,7 @@ interface PreviousCompileState {
 }
 
 let previousCompileState: PreviousCompileState | undefined;
-let compilerCache: CompilerCache | undefined;
+const astCache = createASTCache();
 
 type MemoryBufferView = Int8Array | Int16Array | Int32Array | Float32Array | Float64Array;
 
@@ -40,6 +40,7 @@ export default async function compileAndUpdateMemory(
 	compilerOptions: CompileOptions,
 	resolveInclude: ProjectIncludeResolver = () => undefined
 ): Promise<CompileAndUpdateMemoryResult> {
+	const syntax = astCache.beginCompilation();
 	const {
 		assertionSites,
 		codeBuffer,
@@ -50,13 +51,11 @@ export default async function compileAndUpdateMemory(
 		memoryPlan,
 		memoryDefaultsByModuleId,
 		projectMemoryExposuresByGroupPath,
-		cache,
 	} = await compileProject(project, {
 		...compilerOptions,
-		cache: compilerCache,
+		parseBlock: syntax.parseBlock,
 		resolveInclude,
 	});
-	compilerCache = cache;
 	const currentCompileState = {
 		compiledModules,
 		memoryPlan,
@@ -108,6 +107,7 @@ export default async function compileAndUpdateMemory(
 	}
 
 	previousCompileState = currentCompileState;
+	syntax.commit();
 
 	return {
 		assertionSites,
@@ -119,7 +119,7 @@ export default async function compileAndUpdateMemory(
 		projectMemoryExposuresByGroupPath,
 		requiredMemoryBytes,
 		allocatedMemoryBytes: memoryRef.buffer.byteLength,
-		astCacheStats: { ...cache.ast.stats },
+		astCacheStats: astCache.getStats(),
 		memoryRef,
 		memoryAction,
 	};

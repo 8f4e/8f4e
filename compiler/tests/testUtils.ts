@@ -16,7 +16,7 @@ import { formatTestFailures, hasTestEntry, runTests } from '@8f4e/test-runner';
 import { promises as fs } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { compileProject, parseProjectSource } from '../src';
+import { compileProject, parseProjectSource, type SourceBlockParser } from '../src';
 import { resolveTestInclude } from './testIncludeResolver';
 
 export interface FixtureCompileSnapshots {
@@ -40,7 +40,7 @@ export interface InstantiatedFixtureProgram extends CompiledFixtureProgram {
 
 export interface FixtureProgramCompileOptions {
 	includeStackAnalysis?: boolean;
-	cache?: CompileResult['cache'];
+	parseBlock?: SourceBlockParser;
 }
 
 export interface FixtureProgramInstantiateOptions extends FixtureProgramCompileOptions {
@@ -266,7 +266,7 @@ export async function compileFixtureProgramSource(
 		compileResult: await compileProject(project, {
 			includeStackAnalysis: options.includeStackAnalysis,
 			resolveInclude: resolveTestInclude,
-			cache: options.cache,
+			parseBlock: options.parseBlock,
 		}),
 	};
 }

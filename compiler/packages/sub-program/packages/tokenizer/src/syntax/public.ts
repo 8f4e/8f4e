@@ -1,6 +1,10 @@
+import type { ValidatedAST } from '@8f4e/language-spec';
+import { mainTokenizerLoop } from '../mainTokenizerLoop';
+import { parseFunctionDocumentation } from '../parseFunctionDocumentation';
 import { parseLine as readLine, parseInstructionTokens as readTokens } from '../parseLine';
 import { parseProjectConstantNamespacePassLine as readPass } from '../parseProjectConstantNamespacePassLine';
 import { parseProjectMemoryInitializerLine as readInitializer } from '../parseProjectMemoryInitializerLine';
+import { createASTFromBuilder } from '../sourceBlockASTBuilder';
 import { parseMemoryInstructionArgumentsShape as readMemoryShape } from './memoryInstructionParser';
 import {
 	parseArgument as readArgument,
@@ -11,7 +15,7 @@ import {
 import { classifyEndQuery as readEndQuery } from './parseArgument/classifyEndQuery';
 import readConstantExpression from './parseConstantMulDivExpression';
 import readLiteralExpression from './parseLiteralMulDivExpression';
-import { type SyntaxErrorCodeValue, type SyntaxErrorLine, SyntaxIssue } from './syntaxError';
+import { SyntaxErrorCode, type SyntaxErrorCodeValue, type SyntaxErrorLine, SyntaxIssue } from './syntaxError';
 
 /** Pure syntax helpers return failure data; the source-owning caller constructs a diagnostic. */
 export type SyntaxResult<T> =
@@ -28,6 +32,29 @@ function capture<T>(operation: () => T): SyntaxResult<T> {
 			issue: { code: error.code, message: error.message, ...(error.line ? { line: error.line } : {}) },
 		};
 	}
+}
+
+/** Supplies document-relative syntax. Callers may reuse the result; its AST is treated as immutable. */
+export type SourceBlockParser = (code: readonly string[]) => SyntaxResult<ValidatedAST>;
+
+/** Parses one compiler source block without binding it to a project, group, or include owner. */
+export function parseSourceBlock(code: readonly string[]): SyntaxResult<ValidatedAST> {
+	return capture(() => {
+		const parsedSource = mainTokenizerLoop(code);
+		if (!parsedSource.astBuilder) {
+			const firstLine = parsedSource.lines[0];
+			throw new SyntaxIssue(SyntaxErrorCode.INVALID_BLOCK_STRUCTURE, 'Expected a compiler source block.', {
+				lineNumber: firstLine?.lineNumber ?? 0,
+				instruction: firstLine?.instruction,
+			});
+		}
+		const ast = createASTFromBuilder(parsedSource.lines, parsedSource.astBuilder) as ValidatedAST;
+		if (ast.type === 'function') {
+			const documentation = parseFunctionDocumentation(code, ast);
+			if (documentation) ast.documentation = documentation;
+		}
+		return ast;
+	});
 }
 
 export const parseLine = (...args: Parameters<typeof readLine>) => capture(() => readLine(...args));

@@ -143,9 +143,9 @@ entryEnd`)
 	});
 
 	it('follows replacement compiler metadata and drops removed references', async () => {
-		const { state, compiled } = await setup();
+		const { state } = await setup();
 		const previous = resolveMemoryTarget(state, scope, 'buffer')!;
-		const replacement = await compileProject(parseProjectSource(source('int padding')), { cache: compiled.cache });
+		const replacement = await compileProject(parseProjectSource(source('int padding')));
 		state.compiler.result = { ...state.compiler.result, ...replacement };
 		const next = resolveMemoryTarget(state, scope, 'buffer')!;
 		expect(next.memory.byteAddress).not.toBe(previous.memory.byteAddress);

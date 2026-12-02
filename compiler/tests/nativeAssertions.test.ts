@@ -3,6 +3,7 @@ import { composeProgram } from '@8f4e/program-composer/internal';
 import { compileSubProgram } from '@8f4e/sub-program/internal';
 import { describe, expect, it, vi } from 'vitest';
 import { compileProject, parseProjectSource } from '../src';
+import { createTestBlockParser } from './testBlockParser';
 import { createMemory } from './testUtils';
 
 async function instantiate(result: CompileResult, callbacks: Record<string, CallableFunction> = {}) {
@@ -367,9 +368,11 @@ moduleEnd
 entryEnd
 groupEnd
 entryEnd`);
-		const options = { enableAssertions: true };
+		const parser = createTestBlockParser();
+		const options = { enableAssertions: true, parseBlock: parser.parseBlock };
 		const result = await compileProject(project, options);
-		const cached = await compileProject(project, { ...options, cache: result.cache });
+		const cached = await compileProject(project, options);
+		expect(parser.stats.hits).toBeGreaterThan(0);
 		expect(cached.codeBuffer).toEqual(result.codeBuffer);
 		expect(cached.assertionSites).toEqual(result.assertionSites);
 		expect(result.assertionSites).toMatchObject([

@@ -1,11 +1,14 @@
 import { CompilerError, serializeDiagnostic } from '@8f4e/compiler-diagnostics';
-import type { ResolveIncludeRequestMessage, ResolveIncludeResultMessage } from '@8f4e/compiler-worker';
+import type {
+	CompileAndUpdateMemoryResult,
+	ResolveIncludeRequestMessage,
+	ResolveIncludeResultMessage,
+} from '@8f4e/compiler-worker';
 import CompilerWorker from '@8f4e/compiler-worker?worker';
 import { createMemoryViewManager } from '@8f4e/editor-core';
 import type { MemoryWriter } from '@8f4e/editor-state-types';
 import type {
 	AssertionSite,
-	CompileAndUpdateMemoryResult,
 	CompileOptions,
 	CompilerDiagnostic,
 	ProjectIncludeResolver,

@@ -1,17 +1,15 @@
 import type {
-	CompilerCache,
 	DiagnosticSource,
 	ProjectBlock,
 	ProjectGroupPath,
 	SourceMetadata,
 	ValidatedAST,
 } from '@8f4e/language-spec';
-import { compileToAST } from '@8f4e/tokenizer';
+import { compileToAST, type SourceBlockParser } from '@8f4e/tokenizer';
 import type { CompilerDerivedSource } from './types';
 
 type CompilerSource = {
 	code: string[];
-	cacheKey: string;
 	diagnosticSource: DiagnosticSource;
 	projectBlockId: number;
 	source?: SourceMetadata;
@@ -26,16 +24,18 @@ function attachSourceMetadataToAst<TAst extends ValidatedAST>(ast: TAst, source:
 }
 
 /** Parses one compiler source block and attaches its project diagnostic metadata. */
-export function compileSourceToAST<TAst extends ValidatedAST>(source: CompilerSource, cache: CompilerCache): TAst {
-	const ast = compileToAST(source.code, source.diagnosticSource, cache.ast, source.cacheKey) as TAst;
+export function compileSourceToAST<TAst extends ValidatedAST>(
+	source: CompilerSource,
+	parseBlock: SourceBlockParser
+): TAst {
+	const ast = compileToAST(source.code, source.diagnosticSource, parseBlock) as TAst;
 	return attachSourceMetadataToAst(ast, source);
 }
 
-/** Creates a source block with a cache key scoped to its owning canonical project-group path. */
+/** Creates a source block with diagnostics scoped to its owning canonical project-group path. */
 export function createCompilerSource(
 	source: CompilerDerivedSource | ProjectBlock,
-	projectPath: ProjectGroupPath,
-	blockKey: string
+	projectPath: ProjectGroupPath
 ): CompilerSource {
 	return {
 		code: source.code,
@@ -51,7 +51,6 @@ export function createCompilerSource(
 						projectBlockId: source.id,
 						projectGroupPath: projectPath,
 					},
-		cacheKey: `${projectPath || 'root'}:${blockKey}`,
 		...('id' in source ? { projectBlockId: source.id } : { projectBlockId: source.projectBlockId }),
 		...('source' in source ? { source: source.source } : {}),
 	};

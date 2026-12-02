@@ -1,7 +1,6 @@
 import type { WasmTypeValue } from '@8f4e/compiler-wasm-utils';
 import type { AssertionSite } from './assertions';
-import type { ComposedFunctionAST, ComposedModuleAST, FunctionAST, ValidatedAST, ValidatedFunctionAST } from './ast';
-import type { ASTCache } from './cache';
+import type { ComposedFunctionAST, ComposedModuleAST, FunctionAST, ValidatedFunctionAST } from './ast';
 import type { DiagnosticLocation } from './diagnostics';
 import type { FunctionImportMetadata, FunctionSignature } from './functionTypes';
 import type { MemoryDefaults, MemoryLayoutPlan, MemoryPointerMetadataMap } from './memory';
@@ -86,11 +85,6 @@ export interface CompiledFunction extends FunctionMetadata {
 
 export type CompiledFunctionLookup = Record<string, CompiledFunction>;
 
-/** Reusable compiler caches returned from a compile operation. */
-export interface CompilerCache {
-	ast: ASTCache<ValidatedAST>;
-}
-
 /** Page limits encoded in the compiled module's shared memory import. */
 export interface WasmMemoryImportLimits {
 	readonly minPages: number;
@@ -111,7 +105,6 @@ export type CompileResult = {
 	memoryImportLimits: WasmMemoryImportLimits;
 	/** Unrounded footprint of the memory plan, in bytes. */
 	requiredMemoryBytes: number;
-	cache: CompilerCache;
 };
 
 /** Source origin for blocks expanded from built-in or external includes. */

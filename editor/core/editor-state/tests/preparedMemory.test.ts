@@ -246,10 +246,9 @@ describe('prepared memory bindings', () => {
 	});
 
 	it('refreshes fixed bindings and indices from replacement compiler metadata', async () => {
-		const { state, compiled, views } = await setup('float64');
+		const { state, views } = await setup('float64');
 		const previous = prepareBuffer(state, scope, 'fixed', 'count(fixed)')!;
 		const replacement = await compileProject(parseProjectSource(source('float64')), {
-			cache: compiled.cache,
 			startingMemoryAllocationUnitAddress: 32,
 		});
 		state.compiler.result = { ...state.compiler.result, ...replacement };

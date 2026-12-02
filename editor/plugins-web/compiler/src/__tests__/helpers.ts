@@ -1,4 +1,4 @@
-import type { CompileAndUpdateMemoryResult } from '@8f4e/language-spec';
+import type { CompileAndUpdateMemoryResult } from '@8f4e/compiler-worker';
 import { vi } from 'vitest';
 
 type MessageListener = (event: MessageEvent) => void;

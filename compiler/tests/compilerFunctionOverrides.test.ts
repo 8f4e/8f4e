@@ -1,7 +1,8 @@
-import { type CompilerCache, createFunctionId } from '@8f4e/language-spec';
+import { createFunctionId } from '@8f4e/language-spec';
 import { describe, expect, test } from 'vitest';
 
 import { compileProject, parseProjectSource } from '../src';
+import { createTestBlockParser } from './testBlockParser';
 import { createMemory, getExportedFunction, instantiateFixtureProgramSource } from './testUtils';
 
 describe('function override metadata', () => {
@@ -17,11 +18,10 @@ function selected
 push 2
 functionEnd int
 `);
-		let cache: CompilerCache | undefined;
+		const parser = createTestBlockParser();
 		const selectedValue = async () => {
 			const saved = structuredClone(project);
-			const compiled = await compileProject(project, {}, cache);
-			cache = compiled.cache;
+			const compiled = await compileProject(project, { parseBlock: parser.parseBlock });
 			const memory = createMemory(compiled.memoryImportLimits);
 			const { instance } = await WebAssembly.instantiate(new Uint8Array(compiled.codeBuffer), { host: { memory } });
 

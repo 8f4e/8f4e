@@ -424,7 +424,7 @@ entryEnd`);
 	await expect(canvas).toMatchScreenshot('pointer-reference-inside-group');
 	editor.navigation.goToRoot();
 
-	const relocated = await compileProject(project, { cache: compiled.cache, startingMemoryAllocationUnitAddress: 32 });
+	const relocated = await compileProject(project, { startingMemoryAllocationUnitAddress: 32 });
 	words.fill(0);
 	await initDefaults(relocated.codeBuffer, memory);
 	context.store.set('compiler.result', { ...relocated, inputRevision: editor.state.compilerInputRevision });
