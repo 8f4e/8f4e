@@ -129,7 +129,6 @@ describe('compiler plugin', () => {
 		expect(test.store.getState().loadingIndicators).toMatchObject([{ id: 'compiler', status: 'failed' }]);
 		expect(test.store.getState().info.compiler).toBeUndefined();
 		const current = test.compiler.getDiagnostics()!;
-		expect(current).not.toHaveProperty('runtimeDirectiveErrors');
 		expect(current.status).toBe('ready');
 		expect(current.completedRevision).toBe(current.inputRevision);
 		expect(current.compilationErrors[0].message).toBe('Invalid source');

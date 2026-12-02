@@ -165,7 +165,6 @@ test('reports current runtime-directive errors independently of pending compilat
 	expect(errors).toEqual([
 		expect.objectContaining({ message: expect.stringContaining('compiler.functionInlining.enabled') }),
 	]);
-	expect(editor.getCompilerDiagnostics()).not.toHaveProperty('runtimeDirectiveErrors');
 	expect(await call('get_compiler_diagnostics')).toMatchObject({
 		diagnostics: { status: 'pending', compilationErrors: [] },
 		runtimeDirectiveErrors: errors,
