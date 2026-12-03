@@ -1,10 +1,9 @@
-import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import type { EditorConfigProvider } from '@8f4e/editor-state-types';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { createFifoEventDispatcher } from '~/__tests__/helpers/fifoEventDispatcher';
 import { serializeToProject } from '../index';
-import initializeEditorState from '../initializeEditorState';
+import initializeEditorState, { type EditorStateStore } from '../initializeEditorState';
 import { resolveConfigSource } from './resolveConfigSource';
 import { resolveConfigValue } from './resolveConfigValue';
 
@@ -20,17 +19,42 @@ function setup() {
 	return { store, state, load };
 }
 
-it('interprets @config only while its optional provider is installed', () => {
+/** A fixture with deliberately different argument order from the authored config plugin. */
+function registerLocalProvider(store: EditorStateStore) {
+	return store.registerConfigProvider('local', {
+		diagnosticLabel: '@local',
+		collect: ({ directives }) => ({
+			entries: directives
+				.filter(record => record.name === 'local')
+				.map(record => ({
+					path: record.args[1],
+					value: record.args[0],
+					sourceLineIndex: record.sourceLineIndex,
+				})),
+		}),
+		write: (block, source, value) =>
+			store.projectTransactions.setDirectiveArguments([
+				{
+					codeBlock: block,
+					directive: block.parsedDirectives.find(record => record.sourceLineIndex === source.sourceLineIndex)!,
+					argumentIndex: 0,
+					value: String(value),
+				},
+			]),
+	});
+}
+
+it('resolves contributed values only while their provider is registered', () => {
 	const { store, state, load } = setup();
-	load('note authored\n; @config data.value first\n; @config global 2\nnoteEnd');
+	load('note authored\n; @local first data.value\n; @local 2 global\nnoteEnd');
 	const authored = serializeToProject(state);
 	const projectRevision = state.projectChange.revision;
 	const compilerRevision = state.compilerInputRevision;
 	expect(resolveConfigValue(state, '', 'data.value')).toBeUndefined();
 	expect(state.codeErrors['runtime-directives']).toEqual([]);
-	const uninstall = configDirectivePlugin.setup({ store });
+	const registration = registerLocalProvider(store);
 	expect(resolveConfigSource(state, '', 'data.value')).toMatchObject({
-		providerId: 'config-directive',
+		providerId: 'local',
 		writable: true,
 		value: 'first',
 	});
@@ -40,16 +64,16 @@ it('interprets @config only while its optional provider is installed', () => {
 	expect(state.compilerInputRevision).toBe(compilerRevision);
 	expect(store.setConfigValue('', 'global', 5)).toBe(true);
 	expect(state.editorConfig.global).toBe(5);
-	expect(serializeToProject(state).notes[0].code).toContain('; @config global 5');
-	uninstall();
+	expect(serializeToProject(state).notes[0].code).toContain('; @local 5 global');
+	registration.dispose();
 	expect(resolveConfigValue(state, '', 'data.value')).toBeUndefined();
 	expect(store.setConfigValue('', 'global', 6)).toBe(false);
-	expect(serializeToProject(state).notes[0].code).toContain('; @config global 5');
+	expect(serializeToProject(state).notes[0].code).toContain('; @local 5 global');
 });
 
 it('uses source order across providers, refreshes transient values and routes writes only to the winner', () => {
 	const { store, state, load } = setup();
-	configDirectivePlugin.setup({ store });
+	registerLocalProvider(store);
 	let external = 'remote';
 	const write = vi.fn<NonNullable<EditorConfigProvider['write']>>((_block, _source, value) => {
 		external = String(value);
@@ -66,7 +90,7 @@ it('uses source order across providers, refreshes transient values and routes wr
 		write,
 	});
 	load(
-		'note root\n; @config data.value local\n; @external data.value\nnoteEnd\nentry main\ngroup child\n; @external data.value\n; @config data.value child\ngroupEnd\nentryEnd'
+		'note root\n; @local local data.value\n; @external data.value\nnoteEnd\nentry main\ngroup child\n; @external data.value\n; @local child data.value\ngroupEnd\nentryEnd'
 	);
 	expect(resolveConfigSource(state, '', 'data.value')).toMatchObject({
 		providerId: 'external',
@@ -74,7 +98,7 @@ it('uses source order across providers, refreshes transient values and routes wr
 		writable: true,
 	});
 	expect(resolveConfigSource(state, 'child', 'data.value')).toMatchObject({
-		providerId: 'config-directive',
+		providerId: 'local',
 		value: 'child',
 		writable: true,
 	});
@@ -93,7 +117,7 @@ it('uses source order across providers, refreshes transient values and routes wr
 	expect(resolveConfigValue(state, 'child', 'data.value')).toBe('edited');
 	provider.dispose();
 	expect(resolveConfigSource(state, '', 'data.value')).toMatchObject({
-		providerId: 'config-directive',
+		providerId: 'local',
 		value: 'local',
 	});
 });

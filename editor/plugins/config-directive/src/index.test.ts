@@ -1,8 +1,14 @@
-import type { EditorCodeBlock, EditorConfigProvider, ProjectTransactions } from '@8f4e/editor-state-types';
+import type {
+	EditorCodeBlock,
+	EditorConfigProvider,
+	EditorConfigProviderSource,
+	ParsedDirectiveRecord,
+	ProjectTransactions,
+} from '@8f4e/editor-state-types';
 import { expect, it, vi } from 'vitest';
 import { configDirectivePlugin } from './index';
 
-it('registers the directive provider and writes its value argument through project transactions', () => {
+function setupProvider() {
 	const setDirectiveArguments = vi.fn<ProjectTransactions['setDirectiveArguments']>(() => true);
 	const projectTransactions = { setDirectiveArguments };
 	let registeredProvider!: EditorConfigProvider;
@@ -17,34 +23,79 @@ it('registers the directive provider and writes its value argument through proje
 			},
 		},
 	});
-	const directive = { name: 'config', args: ['bin.kick', 'AQIDBA=='], sourceLineIndex: 2, isTrailing: false };
-	const block = {
-		creationIndex: 7,
-		projectPath: '',
-		name: 'example',
-		blockType: 'note',
-		readOnly: false,
-		parsedDirectives: [directive],
-	} as EditorCodeBlock;
-	expect(registeredProvider.collect({ block, groupPath: '', directives: block.parsedDirectives })).toEqual({
-		entries: [{ path: 'bin.kick', value: 'AQIDBA==', sourceLineIndex: 2 }],
+	return { provider: registeredProvider, setDirectiveArguments, uninstall, dispose };
+}
+
+const block = {
+	creationIndex: 7,
+	projectPath: '',
+	name: 'example',
+	blockType: 'note',
+	readOnly: false,
+} satisfies EditorConfigProviderSource['block'];
+
+function directive(args: string[], sourceLineIndex: number, name = 'config'): ParsedDirectiveRecord {
+	return { name, args, sourceLineIndex, isTrailing: false };
+}
+
+function collect(directives: ParsedDirectiveRecord[]) {
+	const { provider } = setupProvider();
+	return provider.collect({ block, groupPath: '', directives });
+}
+
+it('records config entries in source order without interpreting path-specific values', () => {
+	expect(
+		collect([
+			directive(['testSetting', 'tiny'], 1),
+			directive(['ignore'], 2, 'other'),
+			directive(['blockScale', '4'], 3),
+			directive(['settings.first', '???'], 4),
+			directive(['settings.second', '#010203'], 5),
+		])
+	).toEqual({
+		entries: [
+			{ path: 'testSetting', value: 'tiny', sourceLineIndex: 1 },
+			{ path: 'blockScale', value: '4', sourceLineIndex: 3 },
+			{ path: 'settings.first', value: '???', sourceLineIndex: 4 },
+			{ path: 'settings.second', value: '#010203', sourceLineIndex: 5 },
+		],
 		errors: [],
 	});
+});
+
+it('accepts arguments assembled from dash continuation lines at the directive header', () => {
+	// The generic parser produces this record for `; @config`, `; - settings.target`, `; - frame:buffer`.
+	expect(collect([directive(['settings.target', 'frame:buffer'], 1)])).toEqual({
+		entries: [{ path: 'settings.target', value: 'frame:buffer', sourceLineIndex: 1 }],
+		errors: [],
+	});
+});
+
+it('reports missing or extra arguments at the directive source line', () => {
 	expect(
-		registeredProvider.collect({ block, groupPath: '', directives: [{ ...directive, args: ['bin.kick'] }] })
+		collect([directive([], 1), directive(['testSetting'], 2), directive(['testSetting', 'sample', 'extra'], 3)])
 	).toEqual({
 		entries: [],
-		errors: [{ sourceLineIndex: 2, message: '@config requires exactly 2 arguments: <path> <value>' }],
+		errors: [1, 2, 3].map(sourceLineIndex => ({
+			sourceLineIndex,
+			message: '@config requires exactly 2 arguments: <path> <value>',
+		})),
 	});
+});
+
+it('registers the directive provider and writes its value argument through project transactions', () => {
+	const { provider, setDirectiveArguments, uninstall, dispose } = setupProvider();
+	const config = directive(['bin.kick', 'AQIDBA=='], 2);
+	const owner = { ...block, parsedDirectives: [config] } as EditorCodeBlock;
 	expect(
-		registeredProvider.write!(
-			block,
+		provider.write!(
+			owner,
 			{ providerId: 'config-directive', writable: true, codeBlockId: 7, sourceLineIndex: 2, value: 'AQIDBA==' },
 			'AgIDBA=='
 		)
 	).toBe(true);
 	expect(setDirectiveArguments).toHaveBeenCalledWith([
-		{ codeBlock: block, directive, argumentIndex: 1, value: 'AgIDBA==' },
+		{ codeBlock: owner, directive: config, argumentIndex: 1, value: 'AgIDBA==' },
 	]);
 	uninstall();
 	expect(dispose).toHaveBeenCalledOnce();

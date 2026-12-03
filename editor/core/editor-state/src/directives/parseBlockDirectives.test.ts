@@ -94,9 +94,9 @@ describe('parseBlockDirectives', () => {
 	});
 
 	it('should append dash continuation comment arguments to the previous directive', () => {
-		expect(parseBlockDirectives(['; @config', '; - settings.target', '; - frame:buffer'])).toEqual([
+		expect(parseBlockDirectives(['; @example', '; - settings.target', '; - frame:buffer'])).toEqual([
 			{
-				name: 'config',
+				name: 'example',
 				args: ['settings.target', 'frame:buffer'],
 				sourceLineIndex: 0,
 				isTrailing: false,
