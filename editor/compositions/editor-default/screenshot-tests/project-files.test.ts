@@ -1,6 +1,7 @@
 import { parseProjectSource } from '@8f4e/compiler';
 import initEditor, { type Editor, type EditorPluginContext } from '@8f4e/editor-core';
 import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
+import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import { contextMenuPlugin } from '@8f4e/editor-plugin-context-menu';
 import { errorMessagesPlugin } from '@8f4e/editor-plugin-error-messages';
 import { createMouseInputPlugin } from '@8f4e/editor-plugin-mouse-input';
@@ -31,6 +32,7 @@ noteEnd`;
 		editor = await initEditor(canvas, {
 			renderer: createAsciiCanvasRenderer(canvas),
 			plugins: [
+				configDirectivePlugin,
 				codeRenderingPlugin,
 				errorMessagesPlugin,
 				createProjectFilesPlugin({ inputTarget: canvas }),
@@ -98,6 +100,7 @@ noteEnd`;
 			renderer: createAsciiCanvasRenderer(canvas),
 			initialProject: parseProjectSource(source),
 			plugins: [
+				configDirectivePlugin,
 				contextMenuPlugin,
 				createMouseInputPlugin({ inputTarget: canvas }),
 				createProjectFilesPlugin({ inputTarget: canvas }),

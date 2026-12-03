@@ -2,6 +2,7 @@ import { parseProjectSource } from '@8f4e/compiler';
 import initEditor, { type Editor, type EditorPluginContext, getEditorBlockId } from '@8f4e/editor-core';
 import { resolvePalette } from '@8f4e/editor-palette';
 import { createCompilerPlugin } from '@8f4e/editor-plugin-compiler';
+import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import { createDialogsPlugin } from '@8f4e/editor-plugin-dialogs';
 import { createLazyPluginLoaderPlugin, hasConfig, hasDirective } from '@8f4e/editor-plugin-lazy-loader';
 import { displayRowToGridRow } from '@8f4e/editor-state';
@@ -62,6 +63,7 @@ test.each([false, true])('renders multiple block-bound textures with entry execu
 			renderer: new Engine(canvas),
 			initialProject: parseProjectSource(projectSource),
 			plugins: [
+				configDirectivePlugin,
 				compiler.plugin,
 				createLazyPluginLoaderPlugin([
 					{
@@ -216,6 +218,7 @@ async function setupModalTextureTest(enabled: boolean) {
 		renderer: new Engine(canvas),
 		initialProject: parseProjectSource(projectSource),
 		plugins: [
+			configDirectivePlugin,
 			compiler.plugin,
 			createDialogsPlugin(),
 			createTextureRuntimePlugin(compiler),
@@ -326,7 +329,7 @@ int8u* pixels &screen:rgba
 ; @texture pixels ${magnification} 2 2
 moduleEnd
 entryEnd`),
-				plugins: [compiler.plugin, createTextureRuntimePlugin(compiler)],
+				plugins: [configDirectivePlugin, compiler.plugin, createTextureRuntimePlugin(compiler)],
 			});
 			editor.pauseRendering();
 			await vi.waitFor(() => expect(compiler.getDiagnostics().status).toBe('ready'), { timeout: 10000 });

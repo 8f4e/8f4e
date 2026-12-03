@@ -12,5 +12,7 @@ export const exportFileNameSchemaContribution: EditorConfigSchemaContribution = 
 		additionalProperties: false,
 	},
 	validateValue: entry =>
-		entry.value.length > 0 ? undefined : `@config ${EXPORT_FILE_NAME_CONFIG_PATH}: file name must be non-empty`,
+		entry.value.length > 0
+			? undefined
+			: `${entry.diagnosticLabel} ${EXPORT_FILE_NAME_CONFIG_PATH}: file name must be non-empty`,
 };

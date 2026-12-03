@@ -1,4 +1,5 @@
 import type { ProjectGroupPath } from '@8f4e/language-spec';
+import type { EditorCodeBlock, ParsedDirectiveRecord } from '../code-blocks/types';
 
 export interface JSONSchemaLike {
 	type?: 'object' | 'array' | 'string' | 'number' | 'integer' | 'boolean' | 'null';
@@ -27,11 +28,13 @@ export interface EditorConfig extends EditorConfigObject {
 	};
 }
 
-/** Authored overrides, present only for project levels with group-scoped configuration. */
+/** Resolved overrides, present only for project levels with group-scoped configuration. */
 export type EditorConfigByGroupPath = Partial<Record<ProjectGroupPath, EditorConfig>>;
 
-/** The authored directive that supplies one effective, resolved config value. */
+/** The provider and source location supplying an effective, resolved config value. */
 export interface EditorConfigSource {
+	providerId: string;
+	writable: boolean;
 	codeBlockId: number;
 	sourceLineIndex: number;
 	value: EditorConfigPrimitiveValue;
@@ -60,6 +63,8 @@ export interface EditorConfigSchemaContributionRegistry {
 export type RegisterEditorConfigSchemas = (contributions: EditorConfigSchemaContributionRegistry) => () => void;
 
 export interface EditorConfigEntry {
+	/** The provider's user-facing label for validation diagnostics. */
+	diagnosticLabel: string;
 	path: string;
 	value: string;
 	/** Canonical owning group path (empty for the root project). */
@@ -68,3 +73,47 @@ export interface EditorConfigEntry {
 	codeBlockId: number;
 	moduleId?: string;
 }
+
+/** A value supplied by a provider for one of the source block's directives. */
+export type EditorConfigProviderEntry = Pick<EditorConfigEntry, 'path' | 'value' | 'sourceLineIndex'>;
+
+/** A provider diagnostic within the source block being collected. */
+export interface EditorConfigProviderDiagnostic {
+	sourceLineIndex: number;
+	message: string;
+}
+
+export interface EditorConfigProviderSource {
+	block: Pick<EditorCodeBlock, 'creationIndex' | 'projectPath' | 'name' | 'blockType' | 'readOnly'>;
+	groupPath: ProjectGroupPath;
+	/** Parsed directives in source order, excluding unresolved long arguments. */
+	directives: readonly ParsedDirectiveRecord[];
+}
+
+/** A synchronous source of config values, independent of the schemas that validate them. */
+export interface EditorConfigProvider {
+	readonly diagnosticLabel: string;
+	collect(source: EditorConfigProviderSource): {
+		entries: readonly EditorConfigProviderEntry[];
+		errors?: readonly EditorConfigProviderDiagnostic[];
+	};
+	/** Optionally write back a resolved value to this provider's owning source. */
+	write?(block: EditorCodeBlock, source: EditorConfigSource, value: EditorConfigPrimitiveValue): boolean;
+}
+
+export interface EditorConfigProviderRegistration {
+	/** Resolve again when provider-owned data changes independently of project source. */
+	refresh(): void;
+	dispose(): void;
+}
+
+export type RegisterEditorConfigProvider = (
+	id: string,
+	provider: EditorConfigProvider
+) => EditorConfigProviderRegistration;
+
+export type SetEditorConfigValue = (
+	groupPath: ProjectGroupPath,
+	path: string,
+	value: EditorConfigPrimitiveValue
+) => boolean;

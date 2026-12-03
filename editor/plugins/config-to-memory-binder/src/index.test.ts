@@ -49,15 +49,7 @@ async function setup({ source = SOURCE, compile = true, schema = true } = {}) {
 		const { byteAddress, allocatedByteLength } = target(moduleId);
 		return [...bytes.slice(byteAddress, byteAddress + allocatedByteLength)];
 	};
-	const setConfig = (path: string, value: string) => {
-		const codeBlock = block('config');
-		const directive = codeBlock.parsedDirectives.find(
-			directive => directive.name === 'config' && directive.args[0] === path
-		)!;
-		store.projectTransactions.setDirectiveArguments([
-			{ codeBlock, directive, argumentIndex: 1, value, preferReference: true },
-		]);
-	};
+	const setConfig = (path: string, value: string) => store.setConfigValue('', path, value);
 	return {
 		...harness,
 		memory,
@@ -82,29 +74,33 @@ it('waits for accepted memory, then copies only as many bytes as each allocation
 	expect(test.read('spare')).toEqual([0, 0, 0, 0]);
 });
 
-it('copies a changed value only once and preserves unrelated runtime writes and ordinary recompilations', async () => {
-	const test = await setup();
-	test.memory[test.target('preview').byteAddress] = 42;
-	test.getMemoryBytes.mockClear();
-	test.setConfig('data.primary', 'EA8ODQ==');
-	expect(test.read('player')).toEqual([16, 15, 14, 13]);
-	expect(test.read('preview')).toEqual([42, 8, 7, 0]);
-	expect(test.getMemoryBytes).toHaveBeenCalledOnce();
-	const revision = test.state.compilerInputRevision;
-	test.setConfig('data.primary', 'KComJQ==');
-	expect(test.state.compilerInputRevision).toBe(revision);
-	expect(test.read('player')).toEqual([40, 42, 38, 37]);
-	test.memory[test.target('player').byteAddress] = 99;
-	const player = test.block('player');
-	test.store.projectTransactions.apply({
-		updates: [{ codeBlock: player, code: [...player.code.slice(0, -1), 'push 1', 'drop', 'moduleEnd'] }],
-	});
-	test.getMemoryBytes.mockClear();
-	await test.publish();
-	expect(test.getMemoryBytes).not.toHaveBeenCalled();
-	expect(test.read('player')[0]).toBe(99);
-	expect(test.read('preview')[0]).toBe(42);
-});
+it.each([false, true])(
+	'copies a changed value only once and preserves unrelated runtime writes and ordinary recompilations (referenced: %s)',
+	async referenced => {
+		const source = referenced ? SOURCE.replace('AQIDBAUG', 'AQIDBAUG' + 'AAAA'.repeat(16)) : SOURCE;
+		const test = await setup({ source });
+		test.memory[test.target('preview').byteAddress] = 42;
+		test.getMemoryBytes.mockClear();
+		test.setConfig('data.primary', 'EA8ODQ==');
+		expect(test.read('player')).toEqual([16, 15, 14, 13]);
+		expect(test.read('preview')).toEqual([42, 8, 7, 0]);
+		expect(test.getMemoryBytes).toHaveBeenCalledOnce();
+		const revision = test.state.compilerInputRevision;
+		test.setConfig('data.primary', 'KComJQ==');
+		expect(test.state.compilerInputRevision).toBe(referenced ? revision : revision + 1);
+		expect(test.read('player')).toEqual([40, 42, 38, 37]);
+		test.memory[test.target('player').byteAddress] = 99;
+		const player = test.block('player');
+		test.store.projectTransactions.apply({
+			updates: [{ codeBlock: player, code: [...player.code.slice(0, -1), 'push 1', 'drop', 'moduleEnd'] }],
+		});
+		test.getMemoryBytes.mockClear();
+		await test.publish();
+		expect(test.getMemoryBytes).not.toHaveBeenCalled();
+		expect(test.read('player')[0]).toBe(99);
+		expect(test.read('preview')[0]).toBe(42);
+	}
+);
 
 it('uses the entire populated layout again when memory is replaced or a project is reopened', async () => {
 	const test = await setup();

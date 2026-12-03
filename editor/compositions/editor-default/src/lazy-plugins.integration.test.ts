@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { parseProjectSource } from '@8f4e/compiler';
+import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import { createLazyPluginLoaderPlugin } from '@8f4e/editor-plugin-lazy-loader';
 import { createSessionPersistencePlugin } from '@8f4e/editor-plugin-session-persistence';
 import initState, { EMPTY_DEFAULT_PROJECT, setGridSize } from '@8f4e/editor-state';
@@ -37,6 +38,7 @@ function restoreSession(directive: string, nested = false) {
 	const emitter = new EventEmitter();
 	const events = { on: emitter.on.bind(emitter), off: emitter.off.bind(emitter), dispatch: emitter.emit.bind(emitter) };
 	const store = initState(events, { callbacks: {} });
+	configDirectivePlugin.setup({ store });
 	setGridSize(store.getState(), events, TEST_GRID_SIZE);
 	const context = {
 		store,

@@ -1,7 +1,7 @@
 import { createMockEventDispatcher } from '@8f4e/editor-state-testing';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import initState from '../initializeEditorState';
+import initState from '~/__tests__/helpers/configState';
 import { createConfigSchemaRegistry } from './registerConfigSchemas';
 
 const createSchema = (root: string) => ({ root, schema: { type: 'string' } }) as const;

@@ -21,7 +21,7 @@ const colorSchemaContribution: EditorConfigSchemaContribution = {
 	},
 	validateValue: (entry, schema) => {
 		if (schema.type === 'string' && !isPaletteColor(entry.value)) {
-			return `@config ${entry.path}: invalid color value '${entry.value}'`;
+			return `${entry.diagnosticLabel} ${entry.path}: invalid color value '${entry.value}'`;
 		}
 
 		return undefined;

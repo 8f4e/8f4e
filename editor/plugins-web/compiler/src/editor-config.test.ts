@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import type { EditorPluginContext } from '@8f4e/editor-core';
+import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import initState, { applyCodeBlockSourceEdits, EMPTY_DEFAULT_PROJECT } from '@8f4e/editor-state';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSuccessMessage, FakeWorker } from './__tests__/helpers';
@@ -11,6 +12,7 @@ function setup(installed = true) {
 	const emitter = new EventEmitter();
 	const events = { on: emitter.on.bind(emitter), off: emitter.off.bind(emitter), dispatch: emitter.emit.bind(emitter) };
 	const store = initState(events, { callbacks: {} });
+	configDirectivePlugin.setup({ store });
 	cleanups.push(store.dispose);
 	const worker = new FakeWorker();
 	const compiler = createCompilerPlugin({ createWorker: () => worker as unknown as Worker });

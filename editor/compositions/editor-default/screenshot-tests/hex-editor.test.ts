@@ -2,6 +2,7 @@ import initEditor, { type EditorPluginContext } from '@8f4e/editor-core';
 import { binConfigPlugin } from '@8f4e/editor-plugin-bin-config';
 import { codeBlockBackgroundPlugin } from '@8f4e/editor-plugin-code-block-background';
 import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
+import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import { hexEditorPlugin } from '@8f4e/editor-plugin-hex-editor';
 import { createKeyboardEditingPlugin } from '@8f4e/editor-plugin-keyboard-editing';
 import { EMPTY_DEFAULT_PROJECT, setSourceCaret } from '@8f4e/editor-state';
@@ -35,6 +36,7 @@ test('views and edits embedded bytes in a focused gap using native keyboard inpu
 			],
 		},
 		plugins: [
+			configDirectivePlugin,
 			codeBlockBackgroundPlugin,
 			codeRenderingPlugin,
 			createKeyboardEditingPlugin({ inputTarget: canvas }),

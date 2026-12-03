@@ -1,6 +1,7 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import initEditor, { type Editor, type EditorPluginContext } from '@8f4e/editor-core';
 import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
+import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import { createUrlAssetsPlugin } from '@8f4e/editor-plugin-url-assets';
 import { createAsciiCanvasRenderer, readAsciiViewport } from '@8f4e/web-ui-testing';
 import { expect, test, vi } from 'vitest';
@@ -48,6 +49,7 @@ entryEnd`);
 			renderer: createAsciiCanvasRenderer(canvas),
 			initialProject: project,
 			plugins: [
+				configDirectivePlugin,
 				codeRenderingPlugin,
 				{
 					...plugin,

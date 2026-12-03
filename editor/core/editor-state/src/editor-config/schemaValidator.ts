@@ -239,6 +239,7 @@ export function parseSchemaConfigValue(
 			option =>
 				validateSchemaConfigValue(
 					{
+						diagnosticLabel: entry?.diagnosticLabel ?? 'config',
 						path: '',
 						value,
 						groupPath: entry?.groupPath ?? ROOT_PROJECT_GROUP_PATH,
@@ -271,11 +272,11 @@ export function parseSchemaConfigValue(
 
 function validateModuleMemoryIdentifier(entry: EditorConfigEntry): string | undefined {
 	if (!isMemoryId(entry.value)) {
-		return `@config ${entry.path}: invalid string value '${entry.value}'`;
+		return `${entry.diagnosticLabel} ${entry.path}: invalid string value '${entry.value}'`;
 	}
 
 	if (!entry.value.includes(':') && !entry.moduleId) {
-		return `@config ${entry.path}: memory value '${entry.value}' must include a module id outside module blocks`;
+		return `${entry.diagnosticLabel} ${entry.path}: memory value '${entry.value}' must include a module id outside module blocks`;
 	}
 
 	return undefined;
@@ -291,7 +292,7 @@ export function validateSchemaConfigValue(entry: EditorConfigEntry, schema: JSON
 			return undefined;
 		}
 
-		return `@config ${entry.path}: invalid value '${entry.value}'`;
+		return `${entry.diagnosticLabel} ${entry.path}: invalid value '${entry.value}'`;
 	}
 
 	const parsedValue = parseSchemaConfigValue(entry.value, schema);
@@ -304,27 +305,27 @@ export function validateSchemaConfigValue(entry: EditorConfigEntry, schema: JSON
 						schema.enum.filter((value): value is string => typeof value === 'string')
 					)
 				: '';
-		return `@config ${entry.path}: invalid value '${entry.value}'${suggestion}`;
+		return `${entry.diagnosticLabel} ${entry.path}: invalid value '${entry.value}'${suggestion}`;
 	}
 
 	if (schema.type === 'integer') {
 		if (!Number.isInteger(parsedValue)) {
-			return `@config ${entry.path}: invalid integer value '${entry.value}'`;
+			return `${entry.diagnosticLabel} ${entry.path}: invalid integer value '${entry.value}'`;
 		}
 	}
 
 	if (schema.type === 'number') {
 		if (typeof parsedValue !== 'number' || !Number.isFinite(parsedValue)) {
-			return `@config ${entry.path}: invalid number value '${entry.value}'`;
+			return `${entry.diagnosticLabel} ${entry.path}: invalid number value '${entry.value}'`;
 		}
 	}
 
 	if (schema.type === 'boolean' && typeof parsedValue !== 'boolean') {
-		return `@config ${entry.path}: invalid boolean value '${entry.value}'`;
+		return `${entry.diagnosticLabel} ${entry.path}: invalid boolean value '${entry.value}'`;
 	}
 
 	if (schema.type === 'string' && typeof parsedValue !== 'string') {
-		return `@config ${entry.path}: invalid string value '${entry.value}'`;
+		return `${entry.diagnosticLabel} ${entry.path}: invalid string value '${entry.value}'`;
 	}
 
 	if (schema.type === 'string' && (schema.format === 'memory-address' || schema.format === 'module-memory-id')) {
@@ -332,15 +333,15 @@ export function validateSchemaConfigValue(entry: EditorConfigEntry, schema: JSON
 	}
 
 	if (schema.type === 'string' && schema.pattern && !new RegExp(schema.pattern).test(String(parsedValue))) {
-		return `@config ${entry.path}: invalid string value '${entry.value}'`;
+		return `${entry.diagnosticLabel} ${entry.path}: invalid string value '${entry.value}'`;
 	}
 
 	if (typeof parsedValue === 'number' && schema.minimum !== undefined && parsedValue < schema.minimum) {
-		return `@config ${entry.path}: value ${entry.value} must be at least ${schema.minimum}`;
+		return `${entry.diagnosticLabel} ${entry.path}: value ${entry.value} must be at least ${schema.minimum}`;
 	}
 
 	if (schema.type === 'object' && !isRecord(parsedValue)) {
-		return `@config ${entry.path}: expected nested config values`;
+		return `${entry.diagnosticLabel} ${entry.path}: expected nested config values`;
 	}
 
 	return undefined;

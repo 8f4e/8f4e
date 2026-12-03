@@ -4,8 +4,9 @@ import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { EditorCodeBlock } from '@8f4e/editor-state-types';
 import { getProjectGroups } from '@8f4e/language-spec';
 import { afterEach, describe, expect, it } from 'vitest';
+import initState from '~/__tests__/helpers/configState';
 import { setSourceCaret } from '~/index';
-import initState, {
+import {
 	applyCodeBlockSourceEdits,
 	insertCodeBlocks,
 	matchRuntimeDirectives,

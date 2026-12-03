@@ -4,11 +4,14 @@ import type {
 	EditorMenuRegistry,
 	EventDispatcher,
 	Options,
+	RegisterEditorConfigProvider,
 	RegisterEditorConfigSchemas,
+	SetEditorConfigValue,
 	State,
 } from '@8f4e/editor-state-types';
 import createStateManager, { type StateManager } from '@8f4e/state-manager';
 import createDefaultEditorState from './defaultEditorState';
+import { createConfigProviderRegistry } from './editor-config/configProviders';
 import { exportFileNameSchemaContribution } from './editor-config/exportFileName';
 import { createConfigSchemaRegistry } from './editor-config/registerConfigSchemas';
 import registerBlockDragging from './input/blockDragging';
@@ -37,6 +40,8 @@ export type EditorStateStore = StateManager<State> & {
 	loading: EditorLoadingRegistry;
 	projectTransactions: ProjectTransactionService;
 	registerConfigSchemas: RegisterEditorConfigSchemas;
+	registerConfigProvider: RegisterEditorConfigProvider;
+	setConfigValue: SetEditorConfigValue;
 };
 
 export default function initializeEditorState(events: EventDispatcher, options: Options): EditorStateStore {
@@ -64,6 +69,7 @@ export default function initializeEditorState(events: EventDispatcher, options: 
 
 	cleanups.push(registerEditorModeHandlers(store, events));
 	const state = store.getState();
+	const configProviders = createConfigProviderRegistry(state);
 	const membership = createProjectMembership(state.project.rootLevel);
 	const coordinator = createLayoutCoordinator(state, events, layout, membership);
 	const { refreshConfig, ...projectTransactions } = createProjectTransactionService(
@@ -71,7 +77,8 @@ export default function initializeEditorState(events: EventDispatcher, options: 
 		events,
 		membership,
 		coordinator,
-		configSchemas.getSchemas
+		configSchemas.getSchemas,
+		configProviders.providers
 	);
 	cleanups.push(registerPointerCaretSelection(store, events));
 	cleanups.push(trackBlockLayout(store, events, coordinator));
@@ -96,6 +103,8 @@ export default function initializeEditorState(events: EventDispatcher, options: 
 		layout,
 		loading: createLoadingRegistry(store),
 		registerConfigSchemas: contributions => configSchemas.register(contributions, refreshConfig),
+		registerConfigProvider: (id, provider) => configProviders.register(id, provider, refreshConfig),
+		setConfigValue: configProviders.setValue,
 		dispose,
 	};
 }

@@ -138,24 +138,29 @@ code = upsertDirective(code, 'hide');
 ### `projectTransactions.setDirectiveArguments(edits, options?)`
 
 Edit specific arguments of current directive records. Each edit supplies its block, directive, argument index and
-replacement token. Omit `value` to remove an argument, or use the index at the end to append. Use `preferReference`
-when editing a payload that should be compact even if its current value is inline.
+replacement token. Omit `value` to remove an argument, or use the index at the end to append. The service
+automatically compacts new arguments longer than 64 characters, using the same threshold as project loading.
 
 ```ts
 store.projectTransactions.setDirectiveArguments([
-  { codeBlock, directive, argumentIndex: 1, value: newValue, preferReference: true },
+  { codeBlock, directive, argumentIndex: 1, value: newValue },
 ]);
 ```
 
-The service edits inline tokens as source and edits existing references in place, refreshing every directive that
+The service edits inline tokens as source and edits existing references in place, even if a replacement becomes short, refreshing every directive that
 uses the reference. Reference-only updates publish `longArgument` changes that are persisted but excluded from
-undo/redo. Inline edits, including creation of new references, follow ordinary source history. The caller owns edit-mode
+undo/redo and do not invalidate compilation. Inline edits, including creation of new references, follow ordinary
+source history and compilation invalidation. The caller owns edit-mode
 policy and argument interpretation; pass all edits in one batch for a single settled project change.
 
-For a resolved authored config value, `resolveConfigSource(state, groupPath, path)` returns its value, owning block,
-and directive record. It follows the same scope and last-valid-entry precedence as config resolution. Observe
-`state.editorConfigSources` for source or value changes, including changes to the winning directive when values agree.
-Read a config value without its authored source using `resolveConfigValue(state, groupPath, path)`.
+For a resolved config value, `resolveConfigSource(state, groupPath, path)` returns its value, provider ID, source
+location and `writable` capability. It follows the same scope and last-valid-entry precedence as config resolution.
+Observe `state.editorConfigSources` for source or value changes, including changes to the winning provider when values agree.
+Read a config value without its provider metadata using `resolveConfigValue(state, groupPath, path)`.
+
+Consumers that edit config call `store.setConfigValue(groupPath, path, value)`. The configuration service routes the
+write to the winning provider. It returns false for a missing, read-only or unchanged value. Consumers do not edit the
+provider's source directly: the `@config` plugin implements its own write-back through `setDirectiveArguments`.
 
 For source transformations such as inserting or removing entire directives, apply replacement source through the
 public state helper once the action has checked edit mode:
@@ -202,6 +207,17 @@ The map is sparse: a group with no overrides has no entry. Pass that missing ent
 to use the schema defaults without inheriting overrides from other groups.
 Group declaration directives belong to that group. Consumers should resolve group-local memory targets using
 their owning scope.
+
+The `@config` directive is itself an eager plugin in the default compositions. Other producers can register a
+configuration provider with `store.registerConfigProvider(id, provider)`. A provider synchronously collects values
+from each source block's cached directive records, returns the config path, raw value and source-line index, and
+supplies a diagnostic label for schema validation. Provider diagnostics contain a message and source-line index;
+the resolver attaches the owning block ID. The generic resolver combines contributions in spatial and
+source-line order, validates them against registered schemas and retains the winning provider. An optional `write`
+method makes its values editable; a provider without one is read-only. The registration's `refresh` method re-resolves
+data that changes independently of source, while `dispose` removes the provider. Neither the core nor a config
+consumer needs to understand a provider's directive syntax or persistence rules.
+
 Schema fields with `format: 'memory-address'` resolve numeric addresses and memory references to compiled word addresses
 when read through `resolveSchemaConfigRoot(contribution, config, state, groupPath)`. Pass the owning group path when
 reading group-scoped configuration; the path defaults to the root for global configuration. When a config directive

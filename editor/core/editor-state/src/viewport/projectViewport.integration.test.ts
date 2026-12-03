@@ -3,7 +3,8 @@ import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { EditorLifecycleEvents } from '@8f4e/editor-state-types';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { afterEach, expect, it, vi } from 'vitest';
-import initState, {
+import initState from '~/__tests__/helpers/configState';
+import {
 	applyCodeBlockSourceEdits,
 	createEditorCommandApi,
 	getEditorBlockId,

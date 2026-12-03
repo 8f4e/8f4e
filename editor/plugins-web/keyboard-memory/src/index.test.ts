@@ -37,7 +37,7 @@ entryEnd`
 	store.projectTransactions.load(project);
 	publishCompileResult(compiled, state.compilerInputRevision);
 	const inputTarget = new EventTarget();
-	install(createKeyboardMemoryPlugin({ inputTarget: inputTarget as HTMLElement, writeMemory }));
+	const uninstall = install(createKeyboardMemoryPlugin({ inputTarget: inputTarget as HTMLElement, writeMemory }));
 	const prefix = exposed ? 'keyboard' : 'keys';
 	store.set('editorConfig.keyboard', { keyCodeMemory: `${prefix}:code`, keyPressedMemory: `${prefix}:pressed` });
 	const moduleId = Object.keys(compiled.memoryPlan.modules)[0];
@@ -54,6 +54,7 @@ entryEnd`
 		writeMemory,
 		code: () => memoryViews.int32[declarations.code.allocationUnitAddress],
 		pressed: () => memoryViews.int32[declarations.pressed.allocationUnitAddress],
+		uninstall,
 		dispose,
 	};
 }
@@ -140,7 +141,7 @@ entryEnd`);
 			keyPressedMemory: 'keys:pressed',
 		});
 		expect(editor.store.getState().codeErrors['runtime-directives']).toEqual([]);
-		editor.dispose();
+		editor.uninstall();
 		expect(editor.store.getState().editorConfig.keyboard).toBeUndefined();
 		expect(editor.store.getState().codeErrors['runtime-directives']).toContainEqual(
 			expect.objectContaining({ message: expect.stringContaining("unknown config path 'keyboard.keyCodeMemory'") })

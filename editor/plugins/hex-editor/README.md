@@ -1,6 +1,6 @@
 # Hex Editor Plugin
 
-`@8f4e/editor-plugin-hex-editor` displays and edits the decoded bytes of an authored base64 config string:
+`@8f4e/editor-plugin-hex-editor` displays and, when writable, edits the decoded bytes of a base64 config string:
 
 ```text
 ; @config bin.kick SGVsbG8h
@@ -14,11 +14,12 @@ eight-row gap with four bytes per row, hexadecimal offsets, printable ASCII (non
 and a right-aligned scrollbar highlighted while focused. In either mode, click a cell or navigate into the gap to focus it. Arrow keys move the selection;
 Page Up and Page Down move by a page. Click or drag the scrollbar to reach additional rows. Escape leaves the widget.
 
-In edit mode, type two hexadecimal digits to replace the selected byte and advance to the next byte. Moving the
+In edit mode, type two hexadecimal digits to replace the selected byte of a writable value and advance to the next byte. Moving the
 selection or leaving the widget cancels an incomplete byte. Missing config paths and invalid base64 values are reported
-on the directive. The plugin does not insert or remove bytes. Long argument values are updated
-in place; an inline value receives a reference containing the edited data in one source transaction. Subsequent byte
-changes persist without their own history entries. The plugin never accesses runtime memory and does not implement
+on the directive. The plugin does not insert or remove bytes. Writes go through the generic config provider API;
+the provider owns persistence. With `@config`, short values stay inline and follow ordinary source history, while
+long argument references are updated in place. A read-only provider can supply values for viewing without enabling
+byte edits. The plugin never accesses runtime memory and does not implement
 its own undo/redo history.
 
 The default and gallery editors lazy-load the plugin when `@hex` is present in the current view. Other hosts can install

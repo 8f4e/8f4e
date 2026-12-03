@@ -3,7 +3,8 @@ import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { CodeBlockLayoutsChangedEvent, EditorCodeBlock } from '@8f4e/editor-state-types';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { expect, it, vi } from 'vitest';
-import initState, { applyCodeBlockSourceEdits, markGridSizePending, serializeToProject, setGridSize } from '~/index';
+import initState from '~/__tests__/helpers/configState';
+import { applyCodeBlockSourceEdits, markGridSizePending, serializeToProject, setGridSize } from '~/index';
 
 it('settles source and configuration immediately, but publishes pixel layout only once the grid is available', () => {
 	const emitter = new EventEmitter();

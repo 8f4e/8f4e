@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import { parseProjectSource } from '@8f4e/compiler';
 import type { EditorPluginContext } from '@8f4e/editor-core';
 import { createAudioRuntimePlugin } from '@8f4e/editor-plugin-audio-runtime';
+import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import { createWorkerRuntimePlugin } from '@8f4e/editor-plugin-worker-runtime';
 import initState, { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -16,6 +17,7 @@ function setup() {
 	const emitter = new EventEmitter();
 	const events = { on: emitter.on.bind(emitter), off: emitter.off.bind(emitter), dispatch: emitter.emit.bind(emitter) };
 	const store = initState(events, { callbacks: {} });
+	configDirectivePlugin.setup({ store });
 	const state = store.getState();
 	let memory: WebAssembly.Memory | null = null;
 	const workers: FakeWorker[] = [];

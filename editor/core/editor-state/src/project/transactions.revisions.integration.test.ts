@@ -1,8 +1,9 @@
 import type { InternalPointerEvent } from '@8f4e/editor-state-types';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import initState from '~/__tests__/helpers/configState';
 import { createFifoEventDispatcher } from '~/__tests__/helpers/fifoEventDispatcher';
-import initState, {
+import {
 	applyCodeBlockSourceEdits,
 	deleteCodeBlocks,
 	insertCodeBlock,

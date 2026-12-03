@@ -26,6 +26,7 @@
   "dependencies": {
     "@8f4e/compiler": "*",
     "@8f4e/editor-core": "*",
+    "@8f4e/editor-plugin-config-directive": "*",
     "@8f4e/editor-state": "*",
     "@8f4e/editor-state-testing": "*",
     "@8f4e/editor-state-types": "*",

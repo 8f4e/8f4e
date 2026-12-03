@@ -1,7 +1,8 @@
 import { EventEmitter } from 'node:events';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { expect, it, onTestFinished } from 'vitest';
-import initializeEditorState, {
+import initializeEditorState from '~/__tests__/helpers/configState';
+import {
 	matchRuntimeDirectives,
 	serializeCodeBlocks,
 	serializeProjectLevel,
@@ -204,8 +205,8 @@ it('lets plugins allocate independent references without resolving previously au
 	const settings = block('settings');
 	const directive = settings.parsedDirectives[0];
 	store.projectTransactions.setDirectiveArguments([
-		{ codeBlock: settings, directive, argumentIndex: 0, value: first, preferReference: true },
-		{ codeBlock: settings, directive, argumentIndex: 1, value: first, preferReference: true },
+		{ codeBlock: settings, directive, argumentIndex: 0, value: first },
+		{ codeBlock: settings, directive, argumentIndex: 1, value: first },
 	]);
 	const [firstReference, secondReference] = settings.parsedDirectives[0].longArgumentReferences!;
 	expect(firstReference).toBe('[long:3]');
@@ -222,6 +223,36 @@ it('lets plugins allocate independent references without resolving previously au
 		},
 	]);
 	expect(serializeToProject(state).notes[0].code[1]).toBe(`; @future ${first} ${first}`);
+});
+
+it('applies the same 64-character threshold to programmatic argument edits as to project loading', () => {
+	const { store, state, load, block } = setup();
+	load('8f4e/v1\nnote settings\n; @future short\nnoteEnd');
+	const settings = block('settings');
+	const setValue = (value: string) =>
+		store.projectTransactions.setDirectiveArguments([
+			{ codeBlock: settings, directive: settings.parsedDirectives[0], argumentIndex: 0, value },
+		]);
+	const atLimit = 'a'.repeat(64);
+	const overLimit = 'a'.repeat(65);
+	const compilerRevision = state.compilerInputRevision;
+	const revision = state.projectChange.revision;
+	expect(setValue(atLimit)).toBe(true);
+	expect(settings.code[1]).toBe(`; @future ${atLimit}`);
+	expect(state.project.longDirectiveArguments.size).toBe(0);
+	expect(state.projectChange).toEqual({ revision: revision + 1, kind: 'edit', history: 'debounced' });
+	expect(state.compilerInputRevision).toBe(compilerRevision + 1);
+	expect(setValue(overLimit)).toBe(true);
+	const reference = settings.parsedDirectives[0].longArgumentReferences![0]!;
+	expect(settings.code[1]).toBe(`; @future ${reference}`);
+	expect(state.project.longDirectiveArguments.get(reference)).toBe(overLimit);
+	expect(state.projectChange).toEqual({ revision: revision + 2, kind: 'edit', history: 'debounced' });
+	expect(state.compilerInputRevision).toBe(compilerRevision + 2);
+	expect(setValue('short again')).toBe(true);
+	expect(settings.code[1]).toBe(`; @future ${reference}`);
+	expect(state.project.longDirectiveArguments.get(reference)).toBe('short again');
+	expect(state.projectChange).toEqual({ revision: revision + 3, kind: 'longArgument' });
+	expect(state.compilerInputRevision).toBe(compilerRevision + 2);
 });
 
 it('settles mixed inline and reference edits across multiple directives in one ordinary source transaction', () => {

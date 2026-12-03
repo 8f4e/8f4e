@@ -4,10 +4,14 @@ import type {
 	JSONSchemaLike,
 } from '@8f4e/editor-state-types';
 import { describe, expect, it, vi } from 'vitest';
+import type { ProvidedConfigEntry } from './configProviders';
 import { resolveEditorConfigEntries } from './resolveConfigEntries';
 
-function entry(path: string, value: string): EditorConfigEntry {
+function entry(path: string, value: string): ProvidedConfigEntry {
 	return {
+		providerId: 'test',
+		writable: true,
+		diagnosticLabel: '@config',
 		path,
 		value,
 		groupPath: '',
@@ -83,8 +87,14 @@ describe('editor config schema resolution', () => {
 			configByGroupPath: {},
 			sources: {
 				global: {
-					language: { codeBlockId: 0, sourceLineIndex: 1, value: 'sample' },
-					'settings.label': { codeBlockId: 0, sourceLineIndex: 1, value: 'example' },
+					language: { providerId: 'test', writable: true, codeBlockId: 0, sourceLineIndex: 1, value: 'sample' },
+					'settings.label': {
+						providerId: 'test',
+						writable: true,
+						codeBlockId: 0,
+						sourceLineIndex: 1,
+						value: 'example',
+					},
 				},
 				byGroupPath: {},
 			},
@@ -146,7 +156,12 @@ describe('editor config schema resolution', () => {
 		expect(resolveEditorConfigEntries([validEntry, invalidEntry], typedRegistry)).toEqual({
 			config: { settings: { count: 120 } },
 			configByGroupPath: {},
-			sources: { global: { 'settings.count': { codeBlockId: 0, sourceLineIndex: 1, value: 120 } }, byGroupPath: {} },
+			sources: {
+				global: {
+					'settings.count': { providerId: 'test', writable: true, codeBlockId: 0, sourceLineIndex: 1, value: 120 },
+				},
+				byGroupPath: {},
+			},
 			errors: [{ lineNumber: 1, message: 'invalid count', codeBlockId: 0 }],
 		});
 		expect(count).toHaveBeenCalledTimes(2);
@@ -179,7 +194,15 @@ describe('editor config schema resolution', () => {
 			config: { plugin: { nested: { option: 'true' } } },
 			configByGroupPath: {},
 			sources: {
-				global: { 'plugin.nested.option': { codeBlockId: 0, sourceLineIndex: 1, value: 'true' } },
+				global: {
+					'plugin.nested.option': {
+						providerId: 'test',
+						writable: true,
+						codeBlockId: 0,
+						sourceLineIndex: 1,
+						value: 'true',
+					},
+				},
 				byGroupPath: {},
 			},
 			errors: [],
@@ -205,10 +228,16 @@ describe('editor config schema resolution', () => {
 			}
 		);
 		expect(sources).toEqual({
-			global: { 'plugin.path': { codeBlockId: 3, sourceLineIndex: 1, value: 'final' } },
+			global: {
+				'plugin.path': { providerId: 'test', writable: true, codeBlockId: 3, sourceLineIndex: 1, value: 'final' },
+			},
 			byGroupPath: {
-				'': { 'assets.kick': { codeBlockId: 4, sourceLineIndex: 1, value: 'root' } },
-				nested: { 'assets.kick': { codeBlockId: 6, sourceLineIndex: 1, value: 'other' } },
+				'': {
+					'assets.kick': { providerId: 'test', writable: true, codeBlockId: 4, sourceLineIndex: 1, value: 'root' },
+				},
+				nested: {
+					'assets.kick': { providerId: 'test', writable: true, codeBlockId: 6, sourceLineIndex: 1, value: 'other' },
+				},
 			},
 		});
 	});
@@ -225,7 +254,7 @@ describe('schema validator diagnostics', () => {
 			},
 		},
 	} satisfies EditorConfigSchemaContributionRegistry[string];
-	const diagnose = (configEntry: EditorConfigEntry) =>
+	const diagnose = (configEntry: ProvidedConfigEntry) =>
 		resolveEditorConfigEntries([configEntry], { settings }).errors[0]?.message;
 
 	it('suggests a declared enum value for misspelled string values', () => {

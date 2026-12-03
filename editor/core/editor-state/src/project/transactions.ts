@@ -1,6 +1,7 @@
 import type {
 	DirectiveArgumentEdit,
 	EditorCodeBlock,
+	EditorConfigProvider,
 	EditorConfigSchemaContributionRegistry,
 	EditorMode,
 	EditorProjectSnapshot,
@@ -47,7 +48,7 @@ export interface ProjectTransactionService extends ProjectTransactions {
 }
 
 /**
- * Own source mutation and settlement. Configuration is derived from authored source;
+ * Own source mutation and settlement. Configuration is resolved from its providers;
  * synchronous environment contributions are collected before materializing generated source.
  * Layout and completion events consume the settled blocks, never command source derivation.
  */
@@ -56,7 +57,8 @@ export function createProjectTransactionService(
 	events: EventDispatcher,
 	membership: ProjectMembership,
 	coordinator: LayoutCoordinator,
-	getConfigSchemas: () => EditorConfigSchemaContributionRegistry
+	getConfigSchemas: () => EditorConfigSchemaContributionRegistry,
+	configProviders: ReadonlyMap<string, EditorConfigProvider>
 ): ProjectTransactionService & { refreshConfig: () => void } {
 	const state = store.getState();
 	const projectState = state.project;
@@ -119,7 +121,7 @@ export function createProjectTransactionService(
 		// schema changes repeat that phase; generated source cannot feed it back.
 		while (configPending) {
 			configPending = false;
-			initialMode = resolveProjectDirectives(store, getConfigSchemas());
+			initialMode = resolveProjectDirectives(store, getConfigSchemas(), configProviders);
 		}
 		if (environmentPending) {
 			environmentPending = false;

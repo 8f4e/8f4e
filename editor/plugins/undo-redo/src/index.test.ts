@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import initState, {
 	applyCodeBlockSourceEdits,
 	deleteCodeBlocks,
@@ -26,6 +27,7 @@ function createHistoryEditor(project: ProjectObjectModel = EMPTY_DEFAULT_PROJECT
 	const emitter = new EventEmitter();
 	const events = { on: emitter.on.bind(emitter), off: emitter.off.bind(emitter), dispatch: emitter.emit.bind(emitter) };
 	const store = initState(events, { callbacks: {} });
+	configDirectivePlugin.setup({ store });
 	const disposeHistory = undoRedoPlugin.setup({
 		store,
 		events,
@@ -96,6 +98,22 @@ describe('history tracking effect', () => {
 		expect(asset().parsedDirectives[0].args).toEqual([second]);
 		events.dispatch('undo');
 		expect(asset().parsedDirectives[0].args).toEqual([second]);
+	});
+
+	it('includes short programmatic config value edits in ordinary undo and redo history', async () => {
+		const { state, store, events } = createHistoryEditor({
+			...EMPTY_DEFAULT_PROJECT,
+			notes: [{ id: 0, code: ['note asset', '; @config test.value before', 'noteEnd'] }],
+		});
+		store.registerConfigSchemas({ test: { root: 'test.value', schema: { type: 'string' } } });
+		const asset = () => state.project.rootLevel.blocks.find(block => block.name === 'asset')!;
+		expect(store.setConfigValue('', 'test.value', 'after')).toBe(true);
+		expect(asset().code[1]).toBe('; @config test.value after');
+		await vi.advanceTimersByTimeAsync(2000);
+		events.dispatch('undo');
+		expect(asset().code[1]).toBe('; @config test.value before');
+		events.dispatch('redo');
+		expect(asset().code[1]).toBe('; @config test.value after');
 	});
 
 	it('cancels a pending history snapshot when disposed', async () => {

@@ -430,9 +430,10 @@ Both `projectTransactions.apply(plan, options)` and `applyCodeBlockSourceEdits(s
 `debounced` (default) or `checkpoint`. Changes confined to the generated managed environment publish a `generated`
 change without affecting history; authored changes in the same transaction still follow the requested policy.
 Plugins use `projectTransactions.setDirectiveArguments(edits)` to update existing runtime directive arguments in a
-single transaction. The service updates referenced values in place and preserves inline values unless the caller
-requests a reference with `preferReference`. Reference-only updates publish a `longArgument` change without
-recording the old value in history.
+single transaction. The service keeps values of up to 64 characters inline, compacts longer arguments, and updates
+existing references in place. Reference-only updates publish a `longArgument` change without
+recording the old value in history or invalidating compilation. Inline edits follow ordinary source history and
+compilation invalidation.
 
 The service prepares source metadata, settles configuration and
 synchronous generated source, refreshes available layout, and publishes the final change. Only actual changes to
@@ -446,7 +447,7 @@ targeting read-only blocks are ignored, as are insertions and final source updat
 
 Callers own edit-mode checks and source transformations; they must not mutate published source or project membership
 directly, or separately publish the operation. Asynchronous work completes before a transaction starts; transactions
-never wait on a grid, font, compiler, or runtime. Global configuration comes from authored source, not generated
+never wait on a grid, font, compiler, or runtime. Global configuration comes from config providers, not generated
 `env` blocks, so environment contributions cannot feed back into their own configuration inputs.
 
 The public editing API checks revision and command preconditions before using the same service with checkpoint
@@ -501,11 +502,15 @@ The `@8f4e/editor-core/docs` collection directory and `@8f4e/editor-core/docs/*.
 
 ## Editor Config
 
-Configure editor settings with `; @config <path> <value>`.
+Configure editor settings with `; @config <path> <value>`. The `@8f4e/editor-plugin-config-directive` plugin owns
+this syntax and is installed eagerly in the default, gallery and landing compositions. Custom hosts must include
+it if they want project source to supply configuration.
 
-- Web-ui contributes the schemas and validation for `font` and color overrides. Editor-state handles their
-  `@config` directives through the same generic configuration registry used by plugins.
-- Resolved `editorConfig` contains global authored settings. Schemas declaring `scope: 'group'` instead resolve
+- Web-ui contributes the schemas and validation for `font` and color overrides. Editor-state resolves values
+  contributed by registered config providers against the same generic configuration schema registry.
+- Consumers read values independently of the provider and write editable values through `store.setConfigValue`.
+  The provider owns its source or other persistence mechanism.
+- Resolved `editorConfig` contains global settings supplied by providers. Schemas declaring `scope: 'group'` instead resolve
   their roots independently into `state.editorConfigByGroupPath` (the empty path is the root). Levels without group-scoped
   overrides have no entry. Temporary font selections belong to
   `state.appearance.fontOverride`; web-ui selects the override without changing or re-resolving project configuration.
