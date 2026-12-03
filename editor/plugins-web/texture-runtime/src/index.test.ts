@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { resolvePalette } from '@8f4e/editor-palette';
-import initState, { applyCodeBlockSourceEdits, getCodeBlockGridWidth, setGridSize } from '@8f4e/editor-state';
+import initState, { applyCodeBlockSourceEdits, setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import { createEditorRenderRegistry, type FrameBlockPosition } from '@8f4e/web-ui';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -447,9 +447,11 @@ it('stacks independent texture views without sharing or overwriting their GPU st
 
 it('hides texture views and their reserved space when source is collapsed', async () => {
 	const test = await setup();
-	test.store.set('project.activeLevel.selectedBlock', test.block);
+	test.store.set('project.activeLevel.selectedBlock', undefined);
 	test.editTextures('; @hide\n; @textureUpload &rgba rgba 1 1\n; @texture &rgba 512:16 1 1');
-	const sourceWidth = getCodeBlockGridWidth(test.block.code, test.block.tabStopsByLine) * test.state.viewport.vGrid;
+	const sourceWidth = test.block.width;
+	expect(test.block.gaps.length).toBe(0);
+	test.store.set('project.activeLevel.selectedBlock', test.block);
 	expect(test.block.width).toBeGreaterThan(sourceWidth);
 	expect(test.block.gaps.length).toBeGreaterThan(0);
 

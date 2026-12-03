@@ -1,7 +1,7 @@
 import type { EditorCodeBlock, State } from '@8f4e/editor-state-types';
 import { CODE_BLOCK_MIN_GRID_WIDTH } from './blockSizeDefaults';
 import buildDisplayModel from './buildDisplayModel';
-import { getSourceGridWidth } from './getCodeBlockGridWidth';
+import { getSourceGridWidth } from './getSourceGridWidth';
 import type { BlockLayoutRequests } from './layoutContributionRegistry';
 import updateBlockGaps from './updateBlockGaps';
 import { updateCursorY } from './updateCursorY';

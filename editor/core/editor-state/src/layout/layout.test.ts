@@ -3,7 +3,7 @@ import { parseProjectSource } from '@8f4e/compiler';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import initState, { applyCodeBlockSourceEdits, serializeToProject, setGridSize } from '../index';
-import * as widthMeasurement from './getCodeBlockGridWidth';
+import * as widthMeasurement from './getSourceGridWidth';
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
@@ -140,6 +140,24 @@ describe('independent layout contributions', () => {
 		expect(state.project.activeLevel.selectedBlock).toBe(block);
 		expect(state.projectChange.revision).toBe(revision);
 		expect(state.compilerInputRevision).toBe(compilerRevision);
+	});
+
+	it('applies default and contributed minimum widths to source geometry', () => {
+		const { store, state, block, layout } = setup();
+		const { vGrid } = state.viewport;
+		const contribution = layout.createContribution();
+		cleanups.push(contribution.dispose);
+		expect(block.width).toBe(32 * vGrid);
+		applyCodeBlockSourceEdits(store, [
+			{ codeBlock: block, code: ['module audio', `; ${'x'.repeat(48)}`, 'moduleEnd'] },
+		]);
+		expect(block.width).toBe(56 * vGrid);
+		contribution.update(block, { gaps: [], minGridWidth: 40 });
+		expect(block.width).toBe(56 * vGrid);
+		contribution.update(block, { gaps: [], minGridWidth: 64 });
+		expect(block.width).toBe(64 * vGrid);
+		contribution.remove(block);
+		expect(block.width).toBe(56 * vGrid);
 	});
 
 	it('settles changing requests before preparing final geometry exactly once per affected block', () => {

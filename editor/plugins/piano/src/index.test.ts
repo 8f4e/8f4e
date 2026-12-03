@@ -1,7 +1,7 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
-import { displayRowToGridRow, getCodeBlockGridWidth } from '@8f4e/editor-state';
+import { displayRowToGridRow } from '@8f4e/editor-state';
 import type { MemoryWriter } from '@8f4e/editor-state-types';
 import { textToGlyphIds } from '@8f4e/web-ui';
 import { describe, expect, it, vi } from 'vitest';
@@ -242,9 +242,7 @@ describe('piano plugin', () => {
 		});
 		test.render();
 		expect(test.draw.drawFill).not.toHaveBeenCalled();
-		expect(test.codeBlock.width).toBe(
-			getCodeBlockGridWidth(test.codeBlock.code, test.codeBlock.tabStopsByLine) * test.state.viewport.vGrid
-		);
+		expect(test.codeBlock.width).toBe(32 * test.state.viewport.vGrid);
 		expect(test.codeBlock.gaps.length).toBe(0);
 		expect(await test.menuItems()).toEqual([]);
 	});
@@ -395,9 +393,7 @@ describe('piano plugin', () => {
 		expect(vi.mocked(second.draw.drawGlyphs).mock.calls.some(call => call[2][0] === 59)).toBe(false);
 		expect(bare.draw.drawFill).not.toHaveBeenCalled();
 		expect(bare.write).not.toHaveBeenCalled();
-		expect(bare.codeBlock.width).toBe(
-			getCodeBlockGridWidth(bare.codeBlock.code, bare.codeBlock.tabStopsByLine) * bare.state.viewport.vGrid
-		);
+		expect(bare.codeBlock.width).toBe(32 * bare.state.viewport.vGrid);
 		expect(bare.codeBlock.gaps.length).toBe(0);
 		expect(await bare.menuItems()).toEqual([]);
 	});
@@ -415,8 +411,6 @@ describe('piano plugin', () => {
 			updates: [{ codeBlock: test.codeBlock, code: [...test.codeBlock.code, '; edited after disposal'] }],
 		});
 		expect(test.codeBlock.gaps.length).toBe(0);
-		expect(test.codeBlock.width).toBe(
-			getCodeBlockGridWidth(test.codeBlock.code, test.codeBlock.tabStopsByLine) * test.state.viewport.vGrid
-		);
+		expect(test.codeBlock.width).toBe(32 * test.state.viewport.vGrid);
 	});
 });
