@@ -34,9 +34,6 @@ export default defineConfig(() => ({
 	publicDir: false,
 	server: {
 		port: 3001,
-		hmr: {
-			port: 30001,
-		},
 		headers: {
 			'Cross-Origin-Embedder-Policy': 'require-corp',
 			'Cross-Origin-Opener-Policy': 'same-origin',
