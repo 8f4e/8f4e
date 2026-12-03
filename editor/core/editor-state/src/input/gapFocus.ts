@@ -145,7 +145,7 @@ export function dismissGapFocusOutsidePointer(store: SourceCaretStore, { x, y }:
 export function registerGapFocus(store: StateManager<State>, events: EventDispatcher): () => void {
 	const state = store.getState();
 	let previousSelection = state.project.activeLevel.selectedBlock;
-	const clear = () => {
+	const onProjectWillReplace = () => {
 		const block = state.project.activeLevel.selectedBlock;
 		if (block) restoreSourceFocus(store, block);
 	};
@@ -165,13 +165,11 @@ export function registerGapFocus(store: StateManager<State>, events: EventDispat
 		else block.focus.sourceLineIndex = gap.sourceLineIndex;
 	};
 	store.subscribe('project.activeLevel.selectedBlock', onSelectionChanged);
-	store.subscribe('editorMode', clear);
-	events.on('projectWillReplace', clear);
+	events.on('projectWillReplace', onProjectWillReplace);
 	events.on('codeBlockLayoutsChanged', reconcile);
 	return () => {
 		store.unsubscribe('project.activeLevel.selectedBlock', onSelectionChanged);
-		store.unsubscribe('editorMode', clear);
-		events.off('projectWillReplace', clear);
+		events.off('projectWillReplace', onProjectWillReplace);
 		events.off('codeBlockLayoutsChanged', reconcile);
 	};
 }

@@ -89,13 +89,11 @@ export function registerSliderInteraction(
 		}
 
 		event.stopPropagation = true;
-		if (state.editorMode === 'edit') {
-			const focusTarget = slider.focusTarget;
-			const selectionChanged = state.project.activeLevel.selectedBlock !== codeBlock;
-			claimGapFocus(store, codeBlock, focusTarget);
-			// Selecting the block may rebuild its widget geometry.
-			if (selectionChanged) slider = slidersByBlock.get(codeBlock)!.find(widget => widget.focusTarget === focusTarget)!;
-		}
+		const focusTarget = slider.focusTarget;
+		const selectionChanged = state.project.activeLevel.selectedBlock !== codeBlock;
+		claimGapFocus(store, codeBlock, focusTarget);
+		// Selecting the block may rebuild its widget geometry.
+		if (selectionChanged) slider = slidersByBlock.get(codeBlock)!.find(widget => widget.focusTarget === focusTarget)!;
 		activeSlider = { slider, codeBlock };
 
 		updateSliderValue(activeSlider, x);

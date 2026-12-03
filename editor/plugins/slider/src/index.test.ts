@@ -380,21 +380,18 @@ describe('slider plugin', () => {
 			0.75
 		);
 	});
-	it.each([true, false])(
-		'drags through pointer events without moving blocks or viewport, editing=%s',
-		async editing => {
+	it.each(['view', 'edit'] as const)(
+		'focuses and drags through pointer events without moving blocks or viewport in %s mode',
+		async mode => {
 			const test = await setup();
-			test.store.set('editorMode', editing ? 'edit' : 'view');
+			test.store.set('editorMode', mode);
 			const original = [...test.block.code];
 			const viewport = { x: test.state.viewport.x, y: test.state.viewport.y };
 			const blockPosition = { x: test.block.x, y: test.block.y };
-			const previousSelection = test.state.project.activeLevel.selectedBlock;
 			test.events.dispatch('pointerdown', { ...test.point(0.25), buttons: 1, altKey: false, stopPropagation: false });
 			expect(test.state.project.draggedCodeBlock).toBeUndefined();
-			expect(test.state.project.activeLevel.selectedBlock).toBe(editing ? test.block : previousSelection);
-			expect(test.block.focus).toMatchObject(
-				editing ? { kind: 'gap', focusTarget: test.block.gaps[0].focusTarget } : { kind: 'source' }
-			);
+			expect(test.state.project.activeLevel.selectedBlock).toBe(test.block);
+			expect(test.block.focus).toMatchObject({ kind: 'gap', focusTarget: test.block.gaps[0].focusTarget });
 			expect(test.move(0.75).stopPropagation).toBe(true);
 			expect(test.write).toHaveBeenLastCalledWith(
 				{
@@ -408,9 +405,7 @@ describe('slider plugin', () => {
 			expect(test.block.code).toEqual(original);
 			expect(test.state.compilerInputRevision).toBe(test.initialRevision);
 			test.release();
-			expect(test.block.focus).toMatchObject(
-				editing ? { kind: 'gap', focusTarget: test.block.gaps[0].focusTarget } : { kind: 'source' }
-			);
+			expect(test.block.focus).toMatchObject({ kind: 'gap', focusTarget: test.block.gaps[0].focusTarget });
 			test.write.mockClear();
 			test.move(0.5);
 			expect(test.write).not.toHaveBeenCalled();

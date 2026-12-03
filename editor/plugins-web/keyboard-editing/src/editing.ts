@@ -1,11 +1,5 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
-import {
-	applyCodeBlockSourceEdits,
-	clampSourcePosition,
-	dispatchFocusedGapKeyDown,
-	setSourceCaret,
-	tryEnterGapFocus,
-} from '@8f4e/editor-state';
+import { applyCodeBlockSourceEdits, clampSourcePosition, setSourceCaret } from '@8f4e/editor-state';
 import type { Direction, EditorCodeBlock } from '@8f4e/editor-state-types';
 import deleteBackward from './deleteBackward';
 import insertNewLine from './insertNewLine';
@@ -38,12 +32,6 @@ export function handleKeydown(event: KeyboardEvent, { store, events }: EditorPlu
 	const { key, metaKey, ctrlKey } = event;
 	const block = state.project.activeLevel.selectedBlock;
 	const direction = directions[key];
-	if (
-		dispatchFocusedGapKeyDown(store, events, { key, metaKey, ctrlKey, altKey: event.altKey, shiftKey: event.shiftKey })
-	) {
-		event.preventDefault();
-		return;
-	}
 	if (metaKey || ctrlKey) {
 		const lowerKey = key.toLowerCase();
 		if (lowerKey === 'z' || lowerKey === 'y') {
@@ -56,7 +44,6 @@ export function handleKeydown(event: KeyboardEvent, { store, events }: EditorPlu
 	const caret = block.focus;
 	if (direction) {
 		event.preventDefault();
-		if ((direction === 'up' || direction === 'down') && tryEnterGapFocus(store, block, direction)) return;
 		const [row, col] = moveCaret(block.code, block.tabStopsByLine, caret.row, caret.col, direction);
 		setSourceCaret(store, row, col);
 		return;

@@ -3,12 +3,15 @@ import type { FocusedGapKeyDownEvent } from '@8f4e/editor-state-types';
 import { describe, expect, it, vi } from 'vitest';
 import { setup } from './__tests__/setup';
 import { handleKeydown, handlePaste } from './editing';
+import { handleGapKeydown } from './gapKeydown';
 
 // Test the editing implementation without its asynchronous input bridge.
 const plugin = ({ inputTarget }: { inputTarget: HTMLElement }) => ({
 	id: 'editing-test',
 	setup: (context: Parameters<typeof handleKeydown>[1]) => {
-		const onKey = (event: KeyboardEvent) => handleKeydown(event, context);
+		const onKey = (event: KeyboardEvent) => {
+			if (!handleGapKeydown(event, context)) handleKeydown(event, context);
+		};
 		const onPaste = (event: ClipboardEvent) => handlePaste(event, context);
 		inputTarget.addEventListener('keydown', onKey);
 		inputTarget.addEventListener('paste', onPaste);

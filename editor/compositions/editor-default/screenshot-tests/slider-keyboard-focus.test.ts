@@ -11,7 +11,7 @@ import { Engine } from 'glugglugglug';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
-test('hands keyboard editing to the slider and returns to source navigation on request', async () => {
+test.each(['view', 'edit'] as const)('hands keyboard focus to the slider in %s mode', async mode => {
 	const project = parseProjectSource(`8f4e/v1
 constants env
 ; @pos 100 100
@@ -64,8 +64,10 @@ entryEnd`);
 		const state = editor.state;
 		events.dispatch('compilationSucceeded', { memoryRef: memory });
 		store.set('compiler.result', { ...compiled, inputRevision: state.compilerInputRevision, memoryGeneration: 1 });
-		events.dispatch('enterEditMode');
-		await expect.poll(() => state.loadingIndicators.find(item => item.id === 'text-editing')?.status).toBe('done');
+		if (mode === 'edit') {
+			events.dispatch('enterEditMode');
+			await expect.poll(() => state.loadingIndicators.find(item => item.id === 'text-editing')?.status).toBe('done');
+		}
 		store.set('viewport.x', 0);
 		store.set('viewport.y', 8 * state.viewport.hGrid);
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'controls')!;
@@ -82,8 +84,10 @@ entryEnd`);
 			visualColumn: 2,
 			sourceLineIndex: 3,
 		});
-		editor.renderFrame();
-		await expect(canvas).toMatchScreenshot('focused-slider');
+		if (mode === 'edit') {
+			editor.renderFrame();
+			await expect(canvas).toMatchScreenshot('focused-slider');
+		}
 		await userEvent.keyboard('{ArrowLeft}{ArrowDown}');
 		expect(values[address]).toBeCloseTo(0.2);
 		expect(block.focus.kind).toBe('source');
@@ -115,6 +119,11 @@ entryEnd`);
 		await userEvent.keyboard('{Escape}');
 		expect(block.focus.kind).toBe('source');
 		expect(block.focus).toMatchObject({ kind: 'source', row: 3, col: previousColumn });
+		expect(state.editorMode).toBe(mode);
+		if (mode === 'view') {
+			await userEvent.keyboard('x');
+			expect(state.loadingIndicators.some(item => item.id === 'text-editing')).toBe(false);
+		}
 		expect(state.projectChange.revision).toBe(revision);
 	} finally {
 		editor.dispose();

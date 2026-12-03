@@ -445,11 +445,11 @@ Render a slider that writes to a memory address. Provided by `@8f4e/editor-plugi
 ```
 
 If provided, `min`, `max`, and `step` must be finite decimal numbers, and `step` must be greater than zero.
-In edit mode, click or drag a slider or use Up or Down to focus it, then use Left or Right to adjust its live value.
+In view or edit mode, click or drag a slider or use Up or Down to focus it, then use Left or Right to adjust its live value.
 Up, Down, or Escape returns focus to source navigation. Without an explicit step, keyboard movement uses one for
 integer targets or one percent of the range for floating-point targets.
 
-Use **Save slider values to code** in the block context menu to save current runtime values as declaration
+In edit mode, use **Save slider values to code** in the block context menu to save current runtime values as declaration
 defaults. References to other modules or group aliases update the original backing declarations, including declarations
 inside nested groups. The public exposure lines remain unchanged.
 

@@ -15,12 +15,13 @@ working in the original order without dependencies on their implementations. Ext
 and disposal discard pending presses while still delivering queued releases and blur events. Once loaded, the implementation stays available until disposal and checks edit
 mode before processing keys. Core history remains available to programmatic editing independently of keyboard input.
 
-The loaded implementation handles all unmodified arrow keys, preserving visual columns across tabs on vertical
-movement. Vertical navigation visits gaps with a `focusTarget`, then routes keydown events exclusively to the
-focused widget through `focusedGapKeyDown`. Its owner explicitly calls `leaveFocus` to exit; unhandled keys and
+The input bridge visits gaps with a `focusTarget` during vertical navigation in either mode, without loading source
+editing in view mode. It routes keydown events exclusively to the focused widget through `focusedGapKeyDown`.
+Its owner explicitly calls `leaveFocus` to exit; unhandled keys and
 paste do not edit the source. While a gap owns focus there is no source caret, and the widget is responsible for
 its own caret. Core retains the previous visual column for restoring the source caret on release.
-Mutations calculate their resulting caret position directly. Shared source positions and tab geometry
+In edit mode, the loaded implementation handles source arrow keys, preserving visual columns across tabs on vertical
+movement. Mutations calculate their resulting caret position directly. Shared source positions and tab geometry
 remain core services. `setSourceCaret` publishes the row, column, and settled vertical position together. Tab stops come from the
 selected block's source-prepared `tabStopsByLine`; moving the caret does not reparse tab directives. Each installation
 prepares the caret's horizontal position from the source column, tab stops,

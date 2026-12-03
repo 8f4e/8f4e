@@ -173,7 +173,8 @@ order (default `0`), registration order, and request order; use `layout.createCo
 that belongs after ordinary gaps, such as inline diagnostics.
 An optional `focusTarget` symbol is an identity owned by the plugin, preserved in the resulting gap even if its
 request index changes. Reuse the same handle across layout passes while the widget remains the same. With the
-keyboard editing plugin installed, Up and Down from the source caret visit gaps with a focus target. While one
+keyboard editing plugin installed, Up and Down visit gaps with a focus target in either editor mode. Plugins choose
+when to publish a target; changing mode alone does not clear it. While one
 is focused, `codeBlock.focus` has kind `gap` and contains the handle instead of a source caret.
 `focusedGapKeyDown` delivers keyboard input to plugins instead
 of editing source. The owner matches the handle and explicitly calls `event.leaveFocus('up' | 'down')` to continue

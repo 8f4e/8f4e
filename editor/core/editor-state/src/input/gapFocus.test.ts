@@ -62,12 +62,19 @@ describe('gap focus lifecycle', () => {
 		expect(block.focus.kind).toBe('source');
 	});
 
-	it('clears gap focus on mode exit and project replacement', () => {
-		const { store, block, events, handle, load } = setup();
+	it('preserves focus across mode changes until the plugin removes its focus target', () => {
+		const { block, events, handle, gap, contribution } = setup();
 		events.dispatch('exitToViewMode');
-		expect(block.focus.kind).toBe('source');
+		expect(block.focus).toMatchObject({ kind: 'gap', focusTarget: handle });
 		events.dispatch('enterEditMode');
-		claimGapFocus(store, block, handle);
+		expect(block.focus).toMatchObject({ kind: 'gap', focusTarget: handle });
+		contribution.update(block, { gaps: [{ sourceLineIndex: gap.sourceLineIndex, heightInRows: gap.heightInRows }] });
+		expect(block.gaps).toHaveLength(1);
+		expect(block.focus).toMatchObject({ kind: 'source', row: 1, col: 2 });
+	});
+
+	it('clears gap focus on project replacement', () => {
+		const { block, load } = setup();
 		load();
 		expect(block.focus.kind).toBe('source');
 	});
