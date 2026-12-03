@@ -8,6 +8,7 @@ import { decodeBytes, encodeBytes } from './model';
 
 const sample = Uint8Array.from({ length: 64 }, (_, index) => index + 32);
 const original = encodeBytes(sample);
+const glyphText = (glyphs: readonly number[]) => String.fromCharCode(...glyphs);
 
 function setup(encoded = original, reference = true) {
 	const harness = createPluginTestHarness();
@@ -57,8 +58,9 @@ function setup(encoded = original, reference = true) {
 	const render = (codeBlock = block) => {
 		draw.clear();
 		renderRegistry.drawCodeBlock({ draw, state, codeBlock, memoryViews: createTestMemoryViews() });
-		return draw.drawNumericText.mock.calls.filter(([x]) => x === 0).map(([, , text]) => text);
+		return draw.drawGlyphs.mock.calls.filter(([x]) => x === 0).map(([, , glyphs]) => glyphText(glyphs));
 	};
+	const hasGlyphText = (text: string) => draw.drawGlyphs.mock.calls.some(([, , glyphs]) => glyphText(glyphs) === text);
 	const focus = (index = 0, target = block) => claimGapFocus(store, target, target.gaps[index].focusTarget!);
 	const key = (key: string) =>
 		dispatchFocusedGapKeyDown(store, events, {
@@ -69,19 +71,39 @@ function setup(encoded = original, reference = true) {
 			shiftKey: false,
 		});
 	const bytes = (index = 0) => decodeBytes(sourceBlock.parsedDirectives[index].args[1]);
-	return { ...harness, block, sourceBlock, mirror, label, uninstall, draw, render, focus, key, bytes };
+	return { ...harness, block, sourceBlock, mirror, label, uninstall, draw, render, hasGlyphText, focus, key, bytes };
 }
 
 it('draws a fixed eight-row widget with four hex bytes, offsets, ASCII and a scrollbar', () => {
 	const test = setup();
 	expect(test.block.gaps.map(gap => gap.heightInRows)).toEqual([8, 8]);
 	expect(test.render().slice(0, 8)).toEqual(['0000', '0004', '0008', '000C', '0010', '0014', '0018', '001C']);
-	expect(test.draw.drawNumericText.mock.calls.some(([, , text]) => text === '20')).toBe(true);
+	expect(test.hasGlyphText('20')).toBe(true);
 	expect(test.draw.drawSprite.mock.calls.some(([, , glyph]) => glyph === 33)).toBe(true);
 	expect(test.draw.drawSprite.mock.calls.some(([, , glyph]) => glyph === 46)).toBe(true);
 	expect(test.draw.drawFill.mock.calls.length).toBeGreaterThanOrEqual(6);
 	test.uninstall();
 	expect(test.block.gaps).toEqual([]);
+});
+
+it('reuses prepared glyphs between frames and refreshes them on input', () => {
+	const test = setup();
+	test.focus();
+	test.render();
+	const offset = test.draw.drawGlyphs.mock.calls[0][2];
+	test.render();
+	expect(test.draw.drawGlyphs.mock.calls[0][2]).toBe(offset);
+	test.key('F');
+	test.render();
+	expect(test.hasGlyphText('F0')).toBe(true);
+	test.focus(0, test.mirror);
+	test.render();
+	expect(test.hasGlyphText('F0')).toBe(false);
+	expect(test.hasGlyphText('20')).toBe(true);
+	test.focus();
+	test.key('PageDown');
+	expect(test.render()[0]).toBe('0020');
+	expect(test.draw.drawGlyphs.mock.calls[0][2]).not.toBe(offset);
 });
 
 it('pins the scrollbar to the block edge and highlights the thumb when focused', () => {
@@ -155,7 +177,7 @@ it('keeps multiple editors of a config value synchronized with independent navig
 	test.key('A');
 	test.key('B');
 	test.render(test.mirror);
-	expect(test.draw.drawNumericText.mock.calls.some(([, , text]) => text === 'AB')).toBe(true);
+	expect(test.hasGlyphText('AB')).toBe(true);
 	test.focus(0, test.mirror);
 	test.key('PageDown');
 	expect(test.render(test.mirror)[0]).toBe('0020');
@@ -166,7 +188,7 @@ it('keeps multiple editors of a config value synchronized with independent navig
 	test.focus();
 	test.key('PageDown');
 	test.render();
-	expect(test.draw.drawNumericText.mock.calls.some(([, , text]) => text === 'CD')).toBe(true);
+	expect(test.hasGlyphText('CD')).toBe(true);
 });
 
 it('refreshes a widget when its config is registered later or the winning source changes', () => {

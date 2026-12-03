@@ -166,7 +166,7 @@ it('loads binary asset configuration, hex editors, and memory bindings independe
 	const entries = vi.mocked(createLazyPluginLoaderPlugin).mock.calls.at(-1)![0];
 	const storage = entries.find(entry => entry.id === 'bin-config')!;
 	const hex = entries.find(entry => entry.id === 'hex-editor')!;
-	const binding = entries.find(entry => entry.id === 'config-memory')!;
+	const binding = entries.find(entry => entry.id === 'config-to-memory-binder')!;
 	const config = { name: 'config', args: ['bin.kick', 'AQIDBA=='], sourceLineIndex: 0, isTrailing: false };
 	const view = { name: 'hex', args: ['bin.kick'], sourceLineIndex: 1, isTrailing: false };
 	const copy = { name: 'bind', args: ['bin.kick', '&buffer'], sourceLineIndex: 2, isTrailing: false };
@@ -183,7 +183,7 @@ it('loads binary asset configuration, hex editors, and memory bindings independe
 	expect(hex.matches([copy])).toBe(false);
 	expect((await storage.load()).id).toBe('bin-config');
 	expect((await hex.load()).id).toBe('hex-editor');
-	expect((await binding.load()).id).toBe('config-memory');
+	expect((await binding.load()).id).toBe('config-to-memory-binder');
 });
 
 it.each([false, true])('honors an explicit default font with coarse pointer %s', async coarse => {

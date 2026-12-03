@@ -1,6 +1,6 @@
-# Config Memory Plugin
+# Config-to-Memory Binder Plugin
 
-`@8f4e/editor-plugin-config-memory` binds a resolved string-valued config path to a runtime memory buffer:
+`@8f4e/editor-plugin-config-to-memory-binder` binds a resolved string-valued config path to a runtime memory buffer:
 
 ```text
 ; @config bin.kick SGVsbG8h
@@ -21,9 +21,9 @@ The plugin does not own config schemas, data editing, or a memory allocation pol
 compositions lazy-load it when `@bind` appears anywhere in the project. Custom hosts supply a live getter:
 
 ```ts
-import { createConfigMemoryPlugin } from '@8f4e/editor-plugin-config-memory';
+import { createConfigToMemoryBinderPlugin } from '@8f4e/editor-plugin-config-to-memory-binder';
 
-const plugin = createConfigMemoryPlugin({
+const plugin = createConfigToMemoryBinderPlugin({
 	getMemoryBytes: () => (memory ? new Uint8Array(memory.buffer) : undefined),
 });
 ```

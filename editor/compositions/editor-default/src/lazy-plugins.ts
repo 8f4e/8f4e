@@ -133,11 +133,13 @@ export function createLazyPluginRegistry({
 			load: () => import('@8f4e/editor-plugin-bin-config').then(module => module.binConfigPlugin),
 		},
 		{
-			id: 'config-memory',
+			id: 'config-to-memory-binder',
 			scope: 'project',
 			matches: directives => hasDirective(directives, 'bind'),
 			load: () =>
-				import('@8f4e/editor-plugin-config-memory').then(module => module.createConfigMemoryPlugin({ getMemoryBytes })),
+				import('@8f4e/editor-plugin-config-to-memory-binder').then(module =>
+					module.createConfigToMemoryBinderPlugin({ getMemoryBytes })
+				),
 		},
 		{
 			id: 'url-assets',

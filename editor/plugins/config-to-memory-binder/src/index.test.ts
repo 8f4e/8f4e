@@ -2,7 +2,7 @@ import { parseProjectSource } from '@8f4e/compiler';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { createConfigMemoryPlugin } from './index';
+import { createConfigToMemoryBinderPlugin } from './index';
 
 const SOURCE = `8f4e/v1
 note config
@@ -34,7 +34,7 @@ async function setup({ source = SOURCE, compile = true, schema = true } = {}) {
 			data: { root: 'data', scope: 'group', schema: { type: 'object', additionalProperties: { type: 'string' } } },
 		});
 	if (schema) registerSchema();
-	const uninstall = harness.install(createConfigMemoryPlugin({ getMemoryBytes }));
+	const uninstall = harness.install(createConfigToMemoryBinderPlugin({ getMemoryBytes }));
 	const load = (text: string) => events.dispatch('loadProject', { project: parseProjectSource(text) });
 	const publish = async (memoryGeneration = 1) => {
 		const { compiled, inputRevision } = await compileCurrentProject(state);
@@ -222,7 +222,7 @@ it('reports invalid config values and checks destination diagnostics against acc
 	);
 	const test = await setup({ source, compile: false });
 	const preview = test.block('preview');
-	const messages = () => test.state.codeErrors['config-memory']?.map(error => error.message);
+	const messages = () => test.state.codeErrors['config-to-memory-binder']?.map(error => error.message);
 	expect(messages()).toEqual([
 		"@bind: unknown config path 'data.missing'.",
 		"@bind: config 'data.bad' is not valid base64.",
@@ -233,9 +233,9 @@ it('reports invalid config values and checks destination diagnostics against acc
 		"@bind: config 'data.bad' is not valid base64.",
 		"@bind: memory target '&missing' not found.",
 	]);
-	expect(test.state.codeErrors['config-memory']?.every(error => error.codeBlockId === preview.creationIndex)).toBe(
-		true
-	);
+	expect(
+		test.state.codeErrors['config-to-memory-binder']?.every(error => error.codeBlockId === preview.creationIndex)
+	).toBe(true);
 	test.store.projectTransactions.apply({
 		updates: [
 			{ codeBlock: preview, code: ['module preview', 'int8[] buffer 4', '; @bind data.other &buffer', 'moduleEnd'] },
@@ -243,5 +243,5 @@ it('reports invalid config values and checks destination diagnostics against acc
 	});
 	expect(messages()).toEqual([]);
 	test.uninstall();
-	expect(test.state.codeErrors['config-memory']).toBeUndefined();
+	expect(test.state.codeErrors['config-to-memory-binder']).toBeUndefined();
 });

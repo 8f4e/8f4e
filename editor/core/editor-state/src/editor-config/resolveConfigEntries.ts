@@ -29,6 +29,15 @@ function effectiveSources(config: EditorConfig, sources: Map<string, EditorConfi
 	return Object.fromEntries([...sources].filter(([path, source]) => readConfigPath(config, path) === source.value));
 }
 
+interface ConfigScope {
+	config: EditorConfig;
+	sources: Map<string, EditorConfigSource>;
+}
+
+function createScope(): ConfigScope {
+	return { config: {}, sources: new Map() };
+}
+
 function resolveValue(
 	entry: EditorConfigEntry,
 	contribution: EditorConfigSchemaContribution,
@@ -56,10 +65,9 @@ export function resolveEditorConfigEntries(
 	sources: EditorConfigSources;
 	errors: CodeError[];
 } {
-	const config: EditorConfig = {};
-	const scopedConfigs = new Map<ProjectGroupPath, EditorConfig>();
-	const globalSources = new Map<string, EditorConfigSource>();
-	const scopedSources = new Map<ProjectGroupPath, Map<string, EditorConfigSource>>();
+	const global = createScope();
+	// Undefined selects global config; the empty group path still has its own scope.
+	const scopes = new Map<ProjectGroupPath | undefined, ConfigScope>([[undefined, global]]);
 	const errors: CodeError[] = [];
 	const contributions = Object.values(registry).filter(
 		(contribution): contribution is EditorConfigSchemaContribution => contribution !== undefined
@@ -89,34 +97,27 @@ export function resolveEditorConfigEntries(
 		const resolved = resolveEntry(entry, contribution);
 		if ('message' in resolved) {
 			errors.push({ lineNumber: entry.sourceLineIndex, message: resolved.message, codeBlockId: entry.codeBlockId });
-		} else if (contribution?.scope === 'group') {
-			const scoped = scopedConfigs.get(entry.groupPath) ?? {};
-			setEditorConfigPath(scoped, entry.path, resolved.value);
-			scopedConfigs.set(entry.groupPath, scoped);
-			const sources = scopedSources.get(entry.groupPath) ?? new Map<string, EditorConfigSource>();
-			sources.set(entry.path, {
-				codeBlockId: entry.codeBlockId,
-				sourceLineIndex: entry.sourceLineIndex,
-				value: resolved.value,
-			});
-			scopedSources.set(entry.groupPath, sources);
-		} else {
-			setEditorConfigPath(config, entry.path, resolved.value);
-			globalSources.set(entry.path, {
-				codeBlockId: entry.codeBlockId,
-				sourceLineIndex: entry.sourceLineIndex,
-				value: resolved.value,
-			});
+			continue;
 		}
+		const key = contribution?.scope === 'group' ? entry.groupPath : undefined;
+		const scope = scopes.get(key) ?? createScope();
+		setEditorConfigPath(scope.config, entry.path, resolved.value);
+		scope.sources.set(entry.path, {
+			codeBlockId: entry.codeBlockId,
+			sourceLineIndex: entry.sourceLineIndex,
+			value: resolved.value,
+		});
+		scopes.set(key, scope);
 	}
+	const groups = [...scopes].filter((entry): entry is [ProjectGroupPath, ConfigScope] => entry[0] !== undefined);
 
 	return {
-		config,
-		configByGroupPath: Object.fromEntries(scopedConfigs),
+		config: global.config,
+		configByGroupPath: Object.fromEntries(groups.map(([path, scope]) => [path, scope.config])),
 		sources: {
-			global: effectiveSources(config, globalSources),
+			global: effectiveSources(global.config, global.sources),
 			byGroupPath: Object.fromEntries(
-				[...scopedSources].map(([path, sources]) => [path, effectiveSources(scopedConfigs.get(path)!, sources)])
+				groups.map(([path, scope]) => [path, effectiveSources(scope.config, scope.sources)])
 			),
 		},
 		errors,

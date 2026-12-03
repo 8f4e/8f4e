@@ -474,7 +474,7 @@ and scrolling. Neither directive associates the data with runtime memory.
 ### `@bind`
 
 Copy the decoded base64 bytes of a resolved config string into an allocated runtime memory range. Provided by
-`@8f4e/editor-plugin-config-memory`, independently of the schema that defines the config path or any hex editor.
+`@8f4e/editor-plugin-config-to-memory-binder`, independently of the schema that defines the config path or any hex editor.
 
 ```txt
 ; @bind bin.kick &buffer

@@ -31,13 +31,13 @@ function targetKey({ scope, memoryId }: Target): string {
 }
 
 /** Copy resolved binary config strings into declared runtime memory ranges. */
-export function createConfigMemoryPlugin({
+export function createConfigToMemoryBinderPlugin({
 	getMemoryBytes,
 }: {
 	getMemoryBytes: () => Uint8Array | undefined;
 }): EditorPlugin {
 	return {
-		id: 'config-memory',
+		id: 'config-to-memory-binder',
 		setup: ({ store, events }) => {
 			const state = store.getState();
 			let waitingForProjectCompile = state.compiler.result.inputRevision !== state.compilerInputRevision;
@@ -103,8 +103,8 @@ export function createConfigMemoryPlugin({
 						if (!resolvedLayout.destinations.get(targetKey)) errors.push(error);
 					}
 				}
-				if (JSON.stringify(state.codeErrors['config-memory'] ?? []) !== JSON.stringify(errors)) {
-					store.set('codeErrors.config-memory', errors);
+				if (JSON.stringify(state.codeErrors['config-to-memory-binder'] ?? []) !== JSON.stringify(errors)) {
+					store.set('codeErrors.config-to-memory-binder', errors);
 				}
 			}
 
@@ -190,9 +190,9 @@ export function createConfigMemoryPlugin({
 				bindings.clear();
 				targets.clear();
 				resolvedLayout = undefined;
-				if (state.codeErrors['config-memory'] !== undefined) {
+				if (state.codeErrors['config-to-memory-binder'] !== undefined) {
 					const errors = { ...state.codeErrors };
-					delete errors['config-memory'];
+					delete errors['config-to-memory-binder'];
 					store.set('codeErrors', errors);
 				}
 			};

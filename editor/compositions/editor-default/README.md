@@ -109,7 +109,7 @@ The default composition constructs `@8f4e/editor-plugin-compiler` first and pass
 `@8f4e/editor-plugin-wave` for waveform displays, `@8f4e/editor-plugin-piano` for piano keyboards,
 `@8f4e/editor-plugin-slider` for sliders,
 `@8f4e/editor-plugin-bin-config` for source-embedded asset configuration, `@8f4e/editor-plugin-hex-editor` for editing base64 config values,
-and `@8f4e/editor-plugin-config-memory` for binding those bytes to runtime memory,
+and `@8f4e/editor-plugin-config-to-memory-binder` for binding those bytes to runtime memory,
 `@8f4e/editor-plugin-error-messages` for inline errors and their reserved rows,
 `@8f4e/editor-plugin-stack-connections` for drawing links from operand producers to the selected instruction beside the block,
 `@8f4e/editor-plugin-stack-producers` for highlighting the immediate producers of the selected instruction’s operands,
@@ -169,7 +169,7 @@ The loader scans automatically after project changes, including typing, paste, u
 Visual/control plugins use `view` scope and load when their signals appear in the current project level, including
 after entering a group. Texture views load for `@texture` as well as `textureRuntime` configuration, using the existing overlay pass.
 Runtime, MIDI, and asset plugins use `project` scope and match signals throughout nested groups.
-The config-memory plugin also uses project scope, loading for `@bind` independently of the hex editor or binary asset schema.
+The config-to-memory-binder plugin also uses project scope, loading for `@bind` independently of the hex editor or binary asset schema.
 Imports finish in the background; mounting and initial-project notifications do not wait for them. A loaded plugin stays installed until editor disposal. See the [loader contract](../../plugins/lazy-loader/README.md).
 The `plugins` option replaces the default feature set: pass `[]` to omit feature plugins, or a custom array to select and extend it. The compiler remains installed first. Use `initEditor` from editor-core for a composition without a compiler or with a different compiler plugin.
 Each editor installs and disposes its own plugin effects. See the [plugin contract](../../core/editor-core/README.md#plugins).

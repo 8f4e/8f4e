@@ -9,7 +9,7 @@ import type {
 	ParsedDirectiveRecord,
 } from '@8f4e/editor-state-types';
 import { INPUT_LAYERS } from '@8f4e/editor-state-types';
-import { drawHexEditor, type HexWidget, scrollbar } from './draw';
+import { drawHexEditor } from './draw';
 import {
 	COLUMNS,
 	decodeBytes,
@@ -21,6 +21,7 @@ import {
 	scrollToRow,
 	selectByte,
 } from './model';
+import { type HexWidget, prepareHexPresentation } from './presentation';
 
 type ResolvedHexEditor = { source: HexEditorState['source']; encoded: string; bytes: Uint8Array } | { error: string };
 
@@ -32,6 +33,10 @@ export const hexEditorPlugin: EditorPlugin = {
 		const widgetsByBlock = new WeakMap<EditorCodeBlock, HexWidget[]>();
 		const contribution = layout.createContribution();
 		const decoded = new Map<string, Uint8Array | undefined>();
+		const refreshPresentation = (block: EditorCodeBlock, editor: HexEditorState) => {
+			const widget = widgetsByBlock.get(block)?.find(widget => widget.editor === editor);
+			if (widget) widget.presentation = prepareHexPresentation(editor, widget.presentation.width, state.viewport);
+		};
 		const readEditor = (
 			codeBlock: EditorCodeBlock,
 			directive: ParsedDirectiveRecord,
@@ -78,7 +83,10 @@ export const hexEditorPlugin: EditorPlugin = {
 				const changed = retained?.encoded !== encoded;
 				const editor = retained ?? { focusTarget: Symbol('hex'), selected: 0, firstRow: 0 };
 				const updated: HexEditorState = Object.assign(editor, { directive, source, bytes, encoded });
-				if (changed) selectByte(updated, updated.selected);
+				if (changed) {
+					selectByte(updated, updated.selected);
+					refreshPresentation(codeBlock, updated);
+				}
 				editors.push(updated);
 			}
 			editorsByBlock.set(codeBlock, editors);
@@ -111,7 +119,14 @@ export const hexEditorPlugin: EditorPlugin = {
 				const x = (codeBlock.lineNumberColumnWidth + 2) * vGrid;
 				for (const [index, editor] of (editorsByBlock.get(codeBlock) ?? []).entries()) {
 					const gap = contribution.getGap(codeBlock, index);
-					if (gap) widgets.push({ editor, x, y: gap.startGridRow * hGrid, width: codeBlock.width - x });
+					if (gap) {
+						widgets.push({
+							editor,
+							x,
+							y: gap.startGridRow * hGrid,
+							presentation: prepareHexPresentation(editor, codeBlock.width - x, state.viewport),
+						});
+					}
 				}
 				widgetsByBlock.set(codeBlock, widgets);
 			},
@@ -122,7 +137,7 @@ export const hexEditorPlugin: EditorPlugin = {
 					state.project.activeLevel.selectedBlock === codeBlock &&
 					codeBlock.focus.kind === 'gap' &&
 					codeBlock.focus.focusTarget === widget.editor.focusTarget;
-				drawHexEditor(draw, widget, state.viewport, focused);
+				drawHexEditor(draw, widget, focused);
 			}
 		});
 		refreshErrors();
@@ -142,21 +157,19 @@ export const hexEditorPlugin: EditorPlugin = {
 			]);
 		};
 
-		let pendingEditor: HexEditorState | undefined;
+		let pendingEditor: { block: EditorCodeBlock; editor: HexEditorState } | undefined;
 		const onFocusChanged = () => {
 			if (!pendingEditor) return;
+			const { block, editor } = pendingEditor;
 			const focus = state.project.activeLevel.selectedBlock?.focus;
-			if (focus?.kind === 'gap' && focus.focusTarget === pendingEditor.focusTarget) return;
-			pendingEditor.pendingDigit = undefined;
+			if (focus?.kind === 'gap' && focus.focusTarget === editor.focusTarget) return;
+			editor.pendingDigit = undefined;
 			pendingEditor = undefined;
+			refreshPresentation(block, editor);
 		};
 		store.subscribe('project.activeLevel.selectedBlock.focus', onFocusChanged);
 
-		const onKey = (event: FocusedGapKeyDownEvent) => {
-			const editor = widgetsByBlock
-				.get(event.codeBlock)
-				?.find(widget => widget.editor.focusTarget === event.focusTarget)?.editor;
-			if (!editor) return;
+		const handleKey = (editor: HexEditorState, event: FocusedGapKeyDownEvent) => {
 			if (event.key === 'Escape') {
 				editor.pendingDigit = undefined;
 				pendingEditor = undefined;
@@ -191,7 +204,7 @@ export const hexEditorPlugin: EditorPlugin = {
 			const digit = Number.parseInt(event.key, 16);
 			if (editor.pendingDigit === undefined) {
 				editor.pendingDigit = digit;
-				pendingEditor = editor;
+				pendingEditor = { block: event.codeBlock, editor };
 			} else {
 				const value = (editor.pendingDigit << 4) | digit;
 				editor.pendingDigit = undefined;
@@ -200,12 +213,24 @@ export const hexEditorPlugin: EditorPlugin = {
 				selectByte(editor, selected + 1);
 			}
 		};
+		const onKey = (event: FocusedGapKeyDownEvent) => {
+			const editor = widgetsByBlock
+				.get(event.codeBlock)
+				?.find(widget => widget.editor.focusTarget === event.focusTarget)?.editor;
+			if (!editor) return;
+			handleKey(editor, event);
+			// A committed byte can settle layout synchronously, so refresh the current widget.
+			refreshPresentation(event.codeBlock, editor);
+		};
 
 		let dragging: { block: EditorCodeBlock; editor: HexEditorState; grabOffset: number } | undefined;
-		const scroll = (widget: HexWidget, y: number, grabOffset: number) => {
-			const { height, trackHeight } = scrollbar(widget.editor, state.viewport.hGrid);
+		const scroll = (block: EditorCodeBlock, widget: HexWidget, y: number, grabOffset: number) => {
+			const { height, trackHeight } = widget.presentation.scrollbar;
 			const travel = trackHeight - height;
-			if (travel > 0) scrollToRow(widget.editor, Math.round(((y - grabOffset) / travel) * maxFirstRow(widget.editor)));
+			if (travel > 0) {
+				scrollToRow(widget.editor, Math.round(((y - grabOffset) / travel) * maxFirstRow(widget.editor)));
+				refreshPresentation(block, widget.editor);
+			}
 		};
 		const onPointerDown = (event: CodeBlockPointerDownEvent) => {
 			const block = event.codeBlock;
@@ -214,19 +239,25 @@ export const hexEditorPlugin: EditorPlugin = {
 			const y = event.y - block.y + state.viewport.y;
 			const widget = widgetsByBlock
 				.get(block)
-				?.find(widget => x >= widget.x && x < widget.x + widget.width && y >= widget.y && y < widget.y + ROWS * hGrid);
+				?.find(
+					widget =>
+						x >= widget.x &&
+						x < widget.x + widget.presentation.width &&
+						y >= widget.y &&
+						y < widget.y + widget.presentation.scrollbar.trackHeight
+				);
 			if (!widget) return;
 			const editor = widget.editor;
 			claimGapFocus(store, block, editor.focusTarget);
 			event.stopPropagation = true;
-			const columns = getColumns(editor);
+			const { columns, scrollbar, scrollbarX } = widget.presentation;
 			const col = Math.floor((x - widget.x) / vGrid);
 			const localY = y - widget.y;
-			if (x - widget.x >= widget.width - vGrid) {
-				const { top, height } = scrollbar(editor, hGrid);
+			if (x - widget.x >= scrollbarX) {
+				const { top, height } = scrollbar;
 				const grabOffset = localY >= top && localY < top + height ? localY - top : height / 2;
 				dragging = { block, editor, grabOffset };
-				scroll(widget, localY, grabOffset);
+				scroll(block, widget, localY, grabOffset);
 				return;
 			}
 			const byteColumn =
@@ -237,14 +268,17 @@ export const hexEditorPlugin: EditorPlugin = {
 						: undefined;
 			if (byteColumn !== undefined) {
 				const index = (editor.firstRow + Math.floor(localY / hGrid)) * COLUMNS + byteColumn;
-				if (index < editor.bytes.length) selectByte(editor, index);
+				if (index < editor.bytes.length) {
+					selectByte(editor, index);
+					refreshPresentation(block, editor);
+				}
 			}
 		};
 		const onPointerMove = (event: InternalPointerEvent) => {
 			if (!dragging) return;
 			const { block, editor, grabOffset } = dragging;
 			const widget = widgetsByBlock.get(block)?.find(widget => widget.editor === editor);
-			if (widget) scroll(widget, event.y - block.y + state.viewport.y - widget.y, grabOffset);
+			if (widget) scroll(block, widget, event.y - block.y + state.viewport.y - widget.y, grabOffset);
 			event.stopPropagation = true;
 		};
 		const onPointerUp = () => {

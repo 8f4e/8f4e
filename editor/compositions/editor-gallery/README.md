@@ -62,7 +62,7 @@ MIDI input, binary asset configuration, and URL assets also load through that re
 raw `@config midi.*`, `@config bin.*`, or `@config urlAssets.*` directives appear. Control factories receive the current editor's live memory
 writer; MIDI receives its browser navigator and live compiler getters, URL assets receive a current-memory getter,
 and runtime factories receive compiler artifacts and an optional shared `AudioContext`.
-The config-memory plugin activates for `@bind` anywhere in the project and receives a live memory getter.
+The config-to-memory-binder plugin activates for `@bind` anywhere in the project and receives a live memory getter.
 
 The optional `@8f4e/editor-plugin-selection-animation` draws the circling segment around the selected block. Its entry
 is commented out in this composition. Core retains selection state; the background plugin owns corner markers and code rendering owns line highlighting.

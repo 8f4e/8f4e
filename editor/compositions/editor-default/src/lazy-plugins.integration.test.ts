@@ -122,10 +122,12 @@ it('loads a visible hex editor and its config schema regardless of load order', 
 	]);
 });
 
-it('loads config-memory bindings in unopened groups independently of the hex editor', async () => {
+it('loads config-to-memory-binder bindings in unopened groups independently of the hex editor', async () => {
 	const { entries, state } = restoreSession('config bin.kick AQIDBA==\n; @bind bin.kick &points', true);
 	await vi.waitFor(() => expect(state.editorConfigByGroupPath['outer/inner']?.bin).toEqual({ kick: 'AQIDBA==' }));
-	await vi.waitFor(() => expect(entries.find(entry => entry.id === 'config-memory')!.load).toHaveBeenCalledOnce());
+	await vi.waitFor(() =>
+		expect(entries.find(entry => entry.id === 'config-to-memory-binder')!.load).toHaveBeenCalledOnce()
+	);
 	expect(entries.find(entry => entry.id === 'hex-editor')!.load).not.toHaveBeenCalled();
 });
 
