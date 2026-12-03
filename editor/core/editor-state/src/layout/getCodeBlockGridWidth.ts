@@ -15,6 +15,11 @@ export default function getCodeBlockGridWidth(
 	tabStopsByLine: number[][],
 	minGridWidth = CODE_BLOCK_MIN_GRID_WIDTH
 ): number {
+	return Math.max(minGridWidth, getSourceGridWidth(code, tabStopsByLine));
+}
+
+/** Measure the source with line numbers and padding, without imposing a minimum width. */
+export function getSourceGridWidth(code: string[], tabStopsByLine: number[][]): number {
 	// Calculate line number column width
 	const lineNumberColumnWidth = code.length.toString().length;
 
@@ -24,6 +29,5 @@ export default function getCodeBlockGridWidth(
 		return prefix.length + getVisualLineWidth(line, tabStopsByLine[index] || []);
 	});
 
-	// Calculate width: max(minGridWidth, longestLine + 4 padding)
-	return Math.max(minGridWidth, Math.max(...codeWithLineNumbers, 0) + 4);
+	return Math.max(...codeWithLineNumbers, 0) + 4;
 }

@@ -3,6 +3,7 @@ import { parseProjectSource } from '@8f4e/compiler';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import initState, { applyCodeBlockSourceEdits, serializeToProject, setGridSize } from '../index';
+import * as widthMeasurement from './getCodeBlockGridWidth';
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
@@ -167,6 +168,88 @@ describe('independent layout contributions', () => {
 		unsubscribe();
 		contribution.dispose();
 		expect(state.projectChange.revision).toBe(revision);
+	});
+
+	it('reuses source geometry through settlement rounds and prepares it again on a source edit', () => {
+		const { store, state, block, layout } = setup();
+		const contribution = layout.createContribution();
+		const measure = vi.spyOn(widthMeasurement, 'getSourceGridWidth');
+		cleanups.push(() => measure.mockRestore());
+		const rounds: { displayModel: typeof block.displayModel; width: number; height: number }[] = [];
+		const settled = vi.fn();
+		const unsubscribe = layout.subscribe({
+			request: ({ codeBlock }) => {
+				if (codeBlock !== block) return;
+				rounds.push({ displayModel: block.displayModel, width: block.width, height: block.height });
+				const hasSpace = block.code.includes('; space');
+				contribution.update(block, {
+					minGridWidth: hasSpace ? 48 : 10,
+					gaps: hasSpace ? [{ sourceLineIndex: 1, heightInRows: 2 }] : [],
+				});
+			},
+			settled: ({ codeBlock }) => {
+				if (codeBlock === block) settled();
+			},
+		});
+		cleanups.push(contribution.dispose, unsubscribe);
+		const { vGrid, hGrid } = state.viewport;
+		const initialModel = block.displayModel;
+		expect(rounds).toHaveLength(2);
+		expect(rounds[0].displayModel).toBe(initialModel);
+		expect(rounds[1].displayModel).toBe(initialModel);
+		expect(rounds.map(({ width, height }) => [width, height])).toEqual([
+			[32 * vGrid, 3 * hGrid],
+			[48 * vGrid, 5 * hGrid],
+		]);
+		expect(measure.mock.calls.filter(([code]) => code === block.code)).toHaveLength(1);
+		expect(settled).toHaveBeenCalledOnce();
+
+		rounds.length = 0;
+		measure.mockClear();
+		settled.mockClear();
+		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: ['module audio', 'moduleEnd'] }]);
+		expect(rounds).toHaveLength(2);
+		expect(block.displayModel).not.toBe(initialModel);
+		expect(rounds[0].displayModel).toBe(block.displayModel);
+		expect(rounds[1].displayModel).toBe(block.displayModel);
+		expect(rounds.map(({ width, height }) => [width, height])).toEqual([
+			[48 * vGrid, 4 * hGrid],
+			[18 * vGrid, 2 * hGrid],
+		]);
+		expect(measure.mock.calls.filter(([code]) => code === block.code)).toHaveLength(1);
+		expect(settled).toHaveBeenCalledOnce();
+	});
+
+	it('resolves gaps by contribution and original request index across folding and rebuilding', () => {
+		const { store, block, layout } = setup();
+		applyCodeBlockSourceEdits(store, [
+			{ codeBlock: block, code: ['module audio', '; @hide', '; content', 'moduleEnd'] },
+		]);
+		store.set('project.activeLevel.selectedBlock', undefined);
+		const first = layout.createContribution();
+		const second = layout.createContribution({ order: -1 });
+		cleanups.push(first.dispose, second.dispose);
+		first.update(block, {
+			gaps: [
+				{ sourceLineIndex: 2, heightInRows: 2 },
+				{ sourceLineIndex: 0, heightInRows: 1 },
+			],
+		});
+		second.update(block, { gaps: [{ sourceLineIndex: 0, heightInRows: 3 }] });
+		expect(first.getGap(block, 0)).toBeUndefined();
+		expect(first.getGap(block, 1)).toBe(block.gaps[1]);
+		expect(second.getGap(block, 0)).toBe(block.gaps[0]);
+		const oldGap = first.getGap(block, 1);
+
+		store.set('project.activeLevel.selectedBlock', block);
+		expect(first.getGap(block, 0)).toBe(block.gaps[2]);
+		expect(first.getGap(block, 1)).toBe(block.gaps[1]);
+		expect(first.getGap(block, 1)).not.toBe(oldGap);
+		store.set('project.activeLevel.selectedBlock', undefined);
+		expect(first.getGap(block, 0)).toBeUndefined();
+		second.dispose();
+		expect(second.getGap(block, 0)).toBeUndefined();
+		expect(first.getGap(block, 1)).toBe(block.gaps[0]);
 	});
 
 	it('preserves plugin-owned focus handles across request reordering and publishes replacements at the same geometry', () => {

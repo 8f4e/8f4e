@@ -1,6 +1,6 @@
 import type { EditorCodeBlock, EventDispatcher, ProjectLevel, State } from '@8f4e/editor-state-types';
 import type { ProjectMembership } from '../project/membership';
-import { calculateBlockLayout } from './calculateBlockLayout';
+import { calculateBlockLayout, prepareBlockLayout } from './calculateBlockLayout';
 import type { LayoutRegistry } from './layoutContributionRegistry';
 
 /** Settle contributions and final geometry before publishing completed layouts. */
@@ -18,6 +18,7 @@ export function createLayoutCoordinator(
 		if (calculating || batching || state.viewport.vGrid <= 0 || state.viewport.hGrid <= 0) return;
 		calculating = true;
 		const completed = new Map<ProjectLevel, Set<EditorCodeBlock>>();
+		const sourceGridWidths = new Map<EditorCodeBlock, number>();
 		try {
 			while (pending.size) {
 				const [level, blocks] = pending.entries().next().value!;
@@ -29,7 +30,12 @@ export function createLayoutCoordinator(
 				}
 				blocks.delete(block);
 				if (membership.getOwner(block) !== level) continue;
-				calculateBlockLayout(block, state, layout.getContribution(block));
+				let sourceGridWidth = sourceGridWidths.get(block);
+				if (sourceGridWidth === undefined) {
+					sourceGridWidth = prepareBlockLayout(block, state);
+					sourceGridWidths.set(block, sourceGridWidth);
+				}
+				calculateBlockLayout(block, state, layout.getContribution(block), sourceGridWidth);
 				layout.publishRequests({ codeBlock: block, state });
 				completed.get(level)!.add(block);
 			}

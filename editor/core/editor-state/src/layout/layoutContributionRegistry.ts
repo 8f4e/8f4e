@@ -6,6 +6,7 @@ import type {
 	EditorLayoutRegistry,
 	GapRequest,
 } from '@8f4e/editor-state-types';
+import { getResolvedGap } from './updateBlockGaps';
 
 export interface LayoutGapRequest extends Readonly<GapRequest> {
 	readonly contributionId: number;
@@ -59,8 +60,7 @@ export function createLayoutRegistry(onChange: (codeBlock?: EditorCodeBlock) => 
 					onChange(codeBlock);
 					return true;
 				},
-				getGap: (codeBlock, requestIndex) =>
-					codeBlock.gaps.find(gap => gap.contributionId === contributionId && gap.requestIndex === requestIndex),
+				getGap: (codeBlock, requestIndex) => getResolvedGap(codeBlock, contributionId, requestIndex),
 				remove: codeBlock => {
 					if (values.delete(codeBlock)) onChange(codeBlock);
 				},
