@@ -286,7 +286,10 @@ after all requests settle, including source, font, selection and contribution ch
 An unchanged request is a no-op; changed values cause another calculation before settled callbacks. Keep geometry
 in a private map shared by drawing and hit testing, and do not submit new requests in the settled callback. An optional
 `focusTarget` symbol identifies a plugin-owned widget independently of request order; reuse it across layout passes.
-It carries no input behavior.
+The keyboard editing plugin visits that gap in edit mode, setting `state.focusedGap` to its handle. Listen to
+`focusedGapKeyDown`, match the handle, and use `event.leaveFocus()` when the feature decides to return to source;
+passing `'up'` or `'down'` continues navigation in that direction. There is no automatic keyboard exit for an
+unhandled key. Use the handle when drawing a widget's focus presentation.
 Coordinates are relative to the
 block; viewport placement remains core-owned. Unsubscribe before disposing requests so callbacks cannot resubmit them.
 Plugins own every subscription and contribution disposer. Layout changes do not edit source or trigger compilation.

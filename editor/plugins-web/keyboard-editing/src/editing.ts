@@ -1,10 +1,11 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
 import { applyCodeBlockSourceEdits, clampSourcePosition } from '@8f4e/editor-state';
-import type { Direction, EditorCodeBlock } from '@8f4e/editor-state-types';
+import type { Direction, EditorCodeBlock, FocusedGapKeyDownEvent } from '@8f4e/editor-state-types';
 import deleteBackward from './deleteBackward';
 import insertNewLine from './insertNewLine';
 import insertText from './insertText';
 import { moveCaret } from './moveCaret';
+import { moveGapFocus } from './moveGapFocus';
 
 export { default as createCaretPresentation } from './drawCaret';
 
@@ -30,6 +31,26 @@ export function handleKeydown(event: KeyboardEvent, { store, events }: EditorPlu
 	const state = store.getState();
 	if (event.defaultPrevented || state.editorMode !== 'edit') return;
 	const { key, metaKey, ctrlKey } = event;
+	const block = state.project.activeLevel.selectedBlock;
+	const direction = directions[key];
+	if (block && state.focusedGap !== undefined) {
+		const input: FocusedGapKeyDownEvent = {
+			codeBlock: block,
+			focusTarget: state.focusedGap,
+			key,
+			metaKey,
+			ctrlKey,
+			altKey: event.altKey,
+			shiftKey: event.shiftKey,
+			leaveFocus: direction => {
+				if (direction && moveGapFocus(store, block, direction)) return;
+				store.set('focusedGap', undefined);
+			},
+		};
+		events.dispatch('focusedGapKeyDown', input);
+		event.preventDefault();
+		return;
+	}
 	if (metaKey || ctrlKey) {
 		const lowerKey = key.toLowerCase();
 		if (lowerKey === 'z' || lowerKey === 'y') {
@@ -38,11 +59,10 @@ export function handleKeydown(event: KeyboardEvent, { store, events }: EditorPlu
 		}
 		return;
 	}
-	const block = state.project.activeLevel.selectedBlock;
 	if (!block) return;
-	const direction = directions[key];
 	if (direction) {
 		event.preventDefault();
+		if ((direction === 'up' || direction === 'down') && moveGapFocus(store, block, direction)) return;
 		const [row, col] = moveCaret(block.code, block.tabStopsByLine, block.cursor.row, block.cursor.col, direction);
 		store.set('project.activeLevel.selectedBlock.cursor', { ...block.cursor, row, col });
 		return;
@@ -61,6 +81,10 @@ export function handleKeydown(event: KeyboardEvent, { store, events }: EditorPlu
 export function handlePaste(event: ClipboardEvent, { store }: EditorPluginContext): void {
 	const state = store.getState();
 	if (event.defaultPrevented || state.editorMode !== 'edit') return;
+	if (state.focusedGap !== undefined) {
+		event.preventDefault();
+		return;
+	}
 	const block = state.project.activeLevel.selectedBlock;
 	if (!block || block.readOnly) return;
 	const text = event.clipboardData!.getData('text/plain');

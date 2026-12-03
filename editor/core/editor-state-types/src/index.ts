@@ -5,6 +5,7 @@
 
 import type { ProjectGroupPath } from '@8f4e/language-spec';
 import type { AssertionResult } from './features/assertions/types';
+import type { GapFocusHandle } from './features/code-blocks/layout';
 import type { NavigateCodeBlockEvent } from './features/code-blocks/navigation';
 import type { ProjectEditOptions } from './features/code-blocks/projectTransactions';
 import type {
@@ -184,6 +185,8 @@ export interface State {
 	callbacks: Callbacks;
 	featureFlags: FeatureFlags;
 	editorMode: EditorMode;
+	/** Transient focus of a contributed gap in the selected block instead of its source caret. */
+	focusedGap?: GapFocusHandle;
 	editorConfig: EditorConfig;
 	/** Authored configuration from group-scoped schemas, keyed by canonical project group path. */
 	editorConfigByGroupPath: EditorConfigByGroupPath;

@@ -1,4 +1,4 @@
-import type { CodeBlockLayoutsChangedEvent } from '../features/code-blocks/layout';
+import type { CodeBlockLayoutsChangedEvent, FocusedGapKeyDownEvent } from '../features/code-blocks/layout';
 import type { EditorCodeBlock, ProjectLevel } from '../features/code-blocks/types';
 import type { ProgramArtifacts } from '../features/program-compiler/types';
 import type { Position } from './types';
@@ -16,6 +16,7 @@ export interface EditorLifecycleEvents {
 	compilationSucceeded: ProgramArtifacts;
 	codeBlockLayoutContributionsChanged: { codeBlock?: EditorCodeBlock };
 	codeBlockLayoutsChanged: CodeBlockLayoutsChangedEvent;
+	focusedGapKeyDown: FocusedGapKeyDownEvent;
 	gridSizeChanged: void;
 	/** Resolve first-visit placement after the destination project source and layout have settled. */
 	resolveInitialProjectViewport: { level: ProjectLevel; position: Position };

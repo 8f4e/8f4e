@@ -8,7 +8,7 @@ import type { Slider } from '../types';
 const HANDLE_LABEL = textToGlyphIds('░');
 
 export function drawSliders(engine: DrawContext, state: State, sliders: Slider[], memoryViews: MemoryViews): void {
-	for (const { x, y, width, height, read, min, max } of sliders) {
+	for (const { x, y, width, height, read, min, max, focusTarget } of sliders) {
 		const value = readNumericValue(read, memoryViews);
 		if (value === undefined || min === max) {
 			continue;
@@ -27,6 +27,10 @@ export function drawSliders(engine: DrawContext, state: State, sliders: Slider[]
 		engine.drawFill(handleX, 0, PALETTE_INDICES.lightBase, handleWidth, height);
 		engine.drawGlyphs(handleX, 0, HANDLE_LABEL, PALETTE_INDICES.darkBase);
 		engine.drawGlyphs(handleX, state.viewport.hGrid, HANDLE_LABEL, PALETTE_INDICES.darkBase);
+		if (state.focusedGap === focusTarget) {
+			engine.drawFill(0, 0, PALETTE_INDICES.primaryBase, width, 2);
+			engine.drawFill(0, height - 2, PALETTE_INDICES.primaryBase, width, 2);
+		}
 
 		engine.endGroup();
 	}

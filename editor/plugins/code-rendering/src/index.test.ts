@@ -97,6 +97,18 @@ it('draws line selection after nested highlights and before source text', () => 
 	expect(test.drawFills).toHaveBeenCalledOnce();
 });
 
+it('draws the selected gap instead of highlighting the source line', () => {
+	const test = setup();
+	test.store.set('project.activeLevel.selectedBlock', test.block);
+	const contribution = test.store.layout.createContribution();
+	cleanups.push(contribution.dispose);
+	const focusTarget = Symbol();
+	contribution.update(test.block, { gaps: [{ sourceLineIndex: 1, heightInRows: 2, focusTarget }] });
+	test.store.set('focusedGap', focusTarget);
+	test.render();
+	expect(test.drawFills).toHaveBeenCalledExactlyOnceWith(0, 32, PALETTE_INDICES.primarySoft, test.block.width, 32);
+});
+
 it('clips folded block highlights and restores them when selected for editing', () => {
 	const test = setup(['module audio', 'if', 'push 1', '; @hide', 'push 2', 'ifEnd', 'moduleEnd']);
 	test.render();

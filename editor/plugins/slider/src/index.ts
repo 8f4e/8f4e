@@ -1,5 +1,6 @@
 import { createMemoryViewManager, type EditorPlugin, type MemoryRef } from '@8f4e/editor-core';
 import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
+import { readNumericValue } from '@8f4e/editor-state/memory';
 import type { EditorCodeBlock, MemoryWriter } from '@8f4e/editor-state-types';
 import { drawSliders } from './drawer/draw';
 import { getSliderDefaultEdits } from './helpers/saveDefaults';
@@ -22,11 +23,23 @@ export function createSliderPlugin({
 			const state = store.getState();
 			const liveMemory = createMemoryViewManager(new ArrayBuffer(0));
 			const slidersByBlock = new WeakMap<EditorCodeBlock, Slider[]>();
-			const unregisterPreparation = registerSliderPreparation(store, layout, slidersByBlock);
+			const preparation = registerSliderPreparation(store, layout, slidersByBlock);
 			const unregisterDrawer = renderRegistry.registerCodeBlockDrawer(({ draw, codeBlock, memoryViews }) => {
 				drawSliders(draw, state, slidersByBlock.get(codeBlock) ?? [], memoryViews);
 			});
-			const unregisterInteraction = registerSliderInteraction(state, events, slidersByBlock, writeMemory);
+			const unregisterInteraction = registerSliderInteraction(
+				state,
+				events,
+				slidersByBlock,
+				writeMemory,
+				slider => {
+					const memory = getMemory();
+					if (!memory) return;
+					liveMemory.updateMemoryViews(memory);
+					return readNumericValue(slider.read, liveMemory.memoryViews);
+				},
+				preparation.ownsFocusTarget
+			);
 			const unregisterMenuItem = menus.registerItem('codeBlockMenu', ({ state, codeBlock }) => {
 				if (state.editorMode !== 'edit' || codeBlock.readOnly || !slidersByBlock.get(codeBlock)?.length) return;
 				const title = 'Save slider values to code';
@@ -56,7 +69,7 @@ export function createSliderPlugin({
 				unregisterMenuItem();
 				unregisterInteraction();
 				unregisterDrawer();
-				unregisterPreparation();
+				preparation.dispose();
 			};
 		},
 	};

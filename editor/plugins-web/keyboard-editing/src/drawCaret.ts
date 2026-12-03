@@ -23,7 +23,12 @@ export default function createCaretPresentation({
 		x = (visualColumn + block.lineNumberColumnWidth + 2) * state.viewport.vGrid;
 	};
 	const drawCaret: CodeBlockDrawer = ({ draw, codeBlock }) => {
-		if (state.editorMode !== 'edit' || state.project.activeLevel.selectedBlock !== codeBlock) return;
+		if (
+			state.editorMode !== 'edit' ||
+			state.project.activeLevel.selectedBlock !== codeBlock ||
+			state.focusedGap !== undefined
+		)
+			return;
 		draw.drawGlyphs(x, codeBlock.cursor.y, CARET, PALETTE_INDICES.inkBase);
 	};
 

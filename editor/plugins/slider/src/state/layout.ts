@@ -1,13 +1,15 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
 import { matchRuntimeDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
 import { getCodeBlockMemoryScope, prepareDeclarationRead, resolveMemoryAddress } from '@8f4e/editor-state/memory';
-import type { EditorCodeBlock, EditorLayoutRegistry, LayoutGap, State } from '@8f4e/editor-state-types';
+import type { EditorCodeBlock, EditorLayoutRegistry, GapFocusHandle, LayoutGap, State } from '@8f4e/editor-state-types';
 import type { SliderDirectiveData } from '../helpers/data';
 import { createSliderDirectiveData } from '../helpers/data';
 import type { Slider } from '../types';
 
+type FocusableSliderData = SliderDirectiveData & { focusTarget: GapFocusHandle };
+
 function resolveSliderLayout(
-	slider: SliderDirectiveData,
+	slider: FocusableSliderData,
 	gap: LayoutGap,
 	graphicData: EditorCodeBlock,
 	state: State,
@@ -40,6 +42,7 @@ function resolveSliderLayout(
 		min,
 		max,
 		step: slider.step,
+		focusTarget: slider.focusTarget,
 	});
 }
 
@@ -47,16 +50,32 @@ export function registerSliderPreparation(
 	store: EditorPluginContext['store'],
 	layout: EditorLayoutRegistry,
 	slidersByBlock: WeakMap<EditorCodeBlock, Slider[]>
-): () => void {
+) {
 	const contribution = layout.createContribution();
+	const handlesByBlock = new WeakMap<EditorCodeBlock, Map<string, GapFocusHandle[]>>();
 	const unsubscribe = subscribeToBlockPreparation(store, layout, 'compiler.result', {
 		request: ({ codeBlock }) => {
+			const previous = handlesByBlock.get(codeBlock);
+			const next = new Map<string, GapFocusHandle[]>();
 			const items = matchRuntimeDirectives(codeBlock.parsedDirectives, [{ name: 'slider' }]).flatMap(directive => {
 				const data = createSliderDirectiveData(directive.args, directive.sourceLineIndex);
-				return data ? [data] : [];
+				if (!data) return [];
+				let handles = next.get(data.memoryId);
+				if (!handles) {
+					handles = [];
+					next.set(data.memoryId, handles);
+				}
+				const focusTarget = previous?.get(data.memoryId)?.[handles.length] ?? Symbol('slider');
+				handles.push(focusTarget);
+				return [{ ...data, focusTarget }];
 			});
+			handlesByBlock.set(codeBlock, next);
 			contribution.update(codeBlock, {
-				gaps: items.map(data => ({ sourceLineIndex: data.sourceLineIndex, heightInRows: 2 })),
+				gaps: items.map(data => ({
+					sourceLineIndex: data.sourceLineIndex,
+					heightInRows: 2,
+					focusTarget: data.focusTarget,
+				})),
 			});
 			return items;
 		},
@@ -69,8 +88,16 @@ export function registerSliderPreparation(
 			});
 		},
 	});
-	return () => {
-		unsubscribe();
-		contribution.dispose();
+	return {
+		ownsFocusTarget: (block: EditorCodeBlock, target: GapFocusHandle) => {
+			for (const handles of handlesByBlock.get(block)?.values() ?? []) {
+				if (handles.includes(target)) return true;
+			}
+			return false;
+		},
+		dispose: () => {
+			unsubscribe();
+			contribution.dispose();
+		},
 	};
 }

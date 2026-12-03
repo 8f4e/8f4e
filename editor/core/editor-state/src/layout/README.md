@@ -16,6 +16,12 @@ Each visible gap is a separate `LayoutGap` in `block.gaps`, ordered by its physi
 source line stack by contribution order (default `0`), then registration order and request index. A contribution uses
 `getGap(block, requestIndex)` to retrieve its own calculated geometry; it returns `undefined` if the latest layout has no matching gap.
 Core builds the identity lookup alongside the ordered gap array on every rebuild.
-An optional plugin-owned `focusTarget` symbol follows the gap independently of its request index and does not change layout behavior.
+An optional plugin-owned `focusTarget` symbol follows the gap independently of its request index. In edit mode,
+vertical caret navigation visits focusable gaps in their display order while skipping ordinary gaps. The current
+handle is `state.focusedGap`. The keyboard editing plugin delivers normalized `focusedGapKeyDown` events exclusively
+while a gap is focused; the owning plugin decides when to call the event's synchronous `leaveFocus()` operation.
+Pass `'up'` or `'down'` to continue through the layout, or omit the direction to return to the source caret.
+Unhandled keys do not leave the gap or edit source. Clicking outside the gap, changing the selected caret/block or
+mode, or removing the gap also clears focus. Mouse input does not acquire gap focus.
 Plugins use `startGridRow` and `heightInRows` for block-local drawing and hit testing. Source row conversions account
 for all preceding gaps, and physical rows inside a gap resolve to its preceding display row.

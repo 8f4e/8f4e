@@ -3,7 +3,7 @@ import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
 import { displayRowToGridRow, setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import type { MemoryWriter } from '@8f4e/editor-state-types';
+import type { FocusedGapKeyDownEvent, MemoryWriter } from '@8f4e/editor-state-types';
 import { describe, expect, it, vi } from 'vitest';
 import { createSliderPlugin } from './index';
 
@@ -52,6 +52,21 @@ async function setup(code = source, installed = true, name = 'controls') {
 		return event;
 	};
 	const release = () => events.dispatch('codeBlockPointerUp');
+	const key = (focusTarget: symbol, key: string, modifiers: Partial<FocusedGapKeyDownEvent> = {}) => {
+		const event: FocusedGapKeyDownEvent = {
+			codeBlock: block,
+			focusTarget,
+			key,
+			ctrlKey: false,
+			metaKey: false,
+			altKey: false,
+			shiftKey: false,
+			leaveFocus: vi.fn(),
+			...modifiers,
+		};
+		events.dispatch('focusedGapKeyDown', event);
+		return event;
+	};
 	const menuItems = async () => {
 		await dispatchAsync('openSubMenu', { menu: 'codeBlockMenu', payload: { codeBlock: block } });
 		return state.contextMenu.items.filter(item => item.title === 'Save slider values to code');
@@ -65,11 +80,100 @@ async function setup(code = source, installed = true, name = 'controls') {
 		press,
 		move,
 		release,
+		key,
 		menuItems,
 	};
 }
 
 describe('slider plugin', () => {
+	it('adjusts only the addressed slider from live memory using its step without editing source', async () => {
+		const test = await setup([
+			'module controls',
+			'float gain 0.25',
+			'int other 5',
+			'; @slider &gain 0 1 0.01',
+			'; @slider &other 0 10',
+			'moduleEnd',
+		]);
+		const [gain, other] = test.block.gaps.map(gap => gap.focusTarget!);
+		expect(gain).not.toBe(other);
+		const revision = test.state.projectChange.revision;
+		const memory = test.compiled.memoryPlan.modules.controls.memory;
+		test.key(gain, 'ArrowRight');
+		expect(test.memoryViews.float32[memory.gain.allocationUnitAddress]).toBeCloseTo(0.26);
+		test.key(gain, 'ArrowLeft');
+		expect(test.memoryViews.float32[memory.gain.allocationUnitAddress]).toBeCloseTo(0.25);
+		test.key(other, 'ArrowRight');
+		expect(test.memoryViews.int32[memory.other.allocationUnitAddress]).toBe(6);
+		test.memoryViews.int32[memory.other.allocationUnitAddress] = 10;
+		test.key(other, 'ArrowRight');
+		expect(test.memoryViews.int32[memory.other.allocationUnitAddress]).toBe(10);
+		expect(test.key(gain, 'ArrowDown').leaveFocus).toHaveBeenCalledExactlyOnceWith('down');
+		expect(test.key(gain, 'ArrowUp').leaveFocus).toHaveBeenCalledExactlyOnceWith('up');
+		expect(test.key(gain, 'Escape').leaveFocus).toHaveBeenCalledOnce();
+		test.write.mockClear();
+		test.key(gain, 'ArrowRight', { ctrlKey: true });
+		test.key(Symbol(), 'ArrowRight');
+		expect(test.write).not.toHaveBeenCalled();
+		expect(test.key(Symbol(), 'ArrowDown').leaveFocus).not.toHaveBeenCalled();
+		expect(test.state.projectChange.revision).toBe(revision);
+		expect(test.state.compilerInputRevision).toBe(test.initialRevision);
+	});
+
+	it('retains the focused slider handle across layout and source reordering, and clears it when removed', async () => {
+		const test = await setup([
+			'module controls',
+			'float gain 0.25',
+			'int other 5',
+			'; @slider &gain',
+			'; @slider &other',
+			'moduleEnd',
+		]);
+		const [gain, other] = test.block.gaps.map(gap => gap.focusTarget!);
+		test.store.set('project.activeLevel.selectedBlock', test.block);
+		test.store.set('focusedGap', gain);
+		setGridSize(test.state, test.events, { ...TEST_GRID_SIZE, vGrid: 10 });
+		expect(test.state.focusedGap).toBe(gain);
+		test.update([
+			'module controls',
+			'float gain 0.25',
+			'int other 5',
+			'; @slider &other',
+			'; @slider &gain',
+			'moduleEnd',
+		]);
+		expect(test.block.gaps.map(gap => gap.focusTarget)).toEqual([other, gain]);
+		expect(test.state.focusedGap).toBe(gain);
+		test.update(test.block.code.filter(line => line !== '; @slider &gain'));
+		expect(test.state.focusedGap).toBeUndefined();
+		expect(test.block.gaps[0].focusTarget).toBe(other);
+	});
+
+	it('uses a one-percent step for float sliders without an explicit step', async () => {
+		const test = await setup(['module controls', 'float gain 0.25', '; @slider &gain 0 2', 'moduleEnd']);
+		const focusTarget = test.block.gaps[0].focusTarget!;
+		test.key(focusTarget, 'ArrowRight');
+		const memory = test.compiled.memoryPlan.modules.controls.memory.gain;
+		expect(test.memoryViews.float32[memory.allocationUnitAddress]).toBeCloseTo(0.27);
+	});
+
+	it('moves toward the displayed end of a descending range and leaves unresolved sliders', async () => {
+		const test = await setup([
+			'module controls',
+			'int gain 5',
+			'; @slider &gain 10 0',
+			'; @slider &missing',
+			'moduleEnd',
+		]);
+		const [gain, missing] = test.block.gaps.map(gap => gap.focusTarget!);
+		const memory = test.compiled.memoryPlan.modules.controls.memory.gain;
+		test.key(gain, 'ArrowRight');
+		expect(test.memoryViews.int32[memory.allocationUnitAddress]).toBe(4);
+		test.key(gain, 'ArrowLeft');
+		expect(test.memoryViews.int32[memory.allocationUnitAddress]).toBe(5);
+		expect(test.key(missing, 'ArrowDown').leaveFocus).toHaveBeenCalledExactlyOnceWith('down');
+	});
+
 	it('refreshes memory bindings after compilation without resubmitting source-owned layout contributions', async () => {
 		const test = await setup(source, false);
 		const createContribution = vi.spyOn(test.store.layout, 'createContribution');
@@ -78,7 +182,7 @@ describe('slider plugin', () => {
 		const update = vi.spyOn(createContribution.mock.results[0].value, 'update');
 		setGridSize(test.state, test.events, { ...TEST_GRID_SIZE, vGrid: TEST_GRID_SIZE.vGrid + 2 });
 		expect(update).toHaveBeenCalledWith(test.block, {
-			gaps: [{ sourceLineIndex: 2, heightInRows: 2 }],
+			gaps: [{ sourceLineIndex: 2, heightInRows: 2, focusTarget: expect.any(Symbol) }],
 		});
 		update.mockClear();
 

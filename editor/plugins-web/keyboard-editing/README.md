@@ -16,7 +16,9 @@ and disposal discard pending presses while still delivering queued releases and 
 mode before processing keys. Core history remains available to programmatic editing independently of keyboard input.
 
 The loaded implementation handles all unmodified arrow keys, preserving visual columns across tabs on vertical
-movement. Mutations calculate their resulting caret position directly. Shared source positions and tab geometry
+movement. Vertical navigation visits gaps with a `focusTarget`, then routes keydown events exclusively to the
+focused widget through `focusedGapKeyDown`. Its owner explicitly calls `leaveFocus` to exit; unhandled keys and
+paste do not edit the source. Mutations calculate their resulting caret position directly. Shared source positions and tab geometry
 remain core services. Row and column are published together as one cursor update. Tab stops come from the
 selected block's source-prepared `tabStopsByLine`; moving the caret does not reparse tab directives. Each installation
 prepares the caret's horizontal position from the source column, tab stops,
@@ -26,7 +28,7 @@ The drawer reads that private coordinate and core's shared vertical source posit
 it performs no source parsing or coordinate calculation. Core stores no caret-only horizontal coordinate.
 The caret draws through `registerCodeBlockDrawer`, with layering determined by registration order. Install code rendering before the input plugins to preserve that layering. The input bridge owns this registration
 and removes it together with the presentation layout listener on disposal; it draws only
-once the implementation has loaded and only for the selected block in edit mode.
+once the implementation has loaded and only for the selected block in edit mode when no gap is focused.
 
 The loaded implementation handles native `paste` events using `clipboardData` plain text. `insertText` splices single- or multiline text at the caret, preserving the current line prefix/suffix and placing the caret at the inserted text's end. Paste submits one source-edit batch, using the same history and compiler notifications as typing. Paste events are not buffered during loading.
 

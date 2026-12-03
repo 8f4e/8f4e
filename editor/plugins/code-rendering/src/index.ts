@@ -29,7 +29,11 @@ export const codeRenderingPlugin: EditorPlugin = {
 			for (const { x, y, width, height, color } of rendering.highlights) draw.drawFill(x, y, color, width, height);
 			renderRegistry.drawCodeBlockTextBackgrounds(context);
 			if (state.project.activeLevel.selectedBlock === codeBlock) {
-				draw.drawFill(0, codeBlock.cursor.y, PALETTE_INDICES.primarySoft, codeBlock.width, state.viewport.hGrid);
+				const gap =
+					state.focusedGap === undefined ? undefined : codeBlock.gaps.find(gap => gap.focusTarget === state.focusedGap);
+				const y = gap ? gap.startGridRow * state.viewport.hGrid : codeBlock.cursor.y;
+				const height = (gap?.heightInRows ?? 1) * state.viewport.hGrid;
+				draw.drawFill(0, y, PALETTE_INDICES.primarySoft, codeBlock.width, height);
 			}
 			const rows = rendering.cells;
 			for (let row = 0; row < rows.length; row++) {

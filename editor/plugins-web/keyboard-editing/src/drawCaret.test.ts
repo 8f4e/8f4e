@@ -32,6 +32,18 @@ describe('editing caret presentation', () => {
 		expect(draw.drawGlyphs).toHaveBeenCalledWith(40, 48, textToGlyphIds('_'), PALETTE_INDICES.inkBase);
 	});
 
+	it('hides the text caret while a gap has focus and restores it without rebuilding layout', () => {
+		const block = createMockCodeBlock({ code: ['module test', 'push 1'], cursor: { row: 1, col: 2, y: 48 } });
+		const state = createMockState({ editorMode: 'edit', project: { activeLevel: { selectedBlock: block } } });
+		const { draw, context, presentation, store } = setup(state, block);
+		store.set('focusedGap', Symbol());
+		presentation.drawCaret(context);
+		expect(draw.drawGlyphs).not.toHaveBeenCalled();
+		store.set('focusedGap', undefined);
+		presentation.drawCaret(context);
+		expect(draw.drawGlyphs).toHaveBeenCalledOnce();
+	});
+
 	it('updates prepared placement for source, cursor, gutter, and grid changes after layout', () => {
 		const block = createMockCodeBlock({
 			code: ['; @tab 4 12', '\tvalue'],

@@ -172,8 +172,11 @@ instead of calculating offsets. A newly submitted gap may not appear until the n
 order (default `0`), registration order, and request order; use `layout.createContribution({ order: 1 })` for content
 that belongs after ordinary gaps, such as inline diagnostics.
 An optional `focusTarget` symbol is an identity owned by the plugin, preserved in the resulting gap even if its
-request index changes. Reuse the same handle across layout passes while the widget remains the same. Layout does not
-assign focus or route input.
+request index changes. Reuse the same handle across layout passes while the widget remains the same. With the
+keyboard editing plugin installed, Up and Down from the source caret visit gaps with a focus target. While one
+is focused, `state.focusedGap` is its handle, and `focusedGapKeyDown` delivers keyboard input to plugins instead
+of editing source. The owner matches the handle and explicitly calls `event.leaveFocus('up' | 'down')` to continue
+through the layout or `event.leaveFocus()` to return to the source caret. Unhandled keys leave focus unchanged.
 `contribution.remove(codeBlock)` clears one block, and `contribution.dispose()` removes the owner's requests.
 
 `layout.subscribe({ request, settled })` reports visible blocks when positive grid dimensions are available and again

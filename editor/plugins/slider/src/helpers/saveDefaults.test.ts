@@ -26,6 +26,7 @@ describe('save slider default values to code', () => {
 		]);
 		const sliders: Slider[] = [
 			{
+				focusTarget: Symbol(),
 				moduleId: 'synth',
 				memoryName: 'foo',
 				target: { byteAddress: 16, valueType: 'float32' },
@@ -38,6 +39,7 @@ describe('save slider default values to code', () => {
 				max: 1,
 			},
 			{
+				focusTarget: Symbol(),
 				moduleId: 'synth',
 				memoryName: 'bar',
 				target: { byteAddress: 20, valueType: 'int32' },
@@ -74,6 +76,7 @@ describe('save slider default values to code', () => {
 		]);
 		const sliders: Slider[] = [
 			{
+				focusTarget: Symbol(),
 				moduleId: 'synth',
 				memoryName: 'gain',
 				target: { byteAddress: 32, valueType: 'float32' },
@@ -104,6 +107,7 @@ describe('save slider default values to code', () => {
 		]);
 		const sliders: Slider[] = [
 			{
+				focusTarget: Symbol(),
 				moduleId: 'synth',
 				memoryName: 'gain',
 				target: { byteAddress: 16, valueType: 'float32' },
@@ -134,6 +138,7 @@ describe('save slider default values to code', () => {
 		]);
 		const sliders: Slider[] = [
 			{
+				focusTarget: Symbol(),
 				moduleId: 'synth',
 				memoryName: 'phase',
 				target: { byteAddress: 16, valueType: 'float64' },
@@ -159,6 +164,7 @@ describe('save slider default values to code', () => {
 		const { state } = setupSourceBlocksTest(['module synth', 'float foo 1.3', '; @slider &foo', 'moduleEnd']);
 		const sliders: Slider[] = [
 			{
+				focusTarget: Symbol(),
 				moduleId: 'synth',
 				memoryName: 'foo',
 				target: { byteAddress: 16, valueType: 'float32' },
@@ -180,6 +186,7 @@ describe('save slider default values to code', () => {
 		const { state } = setupSourceBlocksTest(['module synth', 'float other 1.3', '; @slider &foo', 'moduleEnd']);
 		const sliders: Slider[] = [
 			{
+				focusTarget: Symbol(),
 				moduleId: 'synth',
 				memoryName: 'foo',
 				target: { byteAddress: 16, valueType: 'float32' },

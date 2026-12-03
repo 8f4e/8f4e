@@ -1,4 +1,5 @@
 import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
+import type { FocusedGapKeyDownEvent } from '@8f4e/editor-state-types';
 import { describe, expect, it, vi } from 'vitest';
 import { setup } from './__tests__/setup';
 import { handleKeydown, handlePaste } from './editing';
@@ -144,6 +145,94 @@ describe('keyboard editing', () => {
 		expect(test.block.cursor).toMatchObject({ row: 2, col: 1 });
 		expect(test.state.projectChange.revision).toBe(revision);
 		expect(test.state.compilerInputRevision).toBe(compilerRevision);
+	});
+
+	it('visits focusable gaps in both directions, skipping ordinary gaps and keeping the source column', () => {
+		const test = setup(plugin);
+		const first = Symbol('first');
+		const second = Symbol('second');
+		const contribution = test.store.layout.createContribution();
+		contribution.update(test.block, {
+			gaps: [
+				{ sourceLineIndex: 1, heightInRows: 2, focusTarget: first },
+				{ sourceLineIndex: 1, heightInRows: 3 },
+				{ sourceLineIndex: 1, heightInRows: 1, focusTarget: second },
+				{ sourceLineIndex: 2, heightInRows: 2 },
+			],
+		});
+		const revision = test.state.projectChange.revision;
+		const input = vi.fn((event: FocusedGapKeyDownEvent) => {
+			if (event.key === 'ArrowUp' || event.key === 'ArrowDown')
+				event.leaveFocus(event.key === 'ArrowUp' ? 'up' : 'down');
+		});
+		test.events.on('focusedGapKeyDown', input);
+		test.store.set('project.activeLevel.selectedBlock.cursor', { row: 1, col: 2, y: 0 });
+		test.key('ArrowDown');
+		expect(test.state.focusedGap).toBe(first);
+		expect(test.block.cursor).toMatchObject({ row: 1, col: 2 });
+		expect(input).not.toHaveBeenCalled();
+		for (const key of ['ArrowRight', 'a', 'Backspace', 'Enter', 'Tab'])
+			expect(test.key(key).defaultPrevented).toBe(true);
+		expect(test.paste('ignored').defaultPrevented).toBe(true);
+		expect(input).toHaveBeenCalledTimes(5);
+		expect(input.mock.calls[0][0]).toMatchObject({ codeBlock: test.block, focusTarget: first, key: 'ArrowRight' });
+		expect(test.block.cursor).toMatchObject({ row: 1, col: 2 });
+		test.key('ArrowDown');
+		expect(test.state.focusedGap).toBe(second);
+		test.key('ArrowDown');
+		expect(test.state.focusedGap).toBeUndefined();
+		expect(test.block.cursor).toMatchObject({ row: 2, col: 2 });
+		test.key('ArrowDown');
+		expect(test.block.cursor.row).toBe(3);
+		test.key('ArrowUp');
+		expect(test.block.cursor.row).toBe(2);
+		test.key('ArrowUp');
+		expect(test.state.focusedGap).toBe(second);
+		test.key('ArrowUp');
+		expect(test.state.focusedGap).toBe(first);
+		test.key('ArrowUp');
+		expect(test.state.focusedGap).toBeUndefined();
+		expect(test.block.cursor).toMatchObject({ row: 1, col: 2 });
+		expect(test.state.projectChange.revision).toBe(revision);
+		contribution.dispose();
+	});
+
+	it('keeps focus until the owning widget explicitly releases it or editor context changes', () => {
+		const test = setup(plugin);
+		const handle = Symbol('widget');
+		const contribution = test.store.layout.createContribution();
+		const gap = { sourceLineIndex: 1, heightInRows: 2, focusTarget: handle };
+		contribution.update(test.block, { gaps: [gap] });
+		test.key('ArrowDown');
+		expect(test.state.focusedGap).toBe(handle);
+		test.key('ArrowDown');
+		expect(test.state.focusedGap).toBe(handle);
+		test.key('Escape');
+		expect(test.state.focusedGap).toBe(handle);
+		const undo = vi.fn();
+		test.events.on('undo', undo);
+		expect(test.key('z', { ctrlKey: true }).defaultPrevented).toBe(true);
+		expect(undo).not.toHaveBeenCalled();
+		expect(test.state.focusedGap).toBe(handle);
+		const release = (event: FocusedGapKeyDownEvent) => {
+			if (event.key === 'Escape') event.leaveFocus();
+		};
+		test.events.on('focusedGapKeyDown', release);
+		expect(test.key('Escape').defaultPrevented).toBe(true);
+		expect(test.state.focusedGap).toBeUndefined();
+		expect(test.state.editorMode).toBe('edit');
+		test.key('ArrowDown');
+		test.store.set('project.activeLevel.selectedBlock.cursor.col', 2);
+		expect(test.state.focusedGap).toBeUndefined();
+		test.key('ArrowDown');
+		contribution.remove(test.block);
+		expect(test.state.focusedGap).toBeUndefined();
+		contribution.update(test.block, { gaps: [gap] });
+		test.key('ArrowDown');
+		expect(test.state.focusedGap).toBe(handle);
+		test.events.dispatch('exitToViewMode');
+		expect(test.state.focusedGap).toBeUndefined();
+		contribution.dispose();
 	});
 	it('keeps horizontal movement within the line bounds', () => {
 		const test = setup(plugin);
