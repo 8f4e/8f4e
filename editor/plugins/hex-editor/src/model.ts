@@ -1,4 +1,3 @@
-import type { resolveConfigSource } from '@8f4e/editor-state';
 import type { GapFocusHandle, ParsedDirectiveRecord } from '@8f4e/editor-state-types';
 
 export const COLUMNS = 4;
@@ -7,7 +6,7 @@ export const ROWS = 8;
 export interface HexEditorState {
 	focusTarget: GapFocusHandle;
 	directive: ParsedDirectiveRecord;
-	source: NonNullable<ReturnType<typeof resolveConfigSource>>;
+	writable: boolean;
 	encoded: string;
 	bytes: Uint8Array;
 	selected: number;

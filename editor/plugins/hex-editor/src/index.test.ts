@@ -52,7 +52,7 @@ it.each([true, false])('uses a non-@config provider without knowing its source s
 	expect(block.code).toEqual(sourceCode);
 });
 
-function setup(encoded = original, reference = true) {
+function setup(encoded = original) {
 	const harness = createPluginTestHarness();
 	const { store, state, events, renderRegistry } = harness;
 	onTestFinished(harness.dispose);
@@ -82,17 +82,14 @@ function setup(encoded = original, reference = true) {
 		],
 	});
 	const [sourceBlock, block, mirror] = insertedBlocks;
-	if (reference) {
-		store.projectTransactions.setDirectiveArguments([
-			{
-				codeBlock: sourceBlock,
-				directive: sourceBlock.parsedDirectives[0],
-				argumentIndex: 1,
-				value: encoded,
-				preferReference: true,
-			},
-		]);
-	}
+	store.projectTransactions.setDirectiveArguments([
+		{
+			codeBlock: sourceBlock,
+			directive: sourceBlock.parsedDirectives[0],
+			argumentIndex: 1,
+			value: encoded,
+		},
+	]);
 	const label = sourceBlock.parsedDirectives[0].longArgumentReferences?.[1] ?? encoded;
 	store.set('editorMode', 'edit');
 	const uninstall = harness.install(hexEditorPlugin);
@@ -194,23 +191,25 @@ it('commits complete bytes to the bucket without changing source or compiler inp
 	expect(test.block.focus.kind).toBe('source');
 });
 
-it('promotes only the edited inline asset and keeps subsequent changes out of source', () => {
-	const test = setup('AQIDBA==', false);
+it('keeps short edited config values inline as ordinary source edits', () => {
+	const test = setup('AQIDBA==');
 	const revision = test.state.projectChange.revision;
+	const compilerRevision = test.state.compilerInputRevision;
 	test.focus(1);
 	test.key('F');
 	test.key('F');
 	expect(test.sourceBlock.code[1]).toBe('; @config testData.kick AQIDBA==');
-	expect(test.sourceBlock.code[2]).toMatch(/^; @config testData.other \[long:\d+\]$/);
+	expect(test.sourceBlock.code[2]).toBe('; @config testData.other /wIDBA==');
 	expect(test.block.code[2]).toBe('; @hex testData.other');
 	expect(test.bytes(1)).toEqual(Uint8Array.of(255, 2, 3, 4));
-	expect(test.state.projectChange).toMatchObject({ revision: revision + 1, kind: 'edit' });
-	const source = [...test.sourceBlock.code];
+	expect(test.state.projectChange).toEqual({ revision: revision + 1, kind: 'edit', history: 'debounced' });
 	test.key('a');
 	test.key('a');
-	expect(test.sourceBlock.code).toEqual(source);
+	expect(test.sourceBlock.code[2]).toBe('; @config testData.other /6oDBA==');
 	expect(test.bytes(1)).toEqual(Uint8Array.of(255, 170, 3, 4));
-	expect(test.state.projectChange).toEqual({ revision: revision + 2, kind: 'longArgument' });
+	expect(test.state.projectChange).toEqual({ revision: revision + 2, kind: 'edit', history: 'debounced' });
+	expect(test.state.project.longDirectiveArguments.size).toBe(0);
+	expect(test.state.compilerInputRevision).toBe(compilerRevision + 2);
 });
 
 it('keeps multiple editors of a config value synchronized with independent navigation', () => {

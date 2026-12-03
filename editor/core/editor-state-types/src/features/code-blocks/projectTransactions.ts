@@ -42,14 +42,12 @@ export interface DirectiveArgumentEdit {
 	argumentIndex: number;
 	/** Replacement token; omit to remove an existing argument. An index at the end appends an argument. */
 	value?: string;
-	/** Store an inline argument as a reference. Existing references are always updated in place. */
-	preferReference?: boolean;
 }
 
 /** Synchronous project mutation and settlement. Callers own edit-mode policy; the compiler validates the source. */
 export interface ProjectTransactions {
 	apply(plan: ProjectEditPlan, options?: ProjectEditOptions): ProjectEditResult;
-	/** Edit directive arguments in one transaction. In-place reference updates stay outside history. */
+	/** Edit directive arguments in one transaction. Long values are compacted and existing references are updated in place outside history. */
 	setDirectiveArguments(edits: readonly DirectiveArgumentEdit[], options?: ProjectEditOptions): boolean;
 	/** Capture detached authored source and retained draft facts, without generated source or view state. */
 	capture(): EditorProjectSnapshot;

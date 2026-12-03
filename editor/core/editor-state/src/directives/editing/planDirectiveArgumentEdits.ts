@@ -34,18 +34,16 @@ function editDirective(
 			if (previous !== undefined) args.push(previous);
 			continue;
 		}
-		const { value, preferReference } = edit;
+		const { value } = edit;
 		if (value === undefined) {
 			sourceChanged ||= previous !== undefined;
 		} else if (reference !== undefined) {
 			longArgumentUpdates.set(reference, value);
 			args.push(reference);
-		} else if (preferReference) {
-			args.push(longArguments.create(value));
-			sourceChanged = true;
 		} else {
-			args.push(value);
-			sourceChanged ||= previous !== value;
+			const argument = longArguments.compactArgument(value);
+			args.push(argument);
+			sourceChanged ||= previous !== argument;
 		}
 	}
 	return sourceChanged ? args : undefined;

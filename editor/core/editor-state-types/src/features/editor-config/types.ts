@@ -1,5 +1,4 @@
 import type { ProjectGroupPath } from '@8f4e/language-spec';
-import type { CodeError } from '../../shared/types';
 import type { EditorCodeBlock, ParsedDirectiveRecord } from '../code-blocks/types';
 
 export interface JSONSchemaLike {
@@ -78,6 +77,12 @@ export interface EditorConfigEntry {
 /** A value supplied by a provider for one of the source block's directives. */
 export type EditorConfigProviderEntry = Pick<EditorConfigEntry, 'path' | 'value' | 'sourceLineIndex'>;
 
+/** A provider diagnostic within the source block being collected. */
+export interface EditorConfigProviderDiagnostic {
+	sourceLineIndex: number;
+	message: string;
+}
+
 export interface EditorConfigProviderSource {
 	block: Pick<EditorCodeBlock, 'creationIndex' | 'projectPath' | 'name' | 'blockType' | 'readOnly'>;
 	groupPath: ProjectGroupPath;
@@ -90,7 +95,7 @@ export interface EditorConfigProvider {
 	readonly diagnosticLabel: string;
 	collect(source: EditorConfigProviderSource): {
 		entries: readonly EditorConfigProviderEntry[];
-		errors?: readonly CodeError[];
+		errors?: readonly EditorConfigProviderDiagnostic[];
 	};
 	/** Optionally write back a resolved value to this provider's owning source. */
 	write?(block: EditorCodeBlock, source: EditorConfigSource, value: EditorConfigPrimitiveValue): boolean;

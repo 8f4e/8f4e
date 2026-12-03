@@ -170,7 +170,12 @@ describe('@config directive', () => {
 		]);
 
 		expect(result.configEntries).toEqual([]);
-		expect(result.errors).toHaveLength(3);
-		expect(result.errors.every(error => error.message.includes('requires exactly 2 arguments'))).toBe(true);
+		expect(result.errors).toEqual(
+			[1, 2, 3].map(lineNumber => ({
+				codeBlockId: 0,
+				lineNumber,
+				message: '@config requires exactly 2 arguments: <path> <value>',
+			}))
+		);
 	});
 });

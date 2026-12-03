@@ -31,6 +31,12 @@ it('registers the directive provider and writes its value argument through proje
 		errors: [],
 	});
 	expect(
+		registeredProvider.collect({ block, groupPath: '', directives: [{ ...directive, args: ['bin.kick'] }] })
+	).toEqual({
+		entries: [],
+		errors: [{ sourceLineIndex: 2, message: '@config requires exactly 2 arguments: <path> <value>' }],
+	});
+	expect(
 		registeredProvider.write!(
 			block,
 			{ providerId: 'config-directive', writable: true, codeBlockId: 7, sourceLineIndex: 2, value: 'AQIDBA==' },
@@ -38,7 +44,7 @@ it('registers the directive provider and writes its value argument through proje
 		)
 	).toBe(true);
 	expect(setDirectiveArguments).toHaveBeenCalledWith([
-		{ codeBlock: block, directive, argumentIndex: 1, value: 'AgIDBA==', preferReference: true },
+		{ codeBlock: block, directive, argumentIndex: 1, value: 'AgIDBA==' },
 	]);
 	uninstall();
 	expect(dispose).toHaveBeenCalledOnce();

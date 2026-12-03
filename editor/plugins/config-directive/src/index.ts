@@ -1,6 +1,6 @@
 import type {
-	CodeError,
 	EditorConfigProvider,
+	EditorConfigProviderDiagnostic,
 	EditorConfigProviderEntry,
 	ProjectTransactions,
 	RegisterEditorConfigProvider,
@@ -11,16 +11,15 @@ type DirectiveArgumentWriter = Pick<ProjectTransactions, 'setDirectiveArguments'
 function createConfigDirectiveProvider(projectTransactions: DirectiveArgumentWriter): EditorConfigProvider {
 	return {
 		diagnosticLabel: '@config',
-		collect: ({ block, directives }) => {
+		collect: ({ directives }) => {
 			const entries: EditorConfigProviderEntry[] = [];
-			const errors: CodeError[] = [];
+			const errors: EditorConfigProviderDiagnostic[] = [];
 			for (const { name, args, sourceLineIndex } of directives) {
 				if (name !== 'config') continue;
 				if (args.length !== 2) {
 					errors.push({
-						lineNumber: sourceLineIndex,
+						sourceLineIndex,
 						message: '@config requires exactly 2 arguments: <path> <value>',
-						codeBlockId: block.creationIndex,
 					});
 					continue;
 				}
@@ -37,7 +36,6 @@ function createConfigDirectiveProvider(projectTransactions: DirectiveArgumentWri
 					directive,
 					argumentIndex: 1,
 					value: String(value),
-					preferReference: typeof value === 'string',
 				},
 			]);
 		},

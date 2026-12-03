@@ -36,7 +36,9 @@ export function collectProviderEntries(
 				...(moduleId ? { moduleId } : {}),
 			});
 		}
-		if (result.errors) errors.push(...result.errors);
+		for (const { sourceLineIndex, message } of result.errors ?? []) {
+			errors.push({ codeBlockId: block.creationIndex, lineNumber: sourceLineIndex, message });
+		}
 	}
 	// Providers share the same spatial/line-order precedence as ordinary source edits.
 	entries.sort((first, second) => first.sourceLineIndex - second.sourceLineIndex);

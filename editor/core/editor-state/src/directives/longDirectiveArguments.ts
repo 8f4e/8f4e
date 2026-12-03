@@ -77,12 +77,15 @@ export class LongDirectiveArguments {
 		return true;
 	}
 
+	/** Store a long argument as a reference; preserve short values and authored labels inline. */
+	compactArgument(argument: string): string {
+		if (argument.length <= MAX_INLINE_ARGUMENT_LENGTH || isLongDirectiveArgumentReference(argument)) return argument;
+		return this.create(argument);
+	}
+
 	compact(code: readonly string[]): string[] {
 		if (!code.some(line => line.length > MAX_INLINE_ARGUMENT_LENGTH)) return [...code];
-		return mapDirectiveArguments(code, argument => {
-			if (argument.length <= MAX_INLINE_ARGUMENT_LENGTH || isLongDirectiveArgumentReference(argument)) return argument;
-			return this.create(argument);
-		});
+		return mapDirectiveArguments(code, argument => this.compactArgument(argument));
 	}
 }
 

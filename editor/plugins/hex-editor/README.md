@@ -17,8 +17,9 @@ Page Up and Page Down move by a page. Click or drag the scrollbar to reach addit
 In edit mode, type two hexadecimal digits to replace the selected byte of a writable value and advance to the next byte. Moving the
 selection or leaving the widget cancels an incomplete byte. Missing config paths and invalid base64 values are reported
 on the directive. The plugin does not insert or remove bytes. Writes go through the generic config provider API;
-the provider owns persistence. The `@config` provider stores edited strings as long argument references, and a
-read-only provider can supply values for viewing without enabling byte edits. The plugin never accesses runtime memory and does not implement
+the provider owns persistence. With `@config`, short values stay inline and follow ordinary source history, while
+long argument references are updated in place. A read-only provider can supply values for viewing without enabling
+byte edits. The plugin never accesses runtime memory and does not implement
 its own undo/redo history.
 
 The default and gallery editors lazy-load the plugin when `@hex` is present in the current view. Other hosts can install
