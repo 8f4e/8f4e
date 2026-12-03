@@ -32,7 +32,7 @@ describe('plot plugin', () => {
 				'moduleEnd',
 			]);
 			test.render();
-			expect(test.block.gaps.get(2)?.size).toBe(8);
+			expect(test.block.gaps.find(gap => gap.displayRow === 2)?.heightInRows).toBe(8);
 			expect(test.draw.drawFill).toHaveBeenCalledWith(
 				0,
 				0,
@@ -96,7 +96,7 @@ describe('plot plugin', () => {
 	it('is optional, releases layout and drawing, and keeps editors independent', async () => {
 		const omitted = await setupCompiledBlockTest(source, { blockName: 'audio' });
 		omitted.render();
-		expect(omitted.block.gaps.size).toBe(0);
+		expect(omitted.block.gaps.length).toBe(0);
 		expect(omitted.draw.drawFill).not.toHaveBeenCalled();
 		const first = await setup(source);
 		const second = await setup(source);
@@ -104,7 +104,7 @@ describe('plot plugin', () => {
 		first.update(source);
 		first.render();
 		second.render();
-		expect(first.block.gaps.size).toBe(0);
+		expect(first.block.gaps.length).toBe(0);
 		expect(first.draw.drawFill).not.toHaveBeenCalled();
 		expect(second.draw.drawFill).toHaveBeenCalled();
 	});

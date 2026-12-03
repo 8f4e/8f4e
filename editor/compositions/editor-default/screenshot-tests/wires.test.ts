@@ -106,11 +106,13 @@ async function setup(text = source, plugins: readonly EditorPlugin[] = [connecto
 
 function registerSourceText(context: EditorPluginContext) {
 	const glyphsByBlock = new WeakMap<object, GlyphIds[]>();
-	const removePreparation = context.layout.subscribe(({ codeBlock }) => {
-		glyphsByBlock.set(
-			codeBlock,
-			codeBlock.displayModel.lines.map(line => textToGlyphIds(line.text))
-		);
+	const removePreparation = context.layout.subscribe({
+		settled: ({ codeBlock }) => {
+			glyphsByBlock.set(
+				codeBlock,
+				codeBlock.displayModel.lines.map(line => textToGlyphIds(line.text))
+			);
+		},
 	});
 	const removeText = context.renderRegistry.registerCodeBlockDrawer(({ draw, state, codeBlock }) => {
 		codeBlock.displayModel.lines.forEach((line, row) =>

@@ -1,68 +1,99 @@
 import type {
 	CodeBlockLayoutContext,
 	CodeBlockLayoutContribution,
+	CodeBlockLayoutSubscription,
 	EditorCodeBlock,
 	EditorLayoutRegistry,
+	GapRequest,
 } from '@8f4e/editor-state-types';
+import { getResolvedGap } from './updateBlockGaps';
+
+export interface LayoutGapRequest extends Readonly<GapRequest> {
+	readonly contributionId: number;
+	readonly requestIndex: number;
+	order: number;
+}
+
+export interface BlockLayoutRequests {
+	gaps: readonly LayoutGapRequest[];
+	minGridWidth?: number;
+}
 
 export interface LayoutRegistry extends EditorLayoutRegistry {
-	getContribution: (codeBlock: EditorCodeBlock) => CodeBlockLayoutContribution;
-	publish: (context: CodeBlockLayoutContext) => void;
+	getContribution: (codeBlock: EditorCodeBlock) => BlockLayoutRequests;
+	publishRequests: (context: CodeBlockLayoutContext) => void;
+	publishSettled: (context: CodeBlockLayoutContext) => void;
 }
 
 export function createLayoutRegistry(onChange: (codeBlock?: EditorCodeBlock) => void): LayoutRegistry {
-	const contributions = new Set<WeakMap<EditorCodeBlock, CodeBlockLayoutContribution>>();
-	const listeners = new Set<(context: CodeBlockLayoutContext) => void>();
+	const contributions = new Map<
+		number,
+		{ order: number; values: WeakMap<EditorCodeBlock, CodeBlockLayoutContribution> }
+	>();
+	let nextContributionId = 0;
+	const subscriptions = new Set<CodeBlockLayoutSubscription>();
 	return {
-		createContribution: () => {
+		createContribution: ({ order = 0 } = {}) => {
+			const contributionId = nextContributionId++;
 			const values = new WeakMap<EditorCodeBlock, CodeBlockLayoutContribution>();
-			contributions.add(values);
+			contributions.set(contributionId, { order, values });
 			return {
 				update: (codeBlock, value) => {
 					const previous = values.get(codeBlock);
 					if (
 						previous?.minGridWidth === value.minGridWidth &&
-						(previous?.verticalSpaceAfterSourceLine.length ?? 0) === value.verticalSpaceAfterSourceLine.length &&
-						value.verticalSpaceAfterSourceLine.every((space, index) => {
-							const old = previous!.verticalSpaceAfterSourceLine[index];
-							return old.sourceLineIndex === space.sourceLineIndex && old.heightInRows === space.heightInRows;
+						(previous?.gaps.length ?? 0) === value.gaps.length &&
+						value.gaps.every((space, index) => {
+							const old = previous!.gaps[index];
+							return (
+								old.sourceLineIndex === space.sourceLineIndex &&
+								old.heightInRows === space.heightInRows &&
+								old.focusTarget === space.focusTarget
+							);
 						})
 					)
-						return;
+						return false;
 					values.set(codeBlock, {
 						minGridWidth: value.minGridWidth,
-						verticalSpaceAfterSourceLine: value.verticalSpaceAfterSourceLine.map(space => ({ ...space })),
+						gaps: value.gaps.map(space => ({ ...space })),
 					});
 					onChange(codeBlock);
+					return true;
 				},
+				getGap: (codeBlock, requestIndex) => getResolvedGap(codeBlock, contributionId, requestIndex),
 				remove: codeBlock => {
 					if (values.delete(codeBlock)) onChange(codeBlock);
 				},
 				dispose: () => {
-					if (contributions.delete(values)) onChange();
+					if (contributions.delete(contributionId)) onChange();
 				},
 			};
 		},
-		subscribe: listener => {
-			listeners.add(listener);
+		subscribe: subscription => {
+			subscriptions.add(subscription);
 			onChange();
 			return () => {
-				listeners.delete(listener);
+				subscriptions.delete(subscription);
 			};
 		},
 		getContribution: codeBlock => {
-			const verticalSpaceAfterSourceLine: CodeBlockLayoutContribution['verticalSpaceAfterSourceLine'][number][] = [];
+			const gaps: LayoutGapRequest[] = [];
 			let minGridWidth: number | undefined;
-			for (const values of contributions) {
+			for (const [contributionId, { order, values }] of contributions) {
 				const value = values.get(codeBlock);
 				if (!value) continue;
-				verticalSpaceAfterSourceLine.push(...value.verticalSpaceAfterSourceLine);
+				value.gaps.forEach((request, requestIndex) => {
+					gaps.push({ ...request, contributionId, requestIndex, order });
+				});
 				if (value.minGridWidth !== undefined) minGridWidth = Math.max(minGridWidth ?? 0, value.minGridWidth);
 			}
-			return { verticalSpaceAfterSourceLine, minGridWidth };
+			return { gaps, minGridWidth };
 		},
-		publish: context => {
-			for (const listener of listeners) listener(context);
+		publishRequests: context => {
+			for (const subscription of subscriptions) subscription.request?.(context);
+		},
+		publishSettled: context => {
+			for (const subscription of subscriptions) subscription.settled?.(context);
 		},
 	};
 }

@@ -1,12 +1,11 @@
-import { serializeDirectiveComments } from '../directiveRecords';
-import { parseDirectiveLineRecords } from '../parseDirectiveLineRecords';
+import { serializeDirectiveComment } from '../directiveRecords';
+import { rewriteDirectives } from './rewriteDirectives';
 
 /**
- * Updates the arguments of all existing directive lines in code.
+ * Updates the complete argument list of every matching directive in code.
  *
- * For each line containing the named directive, calls the updater with the
- * current args and replaces the line with the canonical form using the
- * returned args.
+ * Passes all arguments, including continuation lines, to the updater and replaces
+ * the logical directive with a canonical single-line form.
  *
  * @param code - Array of code lines
  * @param name - Directive name to update (e.g., 'group')
@@ -21,15 +20,9 @@ import { parseDirectiveLineRecords } from '../parseDirectiveLineRecords';
  * ```
  */
 export function updateDirectiveArgs(code: string[], name: string, updater: (args: string[]) => string[]): string[] {
-	return code.map(line => {
-		const { commentStart, records: directives } = parseDirectiveLineRecords(line);
-		if (directives.length === 0 || directives.every(directive => directive.name !== name)) {
-			return line;
-		}
-
-		const serialized = serializeDirectiveComments(
-			directives.map(directive => (directive.name === name ? { name, args: updater(directive.args) } : directive))
-		)!;
-		return directives[0].isTrailing ? line.slice(0, commentStart) + serialized : serialized;
-	});
+	return rewriteDirectives(
+		code,
+		name,
+		(args, instructionPrefix) => (instructionPrefix ?? '') + serializeDirectiveComment(name, updater(args))
+	);
 }

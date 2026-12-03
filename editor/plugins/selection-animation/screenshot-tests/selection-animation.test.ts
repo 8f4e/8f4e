@@ -40,11 +40,13 @@ test('renders two phases of the selection animation', async () => {
 				id: 'fixture-text',
 				setup: ({ renderRegistry, layout }) => {
 					const glyphsByBlock = new WeakMap<object, GlyphIds[]>();
-					const removePreparation = layout.subscribe(({ codeBlock }) => {
-						glyphsByBlock.set(
-							codeBlock,
-							codeBlock.displayModel.lines.map(line => textToGlyphIds(line.text))
-						);
+					const removePreparation = layout.subscribe({
+						settled: ({ codeBlock }) => {
+							glyphsByBlock.set(
+								codeBlock,
+								codeBlock.displayModel.lines.map(line => textToGlyphIds(line.text))
+							);
+						},
 					});
 					const removeDrawer = renderRegistry.registerCodeBlockDrawer(({ draw, state, codeBlock }) => {
 						codeBlock.code.forEach((line, row) =>

@@ -52,7 +52,7 @@ export function registerCrossfadeInteraction(
 					x >= codeBlock.x + value.x - state.viewport.x &&
 					x <= codeBlock.x + value.x + value.width - state.viewport.x &&
 					y >= codeBlock.y + value.y - state.viewport.y &&
-					y <= codeBlock.y + value.y + value.height - state.viewport.y
+					y < codeBlock.y + value.y + value.height - state.viewport.y
 			);
 
 		if (!crossfade) {

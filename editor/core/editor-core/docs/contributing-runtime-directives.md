@@ -57,7 +57,7 @@ Typical structure:
 directives/
   directiveRecords.ts
   parseBlockDirectives.ts
-  parseDirectiveLineRecords.ts
+  parseDirectiveLineRecord.ts
   block/
     positionDirective.ts
     positionDirective.test.ts
@@ -66,6 +66,7 @@ directives/
   editing/
     index.ts
     removeDirective.ts
+    rewriteDirectives.ts
     upsertDirective.ts
     updateDirectiveArgs.ts
 ```
@@ -111,10 +112,10 @@ Plugins can consume cached records from their project-change or layout subscript
    stops from those records.
 2. Core calculates dimensions, display rows, source-line gaps, and cursor coordinates using the retained facts,
    current selection, and independent layout requests. It does not reparse source.
-3. Layout subscribers receive the calculated block and current state. A plugin can read directives or other inputs,
-   update its requests, and derive private widget geometry.
-4. Changed requests trigger recalculation; unchanged requests do nothing. Core completes these calculations
-   synchronously before emitting `codeBlockLayoutsChanged`, which the code-rendering plugin uses to refresh prepared text.
+3. Request subscribers receive provisional geometry and current state. A plugin reads directives or other inputs and
+   updates its requests. Changed requests trigger recalculation; unchanged requests do nothing.
+4. Once all requests settle, settled subscribers derive private widget geometry once per affected block. Core then
+   emits `codeBlockLayoutsChanged`, which the code-rendering plugin uses to refresh prepared text.
 
 The layout service works independently of directives. A plugin without any directive can use it, for example to
 reserve space after asynchronously loaded data arrives.
@@ -129,8 +130,8 @@ import { removeDirective, upsertDirective, updateDirectiveArgs } from '../editin
 
 ### `removeDirective(code, name)`
 
-Removes every matching directive, preserving other directives and any instruction before a trailing comment.
-A standalone comment line is removed when it has no remaining directives.
+Removes every matching directive and its continuation lines, preserving other directives and any instruction before
+a trailing comment.
 
 ```ts
 // Remove all ; @group lines
@@ -151,7 +152,8 @@ code = upsertDirective(code, 'hide');
 
 ### `updateDirectiveArgs(code, name, updater)`
 
-Updates the arguments of all existing directive lines with the given name. Useful when you need to modify args without changing line placement.
+Updates the complete arguments of all existing directives with the given name, including any continuation lines.
+Each replacement uses a canonical single-line form at its original directive's position.
 
 ```ts
 // Set the requested nonstick mode on ; @group directive
@@ -178,7 +180,7 @@ Core stores source-owned facts on `EditorCodeBlock`, including `hideAfterSourceL
 The display model, containing visible rows and their mappings to source lines, is built separately during layout.
 Layout types live separately in
 `editor-state-types/src/features/code-blocks/layout.ts`: `CodeBlockLayoutContribution`, `EditorLayoutContribution`,
-`CodeBlockLayoutContext`, and `EditorLayoutRegistry`. Keep feature-specific widget models private to their plugins.
+`CodeBlockLayoutContext`, `LayoutGap`, and `EditorLayoutRegistry`. Keep feature-specific widget models private to their plugins.
 
 ## Adding a New Directive
 
@@ -224,13 +226,12 @@ handles the common syntax:
 
 ```txt
 ; @directiveName argument1 argument2 ...
-; @directiveName argument1 @otherDirective
+; @otherDirective
 int value 0 ; @directiveName argument1
 ```
 
-Multiple directives may share one comment line. Shared syntax utilities parse
-one directive record per `@name` token, and source-editing helpers must preserve
-unrelated directives on the same line.
+Shared syntax utilities parse at most one directive record per source line. Every token after its name is an
+argument, even if it looks like another directive. Use separate source lines for additional directives.
 
 Standalone and trailing comments share the same syntax for every directive. Placement is never an opt-in rule.
 Plugins may use source context for feature-specific interpretation, such as inferring a watch target from a declaration.
@@ -264,22 +265,29 @@ A plugin receives `layout` in its setup context. Create an owner for requests an
 ```ts
 const contribution = layout.createContribution();
 contribution.update(codeBlock, {
-  verticalSpaceAfterSourceLine: [{ sourceLineIndex: 2, heightInRows: 2 }],
+  gaps: [{ sourceLineIndex: 2, heightInRows: 2 }],
   minGridWidth: 40,
 });
 ```
 
-Source lines are zero-based; heights use editor rows and widths use editor columns. Space after the same line adds
-across owners; minimum widths combine by maximum. Core maps source lines to display rows and skips hidden lines.
+Source lines are zero-based; heights use editor rows and widths use editor columns. Gaps after the same line remain
+independent and are stacked by contribution order, then registration and request order. Minimum widths combine by maximum.
+Core maps source lines to display rows and skips hidden lines. Resolve a request using
+`contribution.getGap(codeBlock, requestIndex)`, which returns a visible `LayoutGap` or `undefined`; multiply
+`startGridRow` and `heightInRows` by the vertical grid size for block-local geometry. Use the same settled geometry
+for drawing and hit testing rather than calculating offsets in the plugin.
 `remove(codeBlock)` clears one block and `dispose()` removes all requests belonging to that owner.
 
-Subscribe with `layout.subscribe(({ codeBlock, state }) => { ... })`. The callback runs for the current visible blocks
-immediately and whenever their layout is calculated, including source, font, metadata, and contribution changes.
-Dimensions, display rows, gaps, cursor coordinates, and cached directive records are current. Match records through
+Subscribe with `layout.subscribe({ request, settled })`. Both callbacks receive `{ codeBlock, state }`; either may be
+omitted. Request callbacks run during layout calculation and can replace their requests. Settled callbacks run once
+after all requests settle, including source, font, selection and contribution changes. Match records through
 `matchRuntimeDirectives` if your feature uses directives; other features can derive requests from different inputs.
 
-Subscribers may replace their own requests. An unchanged value is a no-op; changed values cause another calculation
-before rendering. Keep geometry in a private map shared by drawing and hit testing. Coordinates are relative to the
+An unchanged request is a no-op; changed values cause another calculation before settled callbacks. Keep geometry
+in a private map shared by drawing and hit testing, and do not submit new requests in the settled callback. An optional
+`focusTarget` symbol identifies a plugin-owned widget independently of request order; reuse it across layout passes.
+It carries no input behavior.
+Coordinates are relative to the
 block; viewport placement remains core-owned. Unsubscribe before disposing requests so callbacks cannot resubmit them.
 Plugins own every subscription and contribution disposer. Layout changes do not edit source or trigger compilation.
 

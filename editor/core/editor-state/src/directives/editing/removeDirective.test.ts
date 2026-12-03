@@ -73,23 +73,23 @@ describe('removeDirective', () => {
 		expect(code).toEqual(original);
 	});
 
-	it('should preserve other directives on the same line', () => {
+	it('removes directive-like arguments with their owning directive', () => {
 		const code = ['module test', '; @custom myGroup @testDirective', 'moduleEnd'];
 		const result = removeDirective(code, 'custom');
-		expect(result).toEqual(['module test', '; @testDirective', 'moduleEnd']);
+		expect(result).toEqual(['module test', 'moduleEnd']);
 	});
 
 	it('removes a trailing directive without removing the instruction', () => {
 		expect(removeDirective(['  int gate 0 ; @testDirective'], 'testDirective')).toEqual(['  int gate 0']);
 	});
 
-	it('preserves neighboring trailing directives and the instruction', () => {
-		expect(removeDirective(['int gate 0 ; @testDirective @watch'], 'testDirective')).toEqual(['int gate 0 ; @watch']);
+	it('removes all arguments of a trailing directive while preserving the instruction', () => {
+		expect(removeDirective(['int gate 0 ; @testDirective @watch'], 'testDirective')).toEqual(['int gate 0']);
 	});
 
-	it('preserves preceding trailing directives on a block declaration', () => {
+	it('does not remove a directive-like token from another directive', () => {
 		expect(removeDirective(['module test ; @pos 2 3 @hide', 'moduleEnd'], 'hide')).toEqual([
-			'module test ; @pos 2 3',
+			'module test ; @pos 2 3 @hide',
 			'moduleEnd',
 		]);
 	});

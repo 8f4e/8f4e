@@ -94,7 +94,7 @@ it('centers the error source line with reserved rows above it and preserves sour
 	const test = setup();
 	test.addError();
 	const contribution = test.store.layout.createContribution();
-	contribution.update(test.block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 0, heightInRows: 3 }] });
+	contribution.update(test.block, { gaps: [{ sourceLineIndex: 0, heightInRows: 3 }] });
 	const revision = test.state.projectChange.revision;
 	const compilerRevision = test.state.compilerInputRevision;
 	const viewportChanged = vi.fn();

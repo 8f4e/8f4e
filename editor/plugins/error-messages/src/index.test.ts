@@ -59,10 +59,10 @@ describe('error messages plugin', () => {
 	it('prepares errors reported before the grid is available when layout initializes', () => {
 		const test = setup({}, false);
 		test.store.set('codeErrors.custom', [{ codeBlockId: 7, lineNumber: 2, message: 'Early error' }]);
-		expect(test.block.gaps.size).toBe(0);
+		expect(test.block.gaps.length).toBe(0);
 
 		setGridSize(test.state, test.events, TEST_GRID_SIZE);
-		expect(test.block.gaps.get(2)?.size).toBe(2);
+		expect(test.block.gaps.find(gap => gap.displayRow === 2)?.heightInRows).toBe(2);
 		test.render();
 		expect(test.drawGlyphs).toHaveBeenLastCalledWith(0, 64, textToGlyphIds(' Early error'), expect.any(Number));
 	});
@@ -75,12 +75,12 @@ describe('error messages plugin', () => {
 			{ codeBlock: test.block, code: ['module target', '; @hide', 'push 1', 'drop', 'moduleEnd'] },
 		]);
 		test.render();
-		expect(test.block.gaps.size).toBe(0);
+		expect(test.block.gaps.length).toBe(0);
 		expect(test.drawGlyphs).not.toHaveBeenCalled();
 		expect(test.state.codeErrors.custom).toBe(errors);
 		applyCodeBlockSourceEdits(test.store, [{ codeBlock: test.block, code: original }]);
 		test.render();
-		expect(test.block.gaps.get(2)?.size).toBe(2);
+		expect(test.block.gaps.find(gap => gap.displayRow === 2)?.heightInRows).toBe(2);
 		expect(test.drawGlyphs).toHaveBeenLastCalledWith(0, 64, textToGlyphIds(' Hidden error'), expect.any(Number));
 	});
 
@@ -91,9 +91,13 @@ describe('error messages plugin', () => {
 		const revision = test.state.projectChange.revision;
 		const compilerRevision = test.state.compilerInputRevision;
 		const other = test.store.layout.createContribution();
-		other.update(test.block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 2, heightInRows: 3 }] });
+		other.update(test.block, { gaps: [{ sourceLineIndex: 2, heightInRows: 3 }] });
 		test.render();
-		expect(test.block.gaps.get(2)?.size).toBe(7);
+		expect(test.block.gaps.map(gap => [gap.startGridRow, gap.heightInRows])).toEqual([
+			[3, 3],
+			[6, 2],
+			[8, 2],
+		]);
 		expect(test.drawFill.mock.calls.map(([, y, , , height]) => [y, height])).toEqual([
 			[96, 32],
 			[128, 32],
@@ -112,10 +116,10 @@ describe('error messages plugin', () => {
 
 	it('rewraps messages when layout width changes and recalculates positions for the font grid', () => {
 		const test = setup({ custom: [{ codeBlockId: 7, lineNumber: 2, message: 'a long error message '.repeat(12) }] });
-		const rows = test.block.gaps.get(2)!.size;
+		const rows = test.block.gaps.find(gap => gap.displayRow === 2)!.heightInRows;
 		const width = test.store.layout.createContribution();
-		width.update(test.block, { minGridWidth: 300, verticalSpaceAfterSourceLine: [] });
-		expect(test.block.gaps.get(2)!.size).toBeLessThan(rows);
+		width.update(test.block, { minGridWidth: 300, gaps: [] });
+		expect(test.block.gaps.find(gap => gap.displayRow === 2)!.heightInRows).toBeLessThan(rows);
 		test.state.viewport.vGrid = 10;
 		test.state.viewport.hGrid = 20;
 		test.events.dispatch('gridSizeChanged');
@@ -130,18 +134,18 @@ describe('error messages plugin', () => {
 		test.render();
 		expect(test.drawGlyphs).toHaveBeenLastCalledWith(0, 64, textToGlyphIds(' Changed error'), expect.any(Number));
 		test.store.set('codeErrors.custom', []);
-		expect(test.block.gaps.size).toBe(0);
+		expect(test.block.gaps.length).toBe(0);
 		test.drawGlyphs.mockClear();
 		test.render();
 		expect(test.drawGlyphs).not.toHaveBeenCalled();
 		test.store.set('codeErrors.custom', [{ codeBlockId: 7, lineNumber: 2, message: 'Retained error' }]);
 		test.dispose();
 		expect(test.state.codeErrors.custom).toHaveLength(1);
-		expect(test.block.gaps.size).toBe(0);
+		expect(test.block.gaps.length).toBe(0);
 		test.store.set('codeErrors.custom', [{ codeBlockId: 7, lineNumber: 2, message: 'After disposal' }]);
 		test.render();
 		expect(test.drawGlyphs).not.toHaveBeenCalled();
-		expect(test.block.gaps.size).toBe(0);
+		expect(test.block.gaps.length).toBe(0);
 	});
 
 	it('matches group and document errors by block identity', () => {

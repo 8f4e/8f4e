@@ -82,17 +82,11 @@ describe('parseBlockDirectives', () => {
 		]);
 	});
 
-	it('should parse multiple directives from a single comment line', () => {
+	it('treats later directive-like tokens as arguments of the first directive', () => {
 		expect(parseBlockDirectives(['; @pos 1 2 @testDirective'])).toEqual([
 			{
 				name: 'pos',
-				args: ['1', '2'],
-				sourceLineIndex: 0,
-				isTrailing: false,
-			},
-			{
-				name: 'testDirective',
-				args: [],
+				args: ['1', '2', '@testDirective'],
 				sourceLineIndex: 0,
 				isTrailing: false,
 			},

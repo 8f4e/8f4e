@@ -1,5 +1,5 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
-import { displayRowToGridRow, matchRuntimeDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
+import { matchRuntimeDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
 import { getCodeBlockMemoryScope, resolveMemoryAddress } from '@8f4e/editor-state/memory';
 import type { EditorCodeBlock, EditorLayoutRegistry } from '@8f4e/editor-state-types';
 import { createCrossfadeDirectiveData } from '../helpers/data';
@@ -11,22 +11,22 @@ export function registerCrossfadePreparation(
 	crossfadesByBlock: WeakMap<EditorCodeBlock, Crossfade[]>
 ): () => void {
 	const contribution = layout.createContribution();
-	const unsubscribe = subscribeToBlockPreparation(
-		store,
-		layout,
-		'compiler.result',
-		({ codeBlock: graphicData, state }, reason) => {
+	const unsubscribe = subscribeToBlockPreparation(store, layout, 'compiler.result', {
+		request: ({ codeBlock: graphicData }) => {
 			const items = matchRuntimeDirectives(graphicData.parsedDirectives, [{ name: 'crossfade' }]).flatMap(directive => {
 				const data = createCrossfadeDirectiveData(directive.args, directive.sourceLineIndex);
 				return data ? [data] : [];
 			});
-			if (reason === 'layout') {
-				contribution.update(graphicData, {
-					verticalSpaceAfterSourceLine: items.map(data => ({ sourceLineIndex: data.lineNumber, heightInRows: 2 })),
-				});
-			}
+			contribution.update(graphicData, {
+				gaps: items.map(data => ({ sourceLineIndex: data.lineNumber, heightInRows: 2 })),
+			});
+			return items;
+		},
+		settled: ({ codeBlock: graphicData, state }, items = []) => {
 			crossfadesByBlock.set(graphicData, []);
-			items.forEach(data => {
+			items.forEach((data, index) => {
+				const gap = contribution.getGap(graphicData, index);
+				if (!gap) return;
 				const scope = getCodeBlockMemoryScope(graphicData);
 				const leftMemory = resolveMemoryAddress(state, scope, data.leftMemoryId);
 				const rightMemory = resolveMemoryAddress(state, scope, data.rightMemoryId);
@@ -49,16 +49,15 @@ export function registerCrossfadePreparation(
 					return;
 				}
 
-				const displayRow = graphicData.displayModel.sourceLineIndexToDisplayRow[data.lineNumber] ?? data.lineNumber;
 				const width = graphicData.width - (graphicData.lineNumberColumnWidth + 2) * state.viewport.vGrid;
 				const handleWidth = Math.min(state.viewport.vGrid, width);
 				const trackWidth = Math.max(width - handleWidth, 1);
 
 				crossfadesByBlock.get(graphicData)!.push({
 					width,
-					height: state.viewport.hGrid * 2,
+					height: state.viewport.hGrid * gap.heightInRows,
 					x: (graphicData.lineNumberColumnWidth + 2) * state.viewport.vGrid,
-					y: (displayRowToGridRow(displayRow, graphicData.gaps) + 1) * state.viewport.hGrid,
+					y: gap.startGridRow * state.viewport.hGrid,
 					leftWordAddress: left.allocationUnitAddress,
 					rightWordAddress: right.allocationUnitAddress,
 					handleWidth,
@@ -66,8 +65,8 @@ export function registerCrossfadePreparation(
 					centerX: Math.floor(trackWidth / 2),
 				});
 			});
-		}
-	);
+		},
+	});
 	return () => {
 		unsubscribe();
 		contribution.dispose();

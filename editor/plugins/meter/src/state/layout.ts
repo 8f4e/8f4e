@@ -1,5 +1,5 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
-import { displayRowToGridRow, matchRuntimeDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
+import { matchRuntimeDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
 import {
 	getCodeBlockMemoryScope,
 	getMemoryTargetAtSourceLine,
@@ -20,38 +20,37 @@ export function registerMeterPreparation(
 	metersByBlock: WeakMap<EditorCodeBlock, Meter[]>
 ): () => void {
 	const contribution = layout.createContribution();
-	const unsubscribe = subscribeToBlockPreparation(
-		store,
-		layout,
-		'compiler.result',
-		({ codeBlock: graphicData, state }, reason) => {
-			const scope = getCodeBlockMemoryScope(graphicData);
+	const unsubscribe = subscribeToBlockPreparation(store, layout, 'compiler.result', {
+		request: ({ codeBlock: graphicData, state }) => {
 			const items = matchRuntimeDirectives(graphicData.parsedDirectives, [{ name: 'meter' }]).flatMap(directive => {
 				const data = createMeterDirectiveData(directive.args, directive.sourceLineIndex);
 				if (!data) return [];
 				const declaration =
 					data.memoryId === undefined ? getMemoryTargetAtSourceLine(state, graphicData, data.lineNumber) : undefined;
 				if (data.memoryId === undefined && !declaration) return [];
+				return [data];
+			});
+			contribution.update(graphicData, {
+				gaps: items.map(data => ({ sourceLineIndex: data.lineNumber, heightInRows: 1 })),
+			});
+			return items;
+		},
+		settled: ({ codeBlock: graphicData, state }, items = []) => {
+			const scope = getCodeBlockMemoryScope(graphicData);
+			metersByBlock.set(graphicData, []);
+			items.forEach((data, index) => {
+				const gap = contribution.getGap(graphicData, index);
+				if (!gap) return;
+				const declaration =
+					data.memoryId === undefined ? getMemoryTargetAtSourceLine(state, graphicData, data.lineNumber) : undefined;
+				if (data.memoryId === undefined && !declaration) return;
 				const access = declaration?.target
 					? { target: declaration.target, options: {} }
 					: prepareMemoryAccess(state, scope, data.memoryId);
 				const read = access && (prepareAddressedRead(access) ?? prepareNumericRead(access));
-				return [{ data, read }];
-			});
-			if (reason === 'layout') {
-				contribution.update(graphicData, {
-					verticalSpaceAfterSourceLine: items.map(({ data }) => ({
-						sourceLineIndex: data.lineNumber,
-						heightInRows: 1,
-					})),
-				});
-			}
-			metersByBlock.set(graphicData, []);
-			items.forEach(({ data, read }) => {
 				if (!read) return;
 				const valueSpec = read.spec;
 
-				const displayRow = graphicData.displayModel.sourceLineIndexToDisplayRow[data.lineNumber] ?? data.lineNumber;
 				const minValue = data.minValueOverride ?? valueSpec.minValue;
 				const maxValue = data.maxValueOverride ?? valueSpec.maxValue;
 				const width = graphicData.width - (graphicData.lineNumberColumnWidth + 2) * state.viewport.vGrid;
@@ -64,9 +63,9 @@ export function registerMeterPreparation(
 
 				metersByBlock.get(graphicData)!.push({
 					width,
-					height: state.viewport.hGrid,
+					height: state.viewport.hGrid * gap.heightInRows,
 					x: (graphicData.lineNumberColumnWidth + 2) * state.viewport.vGrid,
-					y: (displayRowToGridRow(displayRow, graphicData.gaps) + 1) * state.viewport.hGrid,
+					y: gap.startGridRow * state.viewport.hGrid,
 					isBipolar,
 					amplitudeLimit,
 					inverseValueRange,
@@ -79,8 +78,8 @@ export function registerMeterPreparation(
 					maxValue,
 				});
 			});
-		}
-	);
+		},
+	});
 	return () => {
 		unsubscribe();
 		contribution.dispose();

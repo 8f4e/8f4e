@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { resolvePalette } from '@8f4e/editor-palette';
-import initState, { applyCodeBlockSourceEdits, getCodeBlockGridWidth, setGridSize } from '@8f4e/editor-state';
+import initState, { applyCodeBlockSourceEdits, setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import { createEditorRenderRegistry, type FrameBlockPosition } from '@8f4e/web-ui';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -281,7 +281,7 @@ it.each([
 ] as const)('lays out and renders cropped views with magnification %s', async (magnification, x, y) => {
 	const test = await setup({ config: '' });
 	test.editTextures(
-		`; @textureUpload &rgba mono 2 2 @texture &rgba ${magnification} 1 2 1 0 @texture &rgba ${magnification} 2 1 0 1`
+		`; @textureUpload &rgba mono 2 2\n; @texture &rgba ${magnification} 1 2 1 0\n; @texture &rgba ${magnification} 2 1 0 1`
 	);
 	test.frame();
 	const rectangles = test.gl.uniform4f.mock.calls
@@ -291,7 +291,7 @@ it.each([
 	expect(rectangles[0].slice(2)).toEqual([x, 2 * y]);
 	expect(rectangles[1]).toEqual([
 		rectangles[0][0],
-		Number(rectangles[0][1]) + Math.ceil((2 * y) / test.state.viewport.hGrid) * test.state.viewport.hGrid,
+		Number(rectangles[0][1]) + (Math.ceil((2 * y) / test.state.viewport.hGrid) + 1) * test.state.viewport.hGrid,
 		2 * x,
 		y,
 	]);
@@ -431,32 +431,34 @@ it('keeps a replacement compilation when an older instance completes later', asy
 	expect([...(test.gl.texSubImage2D.mock.calls.at(-1)!.at(-1) as Uint8Array)]).toEqual([34, 51, 68, 85]);
 });
 
-it('stacks chained texture directives without sharing or overwriting their GPU storage', async () => {
+it('stacks independent texture views without sharing or overwriting their GPU storage', async () => {
 	const test = await setup();
 	await test.settle();
 	test.editTextures(
-		'; @textureUpload &rgba rgba 1 1 @texture &rgba 32 1 1 @textureUpload &frames mono 1 1 @texture &frames 16 1 1'
+		'; @textureUpload &rgba rgba 1 1\n; @textureUpload &frames mono 1 1\n; @texture &rgba 32 1 1\n; @texture &frames 16 1 1'
 	);
 	test.frame();
 	expect(test.gl.createTexture).toHaveBeenCalledTimes(2);
 	const first = test.gl.uniform4f.mock.calls.filter(call => (call[0] as { name: string }).name === 'u_rectangle')[0];
 	const second = test.gl.uniform4f.mock.calls.filter(call => (call[0] as { name: string }).name === 'u_rectangle')[1];
-	expect(second.slice(1)).toEqual([first[1], Number(first[2]) + 32, 16, 16]);
+	expect(second.slice(1)).toEqual([first[1], Number(first[2]) + 32 + test.state.viewport.hGrid, 16, 16]);
 	expect(test.frameCount()).toBe(1);
 });
 
 it('hides texture views and their reserved space when source is collapsed', async () => {
 	const test = await setup();
-	test.store.set('project.activeLevel.selectedBlock', test.block);
+	test.store.set('project.activeLevel.selectedBlock', undefined);
 	test.editTextures('; @hide\n; @textureUpload &rgba rgba 1 1\n; @texture &rgba 512:16 1 1');
-	const sourceWidth = getCodeBlockGridWidth(test.block.code, test.block.tabStopsByLine) * test.state.viewport.vGrid;
+	const sourceWidth = test.block.width;
+	expect(test.block.gaps.length).toBe(0);
+	test.store.set('project.activeLevel.selectedBlock', test.block);
 	expect(test.block.width).toBeGreaterThan(sourceWidth);
-	expect(test.block.gaps.size).toBeGreaterThan(0);
+	expect(test.block.gaps.length).toBeGreaterThan(0);
 
 	test.store.set('project.activeLevel.selectedBlock', undefined);
 	expect(test.block.displayModel.lines.at(-1)?.isPlaceholder).toBe(true);
 	expect(test.block.width).toBe(sourceWidth);
-	expect(test.block.gaps.size).toBe(0);
+	expect(test.block.gaps.length).toBe(0);
 	test.frame();
 	expect(test.gl.createTexture).not.toHaveBeenCalled();
 });
@@ -662,7 +664,7 @@ moduleEnd
 entryEnd`,
 	});
 	const block = test.state.project.activeLevel.blocks.find(block => block.name === 'viewer')!;
-	expect(block.gaps.get(3)?.size).toBe(1);
+	expect(block.gaps.find(gap => gap.displayRow === 3)?.heightInRows).toBe(1);
 	const height = block.height;
 	test.frame();
 	expect(test.gl.drawArrays).not.toHaveBeenCalled();

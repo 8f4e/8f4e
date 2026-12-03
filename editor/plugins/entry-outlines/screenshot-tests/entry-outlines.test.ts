@@ -38,8 +38,10 @@ test.each(['root', 'nested'])('draws entries in the $0 project view', async leve
 				id: 'fixture-blocks',
 				setup: context => {
 					const glyphsByBlock = new WeakMap<object, GlyphIds>();
-					const removePreparation = context.layout.subscribe(({ codeBlock }) => {
-						glyphsByBlock.set(codeBlock, textToGlyphIds(codeBlock.name));
+					const removePreparation = context.layout.subscribe({
+						settled: ({ codeBlock }) => {
+							glyphsByBlock.set(codeBlock, textToGlyphIds(codeBlock.name));
+						},
 					});
 					const removeDrawer = context.renderRegistry.registerCodeBlockDrawer(({ draw, codeBlock, state }) => {
 						if (!codeBlock.entry) return;

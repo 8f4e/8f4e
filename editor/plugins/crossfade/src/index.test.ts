@@ -138,7 +138,7 @@ describe('crossfade plugin', () => {
 	it('is optional, releases active interactions, and keeps editors independent', async () => {
 		const omitted = await setup(createCrossfadePlugin, source, { installed: false });
 		omitted.render();
-		expect(omitted.block.gaps.size).toBe(0);
+		expect(omitted.block.gaps.length).toBe(0);
 		expect(omitted.draw.drawFill).not.toHaveBeenCalled();
 		const first = await setup(createCrossfadePlugin, source);
 		const second = await setup(createCrossfadePlugin, source);
@@ -156,7 +156,7 @@ describe('crossfade plugin', () => {
 		first.render();
 		second.render();
 		expect(first.writeMemory).not.toHaveBeenCalled();
-		expect(first.block.gaps.size).toBe(0);
+		expect(first.block.gaps.length).toBe(0);
 		expect(first.draw.drawFill).not.toHaveBeenCalled();
 		expect(second.draw.drawFill).toHaveBeenCalled();
 	});

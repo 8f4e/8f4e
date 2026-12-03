@@ -42,14 +42,14 @@ function matched(block: EditorCodeBlock) {
 }
 
 describe('source-owned block directive facts', () => {
-	it('derives @hide from a chained trailing directive', () => {
+	it('derives @hide from a trailing directive, not a directive-like argument', () => {
 		const block = createEditorCodeBlock({
-			code: ['module audio', 'int value 0 ; @watch @hide', '; hidden', 'moduleEnd'],
+			code: ['module audio', 'int value 0 ; @hide', '; hidden', 'moduleEnd'],
 		});
 		refreshBlockSourceMetadata(block);
 		expect(block.hideAfterSourceLineIndex).toBe(1);
 
-		block.code = ['module audio', '; @future', 'moduleEnd'];
+		block.code = ['module audio', 'int value 0 ; @watch @hide', 'moduleEnd'];
 		refreshBlockSourceMetadata(block);
 		expect(block.hideAfterSourceLineIndex).toBeUndefined();
 	});
@@ -158,8 +158,10 @@ describe('cached directive records', () => {
 		expect(block.tabStopsByLine).toBe(tabStops);
 		const received: number[][][] = [];
 		cleanups.push(
-			store.layout.subscribe(({ codeBlock }) => {
-				if (codeBlock === block) received.push(codeBlock.tabStopsByLine);
+			store.layout.subscribe({
+				settled: ({ codeBlock }) => {
+					if (codeBlock === block) received.push(codeBlock.tabStopsByLine);
+				},
 			})
 		);
 		applyCodeBlockSourceEdits(store, [
@@ -179,14 +181,16 @@ describe('cached directive records', () => {
 		const block = audio();
 		const seen: unknown[] = [];
 		cleanups.push(
-			store.layout.subscribe(({ codeBlock }) => {
-				if (codeBlock !== block) return;
-				seen.push([
-					block.gridX,
-					block.gridY,
-					state.editorConfig.export?.fileName,
-					state.codeErrors['runtime-directives'][0]?.lineNumber,
-				]);
+			store.layout.subscribe({
+				settled: ({ codeBlock }) => {
+					if (codeBlock !== block) return;
+					seen.push([
+						block.gridX,
+						block.gridY,
+						state.editorConfig.export?.fileName,
+						state.codeErrors['runtime-directives'][0]?.lineNumber,
+					]);
+				},
 			})
 		);
 		seen.length = 0;
@@ -208,14 +212,16 @@ describe('cached directive records', () => {
 		const block = audio();
 		const records = block.parsedDirectives;
 		const received: string[][] = [];
-		const unsubscribe = store.layout.subscribe(({ codeBlock }) => {
-			if (codeBlock === block) received.push(matched(codeBlock).flatMap(directive => directive.args));
+		const unsubscribe = store.layout.subscribe({
+			settled: ({ codeBlock }) => {
+				if (codeBlock === block) received.push(matched(codeBlock).flatMap(directive => directive.args));
+			},
 		});
 		cleanups.push(unsubscribe);
 		expect(received.at(-1)).toEqual(['first']);
 		const contribution = store.layout.createContribution();
 		cleanups.push(contribution.dispose);
-		contribution.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 2 }] });
+		contribution.update(block, { gaps: [{ sourceLineIndex: 1, heightInRows: 2 }] });
 		events.dispatch('gridSizeChanged');
 		expect(block.parsedDirectives).toBe(records);
 		expect(received.at(-1)).toEqual(['first']);
@@ -225,8 +231,10 @@ describe('cached directive records', () => {
 		const { store, audio, load } = setup();
 		const seen: string[][] = [];
 		cleanups.push(
-			store.layout.subscribe(({ codeBlock }) => {
-				if (codeBlock.name === 'audio') seen.push(matched(codeBlock).flatMap(directive => directive.args));
+			store.layout.subscribe({
+				settled: ({ codeBlock }) => {
+					if (codeBlock.name === 'audio') seen.push(matched(codeBlock).flatMap(directive => directive.args));
+				},
 			})
 		);
 		const block = audio();
@@ -257,8 +265,10 @@ describe('cached directive records', () => {
 		expect(matched(block)[0].args).toEqual(['nested']);
 		const seen: string[][] = [];
 		cleanups.push(
-			store.layout.subscribe(({ codeBlock }) => {
-				if (codeBlock === block) seen.push(matched(codeBlock).flatMap(directive => directive.args));
+			store.layout.subscribe({
+				settled: ({ codeBlock }) => {
+					if (codeBlock === block) seen.push(matched(codeBlock).flatMap(directive => directive.args));
+				},
 			})
 		);
 		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: ['module audio', '; @future edited', 'moduleEnd'] }]);

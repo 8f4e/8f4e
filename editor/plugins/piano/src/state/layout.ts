@@ -1,7 +1,7 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
-import { displayRowToGridRow, matchRuntimeDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
+import { matchRuntimeDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
 import { getCodeBlockMemoryScope, resolveMemoryAddress } from '@8f4e/editor-state/memory';
-import type { EditorCodeBlock, EditorLayoutRegistry, State } from '@8f4e/editor-state-types';
+import type { EditorCodeBlock, EditorLayoutRegistry, LayoutGap, State } from '@8f4e/editor-state-types';
 import { textToGlyphIds } from '@8f4e/web-ui';
 import type { PianoDirectiveData } from '../helpers/data';
 import { createPianoDirectiveData } from '../helpers/data';
@@ -48,6 +48,7 @@ function createPianoKeyboardKeys(
 
 function preparePiano(
 	pianoKeyboard: PianoDirectiveData,
+	gap: LayoutGap | undefined,
 	graphicData: EditorCodeBlock,
 	state: State,
 	bindings: PianoMemoryBindings[],
@@ -80,10 +81,7 @@ function preparePiano(
 	};
 	bindings.push(binding);
 
-	const displayRow = graphicData.displayModel.sourceLineIndexToDisplayRow[pianoKeyboard.sourceLineIndex];
-	if (displayRow === undefined) {
-		return;
-	}
+	if (!gap) return;
 
 	const keyWidth = state.viewport.vGrid * 2;
 	const keyY = state.viewport.hGrid;
@@ -95,7 +93,7 @@ function preparePiano(
 
 	keyboards.push({
 		x: 0,
-		y: (displayRowToGridRow(displayRow, graphicData.gaps) + 1) * state.viewport.hGrid,
+		y: gap.startGridRow * state.viewport.hGrid,
 		width: KEY_COUNT * keyWidth,
 		height,
 		keyWidth,
@@ -130,22 +128,27 @@ export function registerPianoPreparation(
 	keyboardsByBlock: WeakMap<EditorCodeBlock, PianoKeyboard[]>
 ): () => void {
 	const contribution = layout.createContribution();
-	const unsubscribe = subscribeToBlockPreparation(store, layout, 'compiler.result', ({ codeBlock, state }, reason) => {
-		const items = matchRuntimeDirectives(codeBlock.parsedDirectives, [{ name: 'piano' }]).flatMap(directive => {
-			const data = createPianoDirectiveData(directive.args, directive.sourceLineIndex);
-			return data ? [data] : [];
-		});
-		if (reason === 'layout') {
+	const unsubscribe = subscribeToBlockPreparation(store, layout, 'compiler.result', {
+		request: ({ codeBlock }) => {
+			const items = matchRuntimeDirectives(codeBlock.parsedDirectives, [{ name: 'piano' }]).flatMap(directive => {
+				const data = createPianoDirectiveData(directive.args, directive.sourceLineIndex);
+				return data ? [data] : [];
+			});
 			contribution.update(codeBlock, {
-				verticalSpaceAfterSourceLine: items.map(data => ({ sourceLineIndex: data.sourceLineIndex, heightInRows: 6 })),
+				gaps: items.map(data => ({ sourceLineIndex: data.sourceLineIndex, heightInRows: 6 })),
 				minGridWidth: items.length ? PIANO_KEYBOARD_MIN_GRID_WIDTH : undefined,
 			});
-		}
-		const bindings: PianoMemoryBindings[] = [];
-		const widgets: PianoKeyboard[] = [];
-		bindingsByBlock.set(codeBlock, bindings);
-		keyboardsByBlock.set(codeBlock, widgets);
-		for (const data of items) preparePiano(data, codeBlock, state, bindings, widgets);
+			return items;
+		},
+		settled: ({ codeBlock, state }, items = []) => {
+			const bindings: PianoMemoryBindings[] = [];
+			const widgets: PianoKeyboard[] = [];
+			bindingsByBlock.set(codeBlock, bindings);
+			keyboardsByBlock.set(codeBlock, widgets);
+			items.forEach((data, index) =>
+				preparePiano(data, contribution.getGap(codeBlock, index), codeBlock, state, bindings, widgets)
+			);
+		},
 	});
 	return () => {
 		unsubscribe();

@@ -43,11 +43,13 @@ test('draws wrapped contributor messages between source rows and clears their re
 				setup: services => {
 					context = services;
 					const glyphsByBlock = new WeakMap<object, GlyphIds[]>();
-					const removePreparation = services.layout.subscribe(({ codeBlock }) => {
-						glyphsByBlock.set(
-							codeBlock,
-							codeBlock.displayModel.lines.map(line => textToGlyphIds(line.text))
-						);
+					const removePreparation = services.layout.subscribe({
+						settled: ({ codeBlock }) => {
+							glyphsByBlock.set(
+								codeBlock,
+								codeBlock.displayModel.lines.map(line => textToGlyphIds(line.text))
+							);
+						},
 					});
 					const removeDrawer = services.renderRegistry.registerCodeBlockDrawer(({ draw, state, codeBlock }) => {
 						codeBlock.displayModel.lines.forEach((line, row) =>
@@ -90,7 +92,7 @@ test('draws wrapped contributor messages between source rows and clears their re
 		await expect(readAsciiViewport(canvas)).toMatchFileSnapshot('./__snapshots__/contributor-errors.viewport.snap');
 		context.store.set('codeErrors.fixture-one', []);
 		context.store.set('codeErrors.fixture-two', []);
-		expect(block.gaps.size).toBe(0);
+		expect(block.gaps.length).toBe(0);
 		expect(block.height).toBe(height);
 		context.store.set('codeErrors.fixture-global', [{ message: 'Internal compiler error: worker unavailable' }]);
 		editor.renderFrame();

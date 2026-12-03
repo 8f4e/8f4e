@@ -1766,7 +1766,8 @@ module scope2
 ; @pos 64 -17
 float& in &amp2:out
 float[] buffer 64
-; @plot &buffer 64 @home
+; @home
+; @plot &buffer 64
 ; @hide
 int bufferPointer &buffer
 

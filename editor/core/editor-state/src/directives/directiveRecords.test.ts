@@ -4,7 +4,7 @@ import {
 	matchRuntimeDirectives,
 	parseDirectiveRecords,
 	prepareRuntimeDirectives,
-	serializeDirectiveComments,
+	serializeDirectiveComment,
 } from './directiveRecords';
 
 describe('parseDirectiveRecords', () => {
@@ -24,9 +24,7 @@ describe('parseDirectiveRecords', () => {
 
 	it.each([
 		{ line: '; @hide', isTrailing: false },
-		{ line: '; @pos 1 2 @hide', isTrailing: false },
 		{ line: 'module sample ; @hide', isTrailing: true },
-		{ line: 'int value 1 ; @watch @hide', isTrailing: true },
 	])('retains source context for directives: $line', ({ line, isTrailing }) => {
 		expect(parseDirectiveRecords(['module sample', line]).filter(record => record.name === 'hide')).toEqual([
 			{
@@ -35,6 +33,13 @@ describe('parseDirectiveRecords', () => {
 				isTrailing,
 				sourceLineIndex: 1,
 			},
+		]);
+	});
+
+	it('treats later directive-like tokens as arguments, including on continuation lines', () => {
+		expect(parseDirectiveRecords(['; @pos 1 2 @hide', 'int value 1 ; @watch @hide', '; - @more'])).toEqual([
+			{ name: 'pos', args: ['1', '2', '@hide'], isTrailing: false, sourceLineIndex: 0 },
+			{ name: 'watch', args: ['@hide', '@more'], isTrailing: true, sourceLineIndex: 1 },
 		]);
 	});
 
@@ -70,16 +75,19 @@ describe('prepareRuntimeDirectives', () => {
 			{ commentStart: -1, directiveMarkerPositions: [] },
 			{
 				commentStart: quoted.lastIndexOf(';'),
-				directiveMarkerPositions: [quoted.indexOf('@watch'), quoted.lastIndexOf('@hide')],
+				directiveMarkerPositions: [quoted.indexOf('@watch')],
 			},
 			{ commentStart: 0, directiveMarkerPositions: [prose.indexOf('@watch'), prose.indexOf('@hide')] },
 			{ commentStart: 0, directiveMarkerPositions: [docs.indexOf('@doc'), docs.indexOf('@watch')] },
 			{ commentStart: 0, directiveMarkerPositions: [continuation.indexOf('@watch')] },
 		]);
-		expect(records).toEqual([
-			{ name: 'watch', args: ['value'], isTrailing: true, sourceLineIndex: 1 },
-			{ name: 'hide', args: [], isTrailing: true, sourceLineIndex: 1 },
-		]);
+		expect(records).toEqual([{ name: 'watch', args: ['value', '@hide'], isTrailing: true, sourceLineIndex: 1 }]);
+	});
+
+	it('highlights only the first marker of a runtime directive with continuation arguments', () => {
+		const { directiveLines, records } = prepareRuntimeDirectives(['; @unknown @argument', '; - @more', '; - @again']);
+		expect(directiveLines.map(line => line.directiveMarkerPositions)).toEqual([[2], [], []]);
+		expect(records[0].args).toEqual(['@argument', '@more', '@again']);
 	});
 
 	it('does not interpret punctuation attached to a directive name', () => {
@@ -102,14 +110,10 @@ describe('prepareRuntimeDirectives', () => {
 	});
 });
 
-describe('serializeDirectiveComments', () => {
+describe('serializeDirectiveComment', () => {
 	it('serializes full-line runtime directives into canonical source', () => {
-		expect(
-			serializeDirectiveComments([
-				{ name: 'group', args: ['audio', 'nonstick'] },
-				{ name: 'testDirective', args: [] },
-			])
-		).toBe('; @group audio nonstick @testDirective');
+		expect(serializeDirectiveComment('group', ['audio', 'nonstick'])).toBe('; @group audio nonstick');
+		expect(serializeDirectiveComment('testDirective', [])).toBe('; @testDirective');
 	});
 });
 
@@ -131,8 +135,8 @@ describe('matchRuntimeDirectives', () => {
 		}
 	);
 
-	it('preserves order, duplicates, chained directives, and continuation arguments', () => {
-		const records = parseDirectiveRecords(['; @w first @plot buffer', '; - 4', 'int value 0 ; @w @w second']);
+	it('preserves order, duplicates, and continuation arguments', () => {
+		const records = parseDirectiveRecords(['; @w first', '; @plot buffer', '; - 4', 'int value 0 ; @w', '; @w second']);
 		expect(matchRuntimeDirectives(records, definitions)).toEqual([
 			{ ...records[0], name: 'watch' },
 			{ ...records[1], args: ['buffer', '4'] },
@@ -142,7 +146,7 @@ describe('matchRuntimeDirectives', () => {
 	});
 
 	it('leaves unknown records available for features installed later', () => {
-		const records = parseDirectiveRecords(['; @future setting @w value']);
+		const records = parseDirectiveRecords(['; @future setting', '; @w value']);
 		expect(matchRuntimeDirectives(records, definitions)).toEqual([{ ...records[1], name: 'watch' }]);
 		expect(matchRuntimeDirectives(records, [{ name: 'future' }])).toEqual([records[0]]);
 		expect(records).toHaveLength(2);

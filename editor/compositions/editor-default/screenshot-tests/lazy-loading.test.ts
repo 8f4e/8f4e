@@ -88,7 +88,7 @@ test.each(['project load', 'source edit', 'group navigation'] as const)(
 				applyCodeBlockSourceEdits(context.store, [{ codeBlock: block, code: project.execution[0].code }]);
 				publishResult();
 			}
-			await expect.poll(() => block.gaps.get(3)?.size).toBe(8);
+			await expect.poll(() => block.gaps.find(gap => gap.displayRow === 3)?.heightInRows).toBe(8);
 			expect(load).toHaveBeenCalledOnce();
 			editor.renderFrame();
 			await expect(canvas).toMatchScreenshot(`plot-after-${trigger.replace(' ', '-')}`);
@@ -102,7 +102,7 @@ test.each(['project load', 'source edit', 'group navigation'] as const)(
 				await expect(canvas).toMatchScreenshot('parent-selection-before-group');
 				editor.navigation.openGroup(getEditorBlockId(group));
 				expect(editor.state.viewport).toMatchObject({ x: -128, y: -160 });
-				await expect.poll(() => block.gaps.get(3)?.size).toBe(8);
+				await expect.poll(() => block.gaps.find(gap => gap.displayRow === 3)?.heightInRows).toBe(8);
 				expect(load).toHaveBeenCalledOnce();
 			}
 		} finally {

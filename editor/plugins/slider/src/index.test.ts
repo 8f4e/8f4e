@@ -78,7 +78,7 @@ describe('slider plugin', () => {
 		const update = vi.spyOn(createContribution.mock.results[0].value, 'update');
 		setGridSize(test.state, test.events, { ...TEST_GRID_SIZE, vGrid: TEST_GRID_SIZE.vGrid + 2 });
 		expect(update).toHaveBeenCalledWith(test.block, {
-			verticalSpaceAfterSourceLine: [{ sourceLineIndex: 2, heightInRows: 2 }],
+			gaps: [{ sourceLineIndex: 2, heightInRows: 2 }],
 		});
 		update.mockClear();
 
@@ -120,11 +120,41 @@ describe('slider plugin', () => {
 		const memory = test.compiled.memoryPlan.modules.controls.memory.gain;
 		test.memoryViews.float32[memory.allocationUnitAddress] = 0.5;
 		test.render();
-		expect(test.block.gaps.get(2)).toEqual({ size: 2 });
+		expect(test.block.gaps.find(gap => gap.displayRow === 2)?.heightInRows).toBe(2);
 		const x = (test.block.lineNumberColumnWidth + 2) * test.state.viewport.vGrid;
 		expect(test.draw.startGroup).toHaveBeenCalledWith(x, 48);
 		expect(test.draw.drawFill).toHaveBeenCalledWith(0, 0, PALETTE_INDICES.surfaceRaised2, test.block.width - x, 32);
 		expect(vi.mocked(test.draw.drawGlyphs).mock.calls.map(call => call[1])).toEqual([0, 16]);
+	});
+	it('hits independently positioned sliders with another contribution on the same row', async () => {
+		const test = await setup([
+			'module controls',
+			'float gain 0.25',
+			'float mix 0.5',
+			'; @slider &gain 0 1',
+			'; @slider &mix 0 1',
+			'moduleEnd',
+		]);
+		const other = test.store.layout.createContribution({ order: -1 });
+		other.update(test.block, { gaps: [{ sourceLineIndex: 4, heightInRows: 1 }] });
+		expect(test.block.gaps.map(gap => [gap.startGridRow, gap.heightInRows])).toEqual([
+			[4, 2],
+			[7, 1],
+			[8, 2],
+		]);
+		test.render();
+		const { hGrid } = test.state.viewport;
+		expect(vi.mocked(test.draw.startGroup).mock.calls.map(([, y]) => y)).toEqual([4 * hGrid, 8 * hGrid]);
+		const { x } = test.point(0.75, 4);
+		const y = test.block.y - test.state.viewport.y + 8 * hGrid;
+		test.events.dispatch('codeBlockPointerDown', { codeBlock: test.block, x, y });
+		test.release();
+		expect(test.write).toHaveBeenCalledOnce();
+		expect(test.write).toHaveBeenCalledWith(
+			{ byteAddress: test.compiled.memoryPlan.modules.controls.memory.mix.byteAddress, valueType: 'float32' },
+			0.75
+		);
+		other.dispose();
 	});
 	it('only draws and handles input for sliders on visible source lines', async () => {
 		const sliderLine = 3;
@@ -139,7 +169,7 @@ describe('slider plugin', () => {
 		test.store.set('project.activeLevel.selectedBlock', test.block);
 		test.store.set('project.activeLevel.selectedBlock', undefined);
 		expect(test.block.displayModel.sourceLineIndexToDisplayRow[sliderLine]).toBeUndefined();
-		expect(test.block.gaps.size).toBe(0);
+		expect(test.block.gaps.length).toBe(0);
 
 		test.render();
 		expect.soft(test.draw.drawFill).not.toHaveBeenCalled();
@@ -154,7 +184,7 @@ describe('slider plugin', () => {
 		test.events.dispatch('pointerup');
 
 		test.store.set('project.activeLevel.selectedBlock', test.block);
-		expect(test.block.gaps.get(sliderLine)).toEqual({ size: 2 });
+		expect(test.block.gaps.find(gap => gap.displayRow === sliderLine)?.heightInRows).toBe(2);
 		test.render();
 		expect(test.draw.drawFill).toHaveBeenCalled();
 		test.press(0.75, sliderLine);
@@ -285,7 +315,7 @@ describe('slider plugin', () => {
 		});
 		test.render();
 		expect(test.draw.drawFill).not.toHaveBeenCalled();
-		expect(test.block.gaps.size).toBe(0);
+		expect(test.block.gaps.length).toBe(0);
 		expect(await test.menuItems()).toEqual([]);
 	});
 	it('ignores unresolved memory and points outside a slider', async () => {
@@ -505,7 +535,7 @@ describe('slider plugin', () => {
 		bare.render();
 		expect(bare.write).not.toHaveBeenCalled();
 		expect(bare.draw.drawFill).not.toHaveBeenCalled();
-		expect(bare.block.gaps.size).toBe(0);
+		expect(bare.block.gaps.length).toBe(0);
 		expect(await bare.menuItems()).toEqual([]);
 	});
 	it('disposes an active drag, directive, drawer, and save action', async () => {
@@ -524,6 +554,6 @@ describe('slider plugin', () => {
 		test.store.projectTransactions.apply({
 			updates: [{ codeBlock: test.block, code: [...test.block.code, '; edited after disposal'] }],
 		});
-		expect(test.block.gaps.size).toBe(0);
+		expect(test.block.gaps.length).toBe(0);
 	});
 });

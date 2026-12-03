@@ -43,7 +43,7 @@ describe('meter plugin', () => {
 	])('draws the live $type value at half amplitude', async ({ declaration, range }) => {
 		const test = await setup(['module audio', `${declaration} ; @meter level ${range}`, 'moduleEnd']);
 		test.render();
-		expect(test.block.gaps.get(1)?.size).toBe(1);
+		expect(test.block.gaps.find(gap => gap.displayRow === 1)?.heightInRows).toBe(1);
 		expect(test.draw.drawFill).toHaveBeenCalledWith(
 			0,
 			0,
@@ -114,13 +114,13 @@ describe('meter plugin', () => {
 		const test = await setup(source);
 		test.update(['module audio', '; @meter', 'moduleEnd']);
 		test.render();
-		expect(test.block.gaps.size).toBe(0);
+		expect(test.block.gaps.length).toBe(0);
 		expect(test.draw.drawFill).not.toHaveBeenCalled();
 
 		const renamed = ['module audio', 'float renamed 0.5 ; @meter', 'moduleEnd'];
 		test.update(renamed);
 		test.render();
-		expect(test.block.gaps.get(1)?.size).toBe(1);
+		expect(test.block.gaps.find(gap => gap.displayRow === 1)?.heightInRows).toBe(1);
 		expect(test.draw.drawFill).not.toHaveBeenCalled();
 
 		const layoutChanged = vi.fn();
@@ -142,7 +142,7 @@ describe('meter plugin', () => {
 	it('is optional, disposes its contributions, and isolates editors', async () => {
 		const omitted = await setupCompiledBlockTest(source, { blockName: 'audio' });
 		omitted.render();
-		expect(omitted.block.gaps.size).toBe(0);
+		expect(omitted.block.gaps.length).toBe(0);
 		expect(omitted.draw.drawFill).not.toHaveBeenCalled();
 		const first = await setup(source);
 		const second = await setup(source);
@@ -150,7 +150,7 @@ describe('meter plugin', () => {
 		first.update(source);
 		first.render();
 		second.render();
-		expect(first.block.gaps.size).toBe(0);
+		expect(first.block.gaps.length).toBe(0);
 		expect(first.draw.drawFill).not.toHaveBeenCalled();
 		expect(second.draw.drawFill).toHaveBeenCalled();
 	});

@@ -1,26 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { CODE_BLOCK_MIN_GRID_WIDTH } from './blockSizeDefaults';
-import getCodeBlockGridWidth from './getCodeBlockGridWidth';
+import { getSourceGridWidth } from './getSourceGridWidth';
 
-describe('getCodeBlockGridWidth', () => {
-	it('returns minGridWidth when code is shorter', () => {
-		const code = ['short', 'lines'];
-		expect(
-			getCodeBlockGridWidth(
-				code,
-				code.map(() => []),
-				50
-			)
-		).toBe(50);
+describe('getSourceGridWidth', () => {
+	it('measures short source without applying a minimum', () => {
+		expect(getSourceGridWidth(['x'], [[]])).toBe(7);
 	});
 
-	it('returns calculated width when code is longer than minGridWidth', () => {
+	it('includes line numbers and padding in the longest line width', () => {
 		const code = ['module test', 'this is a much longer line of code', 'moduleEnd'];
 		// Line numbers: "0 ", "1 ", "2 " (2 chars each)
 		// Longest line with line number: "1 this is a much longer line of code" = 36 chars
 		// Width = 36 + 4 = 40
 		expect(
-			getCodeBlockGridWidth(
+			getSourceGridWidth(
 				code,
 				code.map(() => [])
 			)
@@ -36,54 +28,33 @@ describe('getCodeBlockGridWidth', () => {
 		// Sample line: "099 line 99" = 11 chars
 		// Width = 11 + 4 = 15
 		expect(
-			getCodeBlockGridWidth(
+			getSourceGridWidth(
 				code,
-				code.map(() => []),
-				10
+				code.map(() => [])
 			)
 		).toBe(15);
 	});
 
-	it('uses default minGridWidth of CODE_BLOCK_MIN_GRID_WIDTH when not specified', () => {
-		const code = ['x'];
-		// Line number: "0 " (2 chars)
-		// Line: "0 x" = 3 chars
-		// Width = max(CODE_BLOCK_MIN_GRID_WIDTH, 3 + 4) = max(32, 7) = 32
-		expect(
-			getCodeBlockGridWidth(
-				code,
-				code.map(() => [])
-			)
-		).toBe(CODE_BLOCK_MIN_GRID_WIDTH);
-	});
-
 	it('handles empty code array', () => {
-		const code: string[] = [];
-		expect(
-			getCodeBlockGridWidth(
-				code,
-				code.map(() => [])
-			)
-		).toBe(CODE_BLOCK_MIN_GRID_WIDTH);
+		expect(getSourceGridWidth([], [])).toBe(4);
 	});
 
-	it('matches project width calculation logic', () => {
-		// This test verifies the exact formula used in project
+	it('measures program source independently of layout width', () => {
 		const code = ['module delay', '', 'float[] buffer 44100', 'moduleEnd'];
 		// Lines: "0 module delay", "1 ", "2 float[] buffer 44100", "3 moduleEnd"
 		// Longest: "2 float[] buffer 44100" = 22 chars
-		// Width = max(32, 22 + 4) = max(32, 26) = 32
+		// Width = 22 + 4 = 26
 		expect(
-			getCodeBlockGridWidth(
+			getSourceGridWidth(
 				code,
 				code.map(() => [])
 			)
-		).toBe(CODE_BLOCK_MIN_GRID_WIDTH);
+		).toBe(26);
 
 		// Test with longer line
 		const longCode = ['module test', 'this is a very long line that exceeds the minimum grid width value'];
 		expect(
-			getCodeBlockGridWidth(
+			getSourceGridWidth(
 				longCode,
 				longCode.map(() => [])
 			)
@@ -93,10 +64,9 @@ describe('getCodeBlockGridWidth', () => {
 	it('uses tab-expanded visual width instead of raw string length', () => {
 		const code = ['; @tab 20 24', '\tb'];
 		expect(
-			getCodeBlockGridWidth(
+			getSourceGridWidth(
 				code,
-				code.map(() => [20, 24]),
-				1
+				code.map(() => [20, 24])
 			)
 		).toBe(27);
 	});
@@ -104,16 +74,12 @@ describe('getCodeBlockGridWidth', () => {
 	it('uses the most recent tab directive for each line', () => {
 		const code = ['; @tab 4 8', '\tb', '; @tab 20 24', '\tb'];
 		expect(
-			getCodeBlockGridWidth(
-				code,
-				[
-					[4, 8],
-					[4, 8],
-					[20, 24],
-					[20, 24],
-				],
-				1
-			)
+			getSourceGridWidth(code, [
+				[4, 8],
+				[4, 8],
+				[20, 24],
+				[20, 24],
+			])
 		).toBe(27);
 	});
 });

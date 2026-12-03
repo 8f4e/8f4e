@@ -1,5 +1,5 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import { createMockCodeBlock } from '@8f4e/editor-state-testing';
+import { createMockCodeBlock, createMockLayoutGap } from '@8f4e/editor-state-testing';
 import { describe, expect, it } from 'vitest';
 import deriveBlockHighlights from './deriveBlockHighlights';
 
@@ -43,7 +43,7 @@ describe('deriveBlockHighlights', () => {
 			code: ['if', 'push 1', 'ifEnd'],
 			width: 200,
 			lineNumberColumnWidth: 2,
-			gaps: new Map([[0, { size: 3 }]]),
+			gaps: [createMockLayoutGap(0, 3)],
 		});
 		const before = structuredClone(block);
 		expect(deriveBlockHighlights(block, viewport)).toEqual([

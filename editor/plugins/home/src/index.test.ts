@@ -307,18 +307,19 @@ noteEnd`);
 describe('home diagnostics', () => {
 	const duplicateMessage = 'Duplicate @home directive in this project level.';
 
-	it('reports duplicate declarations on the same line, in the same block, and across blocks', () => {
+	it('reports duplicate declarations in the same block and across blocks', () => {
 		const test = setup();
 		test.load(`note first
-; @home @home right
+; @home
+; @home right
 ; @home invalid
 noteEnd
 note second
 ; @home left
 noteEnd`);
 		expect(test.state.codeErrors.home).toEqual([
-			{ codeBlockId: test.block('first').creationIndex, lineNumber: 1, message: duplicateMessage },
 			{ codeBlockId: test.block('first').creationIndex, lineNumber: 2, message: duplicateMessage },
+			{ codeBlockId: test.block('first').creationIndex, lineNumber: 3, message: duplicateMessage },
 			{ codeBlockId: test.block('second').creationIndex, lineNumber: 1, message: duplicateMessage },
 		]);
 		expect(test.resolveInitial()).toEqual(test.expectedPosition('first', 'right'));

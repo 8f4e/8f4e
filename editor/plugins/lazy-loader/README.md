@@ -37,7 +37,7 @@ cached `codeBlock.parsedDirectives` records without serializing the project or p
 `hasDirective(directives, name)` matches an exact directive name without requiring its implementation to be installed.
 `hasConfig(directives, root)` matches raw `@config` paths equal to the root or beginning with `${root}.`, allowing
 configuration to trigger loading before its schema exists. Presence triggers loading; the loaded plugin owns argument
-validation. These helpers consume parsed records directly, including chained and trailing runtime directives.
+validation. These helpers consume parsed records directly, including standalone and trailing runtime directives.
 
 The loader scans during setup and automatically after completed project changes, including typing, paste, module
 insertion, API edits, undo/redo, file opens, URL loads, and session restoration. It also watches changes to the current

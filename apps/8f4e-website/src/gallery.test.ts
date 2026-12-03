@@ -463,7 +463,10 @@ entryEnd`),
 	const state = editor.state;
 	const block = state.project.activeLevel.blocks.find(block => block.name === 'controls')!;
 	await vi.waitFor(
-		() => expect([10, 11, 12, 13, 14, 15].map(row => block.gaps.get(row)?.size)).toEqual([2, 1, 8, 6, 2, 2]),
+		() =>
+			expect([10, 11, 12, 13, 14, 15].map(row => block.gaps.find(gap => gap.displayRow === row)?.heightInRows)).toEqual(
+				[2, 1, 8, 6, 2, 2]
+			),
 		{ timeout: 10000 }
 	);
 	expect(state.codeErrors.compiler).toEqual([]);

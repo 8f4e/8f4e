@@ -12,6 +12,7 @@ import type {
 } from '@8f4e/language-spec';
 import type { Position } from '../../shared/types';
 import type { CodeBlockDisplayModel } from './buildDisplayModel';
+import type { LayoutGap } from './layout';
 
 /**
  * The type of an editor block, determined by structural ownership or document content markers.
@@ -45,6 +46,7 @@ export type MemoryWriter = (target: MemoryWriteTarget, value: number) => void;
 export interface RuntimeDirectiveLinePresentation {
 	/** First unquoted semicolon, or -1 when there is no comment. */
 	readonly commentStart: number;
+	/** The runtime directive marker, or marker-like words in prose and documentation comments. */
 	readonly directiveMarkerPositions: readonly number[];
 }
 
@@ -59,8 +61,7 @@ export interface CodeBlockSourcePreparation {
 /**
  * A single parsed directive record found in a code block's raw lines.
  * Covers runtime directives (`; @name`).
- * Multiple records may come from the same source line when directives are
- * chained in one comment.
+ * Each directive begins on its own source line; subsequent @ tokens are arguments.
  */
 export interface ParsedDirectiveRecord {
 	/** Directive name (the word immediately after @). */
@@ -94,8 +95,8 @@ export interface EditorCodeBlock {
 	hideAfterSourceLineIndex?: number;
 	/** Logical rows currently presented by the editor, before render-only glyph resolution. */
 	displayModel: CodeBlockDisplayModel;
-	/** The gaps between lines */
-	gaps: Map<number, { size: number }>;
+	/** Independent visible gaps, ordered by their settled grid position. */
+	gaps: readonly LayoutGap[];
 	cursor: {
 		/** Raw source column shared by editing and selection. */
 		col: number;

@@ -1,21 +1,13 @@
 import type { EditorCodeBlock } from '@8f4e/editor-state-types';
 
-/**
- * Converts a physical row index (which includes gap rows inserted for decorations) back into a logical row.
- * The `gaps` map stores how many extra rows were spliced after each logical line so visualizers and error
- * callouts have dedicated vertical space; when translating from screen coordinates we need to subtract those
- * offsets to recover the original code line.
- * @param physicalRow Row index taken from rendered grid coordinates.
- * @param gaps Gap metadata keyed by logical row identifying how many physical rows were inserted after it.
- * @returns A non-negative logical row with gap offsets removed.
- */
+/** Translate a grid row to its logical display row. Rows inside a gap resolve to its preceding source row. */
 export default function gridRowToDisplayRow(physicalRow: number, gaps: EditorCodeBlock['gaps']) {
-	let startLineOffset = 0;
-	for (const [gapStartLine, { size }] of gaps) {
-		if (physicalRow > gapStartLine + startLineOffset) {
-			startLineOffset += size;
-		}
+	let offset = 0;
+	for (const gap of gaps) {
+		if (physicalRow < gap.startGridRow) break;
+		if (physicalRow < gap.startGridRow + gap.heightInRows) return gap.displayRow;
+		offset += gap.heightInRows;
 	}
 
-	return Math.max(physicalRow - startLineOffset, 0);
+	return Math.max(physicalRow - offset, 0);
 }

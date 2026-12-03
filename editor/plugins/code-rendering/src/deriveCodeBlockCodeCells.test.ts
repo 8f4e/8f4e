@@ -1,5 +1,5 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import { createMockCodeBlock } from '@8f4e/editor-state-testing';
+import { createMockCodeBlock, createMockLayoutGap } from '@8f4e/editor-state-testing';
 import type { EditorCodeBlock } from '@8f4e/editor-state-types';
 import { createSpriteCell } from '@8f4e/web-ui';
 import type { SpriteId } from 'glugglugglug';
@@ -55,7 +55,9 @@ describe('deriveCodeBlockCodeCells', () => {
 
 	it('inserts editor-owned logical gaps into the graphics rows', () => {
 		const cells = deriveCodeBlockCodeCells(
-			createSource(['module demo', 'moduleEnd'], { gaps: new Map([[0, { size: 2 }]]) })
+			createSource(['module demo', 'moduleEnd'], {
+				gaps: [createMockLayoutGap(0, 1), createMockLayoutGap(0, 1, { startGridRow: 2, requestIndex: 1 })],
+			})
 		);
 
 		expect(cells).toHaveLength(4);

@@ -198,7 +198,7 @@ entryEnd`);
 		const { store, state, events, loadSource, block } = setup(false);
 		loadSource('entry main\ngroup child\nentry main\nmodule voice\nmoduleEnd\nentryEnd\ngroupEnd\nentryEnd');
 		const prepare = vi.fn();
-		const unsubscribe = subscribeToBlockPreparation(store, store.layout, 'compiler.result', prepare);
+		const unsubscribe = subscribeToBlockPreparation(store, store.layout, 'compiler.result', { settled: prepare });
 		cleanups.push(unsubscribe);
 		const onLayoutsChanged = vi.fn();
 		events.on('codeBlockLayoutsChanged', onLayoutsChanged);
@@ -208,7 +208,7 @@ entryEnd`);
 		expect(onLayoutsChanged).not.toHaveBeenCalled();
 
 		setGridSize(state, events, { vGrid: 8, hGrid: 16 });
-		expect(prepare).toHaveBeenCalledWith({ codeBlock: block('child'), state }, 'layout');
+		expect(prepare).toHaveBeenCalledWith({ codeBlock: block('child'), state });
 		prepare.mockClear();
 		onLayoutsChanged.mockClear();
 
@@ -218,17 +218,15 @@ entryEnd`);
 		expect(onLayoutsChanged).not.toHaveBeenCalled();
 
 		store.set('compiler.result', { ...state.compiler.result });
-		expect(prepare.mock.calls).toEqual(
-			state.project.activeLevel.blocks.map(codeBlock => [{ codeBlock, state }, 'data'])
-		);
+		expect(prepare.mock.calls).toEqual(state.project.activeLevel.blocks.map(codeBlock => [{ codeBlock, state }]));
 		expect(onLayoutsChanged).not.toHaveBeenCalled();
 
 		events.dispatch('openProjectGroup', { codeBlock: block('child') });
-		expect(prepare).toHaveBeenCalledWith({ codeBlock: block('voice'), state }, 'layout');
+		expect(prepare).toHaveBeenCalledWith({ codeBlock: block('voice'), state });
 		prepare.mockClear();
 		onLayoutsChanged.mockClear();
 		store.set('compiler.result', { ...state.compiler.result });
-		expect(prepare).toHaveBeenCalledExactlyOnceWith({ codeBlock: block('voice'), state }, 'data');
+		expect(prepare).toHaveBeenCalledExactlyOnceWith({ codeBlock: block('voice'), state });
 		expect(onLayoutsChanged).not.toHaveBeenCalled();
 
 		unsubscribe();
@@ -236,5 +234,30 @@ entryEnd`);
 		store.set('compiler.result', { ...state.compiler.result });
 		events.dispatch('gridSizeChanged');
 		expect(prepare).not.toHaveBeenCalled();
+	});
+
+	it('reuses the last requested block data when refreshing compiler-dependent geometry', () => {
+		const { store, state, loadSource, block } = setup();
+		loadSource('note sample\n; data\nnoteEnd');
+		const sample = block('sample');
+		const contribution = store.layout.createContribution();
+		const request = vi.fn(({ codeBlock }: { codeBlock: typeof sample }) => {
+			const data = { code: codeBlock.code };
+			if (codeBlock === sample) contribution.update(codeBlock, { gaps: [{ sourceLineIndex: 1, heightInRows: 2 }] });
+			return data;
+		});
+		const settled = vi.fn();
+		const unsubscribe = subscribeToBlockPreparation(store, store.layout, 'compiler.result', { request, settled });
+		cleanups.push(contribution.dispose, unsubscribe);
+		const requested = request.mock.calls.findLastIndex(([{ codeBlock }]) => codeBlock === sample);
+		const data = request.mock.results[requested].value;
+		expect(settled.mock.calls.filter(([{ codeBlock }]) => codeBlock === sample)).toEqual([
+			[{ codeBlock: sample, state }, data],
+		]);
+		request.mockClear();
+		settled.mockClear();
+		store.set('compiler.result', { ...state.compiler.result });
+		expect(request).not.toHaveBeenCalled();
+		expect(settled.mock.calls.find(([{ codeBlock }]) => codeBlock === sample)?.[1]).toBe(data);
 	});
 });

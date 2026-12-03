@@ -27,11 +27,13 @@ entryEnd`);
 	const now = vi.spyOn(performance, 'now').mockReturnValue(0);
 	const { store, state, events, renderRegistry, install, publishCompileResult, dispose } = createPluginTestHarness();
 	const glyphsByBlock = new WeakMap<object, GlyphIds[]>();
-	const removePreparation = store.layout.subscribe(({ codeBlock }) => {
-		glyphsByBlock.set(
-			codeBlock,
-			codeBlock.displayModel.lines.map(line => textToGlyphIds(line.text))
-		);
+	const removePreparation = store.layout.subscribe({
+		settled: ({ codeBlock }) => {
+			glyphsByBlock.set(
+				codeBlock,
+				codeBlock.displayModel.lines.map(line => textToGlyphIds(line.text))
+			);
+		},
 	});
 	const disposeFixture = renderRegistry.registerCodeBlockDrawer(({ draw, state, codeBlock }) => {
 		codeBlock.code.forEach((line, row) => {

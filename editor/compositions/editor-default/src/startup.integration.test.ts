@@ -99,7 +99,7 @@ it('prioritizes the initial URL over the saved session and keeps autosaving whil
 		expect(getProjectModules(JSON.parse(saved))[0].code).toEqual(originalCode);
 		expect(store.getState().gridSizeReady).toBe(false);
 		expect(store.getState().viewport).toMatchObject({ vGrid: 0, hGrid: 0 });
-		expect(store.getState().project.activeLevel.blocks.find(block => block.name === 'remote')?.gaps.size).toBe(0);
+		expect(store.getState().project.activeLevel.blocks.find(block => block.name === 'remote')?.gaps.length).toBe(0);
 		setGridSize(store.getState(), events, { vGrid: 8, hGrid: 16 });
 		events.dispatch('ready');
 		await vi.waitFor(() =>
@@ -107,7 +107,7 @@ it('prioritizes the initial URL over the saved session and keeps autosaving whil
 				store
 					.getState()
 					.project.activeLevel.blocks.find(block => block.name === 'remote')
-					?.gaps.get(2)?.size
+					?.gaps.find(gap => gap.displayRow === 2)?.heightInRows
 			).toBe(8)
 		);
 		expect(store.getState().project.activeLevel.blocks.some(block => block.name === 'oldSession')).toBe(false);

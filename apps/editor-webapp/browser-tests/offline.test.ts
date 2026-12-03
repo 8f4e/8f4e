@@ -102,7 +102,10 @@ test('installs a complete offline cache and cold-starts with lazy plugins and a 
 	await expect
 		.poll(() =>
 			offlinePage.evaluate(
-				() => window.state.project.activeLevel.blocks.find(block => block.name === 'offlinePlot')?.gaps.get(3)?.size
+				() =>
+					window.state.project.activeLevel.blocks
+						.find(block => block.name === 'offlinePlot')
+						?.gaps.find(gap => gap.displayRow === 3)?.heightInRows
 			)
 		)
 		.toBeGreaterThan(0);

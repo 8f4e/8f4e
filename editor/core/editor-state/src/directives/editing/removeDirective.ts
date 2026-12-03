@@ -1,8 +1,7 @@
-import { serializeDirectiveComments } from '../directiveRecords';
-import { parseDirectiveLineRecords } from '../parseDirectiveLineRecords';
+import { rewriteDirectives } from './rewriteDirectives';
 
 /**
- * Removes every matching directive, preserving source and other directives on the same line.
+ * Removes every matching directive and its continuation lines, preserving trailing instructions.
  *
  * @param code - Array of code lines
  * @param name - Name of the directive to remove (e.g., 'group', 'watch')
@@ -16,22 +15,5 @@ import { parseDirectiveLineRecords } from '../parseDirectiveLineRecords';
  * ```
  */
 export function removeDirective(code: string[], name: string): string[] {
-	return code.flatMap(line => {
-		const { commentStart, records: directives } = parseDirectiveLineRecords(line);
-		if (directives.length === 0) {
-			return [line];
-		}
-
-		const remaining = directives.filter(directive => directive.name !== name);
-		if (remaining.length === directives.length) {
-			return [line];
-		}
-
-		const serialized = serializeDirectiveComments(remaining);
-		if (directives[0].isTrailing) {
-			const source = line.slice(0, commentStart);
-			return [serialized ? source + serialized : source.trimEnd()];
-		}
-		return serialized ? [serialized] : [];
-	});
+	return rewriteDirectives(code, name, (_args, instructionPrefix) => instructionPrefix?.trimEnd());
 }

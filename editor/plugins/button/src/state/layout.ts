@@ -15,11 +15,8 @@ export function registerButtonPreparation(
 	layout: EditorLayoutRegistry,
 	buttonsByBlock: WeakMap<EditorCodeBlock, ButtonWidget[]>
 ): () => void {
-	const unsubscribe = subscribeToBlockPreparation(
-		store,
-		layout,
-		'compiler.result',
-		({ codeBlock: graphicData, state }) => {
+	const unsubscribe = subscribeToBlockPreparation(store, layout, 'compiler.result', {
+		settled: ({ codeBlock: graphicData, state }) => {
 			const items = matchRuntimeDirectives(graphicData.parsedDirectives, [{ name: 'button' }]).flatMap(directive => {
 				const data = createButtonDirectiveData(directive.args, directive.sourceLineIndex);
 				return data ? [data] : [];
@@ -42,7 +39,7 @@ export function registerButtonPreparation(
 					onValue: coerceToMemoryValue(data.onValue, valueType),
 				});
 			});
-		}
-	);
+		},
+	});
 	return unsubscribe;
 }

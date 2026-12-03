@@ -40,13 +40,15 @@ it('finishes world-space layout before notifying observers, including late contr
 	test.load('8f4e/v1\nnote world\n; @pos 2 3\ncontent\nnoteEnd');
 	const block = state.project.activeLevel.blocks.find(block => block.name === 'world')!;
 	const contribution = test.store.layout.createContribution();
-	const unsubscribe = test.store.layout.subscribe(({ codeBlock }) => {
-		if (codeBlock === block) {
-			contribution.update(block, {
-				minGridWidth: 48,
-				verticalSpaceAfterSourceLine: [{ sourceLineIndex: 2, heightInRows: 2 }],
-			});
-		}
+	const unsubscribe = test.store.layout.subscribe({
+		request: ({ codeBlock }) => {
+			if (codeBlock === block) {
+				contribution.update(block, {
+					minGridWidth: 48,
+					gaps: [{ sourceLineIndex: 2, heightInRows: 2 }],
+				});
+			}
+		},
 	});
 	cleanups.push(contribution.dispose, unsubscribe);
 	expect(block.width).toBe(48 * state.viewport.vGrid);
@@ -87,7 +89,7 @@ entryEnd`);
 	const contribution = test.store.layout.createContribution();
 	cleanups.push(contribution.dispose);
 	completed.length = 0;
-	contribution.update(nested, { minGridWidth: 48, verticalSpaceAfterSourceLine: [] });
+	contribution.update(nested, { minGridWidth: 48, gaps: [] });
 	expect(completed).toEqual([{ level: child, codeBlocks: [nested] }]);
 	const { vGrid, hGrid } = test.state.viewport;
 	expect(nested).toMatchObject({ x: vGrid, y: 2 * hGrid, width: 48 * vGrid });
@@ -97,7 +99,7 @@ entryEnd`);
 	expect(child.path).toBe('renamed');
 	expect(nested.projectPath).toBe('renamed');
 	completed.length = 0;
-	contribution.update(nested, { minGridWidth: 49, verticalSpaceAfterSourceLine: [] });
+	contribution.update(nested, { minGridWidth: 49, gaps: [] });
 	expect(completed).toEqual([{ level: child, codeBlocks: [nested] }]);
 	completed.length = 0;
 	applyCodeBlockSourceEdits(test.store, [
@@ -144,7 +146,7 @@ it('registers pasted nested blocks and drops ownership when their group is delet
 	const contribution = test.store.layout.createContribution();
 	cleanups.push(contribution.dispose);
 	completed.length = 0;
-	contribution.update(nested, { minGridWidth: 48, verticalSpaceAfterSourceLine: [] });
+	contribution.update(nested, { minGridWidth: 48, gaps: [] });
 	expect(completed).toEqual([{ level: child, codeBlocks: [nested] }]);
 	deleteCodeBlocks(test.store, [group]);
 	completed.length = 0;
@@ -229,15 +231,17 @@ it('settles dependent contributions across groups before publishing separate com
 	const contribution = test.store.layout.createContribution();
 	const dependent = test.store.layout.createContribution();
 	let updateDependent = false;
-	const unsubscribe = test.store.layout.subscribe(({ codeBlock }) => {
-		if (updateDependent && codeBlock === first) {
-			dependent.update(second, { minGridWidth: 48, verticalSpaceAfterSourceLine: [] });
-		}
+	const unsubscribe = test.store.layout.subscribe({
+		request: ({ codeBlock }) => {
+			if (updateDependent && codeBlock === first) {
+				dependent.update(second, { minGridWidth: 48, gaps: [] });
+			}
+		},
 	});
 	cleanups.push(contribution.dispose, dependent.dispose, unsubscribe);
 	completed.length = 0;
 	updateDependent = true;
-	contribution.update(first, { minGridWidth: 40, verticalSpaceAfterSourceLine: [] });
+	contribution.update(first, { minGridWidth: 40, gaps: [] });
 	expect(completed).toEqual([
 		{ level: root, codeBlocks: [first] },
 		{ level: child, codeBlocks: [second] },

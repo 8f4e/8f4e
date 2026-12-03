@@ -93,7 +93,7 @@ it.each([
 	['crossfade &left &right', 'crossfade', 2],
 ] as const)('loads %s after session restoration and refreshes its layout', async (directive, plugin, rows) => {
 	const { block, entries } = restoreSession(directive);
-	await vi.waitFor(() => expect(block.gaps.get(7)?.size).toBe(rows));
+	await vi.waitFor(() => expect(block.gaps.find(gap => gap.displayRow === 7)?.heightInRows).toBe(rows));
 	expect(entries.filter(entry => entry.load.mock.calls.length).map(entry => entry.id)).toEqual([plugin]);
 });
 
@@ -113,7 +113,7 @@ it('loads scope to report unsupported rates when entering a group', async () => 
 		])
 	);
 	expect(scope.load).toHaveBeenCalledOnce();
-	expect(block.gaps.size).toBe(0);
+	expect(block.gaps.length).toBe(0);
 });
 
 it('loads MIDI from restored raw configuration and registers its schema', async () => {
@@ -145,7 +145,7 @@ it('loads MIDI from unopened groups while deferring plot until its project level
 	await Promise.resolve();
 	expect(plot.load).not.toHaveBeenCalled();
 	events.dispatch('openProjectGroup', { codeBlock: inner });
-	await vi.waitFor(() => expect(block.gaps.get(7)?.size).toBe(8));
+	await vi.waitFor(() => expect(block.gaps.find(gap => gap.displayRow === 7)?.heightInRows).toBe(8));
 	events.dispatch('goToRootProjectGroup');
 	events.dispatch('openProjectGroup', { codeBlock: outer });
 	events.dispatch('openProjectGroup', { codeBlock: inner });

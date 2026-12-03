@@ -44,8 +44,8 @@ export default function deriveCodeBlockCodeCells(block: EditorCodeBlock): Array<
 		return lineColors;
 	});
 	const codeCells = resolveCodeCells(characters, colors, PALETTE_INDICES.inkBase);
-	for (const [row, gap] of [...block.gaps].sort(([left], [right]) => right - left)) {
-		codeCells.splice(row + 1, 0, ...Array.from({ length: gap.size }, () => []));
+	for (const gap of block.gaps) {
+		codeCells.splice(gap.startGridRow, 0, ...Array.from({ length: gap.heightInRows }, () => []));
 	}
 	return codeCells;
 }

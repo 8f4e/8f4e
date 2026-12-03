@@ -2,15 +2,9 @@ import type { EditorCodeBlock } from '@8f4e/editor-state-types';
 import { describe, expect, it } from 'vitest';
 import { createMockCodeBlock } from './index';
 
-/**
- * Normalize a block for snapshot testing by converting Maps to arrays
- */
 function normalizeBlock(block: EditorCodeBlock) {
 	const { sourcePreparation: _sourcePreparation, ...snapshotBlock } = block;
-	return {
-		...snapshotBlock,
-		gaps: Array.from(block.gaps.entries()),
-	};
+	return snapshotBlock;
 }
 
 describe('createMockCodeBlock', () => {
@@ -83,7 +77,7 @@ describe('createMockCodeBlock', () => {
 			expect(block2.name).toBe('block2');
 			expect(block1.x).toBe(100);
 			expect(block2.x).toBe(200);
-			// Maps should be independent
+			// Gap arrays should be independent
 			expect(block1.gaps).not.toBe(block2.gaps);
 		});
 	});
