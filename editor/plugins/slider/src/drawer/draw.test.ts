@@ -4,17 +4,13 @@ import { prepareDeclarationRead } from '@8f4e/editor-state/memory';
 import { createMockState } from '@8f4e/editor-state-testing';
 import { textToGlyphIds } from '@8f4e/web-ui';
 import { describe, expect, it, vi } from 'vitest';
-import type { Slider } from '../types';
-import { drawSliders } from './draw';
+import { type DrawableSlider, drawSliders } from './draw';
 
-const slider: Slider = {
-	moduleId: 'test',
+const slider: DrawableSlider = {
 	x: 10,
 	y: 20,
 	width: 32,
 	height: 32,
-	memoryName: 'gain',
-	target: { byteAddress: 0, valueType: 'float32' },
 	read: prepareDeclarationRead({ byteAddress: 0, elementWordSize: 4, isInteger: false, isUnsigned: false }),
 	min: 0,
 	max: 1,

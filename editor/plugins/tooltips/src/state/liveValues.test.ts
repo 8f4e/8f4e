@@ -2,6 +2,7 @@ import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import { createDrawContextMock } from '@8f4e/editor-plugin-testing/drawing';
 import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
+import { setSourceCaret } from '@8f4e/editor-state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import drawTooltip from '../drawer/draw';
 import createTooltip from './effect';
@@ -21,9 +22,10 @@ async function setup(source: string) {
 	publishCompileResult(compiled, state.compilerInputRevision);
 	const block = state.project.activeLevel.blocks.find(block => block.name === 'sink')!;
 	store.set('project.activeLevel.selectedBlock', block);
-	store.set(
-		'project.activeLevel.selectedBlock.cursor.row',
-		block.code.findIndex(line => line.includes(' input'))
+	setSourceCaret(
+		store,
+		block.code.findIndex(line => line.includes(' input')),
+		0
 	);
 	function renderValues() {
 		const current = tooltip.getState();

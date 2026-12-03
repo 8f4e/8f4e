@@ -5,14 +5,15 @@ exports[`createMockCodeBlock > cursor calculation > should calculate cursor posi
   "blockType": "unknown",
   "code": [],
   "creationIndex": 0,
-  "cursor": {
-    "col": 0,
-    "row": 0,
-    "y": 75,
-  },
   "displayModel": {
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
+  },
+  "focus": {
+    "col": 0,
+    "kind": "source",
+    "row": 0,
+    "y": 75,
   },
   "gaps": [],
   "gridX": 13,
@@ -34,14 +35,15 @@ exports[`createMockCodeBlock > cursor calculation > should prefer explicit curso
   "blockType": "unknown",
   "code": [],
   "creationIndex": 0,
-  "cursor": {
-    "col": 5,
-    "row": 3,
-    "y": 999,
-  },
   "displayModel": {
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
+  },
+  "focus": {
+    "col": 5,
+    "kind": "source",
+    "row": 3,
+    "y": 999,
   },
   "gaps": [],
   "gridX": 13,
@@ -63,14 +65,15 @@ exports[`createMockCodeBlock > cursor calculation > should use cursorY convenien
   "blockType": "unknown",
   "code": [],
   "creationIndex": 0,
-  "cursor": {
-    "col": 0,
-    "row": 0,
-    "y": 110,
-  },
   "displayModel": {
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
+  },
+  "focus": {
+    "col": 0,
+    "kind": "source",
+    "row": 0,
+    "y": 110,
   },
   "gaps": [],
   "gridX": 13,
@@ -92,14 +95,15 @@ exports[`createMockCodeBlock > default values > should create a block with defau
   "blockType": "unknown",
   "code": [],
   "creationIndex": 0,
-  "cursor": {
-    "col": 0,
-    "row": 0,
-    "y": 50,
-  },
   "displayModel": {
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
+  },
+  "focus": {
+    "col": 0,
+    "kind": "source",
+    "row": 0,
+    "y": 50,
   },
   "gaps": [],
   "gridX": 0,
@@ -121,14 +125,15 @@ exports[`createMockCodeBlock > edge cases > should handle negative coordinates 1
   "blockType": "unknown",
   "code": [],
   "creationIndex": 0,
-  "cursor": {
-    "col": 0,
-    "row": 0,
-    "y": 50,
-  },
   "displayModel": {
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
+  },
+  "focus": {
+    "col": 0,
+    "kind": "source",
+    "row": 0,
+    "y": 50,
   },
   "gaps": [],
   "gridX": -12,
@@ -150,14 +155,15 @@ exports[`createMockCodeBlock > edge cases > should handle zero dimensions 1`] = 
   "blockType": "unknown",
   "code": [],
   "creationIndex": 0,
-  "cursor": {
-    "col": 0,
-    "row": 0,
-    "y": 0,
-  },
   "displayModel": {
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
+  },
+  "focus": {
+    "col": 0,
+    "kind": "source",
+    "row": 0,
+    "y": 0,
   },
   "gaps": [],
   "gridX": 0,
@@ -182,11 +188,6 @@ exports[`createMockCodeBlock > override behavior > should allow override of code
     "line2",
   ],
   "creationIndex": 0,
-  "cursor": {
-    "col": 0,
-    "row": 0,
-    "y": 50,
-  },
   "displayModel": {
     "lines": [
       {
@@ -202,6 +203,12 @@ exports[`createMockCodeBlock > override behavior > should allow override of code
       0,
       1,
     ],
+  },
+  "focus": {
+    "col": 0,
+    "kind": "source",
+    "row": 0,
+    "y": 50,
   },
   "gaps": [],
   "gridX": 0,
@@ -226,14 +233,15 @@ exports[`createMockCodeBlock > override behavior > should override position and 
   "blockType": "unknown",
   "code": [],
   "creationIndex": 0,
-  "cursor": {
-    "col": 0,
-    "row": 0,
-    "y": 75,
-  },
   "displayModel": {
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
+  },
+  "focus": {
+    "col": 0,
+    "kind": "source",
+    "row": 0,
+    "y": 75,
   },
   "gaps": [],
   "gridX": 25,
@@ -255,14 +263,15 @@ exports[`createMockCodeBlock > override behavior > should override the block nam
   "blockType": "unknown",
   "code": [],
   "creationIndex": 0,
-  "cursor": {
-    "col": 0,
-    "row": 0,
-    "y": 50,
-  },
   "displayModel": {
     "lines": [],
     "sourceLineIndexToDisplayRow": [],
+  },
+  "focus": {
+    "col": 0,
+    "kind": "source",
+    "row": 0,
+    "y": 50,
   },
   "gaps": [],
   "gridX": 0,

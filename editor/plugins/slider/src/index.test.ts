@@ -1,9 +1,15 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
-import { displayRowToGridRow, setGridSize } from '@8f4e/editor-state';
+import {
+	claimGapFocus,
+	dispatchFocusedGapKeyDown,
+	displayRowToGridRow,
+	setGridSize,
+	setSourceCaret,
+} from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import type { MemoryWriter } from '@8f4e/editor-state-types';
+import type { FocusedGapKeyDownEvent, MemoryWriter } from '@8f4e/editor-state-types';
 import { describe, expect, it, vi } from 'vitest';
 import { createSliderPlugin } from './index';
 
@@ -52,6 +58,21 @@ async function setup(code = source, installed = true, name = 'controls') {
 		return event;
 	};
 	const release = () => events.dispatch('codeBlockPointerUp');
+	const key = (focusTarget: symbol, key: string, modifiers: Partial<FocusedGapKeyDownEvent> = {}) => {
+		const event: FocusedGapKeyDownEvent = {
+			codeBlock: block,
+			focusTarget,
+			key,
+			ctrlKey: false,
+			metaKey: false,
+			altKey: false,
+			shiftKey: false,
+			leaveFocus: vi.fn(),
+			...modifiers,
+		};
+		events.dispatch('focusedGapKeyDown', event);
+		return event;
+	};
 	const menuItems = async () => {
 		await dispatchAsync('openSubMenu', { menu: 'codeBlockMenu', payload: { codeBlock: block } });
 		return state.contextMenu.items.filter(item => item.title === 'Save slider values to code');
@@ -65,11 +86,174 @@ async function setup(code = source, installed = true, name = 'controls') {
 		press,
 		move,
 		release,
+		key,
 		menuItems,
 	};
 }
 
 describe('slider plugin', () => {
+	it('adjusts only the addressed slider from live memory using its step without editing source', async () => {
+		const test = await setup([
+			'module controls',
+			'float gain 0.25',
+			'int other 5',
+			'; @slider &gain 0 1 0.01',
+			'; @slider &other 0 10',
+			'moduleEnd',
+		]);
+		const [gain, other] = test.block.gaps.map(gap => gap.focusTarget!);
+		expect(gain).not.toBe(other);
+		const revision = test.state.projectChange.revision;
+		const memory = test.compiled.memoryPlan.modules.controls.memory;
+		test.key(gain, 'ArrowRight');
+		expect(test.memoryViews.float32[memory.gain.allocationUnitAddress]).toBeCloseTo(0.26);
+		test.key(gain, 'ArrowLeft');
+		expect(test.memoryViews.float32[memory.gain.allocationUnitAddress]).toBeCloseTo(0.25);
+		test.key(other, 'ArrowRight');
+		expect(test.memoryViews.int32[memory.other.allocationUnitAddress]).toBe(6);
+		test.memoryViews.int32[memory.other.allocationUnitAddress] = 10;
+		test.key(other, 'ArrowRight');
+		expect(test.memoryViews.int32[memory.other.allocationUnitAddress]).toBe(10);
+		expect(test.key(gain, 'ArrowDown').leaveFocus).toHaveBeenCalledExactlyOnceWith('down');
+		expect(test.key(gain, 'ArrowUp').leaveFocus).toHaveBeenCalledExactlyOnceWith('up');
+		expect(test.key(gain, 'Escape').leaveFocus).toHaveBeenCalledOnce();
+		test.write.mockClear();
+		test.key(gain, 'ArrowRight', { ctrlKey: true });
+		test.key(Symbol(), 'ArrowRight');
+		expect(test.write).not.toHaveBeenCalled();
+		expect(test.key(Symbol(), 'ArrowDown').leaveFocus).not.toHaveBeenCalled();
+		expect(test.state.projectChange.revision).toBe(revision);
+		expect(test.state.compilerInputRevision).toBe(test.initialRevision);
+	});
+
+	it.each([
+		{ start: 0, end: 1, lastStep: 0.9 },
+		{ start: 1, end: 0, lastStep: 0.1 },
+	])('treats the off-step endpoint in a $start to $end range as one stop', async ({ start, end, lastStep }) => {
+		const test = await setup(['module controls', 'float gain 0.5', `; @slider &gain ${start} ${end} 0.3`, 'moduleEnd']);
+		const focusTarget = test.block.gaps[0].focusTarget!;
+		const address = test.compiled.memoryPlan.modules.controls.memory.gain.allocationUnitAddress;
+		const values = test.memoryViews.float32;
+		test.press(1);
+		expect(values[address]).toBe(end);
+		test.release();
+		test.key(focusTarget, 'ArrowLeft');
+		expect(values[address]).toBeCloseTo(lastStep);
+		test.key(focusTarget, 'ArrowRight');
+		expect(values[address]).toBe(end);
+	});
+
+	it('retains the focused slider handle across layout and source reordering, and clears it when removed', async () => {
+		const test = await setup([
+			'module controls',
+			'float gain 0.25',
+			'int other 5',
+			'; @slider &gain',
+			'; @slider &other',
+			'moduleEnd',
+		]);
+		const [gain, other] = test.block.gaps.map(gap => gap.focusTarget!);
+		test.store.set('project.activeLevel.selectedBlock', test.block);
+		claimGapFocus(test.store, test.block, gain);
+		setGridSize(test.state, test.events, { ...TEST_GRID_SIZE, vGrid: 10 });
+		expect(test.block.focus).toMatchObject({ kind: 'gap', focusTarget: gain });
+		test.update([
+			'module controls',
+			'float gain 0.25',
+			'int other 5',
+			'; @slider &other',
+			'; @slider &gain',
+			'moduleEnd',
+		]);
+		expect(test.block.gaps.map(gap => gap.focusTarget)).toEqual([other, gain]);
+		expect(test.block.focus).toMatchObject({ kind: 'gap', focusTarget: gain });
+		test.update(test.block.code.filter(line => line !== '; @slider &gain'));
+		expect(test.block.focus.kind).toBe('source');
+		expect(test.block.gaps[0].focusTarget).toBe(other);
+	});
+
+	it('claims focus for the clicked slider without keeping a source caret', async () => {
+		const test = await setup([
+			'module controls',
+			'float gain 0.25',
+			'float mix 0.5',
+			'; @slider &gain 0 1 0.1',
+			'; @slider &mix 0 1 0.1',
+			'; @hide',
+			'moduleEnd',
+		]);
+		const [gain, mix] = test.block.gaps.map(gap => gap.focusTarget!);
+		const otherBlock = test.state.project.activeLevel.blocks.find(block => block !== test.block)!;
+		test.store.set('project.activeLevel.selectedBlock', otherBlock);
+		setSourceCaret(test.store, 0, 3);
+		const revision = test.state.projectChange.revision;
+		test.press(0.5, 3);
+		expect(test.state.project.activeLevel.selectedBlock).toBe(test.block);
+		expect(test.block.focus).toMatchObject({ kind: 'gap', focusTarget: gain });
+		expect(test.block.focus).toMatchObject({ kind: 'gap', sourceLineIndex: 3, visualColumn: 3 });
+		expect(test.block.focus).not.toHaveProperty('row');
+		test.release();
+		expect(test.block.focus).toMatchObject({ kind: 'gap', focusTarget: gain });
+		const onFocus = vi.fn();
+		test.store.subscribe('project.activeLevel.selectedBlock.focus', onFocus);
+		test.press(0.5, 3);
+		test.release();
+		expect(onFocus).not.toHaveBeenCalled();
+		test.events.dispatch('pointerdown', {
+			...test.point(0.5, 4),
+			movementX: 0,
+			movementY: 0,
+			buttons: 1,
+			stopPropagation: false,
+			canvasWidth: test.state.viewport.width,
+			canvasHeight: test.state.viewport.height,
+			altKey: false,
+		});
+		test.release();
+		expect(test.block.focus).toMatchObject({ kind: 'gap', focusTarget: mix });
+		expect(test.block.focus).toMatchObject({ kind: 'gap', sourceLineIndex: 4, visualColumn: 3 });
+		expect(test.block.focus).not.toHaveProperty('row');
+		const memory = test.compiled.memoryPlan.modules.controls.memory;
+		test.key(mix, 'ArrowRight');
+		expect(test.memoryViews.float32[memory.mix.allocationUnitAddress]).toBeCloseTo(0.6);
+		expect(test.memoryViews.float32[memory.gain.allocationUnitAddress]).toBeCloseTo(0.5);
+		dispatchFocusedGapKeyDown(test.store, test.events, {
+			key: 'Escape',
+			altKey: false,
+			ctrlKey: false,
+			metaKey: false,
+			shiftKey: false,
+		});
+		expect(test.block.focus).toMatchObject({ kind: 'source', row: 4, col: 3 });
+		expect(test.state.projectChange.revision).toBe(revision);
+		expect(test.state.compilerInputRevision).toBe(test.initialRevision);
+	});
+
+	it('uses a one-percent step for float sliders without an explicit step', async () => {
+		const test = await setup(['module controls', 'float gain 0.25', '; @slider &gain 0 2', 'moduleEnd']);
+		const focusTarget = test.block.gaps[0].focusTarget!;
+		test.key(focusTarget, 'ArrowRight');
+		const memory = test.compiled.memoryPlan.modules.controls.memory.gain;
+		expect(test.memoryViews.float32[memory.allocationUnitAddress]).toBeCloseTo(0.27);
+	});
+
+	it('moves toward the displayed end of a descending range and leaves unresolved sliders', async () => {
+		const test = await setup([
+			'module controls',
+			'int gain 5',
+			'; @slider &gain 10 0',
+			'; @slider &missing',
+			'moduleEnd',
+		]);
+		const [gain, missing] = test.block.gaps.map(gap => gap.focusTarget!);
+		const memory = test.compiled.memoryPlan.modules.controls.memory.gain;
+		test.key(gain, 'ArrowRight');
+		expect(test.memoryViews.int32[memory.allocationUnitAddress]).toBe(4);
+		test.key(gain, 'ArrowLeft');
+		expect(test.memoryViews.int32[memory.allocationUnitAddress]).toBe(5);
+		expect(test.key(missing, 'ArrowDown').leaveFocus).toHaveBeenCalledExactlyOnceWith('down');
+	});
+
 	it('refreshes memory bindings after compilation without resubmitting source-owned layout contributions', async () => {
 		const test = await setup(source, false);
 		const createContribution = vi.spyOn(test.store.layout, 'createContribution');
@@ -78,7 +262,7 @@ describe('slider plugin', () => {
 		const update = vi.spyOn(createContribution.mock.results[0].value, 'update');
 		setGridSize(test.state, test.events, { ...TEST_GRID_SIZE, vGrid: TEST_GRID_SIZE.vGrid + 2 });
 		expect(update).toHaveBeenCalledWith(test.block, {
-			gaps: [{ sourceLineIndex: 2, heightInRows: 2 }],
+			gaps: [{ sourceLineIndex: 2, heightInRows: 2, focusTarget: expect.any(Symbol) }],
 		});
 		update.mockClear();
 
@@ -196,16 +380,18 @@ describe('slider plugin', () => {
 			0.75
 		);
 	});
-	it.each([true, false])(
-		'drags through pointer events without moving blocks or viewport, editing=%s',
-		async editing => {
+	it.each(['view', 'edit'] as const)(
+		'focuses and drags through pointer events without moving blocks or viewport in %s mode',
+		async mode => {
 			const test = await setup();
-			test.store.set('editorMode', editing ? 'edit' : 'view');
+			test.store.set('editorMode', mode);
 			const original = [...test.block.code];
 			const viewport = { x: test.state.viewport.x, y: test.state.viewport.y };
 			const blockPosition = { x: test.block.x, y: test.block.y };
 			test.events.dispatch('pointerdown', { ...test.point(0.25), buttons: 1, altKey: false, stopPropagation: false });
 			expect(test.state.project.draggedCodeBlock).toBeUndefined();
+			expect(test.state.project.activeLevel.selectedBlock).toBe(test.block);
+			expect(test.block.focus).toMatchObject({ kind: 'gap', focusTarget: test.block.gaps[0].focusTarget });
 			expect(test.move(0.75).stopPropagation).toBe(true);
 			expect(test.write).toHaveBeenLastCalledWith(
 				{
@@ -219,6 +405,7 @@ describe('slider plugin', () => {
 			expect(test.block.code).toEqual(original);
 			expect(test.state.compilerInputRevision).toBe(test.initialRevision);
 			test.release();
+			expect(test.block.focus).toMatchObject({ kind: 'gap', focusTarget: test.block.gaps[0].focusTarget });
 			test.write.mockClear();
 			test.move(0.5);
 			expect(test.write).not.toHaveBeenCalled();
@@ -347,7 +534,7 @@ describe('slider plugin', () => {
 		});
 		const observed: string[][] = [];
 		test.store.subscribe('compilerInputRevision', () => observed.push([...test.block.code]));
-		test.state.project.activeLevel.selectedBlock = undefined;
+		test.store.set('project.activeLevel.selectedBlock', undefined);
 		test.events.dispatch(item.action!, item.payload);
 		expect(test.block.code).toContain('float gain 0.7');
 		expect(test.state.compilerInputRevision).toBe(test.initialRevision + 1);
@@ -357,6 +544,36 @@ describe('slider plugin', () => {
 		expect(test.state.compilerInputRevision).toBe(test.initialRevision + 1);
 		expect(test.state.projectChange.revision).toBe(projectRevision + 1);
 	});
+
+	it.each([
+		{ range: '0 0.94', position: 1 },
+		{ range: '0.94 0', position: 0 },
+	])('preserves the clicked off-step endpoint when saving a $range slider', async ({ range, position }) => {
+		const test = await setup([
+			'module controls',
+			'float gain 0.0',
+			`; @slider &gain ${range} 0.3`,
+			'; @pos 40 20',
+			'moduleEnd',
+		]);
+		test.events.dispatch('pointerdown', {
+			...test.point(position),
+			movementX: 0,
+			movementY: 0,
+			buttons: 1,
+			stopPropagation: false,
+			canvasWidth: test.state.viewport.width,
+			canvasHeight: test.state.viewport.height,
+			altKey: false,
+		});
+		test.events.dispatch('pointerup');
+		const address = test.compiled.memoryPlan.modules.controls.memory.gain.allocationUnitAddress;
+		expect(test.memoryViews.float32[address]).toBe(Math.fround(0.94));
+		const [item] = await test.menuItems();
+		test.events.dispatch(item.action!, item.payload);
+		expect(test.block.code).toContain('float gain 0.94');
+	});
+
 	it('preserves trailing directives after a quoted default when saving through the menu action', async () => {
 		const test = await setup([
 			'module controls',
@@ -374,18 +591,17 @@ describe('slider plugin', () => {
 	it('uses the selected block for a save action without a target', async () => {
 		const test = await setup();
 		test.press(0.5);
-		test.state.project.activeLevel.selectedBlock = test.block;
 		test.events.dispatch('saveSliderValuesToCode');
 		expect(test.block.code).toContain('float gain 0.5');
 	});
 	it('hides saving in view mode and disables it without readable memory', async () => {
 		const test = await setup();
 		test.press();
-		test.state.editorMode = 'view';
+		test.store.set('editorMode', 'view');
 		expect(await test.menuItems()).toEqual([]);
 		test.events.dispatch('saveSliderValuesToCode', { codeBlock: test.block });
 		expect(test.state.compilerInputRevision).toBe(test.initialRevision);
-		test.state.editorMode = 'edit';
+		test.store.set('editorMode', 'edit');
 		test.getMemory.mockReturnValue(null);
 		expect(await test.menuItems()).toContainEqual({ title: 'Save slider values to code', disabled: true });
 	});

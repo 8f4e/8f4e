@@ -1,5 +1,5 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
-import { clampSourcePosition } from '@8f4e/editor-state';
+import { clampSourcePosition, setSourceCaret } from '@8f4e/editor-state';
 import type { Direction, NavigateCodeBlockEvent } from '@8f4e/editor-state-types';
 
 const directions: Record<string, Direction> = {
@@ -23,15 +23,15 @@ export function createKeyboardNavigationPlugin({ inputTarget }: { inputTarget: H
 				}
 				const state = store.getState();
 				const block = state.project.activeLevel.selectedBlock;
-				if (state.editorMode !== 'view' || !block) return;
+				if (state.editorMode !== 'view' || block?.focus.kind !== 'source') return;
 				if (direction === 'left' || direction === 'right') return;
 				event.preventDefault();
 				const [row, col] = clampSourcePosition(
 					block.code,
-					block.cursor.row + (direction === 'up' ? -1 : 1),
-					block.cursor.col
+					block.focus.row + (direction === 'up' ? -1 : 1),
+					block.focus.col
 				);
-				store.set('project.activeLevel.selectedBlock.cursor', { ...block.cursor, row, col });
+				setSourceCaret(store, row, col);
 			};
 			inputTarget.addEventListener('keydown', onKeydown);
 			return () => inputTarget.removeEventListener('keydown', onKeydown);

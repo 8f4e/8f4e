@@ -3,8 +3,8 @@ import { CODE_BLOCK_MIN_GRID_WIDTH } from './blockSizeDefaults';
 import buildDisplayModel from './buildDisplayModel';
 import { getSourceGridWidth } from './getSourceGridWidth';
 import type { BlockLayoutRequests } from './layoutContributionRegistry';
+import { updateCursorY } from './sourceCaret';
 import updateBlockGaps from './updateBlockGaps';
-import { updateCursorY } from './updateCursorY';
 
 /** Prepare the source and selection dependent geometry once per layout flush. */
 export function prepareBlockLayout(block: EditorCodeBlock, state: State): number {

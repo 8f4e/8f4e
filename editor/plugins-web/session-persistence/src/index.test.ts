@@ -7,6 +7,7 @@ import {
 	EMPTY_DEFAULT_PROJECT,
 	getEditorBlockId,
 	serializeToProject,
+	setSourceCaret,
 } from '@8f4e/editor-state';
 import { getProjectGroups, getProjectModules } from '@8f4e/language-spec';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -91,8 +92,7 @@ describe('session persistence plugin', () => {
 		test.events.dispatch('enterEditMode');
 		const block = test.state.project.activeLevel.blocks.find(block => block.name === 'retained')!;
 		test.store.set('project.activeLevel.selectedBlock', block);
-		block.cursor.row = 2;
-		block.cursor.col = block.code[2].length;
+		setSourceCaret(test.store, 2, block.code[2].length);
 		applyCodeBlockSourceEdits(test.store, [
 			{ codeBlock: block, code: block.code.map((line, row) => (row === 2 ? `${line}2` : line)) },
 		]);
@@ -211,8 +211,7 @@ describe('session persistence plugin', () => {
 		const block = test.state.project.activeLevel.blocks.find(block => block.name === 'retained')!;
 		const original = test.store.projectTransactions.capture();
 		test.store.set('project.activeLevel.selectedBlock', block);
-		block.cursor.row = 2;
-		block.cursor.col = block.code[2].length;
+		setSourceCaret(test.store, 2, block.code[2].length);
 		applyCodeBlockSourceEdits(test.store, [
 			{ codeBlock: block, code: block.code.map((line, row) => (row === 2 ? `${line}2` : line)) },
 		]);
@@ -222,7 +221,7 @@ describe('session persistence plugin', () => {
 		test.storage.setItem.mockClear();
 		test.store.set('project.activeLevel.selectedBlock', restored);
 		test.store.set('project.activeLevel.selectedBlock', restored);
-		test.store.set('project.activeLevel.selectedBlock.cursor.row', 1);
+		setSourceCaret(test.store, 1, 0);
 		applyCodeBlockSourceEdits(test.store, [{ codeBlock: restored, code: [...restored.code] }]);
 		await vi.advanceTimersByTimeAsync(2000);
 		expect(test.storage.setItem).not.toHaveBeenCalled();

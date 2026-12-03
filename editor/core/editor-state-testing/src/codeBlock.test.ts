@@ -52,7 +52,7 @@ describe('createMockCodeBlock', () => {
 				x: 100,
 				y: 200,
 				cursorY: 110,
-				cursor: { col: 5, row: 3, y: 999 },
+				focus: { kind: 'source', col: 5, row: 3, y: 999 },
 			});
 			expect(normalizeBlock(block)).toMatchSnapshot();
 		});

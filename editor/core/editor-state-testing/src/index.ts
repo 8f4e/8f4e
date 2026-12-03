@@ -4,6 +4,7 @@ import type {
 	GridSize,
 	LayoutGap,
 	ProjectLevel,
+	SourceCaret,
 	State,
 	Viewport,
 } from '@8f4e/editor-state-types';
@@ -17,6 +18,12 @@ import {
 
 /** Representative character-cell dimensions for tests that need settled pixel geometry. */
 export const TEST_GRID_SIZE = { vGrid: 8, hGrid: 16 } as const satisfies GridSize;
+
+/** Reads source focus in a test that expects the block to have a caret. */
+export function getTestSourceCaret(block: EditorCodeBlock): SourceCaret {
+	if (block.focus.kind !== 'source') throw new Error('Expected source caret focus');
+	return block.focus;
+}
 
 /** A gap fixture for tests that do not need the layout coordinator. */
 export function createMockLayoutGap(
@@ -74,7 +81,8 @@ export function createMockCodeBlock(options: Partial<EditorCodeBlock> & { cursor
 	const gridX = overrides.gridX ?? Math.round(x / TEST_GRID_SIZE.vGrid);
 	const gridY = overrides.gridY ?? Math.round(y / TEST_GRID_SIZE.hGrid);
 	const cursorYValue = cursorY ?? height / 2;
-	const cursor = overrides.cursor ?? {
+	const focus = overrides.focus ?? {
+		kind: 'source' as const,
 		col: 0,
 		row: 0,
 		y: cursorYValue,
@@ -91,7 +99,7 @@ export function createMockCodeBlock(options: Partial<EditorCodeBlock> & { cursor
 		gridY,
 		width,
 		height,
-		cursor,
+		focus,
 		name,
 		code,
 		sourcePreparation: overrides.sourcePreparation ?? {

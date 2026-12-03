@@ -286,7 +286,15 @@ after all requests settle, including source, font, selection and contribution ch
 An unchanged request is a no-op; changed values cause another calculation before settled callbacks. Keep geometry
 in a private map shared by drawing and hit testing, and do not submit new requests in the settled callback. An optional
 `focusTarget` symbol identifies a plugin-owned widget independently of request order; reuse it across layout passes.
-It carries no input behavior.
+The keyboard input bridge visits that gap in either editor mode, setting `codeBlock.focus` to a gap focus with its handle.
+If the widget is only focusable in one mode, update its contribution to omit the handle in the other mode. Listen to
+`focusedGapKeyDown`, match the handle, and use `event.leaveFocus()` when the feature decides to return to source;
+passing `'up'` or `'down'` continues navigation in that direction. There is no automatic keyboard exit for an
+unhandled key. Code rendering draws the shared focus background for the entire gap, so widget plugins do not need
+to draw their own focus highlights.
+To claim focus from a pointer interaction, call `claimGapFocus(store, codeBlock, focusTarget)` from
+`@8f4e/editor-state`. It selects the block and replaces source focus with gap focus. The widget owns any internal
+caret; the editor saves only the previous visual column for restoring source focus.
 Coordinates are relative to the
 block; viewport placement remains core-owned. Unsubscribe before disposing requests so callbacks cannot resubmit them.
 Plugins own every subscription and contribution disposer. Layout changes do not edit source or trigger compilation.

@@ -12,7 +12,7 @@ import type {
 } from '@8f4e/language-spec';
 import type { Position } from '../../shared/types';
 import type { CodeBlockDisplayModel } from './buildDisplayModel';
-import type { LayoutGap } from './layout';
+import type { GapFocusHandle, LayoutGap } from './layout';
 
 /**
  * The type of an editor block, determined by structural ownership or document content markers.
@@ -76,6 +76,25 @@ export interface ParsedDirectiveRecord {
 	isTrailing: boolean;
 }
 
+export interface SourceCaret {
+	kind: 'source';
+	col: number;
+	row: number;
+	/** Block-local vertical position in pixels. */
+	y: number;
+}
+
+export interface CodeBlockGapFocus {
+	kind: 'gap';
+	focusTarget: GapFocusHandle;
+	/** The previous source caret's visual column, restored when returning to source. */
+	visualColumn: number;
+	/** Last resolved gap anchor, used if the gap is removed. */
+	sourceLineIndex: number;
+}
+
+export type CodeBlockFocus = SourceCaret | CodeBlockGapFocus;
+
 /**
  * Runtime source and logical layout data for a code block.
  * World-space positions are used for layout and interaction; web-ui derives its own per-frame rendering geometry.
@@ -97,14 +116,8 @@ export interface EditorCodeBlock {
 	displayModel: CodeBlockDisplayModel;
 	/** Independent visible gaps, ordered by their settled grid position. */
 	gaps: readonly LayoutGap[];
-	cursor: {
-		/** Raw source column shared by editing and selection. */
-		col: number;
-		/** Source line shared by editing and selection. */
-		row: number;
-		/** The y position of the cursor calculated considering the grid and the gaps between lines. */
-		y: number;
-	};
+	/** A source caret or a plugin-owned gap, never both. */
+	focus: CodeBlockFocus;
 	/** Human/source-facing block name derived from the block opener line. */
 	name: string;
 	/** Grid-space X coordinate (source of truth for horizontal position). Pixel X = gridX * vGrid */

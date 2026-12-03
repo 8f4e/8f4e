@@ -1,6 +1,11 @@
 import { EventEmitter } from 'node:events';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import initState, { applyCodeBlockSourceEdits, EMPTY_DEFAULT_PROJECT, setGridSize } from '@8f4e/editor-state';
+import initState, {
+	applyCodeBlockSourceEdits,
+	EMPTY_DEFAULT_PROJECT,
+	setGridSize,
+	setSourceCaret,
+} from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { EditorCodeBlock } from '@8f4e/editor-state-types';
 import { createEditorRenderRegistry, DrawContext } from '@8f4e/web-ui';
@@ -87,7 +92,7 @@ it('refreshes nested block highlights after edits, layout contributions, and gri
 it('draws line selection after nested highlights and before source text', () => {
 	const test = setup(['module audio', 'if', 'push 1', 'ifEnd', 'moduleEnd']);
 	test.store.set('project.activeLevel.selectedBlock', test.block);
-	test.block.cursor.y = 32;
+	setSourceCaret(test.store, 2, 0);
 	test.render();
 	expect(test.drawFills).toHaveBeenLastCalledWith(0, 32, PALETTE_INDICES.primarySoft, test.block.width, 16);
 	expect(test.drawFills.mock.invocationCallOrder[0]).toBeLessThan(test.drawFills.mock.invocationCallOrder[1]);
@@ -95,6 +100,45 @@ it('draws line selection after nested highlights and before source text', () => 
 	test.store.set('project.activeLevel.selectedBlock', undefined);
 	test.render();
 	expect(test.drawFills).toHaveBeenCalledOnce();
+});
+
+it('prepares the selected gap and refreshes it on focus, layout, and grid changes', () => {
+	const test = setup();
+	test.store.set('project.activeLevel.selectedBlock', test.block);
+	const contribution = test.store.layout.createContribution();
+	cleanups.push(contribution.dispose);
+	const focusTarget = Symbol();
+	contribution.update(test.block, { gaps: [{ sourceLineIndex: 1, heightInRows: 2, focusTarget }] });
+	setSourceCaret(test.store, 2, 0);
+	test.render();
+	expect(test.drawFills).toHaveBeenCalledExactlyOnceWith(0, 64, PALETTE_INDICES.primarySoft, test.block.width, 16);
+	const lookup = vi.spyOn(test.block.gaps, 'find');
+	test.store.set('project.activeLevel.selectedBlock.focus', {
+		kind: 'gap',
+		focusTarget,
+		visualColumn: 0,
+		sourceLineIndex: 1,
+	});
+	expect(lookup).toHaveBeenCalledOnce();
+	lookup.mockClear();
+	for (let frame = 0; frame < 3; frame++) {
+		test.render();
+		expect(test.drawFills).toHaveBeenCalledExactlyOnceWith(0, 32, PALETTE_INDICES.primarySoft, test.block.width, 32);
+	}
+	expect(lookup).not.toHaveBeenCalled();
+	lookup.mockRestore();
+	contribution.update(test.block, { minGridWidth: 40, gaps: [{ sourceLineIndex: 1, heightInRows: 3, focusTarget }] });
+	test.render();
+	expect(test.drawFills).toHaveBeenCalledExactlyOnceWith(0, 32, PALETTE_INDICES.primarySoft, 320, 48);
+	setGridSize(test.state, test.events, { vGrid: 10, hGrid: 20 });
+	test.render();
+	expect(test.drawFills).toHaveBeenCalledExactlyOnceWith(0, 40, PALETTE_INDICES.primarySoft, 400, 60);
+	setSourceCaret(test.store, 2, 0);
+	test.render();
+	expect(test.drawFills).toHaveBeenCalledExactlyOnceWith(0, 100, PALETTE_INDICES.primarySoft, 400, 20);
+	test.store.set('project.activeLevel.selectedBlock', undefined);
+	test.render();
+	expect(test.drawFills).not.toHaveBeenCalled();
 });
 
 it('clips folded block highlights and restores them when selected for editing', () => {

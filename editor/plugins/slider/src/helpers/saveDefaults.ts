@@ -8,6 +8,8 @@ import {
 import type { State } from '@8f4e/editor-state-types';
 import type { Slider } from '../types';
 
+export type SaveableSlider = Pick<Slider, 'moduleId' | 'memoryName' | 'target' | 'read' | 'min' | 'max' | 'step'>;
+
 function getDecimalPlaces(value: number): number {
 	const text = value.toString();
 	const exponentMatch = text.match(/e-(\d+)$/i);
@@ -18,7 +20,7 @@ function getDecimalPlaces(value: number): number {
 	return text.includes('.') ? text.split('.')[1].length : 0;
 }
 
-function formatRuntimeSliderValue(value: number | undefined, slider: Slider): string | undefined {
+function formatRuntimeSliderValue(value: number | undefined, slider: SaveableSlider): string | undefined {
 	if (value === undefined || !Number.isFinite(value)) {
 		return undefined;
 	}
@@ -33,13 +35,17 @@ function formatRuntimeSliderValue(value: number | undefined, slider: Slider): st
 			: slider.target.valueType === 'float64'
 				? 12
 				: 6;
-	const roundedValue = Number.parseFloat(value.toFixed(decimalPlaces));
-	const serializedValue = Object.is(roundedValue, -0) ? '0' : roundedValue.toString();
+	// Match endpoints at the memory's precision, but save the configured value rather than the rounded readback.
+	const endpoint = [slider.min, slider.max].find(
+		bound => value === (slider.target.valueType === 'float32' ? Math.fround(bound) : bound)
+	);
+	const defaultValue = endpoint ?? Number.parseFloat(value.toFixed(decimalPlaces));
+	const serializedValue = Object.is(defaultValue, -0) ? '0' : defaultValue.toString();
 
 	return /[.eE]/.test(serializedValue) ? serializedValue : `${serializedValue}.0`;
 }
 
-function getSliderDefaults(sliders: Slider[], memory: NumericMemoryViews): MemoryDefaultValue[][] {
+function getSliderDefaults(sliders: readonly SaveableSlider[], memory: NumericMemoryViews): MemoryDefaultValue[][] {
 	return sliders.flatMap(slider => {
 		const value = formatRuntimeSliderValue(readNumericValue(slider.read, memory), slider);
 		return value === undefined
@@ -50,7 +56,7 @@ function getSliderDefaults(sliders: Slider[], memory: NumericMemoryViews): Memor
 
 export function getSliderDefaultEdits(
 	state: State,
-	sliders: Slider[],
+	sliders: readonly SaveableSlider[],
 	memory: NumericMemoryViews
 ): MemoryDefaultEdit[] {
 	return getMemoryDefaultEdits(state, getSliderDefaults(sliders, memory));

@@ -4,12 +4,13 @@ import { getCurrentCompiledLineForCodeBlock } from './getCurrentCompiledLineForC
 
 /** Returns distinct physical rows for the current instruction's immediate operand producers, including display gaps. */
 export function getStackOperandProducerRows(block: EditorCodeBlock, state: State): number[] {
+	if (block.focus.kind !== 'source') return [];
 	const line = getCurrentCompiledLineForCodeBlock(block, state);
 	if (!line?.stackAnalysisLine) return [];
 	const rows: number[] = [];
 	for (const producer of new Set(line.stackAnalysisLine.consumedOperandProducerLines)) {
 		const displayRow = block.displayModel.sourceLineIndexToDisplayRow[producer];
-		if (producer !== block.cursor.row && displayRow !== undefined) {
+		if (producer !== block.focus.row && displayRow !== undefined) {
 			rows.push(displayRowToGridRow(displayRow, block.gaps));
 		}
 	}

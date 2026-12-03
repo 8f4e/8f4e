@@ -36,7 +36,7 @@ export function setup(
 	store.set('editorMode', mode);
 	const block = state.project.activeLevel.blocks.find(block => block.name === 'main')!;
 	store.set('project.activeLevel.selectedBlock', block);
-	block.cursor = { row: 1, col: 6, y: 0 };
+	block.focus = { kind: 'source', row: 1, col: 6, y: 0 };
 	const disposePlugin = install(createPlugin({ inputTarget }));
 	const key = (key: string, options: KeyboardEventInit = {}) => {
 		const event = new TestKeyboardEvent('keydown', { key, ...options });

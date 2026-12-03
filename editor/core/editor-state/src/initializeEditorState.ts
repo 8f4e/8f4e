@@ -14,6 +14,7 @@ import { createConfigSchemaRegistry } from './editor-config/registerConfigSchema
 import registerBlockDragging from './input/blockDragging';
 import registerBlockNavigation from './input/blockNavigation';
 import registerEditorModeHandlers from './input/editorMode';
+import { registerGapFocus } from './input/gapFocus';
 import registerPointerCaretSelection from './input/pointerCaretSelection';
 import registerPointerRouting from './input/pointerRouting';
 import { createLayoutCoordinator } from './layout/blockLayoutCoordinator';
@@ -78,6 +79,7 @@ export default function initializeEditorState(events: EventDispatcher, options: 
 	cleanups.push(registerProjectLoading(projectTransactions, events));
 	cleanups.push(registerBlockDragging(editingStore, events));
 	cleanups.push(registerPointerRouting(store, events));
+	cleanups.push(registerGapFocus(store, events));
 	cleanups.push(registerBlockNavigation(store, events));
 	cleanups.push(registerViewportHandlers(store, events));
 	cleanups.push(registerGroupNavigation(store, events));

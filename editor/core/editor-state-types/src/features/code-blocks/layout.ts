@@ -3,6 +3,19 @@ import type { EditorCodeBlock, ProjectLevel, State } from '../../index';
 /** An opaque plugin-owned identity for a focusable control, independent of its position in a request list. */
 export type GapFocusHandle = symbol;
 
+/** Device-independent keyboard input delivered to the owner of the currently focused gap. */
+export interface FocusedGapKeyDownEvent {
+	codeBlock: EditorCodeBlock;
+	focusTarget: GapFocusHandle;
+	key: string;
+	altKey: boolean;
+	ctrlKey: boolean;
+	metaKey: boolean;
+	shiftKey: boolean;
+	/** Leave the widget, optionally continuing in a direction through the layout. No direction restores the source caret. */
+	leaveFocus: (direction?: 'up' | 'down') => void;
+}
+
 export interface GapRequest {
 	/** The source line immediately preceding this gap. */
 	sourceLineIndex: number;

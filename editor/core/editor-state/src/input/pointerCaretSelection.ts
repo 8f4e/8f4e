@@ -1,5 +1,6 @@
 import type { CodeBlockPointerDownEvent, EventDispatcher, State } from '@8f4e/editor-state-types';
 import type { StateManager } from '@8f4e/state-manager';
+import { setSourceCaret } from '../layout/sourceCaret';
 import { clampSourcePosition } from '../layout/text-geometry/clampSourcePosition';
 import gridRowToDisplayRow from '../layout/text-geometry/gridRowToDisplayRow';
 import { getRawIndexForVisualColumn } from '../layout/text-geometry/tabLayout';
@@ -8,6 +9,7 @@ import { getRawIndexForVisualColumn } from '../layout/text-geometry/tabLayout';
 export default function registerPointerCaretSelection(store: StateManager<State>, events: EventDispatcher): () => void {
 	const state = store.getState();
 	const onCodeBlockPointerDown = ({ relativeX = 0, relativeY = 0, codeBlock }: CodeBlockPointerDownEvent) => {
+		if (codeBlock !== state.project.activeLevel.selectedBlock || codeBlock.focus.kind === 'gap') return;
 		const displayModel = codeBlock.displayModel;
 		const displayRow = gridRowToDisplayRow(Math.floor(relativeY / state.viewport.hGrid), codeBlock.gaps);
 		const row = displayModel.lines[Math.min(displayRow, displayModel.lines.length - 1)]?.sourceLineIndex ?? 0;
@@ -19,15 +21,7 @@ export default function registerPointerCaretSelection(store: StateManager<State>
 			tabStopsByLine[Math.min(row, codeBlock.code.length - 1)] || []
 		);
 		const [boundedRow, boundedCol] = clampSourcePosition(codeBlock.code, row, col);
-		if (codeBlock !== state.project.activeLevel.selectedBlock) {
-			return;
-		}
-
-		store.set('project.activeLevel.selectedBlock.cursor', {
-			...codeBlock.cursor,
-			row: boundedRow,
-			col: boundedCol,
-		});
+		setSourceCaret(store, boundedRow, boundedCol);
 	};
 
 	events.on('codeBlockPointerDown', onCodeBlockPointerDown);

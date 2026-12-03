@@ -43,9 +43,10 @@ Source-specific views use `getCompiledModuleForCodeBlock` to match the selected 
 editor block's `creationIndex`. Overridden source blocks receive no module artifacts.
 The connectors plugin uses the active module's memory plan to place endpoints at the source declarations.
 
-`getCurrentCompiledLineForCodeBlock(block, state, sourceLineNumber = block.cursor.row)` supplies current parsed
+`getCurrentCompiledLineForCodeBlock(block, state, sourceLineNumber?)` supplies current parsed
 source and stack-analysis metadata to line-based views. It checks the accepted input revision and source owner,
-then looks up the requested compiler line number directly. Compiler line numbers remain authoritative;
+then looks up the requested compiler line number directly. When no line is specified, it uses the source caret's
+row if source has focus, and returns no metadata while a widget has focus. Compiler line numbers remain authoritative;
 source-edit invalidation determines when compilation must refresh them. Views retain source-only documentation
 while a new compilation is pending. Stack-producers and tooltips share this accessor.
 

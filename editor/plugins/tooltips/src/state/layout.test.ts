@@ -1,4 +1,4 @@
-import { createMockCodeBlock, createMockState } from '@8f4e/editor-state-testing';
+import { createMockCodeBlock, createMockState, getTestSourceCaret } from '@8f4e/editor-state-testing';
 import { describe, expect, it } from 'vitest';
 import type { SelectedLineTooltipContent } from '../types';
 import { createEmptyTooltipState, getTooltipState } from './layout';
@@ -27,7 +27,7 @@ describe('tooltip layout', () => {
 		tooltip = getTooltipState(content, state, selectedCodeBlock, tooltip, 200);
 		expect(tooltip.animation.startedAt).toBe(100);
 
-		selectedCodeBlock.cursor.row = 1;
+		getTestSourceCaret(selectedCodeBlock).row = 1;
 		tooltip = getTooltipState(content, state, selectedCodeBlock, tooltip, 300);
 		expect(tooltip.animation.startedAt).toBe(300);
 	});

@@ -1,7 +1,6 @@
 import type { EditorCodeBlock, EventDispatcher, State } from '@8f4e/editor-state-types';
 import type { StateManager } from '@8f4e/state-manager';
 import type { LayoutCoordinator } from './blockLayoutCoordinator';
-import { updateCursorY } from './updateCursorY';
 
 export default function trackBlockLayout(
 	store: StateManager<State>,
@@ -34,11 +33,6 @@ export default function trackBlockLayout(
 		});
 	};
 
-	const updateSelectedCursor = () => {
-		const block = state.project.activeLevel.selectedBlock;
-		if (block) updateCursorY(block, state.viewport.hGrid);
-	};
-
 	const onLayoutContributionsChanged = ({ codeBlock }: { codeBlock?: EditorCodeBlock }) => {
 		if (codeBlock) {
 			refreshBlockLayouts([codeBlock]);
@@ -48,11 +42,9 @@ export default function trackBlockLayout(
 	events.on('codeBlockLayoutContributionsChanged', onLayoutContributionsChanged);
 	events.on('gridSizeChanged', refreshCurrentProjectLayout);
 	store.subscribe('project.activeLevel', onActiveLevelUpdated);
-	store.subscribe('project.activeLevel.selectedBlock.cursor', updateSelectedCursor);
 	return () => {
 		events.off('codeBlockLayoutContributionsChanged', onLayoutContributionsChanged);
 		events.off('gridSizeChanged', refreshCurrentProjectLayout);
 		store.unsubscribe('project.activeLevel', onActiveLevelUpdated);
-		store.unsubscribe('project.activeLevel.selectedBlock.cursor', updateSelectedCursor);
 	};
 }

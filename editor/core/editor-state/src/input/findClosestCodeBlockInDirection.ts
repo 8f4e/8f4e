@@ -81,7 +81,8 @@ function findClosestCodeBlockHorizontally(
 	selectedBounds: ReturnType<typeof getBlockBounds>,
 	direction: 'left' | 'right'
 ): EditorCodeBlock {
-	const absoluteCursorY = selectedBounds.top + selectedBlock.cursor.y;
+	const absoluteCursorY =
+		selectedBounds.top + (selectedBlock.focus.kind === 'source' ? selectedBlock.focus.y : selectedBlock.height / 2);
 	let closestBlock = selectedBlock;
 	let minDistance = Infinity;
 

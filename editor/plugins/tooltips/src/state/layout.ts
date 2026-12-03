@@ -42,16 +42,11 @@ export function createEmptyTooltipState(): TooltipState {
 /**
  * Positions the tooltip to the left of the selected code line.
  */
-function getTooltipLayout(
-	content: SelectedLineTooltipContent,
-	state: State,
-	selectedCodeBlock: EditorCodeBlock
-): TooltipLayout {
+function getTooltipLayout(content: SelectedLineTooltipContent, state: State, y: number): TooltipLayout {
 	const horizontalPadding = tooltipHorizontalPaddingChars * state.viewport.vGrid;
 	const width = (content.widthChars + tooltipHorizontalPaddingChars * 2) * state.viewport.vGrid;
 	const height = content.lineCount * state.viewport.hGrid;
 	const x = -width - state.viewport.vGrid;
-	const y = selectedCodeBlock.cursor.y;
 
 	return {
 		horizontalPadding,
@@ -106,10 +101,11 @@ export function getTooltipState(
 	previous: TooltipState,
 	now = performance.now()
 ): TooltipState {
-	const layout = getTooltipLayout(content, state, selectedCodeBlock);
+	if (selectedCodeBlock.focus.kind !== 'source') return createEmptyTooltipState();
+	const layout = getTooltipLayout(content, state, selectedCodeBlock.focus.y);
 	const target = {
 		codeBlockCreationIndex: selectedCodeBlock.creationIndex,
-		lineNumber: selectedCodeBlock.cursor.row,
+		lineNumber: selectedCodeBlock.focus.row,
 	};
 	const previousTarget = previous.target;
 	// Tooltip state also refreshes for compiler, sprite, and viewport changes. Preserve the start time for the

@@ -49,9 +49,11 @@ export function rememberEntry(project: ProjectLevel, block: EditorCodeBlock): vo
 export function refreshBlockSourceMetadata(block: EditorCodeBlock, longArguments?: ReadonlyMap<string, string>): void {
 	const { records, directiveLines } = prepareRuntimeDirectives(block.code, longArguments);
 	block.sourcePreparation = prepareBlockSource(block.code, directiveLines);
-	const [row, col] = clampSourcePosition(block.code, block.cursor.row, block.cursor.col);
-	block.cursor.row = row;
-	block.cursor.col = col;
+	if (block.focus.kind === 'source') {
+		const [row, col] = clampSourcePosition(block.code, block.focus.row, block.focus.col);
+		block.focus.row = row;
+		block.focus.col = col;
+	}
 	block.parsedDirectives = records;
 	block.hideAfterSourceLineIndex = block.parsedDirectives.find(
 		directive => directive.name === 'hide' && directive.args.length === 0

@@ -8,6 +8,7 @@ import initState, {
 	serializeCodeBlocks,
 	serializeToProject,
 	setGridSize,
+	setSourceCaret,
 } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { ProjectObjectModel } from '@8f4e/language-spec';
@@ -622,8 +623,7 @@ describe('undo and redo of public source edits through plugin events', () => {
 			const { editing, events, state, store } = setup();
 			const block = state.project.activeLevel.blocks.find(block => block.name === 'original')!;
 			store.set('project.activeLevel.selectedBlock', block);
-			block.cursor.row = 1;
-			block.cursor.col = block.code[1].length;
+			setSourceCaret(store, 1, block.code[1].length);
 			applyCodeBlockSourceEdits(store, [
 				{ codeBlock: block, code: block.code.map((line, row) => (row === 1 ? `${line}2` : line)) },
 			]);

@@ -1,5 +1,6 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
+import { setSourceCaret } from '@8f4e/editor-state';
 import { describe, expect, it, vi } from 'vitest';
 import { MAX_WAVEFORM_SAMPLE_READS } from './helpers/peaks';
 import { wavePlugin } from './index';
@@ -27,7 +28,7 @@ describe('wave plugin', () => {
 		const memory = test.state.compiler.result.memoryPlan.modules.audio.memory.samples;
 		test.memoryViews.float32[memory.allocationUnitAddress + 1] = 1;
 		for (let frame = 0; frame < 4; frame++) {
-			test.store.set('project.activeLevel.selectedBlock.cursor.col', frame);
+			setSourceCaret(test.store, 0, frame);
 			test.render();
 		}
 		const columns = vi.mocked(test.draw.drawFill).mock.calls.filter(call => call[2] === PALETTE_INDICES.highlightBase);

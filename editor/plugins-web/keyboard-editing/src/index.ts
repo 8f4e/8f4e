@@ -1,5 +1,6 @@
 import type { EditorPlugin, LoadingIndicatorHandle } from '@8f4e/editor-core';
 import { logError } from '@8f4e/editor-state';
+import { handleGapKeydown } from './gapKeydown';
 
 /** The input bridge is small; text editing loads on the first entry into edit mode. */
 export function createKeyboardEditingPlugin({ inputTarget }: { inputTarget: HTMLElement }): EditorPlugin {
@@ -62,14 +63,20 @@ export function createKeyboardEditingPlugin({ inputTarget }: { inputTarget: HTML
 				if (store.getState().projectChange.kind === 'replace') discardInput();
 			};
 			const onKeydown = (event: KeyboardEvent) => {
-				if (store.getState().editorMode !== 'edit' || event.defaultPrevented) return;
-				if (editing) editing.handleKeydown(event, context);
-				else {
-					queued.push(event);
-					event.preventDefault();
-					event.stopImmediatePropagation();
-					void load();
+				if (event.defaultPrevented) return;
+				if (store.getState().editorMode !== 'edit') {
+					handleGapKeydown(event, context);
+					return;
 				}
+				if (editing) {
+					if (!handleGapKeydown(event, context)) editing.handleKeydown(event, context);
+					return;
+				}
+				// Keep gap navigation in sequence with any source edits queued during loading.
+				queued.push(event);
+				event.preventDefault();
+				event.stopImmediatePropagation();
+				void load();
 			};
 			const onPendingRelease = (event: KeyboardEvent | FocusEvent) => {
 				if (replaying || !loading || editing || store.getState().editorMode !== 'edit') return;

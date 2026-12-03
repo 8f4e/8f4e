@@ -9,6 +9,7 @@ import initState, {
 	insertCodeBlocks,
 	sameProjectSnapshot,
 	setGridSize,
+	setSourceCaret,
 } from '~/index';
 
 const cleanups: Array<() => void> = [];
@@ -89,8 +90,8 @@ describe('project and compiler input revisions', () => {
 		events.dispatch('pointerup', pointer({ buttons: 0 }));
 		events.dispatch('pointerdown', pointer({ y: 24 }));
 		events.dispatch('pointerup', pointer({ buttons: 0 }));
-		expect(main.cursor.row).toBe(1);
-		store.set('project.activeLevel.selectedBlock.cursor.row', 2);
+		expect(main.focus).toMatchObject({ kind: 'source', row: 1 });
+		setSourceCaret(store, 2, 0);
 		events.dispatch('navigateCodeBlock', { direction: 'right' });
 		expect(state.project.activeLevel.selectedBlock).toBe(target);
 		expectChanges(0);

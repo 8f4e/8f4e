@@ -2,8 +2,7 @@ import { createMemoryViewManager } from '@8f4e/editor-core';
 import { setupSourceBlocksTest } from '@8f4e/editor-plugin-testing/program';
 import { prepareDeclarationRead } from '@8f4e/editor-state/memory';
 import { describe, expect, it } from 'vitest';
-import type { Slider } from '../types';
-import { getSliderDefaultEdits } from './saveDefaults';
+import { getSliderDefaultEdits, type SaveableSlider } from './saveDefaults';
 
 function createMemoryViews(values: Record<number, { type: 'int32' | 'float32' | 'float64'; value: number }>) {
 	const { memoryViews } = createMemoryViewManager(new ArrayBuffer(64));
@@ -24,16 +23,12 @@ describe('save slider default values to code', () => {
 			'; @slider &bar',
 			'moduleEnd',
 		]);
-		const sliders: Slider[] = [
+		const sliders: SaveableSlider[] = [
 			{
 				moduleId: 'synth',
 				memoryName: 'foo',
 				target: { byteAddress: 16, valueType: 'float32' },
 				read: prepareDeclarationRead({ byteAddress: 16, elementWordSize: 4, isInteger: false, isUnsigned: false }),
-				x: 0,
-				y: 0,
-				width: 100,
-				height: 20,
 				min: 0,
 				max: 1,
 			},
@@ -42,12 +37,8 @@ describe('save slider default values to code', () => {
 				memoryName: 'bar',
 				target: { byteAddress: 20, valueType: 'int32' },
 				read: prepareDeclarationRead({ byteAddress: 20, elementWordSize: 4, isInteger: true, isUnsigned: false }),
-				x: 0,
-				y: 0,
-				width: 100,
-				height: 20,
 				min: 0,
-				max: 10,
+				max: 127,
 			},
 		];
 
@@ -72,16 +63,12 @@ describe('save slider default values to code', () => {
 			'float gain ; @slider &gain 0 1 0.01',
 			'moduleEnd',
 		]);
-		const sliders: Slider[] = [
+		const sliders: SaveableSlider[] = [
 			{
 				moduleId: 'synth',
 				memoryName: 'gain',
 				target: { byteAddress: 32, valueType: 'float32' },
 				read: prepareDeclarationRead({ byteAddress: 32, elementWordSize: 4, isInteger: false, isUnsigned: false }),
-				x: 0,
-				y: 0,
-				width: 100,
-				height: 20,
 				min: 0,
 				max: 1,
 				step: 0.01,
@@ -102,16 +89,12 @@ describe('save slider default values to code', () => {
 			'; @slider &gain 0 1 0.01',
 			'moduleEnd',
 		]);
-		const sliders: Slider[] = [
+		const sliders: SaveableSlider[] = [
 			{
 				moduleId: 'synth',
 				memoryName: 'gain',
 				target: { byteAddress: 16, valueType: 'float32' },
 				read: prepareDeclarationRead({ byteAddress: 16, elementWordSize: 4, isInteger: false, isUnsigned: false }),
-				x: 0,
-				y: 0,
-				width: 100,
-				height: 20,
 				min: 0,
 				max: 1,
 				step: 0.01,
@@ -132,16 +115,12 @@ describe('save slider default values to code', () => {
 			'; @slider &phase 0 4 0.001',
 			'moduleEnd',
 		]);
-		const sliders: Slider[] = [
+		const sliders: SaveableSlider[] = [
 			{
 				moduleId: 'synth',
 				memoryName: 'phase',
 				target: { byteAddress: 16, valueType: 'float64' },
 				read: prepareDeclarationRead({ byteAddress: 16, elementWordSize: 8, isInteger: false, isUnsigned: false }),
-				x: 0,
-				y: 0,
-				width: 100,
-				height: 20,
 				min: 0,
 				max: 4,
 				step: 0.001,
@@ -157,16 +136,12 @@ describe('save slider default values to code', () => {
 
 	it('skips sliders when runtime memory cannot be read', () => {
 		const { state } = setupSourceBlocksTest(['module synth', 'float foo 1.3', '; @slider &foo', 'moduleEnd']);
-		const sliders: Slider[] = [
+		const sliders: SaveableSlider[] = [
 			{
 				moduleId: 'synth',
 				memoryName: 'foo',
 				target: { byteAddress: 16, valueType: 'float32' },
 				read: prepareDeclarationRead({ byteAddress: 16, elementWordSize: 4, isInteger: false, isUnsigned: false }),
-				x: 0,
-				y: 0,
-				width: 100,
-				height: 20,
 				min: 0,
 				max: 1,
 			},
@@ -178,16 +153,12 @@ describe('save slider default values to code', () => {
 
 	it('skips sliders without a matching named scalar declaration', () => {
 		const { state } = setupSourceBlocksTest(['module synth', 'float other 1.3', '; @slider &foo', 'moduleEnd']);
-		const sliders: Slider[] = [
+		const sliders: SaveableSlider[] = [
 			{
 				moduleId: 'synth',
 				memoryName: 'foo',
 				target: { byteAddress: 16, valueType: 'float32' },
 				read: prepareDeclarationRead({ byteAddress: 16, elementWordSize: 4, isInteger: false, isUnsigned: false }),
-				x: 0,
-				y: 0,
-				width: 100,
-				height: 20,
 				min: 0,
 				max: 1,
 			},

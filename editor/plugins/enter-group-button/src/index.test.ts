@@ -1,7 +1,7 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
-import { setGridSize, updateViewport } from '@8f4e/editor-state';
+import { setGridSize, setSourceCaret, updateViewport } from '@8f4e/editor-state';
 import type { CodeBlockPointerDownEvent, EditorCodeBlock, InternalPointerEvent } from '@8f4e/editor-state-types';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { textToGlyphIds } from '@8f4e/web-ui';
@@ -202,7 +202,7 @@ it('keeps a group button press active during a caret move in another block', () 
 	const test = setup();
 	test.store.set('project.activeLevel.selectedBlock', test.ordinary);
 	expect(test.press().stopPropagation).toBe(true);
-	test.store.set('project.activeLevel.selectedBlock.cursor.col', 1);
+	setSourceCaret(test.store, 0, 1);
 	expect(test.release().stopPropagation).toBe(true);
 	expect(test.openGroup).toHaveBeenCalledExactlyOnceWith({ codeBlock: test.block });
 });

@@ -44,6 +44,24 @@ async function finishLoading() {
 }
 
 describe('lazy keyboard editing input bridge', () => {
+	it('routes widget keys in view mode without loading source editing', async () => {
+		const test = setup(createKeyboardEditingPlugin, 'view');
+		const focusTarget = Symbol();
+		const contribution = test.store.layout.createContribution();
+		contribution.update(test.block, { gaps: [{ sourceLineIndex: 1, heightInRows: 2, focusTarget }] });
+		const input = vi.fn();
+		test.events.on('focusedGapKeyDown', input);
+
+		expect(test.key('ArrowDown').defaultPrevented).toBe(true);
+		expect(test.block.focus).toMatchObject({ kind: 'gap', focusTarget });
+		expect(test.key('ArrowRight').defaultPrevented).toBe(true);
+		expect(input).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ key: 'ArrowRight', focusTarget }));
+		await Promise.resolve();
+		expect(importEditing).not.toHaveBeenCalled();
+		expect(handleKeydown).not.toHaveBeenCalled();
+		contribution.dispose();
+	});
+
 	it('waits for entry into edit mode before importing', async () => {
 		const test = setup(createKeyboardEditingPlugin, 'view');
 		await Promise.resolve();

@@ -1,5 +1,6 @@
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
+import { setSourceCaret } from '@8f4e/editor-state';
 import initView from '@8f4e/web-ui';
 import { AsciiRenderer } from '@8f4e/web-ui-testing';
 import { expect, onTestFinished, test, vi } from 'vitest';
@@ -59,7 +60,7 @@ entryEnd`
 	codeBlock.x = 440;
 	codeBlock.y = 64;
 	store.set('project.activeLevel.selectedBlock', codeBlock);
-	store.set('project.activeLevel.selectedBlock.cursor.row', row);
+	setSourceCaret(store, row, 0);
 	if (!call) memoryViews.int32[compiled.memoryPlan.modules.controls.memory.value.allocationUnitAddress] = 42;
 
 	const renderer = await initView(store, events, ascii, memoryViews, {

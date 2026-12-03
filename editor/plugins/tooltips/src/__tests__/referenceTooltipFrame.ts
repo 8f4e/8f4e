@@ -1,6 +1,7 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
+import { setSourceCaret } from '@8f4e/editor-state';
 import initView, { type GlyphIds, type SpriteEngine, textToGlyphIds } from '@8f4e/web-ui';
 import { vi } from 'vitest';
 import { tooltipsPlugin } from '../index';
@@ -37,7 +38,10 @@ entryEnd`);
 	});
 	const disposeFixture = renderRegistry.registerCodeBlockDrawer(({ draw, state, codeBlock }) => {
 		codeBlock.code.forEach((line, row) => {
-			const selected = state.project.activeLevel.selectedBlock === codeBlock && row === codeBlock.cursor.row;
+			const selected =
+				state.project.activeLevel.selectedBlock === codeBlock &&
+				codeBlock.focus.kind === 'source' &&
+				row === codeBlock.focus.row;
 			if (selected) {
 				draw.drawFill(
 					0,
@@ -63,9 +67,10 @@ entryEnd`);
 	publishCompileResult(compiled, state.compilerInputRevision);
 	const block = state.project.activeLevel.blocks.find(block => block.name === 'inspect')!;
 	store.set('project.activeLevel.selectedBlock', block);
-	store.set(
-		'project.activeLevel.selectedBlock.cursor.row',
-		block.code.findIndex(line => line.startsWith(declaration))
+	setSourceCaret(
+		store,
+		block.code.findIndex(line => line.startsWith(declaration)),
+		0
 	);
 	state.viewport.x = 0;
 	state.viewport.y = 0;

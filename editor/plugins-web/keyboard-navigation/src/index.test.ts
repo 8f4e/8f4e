@@ -7,14 +7,16 @@ describe('keyboard navigation', () => {
 		const test = setup(createKeyboardNavigationPlugin, 'view');
 		const revision = test.state.projectChange.revision;
 		const positions: { row: number; col: number }[] = [];
-		test.store.subscribe('project.activeLevel.selectedBlock.cursor', () => {
-			const { row, col } = test.block.cursor;
-			positions.push({ row, col });
+		test.store.subscribe('project.activeLevel.selectedBlock.focus', () => {
+			if (test.block.focus.kind === 'source') {
+				const { row, col } = test.block.focus;
+				positions.push({ row, col });
+			}
 		});
 		expect(test.key('ArrowDown').defaultPrevented).toBe(true);
-		expect(test.block.cursor.row).toBe(2);
+		expect(test.block.focus).toMatchObject({ kind: 'source', row: 2 });
 		expect(test.key('ArrowLeft').defaultPrevented).toBe(false);
-		expect(test.block.cursor.col).toBe(4);
+		expect(test.block.focus).toMatchObject({ kind: 'source', col: 4 });
 		expect(positions).toEqual([{ row: 2, col: 4 }]);
 		expect(test.state.projectChange.revision).toBe(revision);
 	});
@@ -22,7 +24,7 @@ describe('keyboard navigation', () => {
 		const test = setup(createKeyboardNavigationPlugin, 'edit');
 		for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'])
 			expect(test.key(key).defaultPrevented).toBe(false);
-		expect(test.block.cursor).toMatchObject({ row: 1, col: 6 });
+		expect(test.block.focus).toMatchObject({ row: 1, col: 6 });
 	});
 	it.each([
 		['view', 'ctrlKey'],
@@ -40,7 +42,7 @@ describe('keyboard navigation', () => {
 		const test = setup(createKeyboardNavigationPlugin, 'view');
 		test.disposePlugin();
 		expect(test.key('ArrowDown').defaultPrevented).toBe(false);
-		expect(test.block.cursor.row).toBe(1);
+		expect(test.block.focus).toMatchObject({ kind: 'source', row: 1 });
 	});
 	it('leaves text editing and undo unhandled', () => {
 		const test = setup(createKeyboardNavigationPlugin);
