@@ -29,12 +29,16 @@ describe('save slider default values to code', () => {
 				memoryName: 'foo',
 				target: { byteAddress: 16, valueType: 'float32' },
 				read: prepareDeclarationRead({ byteAddress: 16, elementWordSize: 4, isInteger: false, isUnsigned: false }),
+				min: 0,
+				max: 1,
 			},
 			{
 				moduleId: 'synth',
 				memoryName: 'bar',
 				target: { byteAddress: 20, valueType: 'int32' },
 				read: prepareDeclarationRead({ byteAddress: 20, elementWordSize: 4, isInteger: true, isUnsigned: false }),
+				min: 0,
+				max: 127,
 			},
 		];
 
@@ -65,6 +69,8 @@ describe('save slider default values to code', () => {
 				memoryName: 'gain',
 				target: { byteAddress: 32, valueType: 'float32' },
 				read: prepareDeclarationRead({ byteAddress: 32, elementWordSize: 4, isInteger: false, isUnsigned: false }),
+				min: 0,
+				max: 1,
 				step: 0.01,
 			},
 		];
@@ -89,6 +95,8 @@ describe('save slider default values to code', () => {
 				memoryName: 'gain',
 				target: { byteAddress: 16, valueType: 'float32' },
 				read: prepareDeclarationRead({ byteAddress: 16, elementWordSize: 4, isInteger: false, isUnsigned: false }),
+				min: 0,
+				max: 1,
 				step: 0.01,
 			},
 		];
@@ -113,6 +121,8 @@ describe('save slider default values to code', () => {
 				memoryName: 'phase',
 				target: { byteAddress: 16, valueType: 'float64' },
 				read: prepareDeclarationRead({ byteAddress: 16, elementWordSize: 8, isInteger: false, isUnsigned: false }),
+				min: 0,
+				max: 4,
 				step: 0.001,
 			},
 		];
@@ -132,6 +142,8 @@ describe('save slider default values to code', () => {
 				memoryName: 'foo',
 				target: { byteAddress: 16, valueType: 'float32' },
 				read: prepareDeclarationRead({ byteAddress: 16, elementWordSize: 4, isInteger: false, isUnsigned: false }),
+				min: 0,
+				max: 1,
 			},
 		];
 
@@ -147,6 +159,8 @@ describe('save slider default values to code', () => {
 				memoryName: 'foo',
 				target: { byteAddress: 16, valueType: 'float32' },
 				read: prepareDeclarationRead({ byteAddress: 16, elementWordSize: 4, isInteger: false, isUnsigned: false }),
+				min: 0,
+				max: 1,
 			},
 		];
 

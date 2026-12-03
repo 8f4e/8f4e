@@ -8,7 +8,7 @@ import {
 import type { State } from '@8f4e/editor-state-types';
 import type { Slider } from '../types';
 
-export type SaveableSlider = Pick<Slider, 'moduleId' | 'memoryName' | 'target' | 'read' | 'step'>;
+export type SaveableSlider = Pick<Slider, 'moduleId' | 'memoryName' | 'target' | 'read' | 'min' | 'max' | 'step'>;
 
 function getDecimalPlaces(value: number): number {
 	const text = value.toString();
@@ -35,8 +35,12 @@ function formatRuntimeSliderValue(value: number | undefined, slider: SaveableSli
 			: slider.target.valueType === 'float64'
 				? 12
 				: 6;
-	const roundedValue = Number.parseFloat(value.toFixed(decimalPlaces));
-	const serializedValue = Object.is(roundedValue, -0) ? '0' : roundedValue.toString();
+	// Match endpoints at the memory's precision, but save the configured value rather than the rounded readback.
+	const endpoint = [slider.min, slider.max].find(
+		bound => value === (slider.target.valueType === 'float32' ? Math.fround(bound) : bound)
+	);
+	const defaultValue = endpoint ?? Number.parseFloat(value.toFixed(decimalPlaces));
+	const serializedValue = Object.is(defaultValue, -0) ? '0' : defaultValue.toString();
 
 	return /[.eE]/.test(serializedValue) ? serializedValue : `${serializedValue}.0`;
 }
