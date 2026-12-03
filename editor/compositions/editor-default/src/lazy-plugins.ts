@@ -20,6 +20,10 @@ export function createLazyPluginRegistry({
 	getAssertionSites: () => import('@8f4e/language-spec').AssertionSite[] | undefined;
 	sharedAudioContext?: AudioContext;
 }): readonly LazyEditorPlugin[] {
+	const getMemoryBytes = () => {
+		const memory = getMemory();
+		return memory ? new Uint8Array(memory.buffer) : undefined;
+	};
 	return [
 		{
 			id: 'watch',
@@ -92,6 +96,12 @@ export function createLazyPluginRegistry({
 				import('@8f4e/editor-plugin-slider').then(module => module.createSliderPlugin({ getMemory, writeMemory })),
 		},
 		{
+			id: 'hex-editor',
+			scope: 'view',
+			matches: directives => hasDirective(directives, 'hex'),
+			load: () => import('@8f4e/editor-plugin-hex-editor').then(module => module.hexEditorPlugin),
+		},
+		{
 			id: 'crossfade',
 			scope: 'view',
 			matches: directives => hasDirective(directives, 'crossfade'),
@@ -117,18 +127,26 @@ export function createLazyPluginRegistry({
 				),
 		},
 		{
+			id: 'bin-config',
+			scope: 'project',
+			matches: directives => hasConfig(directives, 'bin'),
+			load: () => import('@8f4e/editor-plugin-bin-config').then(module => module.binConfigPlugin),
+		},
+		{
+			id: 'config-to-memory-binder',
+			scope: 'project',
+			matches: directives => hasDirective(directives, 'bind'),
+			load: () =>
+				import('@8f4e/editor-plugin-config-to-memory-binder').then(module =>
+					module.createConfigToMemoryBinderPlugin({ getMemoryBytes })
+				),
+		},
+		{
 			id: 'url-assets',
 			scope: 'project',
 			matches: directives => hasConfig(directives, 'urlAssets'),
 			load: () =>
-				import('@8f4e/editor-plugin-url-assets').then(module =>
-					module.createUrlAssetsPlugin({
-						getMemoryBytes: () => {
-							const memory = getMemory();
-							return memory ? new Uint8Array(memory.buffer) : undefined;
-						},
-					})
-				),
+				import('@8f4e/editor-plugin-url-assets').then(module => module.createUrlAssetsPlugin({ getMemoryBytes })),
 		},
 
 		{

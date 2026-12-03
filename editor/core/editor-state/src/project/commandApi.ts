@@ -16,7 +16,7 @@ import {
 	type EditorEditingHandle,
 	type EditorNavigationHandle,
 } from './commandApiTypes';
-import { ProjectEditPlanError } from './transactions';
+import { ProjectEditPlanError } from './editPlan';
 import { walkProjectBlocks } from './tree';
 
 export * from './commandApiTypes';

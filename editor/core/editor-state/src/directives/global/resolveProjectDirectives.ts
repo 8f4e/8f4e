@@ -1,5 +1,4 @@
 import type { EditorConfigSchemaContributionRegistry, EditorMode, ProjectLevel, State } from '@8f4e/editor-state-types';
-import { type ProjectGroupPath, ROOT_PROJECT_GROUP_PATH } from '@8f4e/language-spec';
 import type { StateManager } from '@8f4e/state-manager';
 import { resolveEditorConfigEntries } from '../../editor-config/resolveConfigEntries';
 import compareCodeBlocksByPosition from '../../project/blocks/compareCodeBlocksByPosition';
@@ -7,18 +6,13 @@ import { isGeneratedEnvironmentBlock } from '../../project/generatedEnvironment'
 import deepEqual from '../../utils/deepEqual';
 import { collectProjectRuntimeDirectives, type RuntimeDirectiveSource } from './collectProjectRuntimeDirectives';
 
-function collectDirectiveSources(
-	level: ProjectLevel,
-	groupPath: ProjectGroupPath | undefined
-): RuntimeDirectiveSource[] {
+function collectDirectiveSources(level: ProjectLevel): RuntimeDirectiveSource[] {
 	return level.blocks
 		.filter(block => !isGeneratedEnvironmentBlock(block))
 		.sort(compareCodeBlocksByPosition)
 		.flatMap(block => {
-			if (!block.childLevel) return [{ block, groupPath }];
-			// A group declaration belongs to its own scope; incomplete scopes do not alias the root.
-			const childPath = groupPath !== undefined && block.name ? block.childLevel.path : undefined;
-			return [{ block, groupPath: childPath }, ...collectDirectiveSources(block.childLevel, childPath)];
+			if (!block.childLevel) return [{ block, groupPath: level.path }];
+			return [{ block, groupPath: block.childLevel.path }, ...collectDirectiveSources(block.childLevel)];
 		});
 }
 
@@ -38,11 +32,12 @@ export default function resolveProjectDirectives(
 	const state = store.getState();
 	const root = state.project.rootLevel;
 	// The generated environment depends on resolved configuration, never the reverse.
-	const directiveSources = collectDirectiveSources(root, ROOT_PROJECT_GROUP_PATH);
+	const directiveSources = collectDirectiveSources(root);
 	const { initialMode, configEntries, errors } = collectProjectRuntimeDirectives(directiveSources);
 	const {
 		config: nextEditorConfig,
 		configByGroupPath,
+		sources,
 		errors: configErrors,
 	} = resolveEditorConfigEntries(configEntries, schemas);
 	const nextErrors = [...errors, ...configErrors];
@@ -52,6 +47,9 @@ export default function resolveProjectDirectives(
 	}
 	if (!deepEqual(configByGroupPath, state.editorConfigByGroupPath)) {
 		store.set('editorConfigByGroupPath', configByGroupPath);
+	}
+	if (!deepEqual(sources, state.editorConfigSources)) {
+		store.set('editorConfigSources', sources);
 	}
 
 	if (!deepEqual(nextErrors, state.codeErrors['runtime-directives'])) {

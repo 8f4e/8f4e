@@ -225,6 +225,7 @@ export function createMockState(overrides: StateOverrides = {}): State {
 		editorMode: 'edit',
 		editorConfig: {},
 		editorConfigByGroupPath: {},
+		editorConfigSources: { global: {}, byGroupPath: {} },
 		appearance: {},
 		envConstantContributions: {},
 		codeErrors: {},

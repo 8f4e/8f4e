@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { removeDirective } from './removeDirective';
-import { updateDirectiveArgs } from './updateDirectiveArgs';
+import { replaceDirectiveArguments } from './replaceDirectiveArguments';
 import { upsertDirective } from './upsertDirective';
 
 describe('editing trailing directives', () => {
@@ -11,27 +11,26 @@ describe('editing trailing directives', () => {
 
 	it('updates and removes real directives after a quoted semicolon', () => {
 		const code = ['push "a;b"  ; @group audio'];
-		expect(updateDirectiveArgs(code, 'group', () => ['mix'])).toEqual(['push "a;b"  ; @group mix']);
+		expect(replaceDirectiveArguments(code, 0, ['mix'])).toEqual(['push "a;b"  ; @group mix']);
 		expect(removeDirective(code, 'group')).toEqual(['push "a;b"']);
 	});
 
 	it('updates arguments while preserving the instruction and neighboring directives', () => {
 		const code = ['  int gate 0  ; @group audio', '; @watch', '; @group audio'];
-		expect(updateDirectiveArgs(code, 'group', ([name]) => [name, 'nonstick'])).toEqual([
+		expect(replaceDirectiveArguments(code, 0, ['audio', 'nonstick'])).toEqual([
 			'  int gate 0  ; @group audio nonstick',
 			'; @watch',
-			'; @group audio nonstick',
+			'; @group audio',
 		]);
 	});
 
 	it('updates and removes continued directives while preserving the instruction', () => {
 		const code = ['  int gate 0  ; @group audio', '; - nonstick', '; - [long:1]', '; @watch', '; - extra'];
-		expect(
-			updateDirectiveArgs(code, 'group', args => {
-				expect(args).toEqual(['audio', 'nonstick', '[long:1]']);
-				return ['mix', args[2]];
-			})
-		).toEqual(['  int gate 0  ; @group mix [long:1]', '; @watch', '; - extra']);
+		expect(replaceDirectiveArguments(code, 0, ['mix', '[long:1]'])).toEqual([
+			'  int gate 0  ; @group mix [long:1]',
+			'; @watch',
+			'; - extra',
+		]);
 		expect(removeDirective(code, 'group')).toEqual(['  int gate 0', '; @watch', '; - extra']);
 	});
 

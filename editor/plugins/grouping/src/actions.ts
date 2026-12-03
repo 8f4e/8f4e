@@ -5,7 +5,6 @@ import {
 	removeDirective,
 	serializeCodeBlocks,
 	setSkipExecution,
-	updateDirectiveArgs,
 	upsertDirective,
 } from '@8f4e/editor-state';
 import type { EditorCodeBlock } from '@8f4e/editor-state-types';
@@ -42,14 +41,16 @@ export function registerGroupActions(
 	};
 	const onSetNonstick = ({ codeBlock, makeNonstick }: BlockAction & { makeNonstick: boolean }) => {
 		if (state.editorMode !== 'edit') return;
-		const edits = members(codeBlock).map(block => ({
-			codeBlock: block,
-			code: updateDirectiveArgs(block.code, 'group', args => {
-				const [name] = args;
-				return name ? (makeNonstick ? [name, 'nonstick'] : [name]) : args;
-			}),
-		}));
-		applyCodeBlockSourceEdits(store, edits);
+		store.projectTransactions.setDirectiveArguments(
+			members(codeBlock).flatMap(block =>
+				block.parsedDirectives
+					.filter(directive => directive.name === 'group' && directive.args[0])
+					.flatMap(directive => [
+						{ codeBlock: block, directive, argumentIndex: 1, value: makeNonstick ? 'nonstick' : undefined },
+						...directive.args.slice(2).map((_, index) => ({ codeBlock: block, directive, argumentIndex: index + 2 })),
+					])
+			)
+		);
 	};
 	const onSkip = ({ codeBlock }: BlockAction) => {
 		if (state.editorMode !== 'edit') return;

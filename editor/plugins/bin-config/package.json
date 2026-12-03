@@ -1,0 +1,36 @@
+{
+  "name": "@8f4e/editor-plugin-bin-config",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Group-scoped embedded binary asset configuration schema",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "author": "Andor Polgar",
+  "license": "MIT",
+  "dependencies": {
+    "@8f4e/editor-core": "*"
+  },
+  "devDependencies": {
+    "@8f4e/config": "*",
+    "@8f4e/editor-plugin-testing": "*",
+    "vitest": "4.1.12"
+  },
+  "nx": {
+    "projectType": "library",
+    "targets": {
+      "build": { "command": "rm -rf dist && tsc" },
+      "test": { "command": "vitest run" },
+      "typecheck": {},
+      "lint": {}
+    },
+    "tags": ["type:library", "scope:editor"]
+  }
+}

@@ -55,13 +55,14 @@ The `@8f4e/editor-plugin-project-files/export` plugin exports the entire current
 Export Project and Cmd/Ctrl+S each choose a destination (or download a file) every time. The gallery retains
 no file association. Open From Disk, file-associated saving and New Project are available in the default
 composition, omitted here.
-Plot, scope, wave, meter, bars, watch, stack, switch, button, piano, slider, crossfade, and audio/worker/test/texture runtimes load through the
+Plot, scope, wave, meter, bars, watch, stack, switch, button, piano, slider, hex editor, crossfade, and audio/worker/test/texture runtimes load through the
 project-signal registry in `src/lazy-plugins.ts`. Watch matches `@watch`/`@w`, and stack matches `@stack`/`@s`.
 Both receive a live reduced-motion preference. Block drawers run in registration order, including later lazy installations.
-MIDI input and URL assets also load through that registry when
-raw `@config midi.*` or `@config urlAssets.*` directives appear. Control factories receive the current editor's live memory
+MIDI input, binary asset configuration, and URL assets also load through that registry when
+raw `@config midi.*`, `@config bin.*`, or `@config urlAssets.*` directives appear. Control factories receive the current editor's live memory
 writer; MIDI receives its browser navigator and live compiler getters, URL assets receive a current-memory getter,
 and runtime factories receive compiler artifacts and an optional shared `AudioContext`.
+The config-to-memory-binder plugin activates for `@bind` anywhere in the project and receives a live memory getter.
 
 The optional `@8f4e/editor-plugin-selection-animation` draws the circling segment around the selected block. Its entry
 is commented out in this composition. Core retains selection state; the background plugin owns corner markers and code rendering owns line highlighting.

@@ -150,6 +150,7 @@ Supported paths:
 - `urlAssets.<id>.url` / `urlAssets.<id>.memory` - binary asset URL and memory load target.
 - `urlAssets.baseUrl` / `urlAssets.<id>.path` - shared URL prefix and per-asset path. `url` takes precedence over `path`.
 - `urlAssets.<id>.memories.<name>` - additional memory load targets for the same binary asset.
+- `bin.<id>` - group-local string for source-embedded binary data, conventionally base64.
 - `keyboard.keyCodeMemory` / `keyboard.keyPressedMemory` - memory ids for browser keyboard state.
 - `midi.inputs.<id>.port` / `midi.inputs.<id>.callback` - browser MIDI input bindings.
 - `textureRuntime.enabled` / `textureRuntime.entry` - opt-in execution once per editor frame, independent of texture display.
@@ -452,6 +453,38 @@ integer targets or one percent of the range for floating-point targets.
 In edit mode, use **Save slider values to code** in the block context menu to save current runtime values as declaration
 defaults. References to other modules or group aliases update the original backing declarations, including declarations
 inside nested groups. The public exposure lines remain unchanged.
+
+### `@hex`
+
+View and edit the decoded base64 bytes of an authored string-valued config path. Provided by
+`@8f4e/editor-plugin-hex-editor`. The independent bin-config plugin registers the group-local `bin` namespace
+for storing source-embedded strings, but the hex editor accepts any string-valued config path.
+
+```txt
+; @config bin.kick SGVsbG8h
+; @hex bin.kick
+```
+
+The editor displays four bytes per row and eight visible rows below the directive, with hexadecimal offsets,
+an ASCII preview, and a scrollbar. Focus a byte, navigate with the arrow keys, and in edit mode type two
+hexadecimal digits to overwrite the byte and advance. Escape returns focus to source. Edits preserve the data
+when saving the project. Multiple hex editors can reference the same config value and maintain independent selection
+and scrolling. Neither directive associates the data with runtime memory.
+
+### `@bind`
+
+Copy the decoded base64 bytes of a resolved config string into an allocated runtime memory range. Provided by
+`@8f4e/editor-plugin-config-to-memory-binder`, independently of the schema that defines the config path or any hex editor.
+
+```txt
+; @bind bin.kick &buffer
+; @bind bin.kick &player:buffer
+```
+
+Unqualified memory names resolve in the owning module or project group; group-local config resolves in the owning
+group. Copies are limited to the destination's allocation. A value change updates its bindings; memory recreation,
+project replacement or changed resolved memory layouts reapply all bindings. Ordinary recompilations and runtime
+memory writes do not trigger another copy.
 
 ### `@crossfade`
 

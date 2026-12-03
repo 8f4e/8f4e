@@ -68,7 +68,7 @@ directives/
     removeDirective.ts
     rewriteDirectives.ts
     upsertDirective.ts
-    updateDirectiveArgs.ts
+    replaceDirectiveArguments.ts
 ```
 
 Core prepares block metadata in `editor/core/editor-state/src/project/blocks/refreshSourceMetadata.ts`.
@@ -83,24 +83,9 @@ The matcher selects names, normalizes aliases, and preserves source order, dupli
 (`sourceLineIndex` and `isTrailing`). It does not scan source or interpret feature arguments.
 
 Live records resolve long argument references automatically, so plugins receive the current values even when the
-editable `code` contains only a `[long:n]` reference. `longArgumentReferences` on each live record identifies any
-resolved labels by argument index, and `state.project.longDirectiveArguments` exposes the project-local, read-only lookup.
-
-Plugins can replace an existing value in place without rewriting the source:
-
-```ts
-const reference = directive.longArgumentReferences?.[argumentIndex];
-if (reference !== undefined) {
-    store.projectTransactions.setLongDirectiveArgument(reference, newValue);
-}
-```
-
-This refreshes all directives using the reference and publishes a `longArgument` project change. Payload changes
-are persisted but intentionally excluded from undo/redo; restored source uses the current value of each referenced label.
-For new arguments or inline values, `store.projectTransactions.createLongDirectiveArgument(value)` allocates an
-independent label that a plugin can attach through a normal source edit. Allocation alone does not publish a change.
-Both methods work with single directive argument tokens; the plugin owns encoding and interpretation.
-Manual source editing does not automatically allocate new references. The bucket remains available until project replacement.
+editable `code` contains only a `[long:n]` reference. Use `projectTransactions.setDirectiveArguments` when editing
+an argument; it resolves the storage representation internally. The bucket remains available until project replacement.
+Manual source editing does not automatically allocate new references.
 
 Use `parseBlockDirectives(code)` for source that has not entered the editor, such as incoming modules, clipboard
 batches, or the lazy loader's whole-project snapshot. Live-block consumers must reuse `parsedDirectives`.
@@ -125,7 +110,7 @@ reserve space after asynchronously loaded data arrives.
 Use the helpers in `directives/editing/` whenever you need to rewrite directive source lines. From a file in `directives/block/`:
 
 ```ts
-import { removeDirective, upsertDirective, updateDirectiveArgs } from '../editing';
+import { removeDirective, upsertDirective } from '../editing';
 ```
 
 ### `removeDirective(code, name)`
@@ -150,19 +135,30 @@ code = upsertDirective(code, 'pos', ['10', '20']);
 code = upsertDirective(code, 'hide');
 ```
 
-### `updateDirectiveArgs(code, name, updater)`
+### `projectTransactions.setDirectiveArguments(edits, options?)`
 
-Updates the complete arguments of all existing directives with the given name, including any continuation lines.
-Each replacement uses a canonical single-line form at its original directive's position.
+Edit specific arguments of current directive records. Each edit supplies its block, directive, argument index and
+replacement token. Omit `value` to remove an argument, or use the index at the end to append. Use `preferReference`
+when editing a payload that should be compact even if its current value is inline.
 
 ```ts
-// Set the requested nonstick mode on ; @group directive
-code = updateDirectiveArgs(code, 'group', ([groupName]) =>
-  makeNonstick ? [groupName, 'nonstick'] : [groupName]
-);
+store.projectTransactions.setDirectiveArguments([
+  { codeBlock, directive, argumentIndex: 1, value: newValue, preferReference: true },
+]);
 ```
 
-Apply replacement source through the public state helper once the action has checked edit mode:
+The service edits inline tokens as source and edits existing references in place, refreshing every directive that
+uses the reference. Reference-only updates publish `longArgument` changes that are persisted but excluded from
+undo/redo. Inline edits, including creation of new references, follow ordinary source history. The caller owns edit-mode
+policy and argument interpretation; pass all edits in one batch for a single settled project change.
+
+For a resolved authored config value, `resolveConfigSource(state, groupPath, path)` returns its value, owning block,
+and directive record. It follows the same scope and last-valid-entry precedence as config resolution. Observe
+`state.editorConfigSources` for source or value changes, including changes to the winning directive when values agree.
+Read a config value without its authored source using `resolveConfigValue(state, groupPath, path)`.
+
+For source transformations such as inserting or removing entire directives, apply replacement source through the
+public state helper once the action has checked edit mode:
 
 ```ts
 store.projectTransactions.apply({ updates: [{ codeBlock, code }] });

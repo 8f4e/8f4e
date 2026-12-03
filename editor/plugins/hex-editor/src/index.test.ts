@@ -1,0 +1,315 @@
+import { PALETTE_INDICES } from '@8f4e/editor-palette';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
+import { claimGapFocus, dispatchFocusedGapKeyDown, serializeToProject } from '@8f4e/editor-state';
+import { expect, it, onTestFinished } from 'vitest';
+import { hexEditorPlugin } from './index';
+import { decodeBytes, encodeBytes } from './model';
+
+const sample = Uint8Array.from({ length: 64 }, (_, index) => index + 32);
+const original = encodeBytes(sample);
+const glyphText = (glyphs: readonly number[]) => String.fromCharCode(...glyphs);
+
+function setup(encoded = original, reference = true) {
+	const harness = createPluginTestHarness();
+	const { store, state, events, renderRegistry } = harness;
+	onTestFinished(harness.dispose);
+	store.registerConfigSchemas({
+		testData: {
+			root: 'testData',
+			scope: 'group',
+			schema: { type: 'object', additionalProperties: { type: 'string' } },
+		},
+	});
+	const { insertedBlocks } = store.projectTransactions.apply({
+		inserts: [
+			{
+				targetLevel: state.project.rootLevel,
+				source: {
+					code: ['note data', '; @config testData.kick ' + encoded, '; @config testData.other AQIDBA==', 'noteEnd'],
+				},
+			},
+			{
+				targetLevel: state.project.rootLevel,
+				source: { code: ['note assets', '; @hex testData.kick', '; @hex testData.other', 'noteEnd'] },
+			},
+			{
+				targetLevel: state.project.rootLevel,
+				source: { code: ['note mirror', '; @hex testData.kick', 'noteEnd'] },
+			},
+		],
+	});
+	const [sourceBlock, block, mirror] = insertedBlocks;
+	if (reference) {
+		store.projectTransactions.setDirectiveArguments([
+			{
+				codeBlock: sourceBlock,
+				directive: sourceBlock.parsedDirectives[0],
+				argumentIndex: 1,
+				value: encoded,
+				preferReference: true,
+			},
+		]);
+	}
+	const label = sourceBlock.parsedDirectives[0].longArgumentReferences?.[1] ?? encoded;
+	store.set('editorMode', 'edit');
+	const uninstall = harness.install(hexEditorPlugin);
+	const draw = createDrawContextMock();
+	const render = (codeBlock = block) => {
+		draw.clear();
+		renderRegistry.drawCodeBlock({ draw, state, codeBlock, memoryViews: createTestMemoryViews() });
+		return draw.drawGlyphs.mock.calls.filter(([x]) => x === 0).map(([, , glyphs]) => glyphText(glyphs));
+	};
+	const hasGlyphText = (text: string) => draw.drawGlyphs.mock.calls.some(([, , glyphs]) => glyphText(glyphs) === text);
+	const focus = (index = 0, target = block) => claimGapFocus(store, target, target.gaps[index].focusTarget!);
+	const key = (key: string) =>
+		dispatchFocusedGapKeyDown(store, events, {
+			key,
+			ctrlKey: false,
+			altKey: false,
+			metaKey: false,
+			shiftKey: false,
+		});
+	const bytes = (index = 0) => decodeBytes(sourceBlock.parsedDirectives[index].args[1]);
+	return { ...harness, block, sourceBlock, mirror, label, uninstall, draw, render, hasGlyphText, focus, key, bytes };
+}
+
+it('draws a fixed eight-row widget with four hex bytes, offsets, ASCII and a scrollbar', () => {
+	const test = setup();
+	expect(test.block.gaps.map(gap => gap.heightInRows)).toEqual([8, 8]);
+	expect(test.render().slice(0, 8)).toEqual(['0000', '0004', '0008', '000C', '0010', '0014', '0018', '001C']);
+	expect(test.hasGlyphText('20')).toBe(true);
+	expect(test.draw.drawSprite.mock.calls.some(([, , glyph]) => glyph === 33)).toBe(true);
+	expect(test.draw.drawSprite.mock.calls.some(([, , glyph]) => glyph === 46)).toBe(true);
+	expect(test.draw.drawFill.mock.calls.length).toBeGreaterThanOrEqual(6);
+	test.uninstall();
+	expect(test.block.gaps).toEqual([]);
+});
+
+it('reuses prepared glyphs between frames and refreshes them on input', () => {
+	const test = setup();
+	test.focus();
+	test.render();
+	const offset = test.draw.drawGlyphs.mock.calls[0][2];
+	test.render();
+	expect(test.draw.drawGlyphs.mock.calls[0][2]).toBe(offset);
+	test.key('F');
+	test.render();
+	expect(test.hasGlyphText('F0')).toBe(true);
+	test.focus(0, test.mirror);
+	test.render();
+	expect(test.hasGlyphText('F0')).toBe(false);
+	expect(test.hasGlyphText('20')).toBe(true);
+	test.focus();
+	test.key('PageDown');
+	expect(test.render()[0]).toBe('0020');
+	expect(test.draw.drawGlyphs.mock.calls[0][2]).not.toBe(offset);
+});
+
+it('pins the scrollbar to the block edge and highlights the thumb when focused', () => {
+	const test = setup();
+	const { block, state, draw } = test;
+	const { vGrid, hGrid } = state.viewport;
+	test.store.projectTransactions.apply({
+		updates: [
+			{
+				codeBlock: block,
+				code: [...block.code.slice(0, -1), '; a wide block with extra space after the ASCII column', 'noteEnd'],
+			},
+		],
+	});
+	const barX = block.width - (block.lineNumberColumnWidth + 3) * vGrid;
+	test.render();
+	expect(draw.drawFill).toHaveBeenCalledWith(barX, 0, PALETTE_INDICES.surfaceRaised3, vGrid, 8 * hGrid);
+	expect(draw.drawFill).toHaveBeenCalledWith(barX, 0, PALETTE_INDICES.mutedSoft, vGrid, 4 * hGrid);
+	test.focus();
+	test.render();
+	expect(draw.drawFill).toHaveBeenCalledWith(barX, 0, PALETTE_INDICES.selectionSurface, vGrid, 4 * hGrid);
+});
+
+it('commits complete bytes to the bucket without changing source or compiler input, then advances the selection', () => {
+	const test = setup();
+	const source = [...test.sourceBlock.code];
+	const revision = test.state.compilerInputRevision;
+	const projectRevision = test.state.projectChange.revision;
+	test.focus();
+	test.key('ArrowRight');
+	test.key('a');
+	expect(test.state.projectChange.revision).toBe(projectRevision);
+	test.key('F');
+	test.key('1');
+	test.key('2');
+	expect(test.bytes()?.slice(0, 4)).toEqual(Uint8Array.of(32, 0xaf, 0x12, 35));
+	expect(test.sourceBlock.code).toEqual(source);
+	expect(test.state.compilerInputRevision).toBe(revision);
+	expect(test.state.projectChange.kind).toBe('longArgument');
+	expect(test.state.projectChange.revision).toBe(projectRevision + 2);
+	expect(test.state.project.longDirectiveArguments.get(test.label)).toBe(encodeBytes(test.bytes()!));
+	expect(serializeToProject(test.state).notes.find(note => note.code[0] === 'note data')!.code[1]).toBe(
+		'; @config testData.kick ' + encodeBytes(test.bytes()!)
+	);
+	test.key('Escape');
+	expect(test.block.focus.kind).toBe('source');
+});
+
+it('promotes only the edited inline asset and keeps subsequent changes out of source', () => {
+	const test = setup('AQIDBA==', false);
+	const revision = test.state.projectChange.revision;
+	test.focus(1);
+	test.key('F');
+	test.key('F');
+	expect(test.sourceBlock.code[1]).toBe('; @config testData.kick AQIDBA==');
+	expect(test.sourceBlock.code[2]).toMatch(/^; @config testData.other \[long:\d+\]$/);
+	expect(test.block.code[2]).toBe('; @hex testData.other');
+	expect(test.bytes(1)).toEqual(Uint8Array.of(255, 2, 3, 4));
+	expect(test.state.projectChange).toMatchObject({ revision: revision + 1, kind: 'edit' });
+	const source = [...test.sourceBlock.code];
+	test.key('a');
+	test.key('a');
+	expect(test.sourceBlock.code).toEqual(source);
+	expect(test.bytes(1)).toEqual(Uint8Array.of(255, 170, 3, 4));
+	expect(test.state.projectChange).toEqual({ revision: revision + 2, kind: 'longArgument' });
+});
+
+it('keeps multiple editors of a config value synchronized with independent navigation', () => {
+	const test = setup();
+	test.focus();
+	test.key('A');
+	test.key('B');
+	test.render(test.mirror);
+	expect(test.hasGlyphText('AB')).toBe(true);
+	test.focus(0, test.mirror);
+	test.key('PageDown');
+	expect(test.render(test.mirror)[0]).toBe('0020');
+	expect(test.render()[0]).toBe('0000');
+	test.key('C');
+	test.key('D');
+	expect(test.bytes()?.[32]).toBe(0xcd);
+	test.focus();
+	test.key('PageDown');
+	test.render();
+	expect(test.hasGlyphText('CD')).toBe(true);
+});
+
+it('refreshes a widget when its config is registered later or the winning source changes', () => {
+	const harness = createPluginTestHarness();
+	onTestFinished(harness.dispose);
+	const { store, state, events } = harness;
+	const { insertedBlocks } = store.projectTransactions.apply({
+		inserts: [
+			{
+				targetLevel: state.project.rootLevel,
+				source: { code: ['note first', '; @pos 0 0', '; @config data.value AQIDBA==', 'noteEnd'] },
+			},
+			{
+				targetLevel: state.project.rootLevel,
+				source: { code: ['note second', '; @pos 10 0', '; @config data.value AQIDBA==', 'noteEnd'] },
+			},
+			{ targetLevel: state.project.rootLevel, source: { code: ['note viewer', '; @hex data.value', 'noteEnd'] } },
+		],
+	});
+	const [first, second, viewer] = insertedBlocks;
+	harness.install(hexEditorPlugin);
+	expect(viewer.gaps).toEqual([]);
+	store.registerConfigSchemas({
+		data: { root: 'data', schema: { type: 'object', additionalProperties: { type: 'string' } } },
+	});
+	expect(viewer.gaps).toHaveLength(1);
+	store.set('editorMode', 'edit');
+	store.projectTransactions.apply({
+		updates: [{ codeBlock: first, code: ['note first', '; @pos 20 0', '; @config data.value AQIDBA==', 'noteEnd'] }],
+	});
+	claimGapFocus(store, viewer, viewer.gaps[0].focusTarget!);
+	for (const key of ['F', 'F'])
+		dispatchFocusedGapKeyDown(store, events, { key, ctrlKey: false, altKey: false, metaKey: false, shiftKey: false });
+	expect(decodeBytes(first.parsedDirectives.find(directive => directive.name === 'config')!.args[1])?.[0]).toBe(255);
+	expect(second.code).toContain('; @config data.value AQIDBA==');
+});
+
+it('scrolls to the selected byte, supports pages and cancels partial input on navigation', () => {
+	const test = setup();
+	test.focus();
+	test.key('PageDown');
+	expect(test.render()[0]).toBe('0020');
+	test.key('f');
+	test.key('ArrowRight');
+	test.key('1');
+	test.key('2');
+	expect(test.bytes()?.[32]).toBe(sample[32]);
+	expect(test.bytes()?.[33]).toBe(0x12);
+	test.key('PageUp');
+	expect(test.render()[0]).toBe('0000');
+	test.store.set('editorMode', 'view');
+	test.key('f');
+	test.key('f');
+	expect(test.bytes()?.[1]).toBe(sample[1]);
+});
+
+it('discards the first hex digit when focus leaves the widget', () => {
+	const test = setup();
+	test.focus();
+	test.key('F');
+	test.focus(0, test.mirror);
+	test.focus();
+	test.key('1');
+	expect(test.bytes()?.[0]).toBe(sample[0]);
+	test.key('2');
+	expect(test.bytes()?.[0]).toBe(0x12);
+});
+
+it('reports missing and invalid config values and clears diagnostics when corrected', () => {
+	const test = setup();
+	const { sourceBlock, block } = test;
+	const originalCode = [...block.code];
+	test.store.projectTransactions.setDirectiveArguments([
+		{
+			codeBlock: sourceBlock,
+			directive: sourceBlock.parsedDirectives[1],
+			argumentIndex: 1,
+			value: 'not-base64!',
+		},
+	]);
+	test.store.projectTransactions.apply({
+		updates: [{ codeBlock: block, code: [...originalCode.slice(0, -1), '; @hex testData.missing', 'noteEnd'] }],
+	});
+	expect(test.state.codeErrors['hex-editor']).toEqual([
+		{
+			codeBlockId: block.creationIndex,
+			lineNumber: 2,
+			message: "@hex: config 'testData.other' is not valid base64.",
+		},
+		{ codeBlockId: block.creationIndex, lineNumber: 3, message: "@hex: unknown config path 'testData.missing'." },
+	]);
+	test.store.projectTransactions.setDirectiveArguments([
+		{
+			codeBlock: sourceBlock,
+			directive: sourceBlock.parsedDirectives[1],
+			argumentIndex: 1,
+			value: 'AQIDBA==',
+		},
+	]);
+	test.store.projectTransactions.apply({ updates: [{ codeBlock: block, code: originalCode }] });
+	expect(test.state.codeErrors['hex-editor']).toEqual([]);
+	test.uninstall();
+	expect(test.state.codeErrors['hex-editor']).toBeUndefined();
+});
+
+it('uses pointer clicks to focus and select cells and to scroll through the data', () => {
+	const test = setup();
+	const { block, state, events } = test;
+	const { vGrid, hGrid, x, y } = state.viewport;
+	const startX = block.x - x + (block.lineNumberColumnWidth + 2) * vGrid;
+	const startY = block.y - y + block.gaps[0].startGridRow * hGrid;
+	const click = (col: number, row: number) =>
+		events.dispatch('codeBlockPointerDown', {
+			codeBlock: block,
+			x: startX + col * vGrid + 1,
+			y: startY + row * hGrid + 1,
+		});
+	click(9, 1);
+	test.key('A');
+	test.key('B');
+	expect(test.bytes()?.[5]).toBe(0xab);
+	click(block.width / vGrid - block.lineNumberColumnWidth - 3, 7);
+	expect(test.render()[0]).toBe('0020');
+});

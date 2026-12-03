@@ -1,5 +1,5 @@
 import type { EditorProjectSnapshot } from './projectSnapshot';
-import type { EditorCodeBlock, ProjectLevel } from './types';
+import type { EditorCodeBlock, ParsedDirectiveRecord, ProjectLevel } from './types';
 
 /** Source for an inserted block, independent of its eventual pixel layout. Positions belong in source directives. */
 export interface ProjectSourceBlock {
@@ -35,13 +35,22 @@ export interface ProjectEditOptions {
 	history?: 'debounced' | 'checkpoint';
 }
 
+/** Edit one argument of a current directive record in an attached block. Indexes refer to the original arguments. */
+export interface DirectiveArgumentEdit {
+	codeBlock: EditorCodeBlock;
+	directive: ParsedDirectiveRecord;
+	argumentIndex: number;
+	/** Replacement token; omit to remove an existing argument. An index at the end appends an argument. */
+	value?: string;
+	/** Store an inline argument as a reference. Existing references are always updated in place. */
+	preferReference?: boolean;
+}
+
 /** Synchronous project mutation and settlement. Callers own edit-mode policy; the compiler validates the source. */
 export interface ProjectTransactions {
 	apply(plan: ProjectEditPlan, options?: ProjectEditOptions): ProjectEditResult;
-	/** Allocate an independent project-local reference for a single directive argument token. Attach it through apply. */
-	createLongDirectiveArgument(value: string): string;
-	/** Replace an existing reference's value outside undo/redo history. Returns false for an unknown or unchanged value. */
-	setLongDirectiveArgument(reference: string, value: string): boolean;
+	/** Edit directive arguments in one transaction. In-place reference updates stay outside history. */
+	setDirectiveArguments(edits: readonly DirectiveArgumentEdit[], options?: ProjectEditOptions): boolean;
 	/** Capture detached authored source and retained draft facts, without generated source or view state. */
 	capture(): EditorProjectSnapshot;
 	/** Restore a snapshot of this project through the ordinary mutation and settlement path. */

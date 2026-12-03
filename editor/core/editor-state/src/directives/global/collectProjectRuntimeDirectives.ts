@@ -4,7 +4,7 @@ import { isLongDirectiveArgumentReference } from '../longDirectiveArguments';
 
 export interface RuntimeDirectiveSource {
 	block: Pick<EditorCodeBlock, 'parsedDirectives' | 'projectPath' | 'creationIndex' | 'name' | 'blockType'>;
-	groupPath: ProjectGroupPath | undefined;
+	groupPath: ProjectGroupPath;
 }
 
 /** Collect core-owned project directives in the caller's source and spatial order. */

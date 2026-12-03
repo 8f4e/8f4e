@@ -43,6 +43,7 @@ export default function createDefaultEditorState(featureFlags: FeatureFlagsConfi
 		editorMode: 'view' as const,
 		editorConfig: {},
 		editorConfigByGroupPath: {},
+		editorConfigSources: { global: {}, byGroupPath: {} },
 		appearance: {},
 		envConstantContributions: {},
 		codeErrors: {},

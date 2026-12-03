@@ -97,6 +97,40 @@ it.each([
 	expect(entries.filter(entry => entry.load.mock.calls.length).map(entry => entry.id)).toEqual([plugin]);
 });
 
+it('loads embedded data independently and defers the hex editor until its group is visible', async () => {
+	const { block, entries, state, events, outer, inner } = restoreSession(
+		'config bin.kick AQIDBA==\n; @hex bin.kick',
+		true
+	);
+	const storage = entries.find(entry => entry.id === 'bin-config')!;
+	const hex = entries.find(entry => entry.id === 'hex-editor')!;
+	await vi.waitFor(() => expect(state.editorConfigByGroupPath['outer/inner']?.bin).toEqual({ kick: 'AQIDBA==' }));
+	expect(storage.load).toHaveBeenCalledOnce();
+	expect(hex.load).not.toHaveBeenCalled();
+	events.dispatch('openProjectGroup', { codeBlock: outer });
+	events.dispatch('openProjectGroup', { codeBlock: inner });
+	await vi.waitFor(() => expect(block.gaps.find(gap => gap.displayRow === 8)?.heightInRows).toBe(8));
+	expect(hex.load).toHaveBeenCalledOnce();
+});
+
+it('loads a visible hex editor and its config schema regardless of load order', async () => {
+	const { block, entries } = restoreSession('config bin.kick AQIDBA==\n; @hex bin.kick');
+	await vi.waitFor(() => expect(block.gaps.find(gap => gap.displayRow === 8)?.heightInRows).toBe(8));
+	expect(entries.filter(entry => entry.load.mock.calls.length).map(entry => entry.id)).toEqual([
+		'hex-editor',
+		'bin-config',
+	]);
+});
+
+it('loads config-to-memory-binder bindings in unopened groups independently of the hex editor', async () => {
+	const { entries, state } = restoreSession('config bin.kick AQIDBA==\n; @bind bin.kick &points', true);
+	await vi.waitFor(() => expect(state.editorConfigByGroupPath['outer/inner']?.bin).toEqual({ kick: 'AQIDBA==' }));
+	await vi.waitFor(() =>
+		expect(entries.find(entry => entry.id === 'config-to-memory-binder')!.load).toHaveBeenCalledOnce()
+	);
+	expect(entries.find(entry => entry.id === 'hex-editor')!.load).not.toHaveBeenCalled();
+});
+
 it('loads scope to report unsupported rates when entering a group', async () => {
 	const { block, entries, state, events, outer, inner } = restoreSession('scope value 500', true);
 	const scope = entries.find(entry => entry.id === 'scope')!;

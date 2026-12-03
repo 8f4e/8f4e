@@ -30,6 +30,18 @@ export interface EditorConfig extends EditorConfigObject {
 /** Authored overrides, present only for project levels with group-scoped configuration. */
 export type EditorConfigByGroupPath = Partial<Record<ProjectGroupPath, EditorConfig>>;
 
+/** The authored directive that supplies one effective, resolved config value. */
+export interface EditorConfigSource {
+	codeBlockId: number;
+	sourceLineIndex: number;
+	value: EditorConfigPrimitiveValue;
+}
+
+export interface EditorConfigSources {
+	global: Record<string, EditorConfigSource>;
+	byGroupPath: Partial<Record<ProjectGroupPath, Record<string, EditorConfigSource>>>;
+}
+
 export interface EditorConfigSchemaContribution {
 	readonly root: string;
 	/** Group-scoped roots resolve independently in each project level, including the root. */
@@ -50,8 +62,8 @@ export type RegisterEditorConfigSchemas = (contributions: EditorConfigSchemaCont
 export interface EditorConfigEntry {
 	path: string;
 	value: string;
-	/** Canonical owning group path, or undefined while its declaration is incomplete. */
-	groupPath: ProjectGroupPath | undefined;
+	/** Canonical owning group path (empty for the root project). */
+	groupPath: ProjectGroupPath;
 	sourceLineIndex: number;
 	codeBlockId: number;
 	moduleId?: string;

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { removeDirective, updateDirectiveArgs, upsertDirective } from './index';
+import { removeDirective, upsertDirective } from './index';
+import { replaceDirectiveArguments } from './replaceDirectiveArguments';
 
 describe('directiveEditing with directive-like arguments', () => {
 	it('updates the complete argument list of the first directive', () => {
 		const code = ['module test', '; @custom audio @testDirective', 'moduleEnd'];
 
-		expect(updateDirectiveArgs(code, 'custom', ([name]) => [name, 'mode'])).toEqual([
+		expect(replaceDirectiveArguments(code, 1, ['audio', 'mode'])).toEqual([
 			'module test',
 			'; @custom audio mode',
 			'moduleEnd',
@@ -26,6 +27,15 @@ describe('directiveEditing with directive-like arguments', () => {
 });
 
 describe('editing continued directives', () => {
+	it('updates only the directive at the requested source line', () => {
+		const code = ['; @example first AA==', '; @example second', '; - AQ==', '; @example last Ag=='];
+		expect(replaceDirectiveArguments(code, 1, ['second', '[long:0]'])).toEqual([
+			'; @example first AA==',
+			'; @example second [long:0]',
+			'; @example last Ag==',
+		]);
+	});
+
 	it('updates the complete argument list and preserves unrelated continuation lines', () => {
 		const code = [
 			'module test',
@@ -36,12 +46,13 @@ describe('editing continued directives', () => {
 			'; - retained',
 			'moduleEnd',
 		];
-		expect(
-			updateDirectiveArgs(code, 'custom', args => {
-				expect(args).toEqual(['audio', 'nonstick', '@literal']);
-				return ['mix', '[long:1]'];
-			})
-		).toEqual(['module test', '; @custom mix [long:1]', '; @other value', '; - retained', 'moduleEnd']);
+		expect(replaceDirectiveArguments(code, 1, ['mix', '[long:1]'])).toEqual([
+			'module test',
+			'; @custom mix [long:1]',
+			'; @other value',
+			'; - retained',
+			'moduleEnd',
+		]);
 	});
 
 	it('removes continuation lines without reattaching them to a preceding directive', () => {

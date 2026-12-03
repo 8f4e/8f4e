@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { expect, it, onTestFinished } from 'vitest';
 import initializeEditorState, {
+	matchRuntimeDirectives,
 	serializeCodeBlocks,
 	serializeProjectLevel,
 	serializeToProject,
@@ -154,7 +155,11 @@ entryEnd`);
 	const bucket = state.project.longDirectiveArguments;
 	const changes: string[] = [];
 	store.subscribe('projectChange', () => changes.push(voice.parsedDirectives[0].args[0]));
-	const changed = store.projectTransactions.setLongDirectiveArgument(reference, second);
+	const edit = () =>
+		store.projectTransactions.setDirectiveArguments([
+			{ codeBlock: settings, directive: settings.parsedDirectives[0], argumentIndex: 1, value: second },
+		]);
+	const changed = edit();
 	expect(changed).toBe(true);
 	expect(state.projectChange).toEqual({ revision: revision + 1, kind: 'longArgument' });
 	expect(state.compilerInputRevision).toBe(compilerRevision);
@@ -170,8 +175,7 @@ entryEnd`);
 	expect(serializeToProject(state).notes.find(note => note.code[0] === 'note settings')!.code[1]).toBe(
 		`; @config test ${second}`
 	);
-	expect(store.projectTransactions.setLongDirectiveArgument(reference, second)).toBe(false);
-	expect(store.projectTransactions.setLongDirectiveArgument('[long:999]', second)).toBe(false);
+	expect(edit()).toBe(false);
 	expect(state.projectChange.revision).toBe(revision + 1);
 	store.projectTransactions.restore(before);
 	expect(block('settings').parsedDirectives[0].args).toEqual(['test', second]);
@@ -196,20 +200,17 @@ it('lets plugins allocate independent references without resolving previously au
 		],
 	});
 	const revision = state.projectChange.revision;
-	const firstReference = store.projectTransactions.createLongDirectiveArgument(first);
-	const secondReference = store.projectTransactions.createLongDirectiveArgument(first);
+	expect(state.codeErrors['runtime-directives']).toHaveLength(2);
+	const settings = block('settings');
+	const directive = settings.parsedDirectives[0];
+	store.projectTransactions.setDirectiveArguments([
+		{ codeBlock: settings, directive, argumentIndex: 0, value: first, preferReference: true },
+		{ codeBlock: settings, directive, argumentIndex: 1, value: first, preferReference: true },
+	]);
+	const [firstReference, secondReference] = settings.parsedDirectives[0].longArgumentReferences!;
 	expect(firstReference).toBe('[long:3]');
 	expect(secondReference).toBe('[long:4]');
-	expect(state.projectChange.revision).toBe(revision);
-	expect(state.codeErrors['runtime-directives']).toHaveLength(2);
-	store.projectTransactions.apply({
-		updates: [
-			{
-				codeBlock: block('settings'),
-				code: ['note settings', `; @future ${firstReference} ${secondReference}`, 'noteEnd'],
-			},
-		],
-	});
+	expect(state.projectChange.revision).toBe(revision + 1);
 	expect(block('settings').parsedDirectives[0].args).toEqual([first, first]);
 	expect(block('settings').parsedDirectives[0].longArgumentReferences).toEqual([firstReference, secondReference]);
 	expect(block('settings').code[1]).toBe(`; @future ${firstReference} ${secondReference}`);
@@ -221,6 +222,44 @@ it('lets plugins allocate independent references without resolving previously au
 		},
 	]);
 	expect(serializeToProject(state).notes[0].code[1]).toBe(`; @future ${first} ${first}`);
+});
+
+it('settles mixed inline and reference edits across multiple directives in one ordinary source transaction', () => {
+	const { store, state, load, block } = setup();
+	load(`8f4e/v1\nnote settings\n; @future name\n; - ${first}\n; @f short\n; - remove\nnoteEnd`);
+	const settings = block('settings');
+	const [one, two] = matchRuntimeDirectives(settings.parsedDirectives, [{ name: 'future', aliases: ['f'] }]);
+	const reference = one.longArgumentReferences![1]!;
+	const revision = state.projectChange.revision;
+	const compilerRevision = state.compilerInputRevision;
+	const changes: string[][] = [];
+	store.subscribe('projectChange', () =>
+		changes.push(settings.parsedDirectives.map(directive => directive.args.join(' ')))
+	);
+	expect(
+		store.projectTransactions.setDirectiveArguments(
+			[
+				{ codeBlock: settings, directive: one, argumentIndex: 0, value: 'renamed' },
+				{ codeBlock: settings, directive: one, argumentIndex: 1, value: second },
+				{ codeBlock: settings, directive: two, argumentIndex: 1 },
+				{ codeBlock: settings, directive: two, argumentIndex: 2, value: 'appended' },
+			],
+			{ history: 'checkpoint' }
+		)
+	).toBe(true);
+	expect(settings.code).toEqual(['note settings', `; @future renamed ${reference}`, '; @f short appended', 'noteEnd']);
+	expect(state.projectChange).toEqual({ revision: revision + 1, kind: 'edit', history: 'checkpoint' });
+	expect(state.compilerInputRevision).toBe(compilerRevision + 1);
+	expect(changes).toEqual([[`renamed ${second}`, 'short appended']]);
+	expect(state.project.longDirectiveArguments.get(reference)).toBe(second);
+	expect(
+		store.projectTransactions.setDirectiveArguments([
+			{ codeBlock: settings, directive: settings.parsedDirectives[0], argumentIndex: 0, value: 'renamed' },
+			{ codeBlock: settings, directive: settings.parsedDirectives[0], argumentIndex: 1, value: second },
+			{ codeBlock: settings, directive: settings.parsedDirectives[1], argumentIndex: 2 },
+		])
+	).toBe(false);
+	expect(state.projectChange.revision).toBe(revision + 1);
 });
 
 it('leaves newly inserted group wrappers and nested blocks inline until the project is loaded again', () => {

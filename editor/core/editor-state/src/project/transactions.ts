@@ -1,4 +1,5 @@
 import type {
+	DirectiveArgumentEdit,
 	EditorCodeBlock,
 	EditorConfigSchemaContributionRegistry,
 	EditorMode,
@@ -9,13 +10,12 @@ import type {
 	ProjectEditPlan,
 	ProjectEditResult,
 	ProjectLevel,
-	ProjectSourceBlock,
 	ProjectTransactions,
 	State,
 } from '@8f4e/editor-state-types';
-import { createChildProjectGroupPath, type ProjectObjectModel, ROOT_PROJECT_GROUP_PATH } from '@8f4e/language-spec';
+import { type ProjectObjectModel, ROOT_PROJECT_GROUP_PATH } from '@8f4e/language-spec';
 import type { StateManager } from '@8f4e/state-manager';
-import { isOrdinaryCommentLine } from '../directives/directiveRecords';
+import { planDirectiveArgumentEdits } from '../directives/editing/planDirectiveArgumentEdits';
 import resolveProjectDirectives from '../directives/global/resolveProjectDirectives';
 import { LongDirectiveArguments } from '../directives/longDirectiveArguments';
 import type { LayoutCoordinator } from '../layout/blockLayoutCoordinator';
@@ -24,87 +24,26 @@ import {
 	placeCurrentProjectViewport,
 	rememberCurrentProjectViewport,
 } from '../viewport/updateViewport';
+import { applyEditPlan } from './applyEditPlan';
 import { createEditorCodeBlock } from './blocks/createEditorCodeBlock';
-import getCodeBlockNameFromSource from './blocks/getCodeBlockNameFromSource';
-import {
-	prepareProjectSourceMetadata,
-	refreshBlockSourceMetadata,
-	rememberEntry,
-} from './blocks/refreshSourceMetadata';
-import { supportsExecutionEntry } from './entries/supportsExecutionEntry';
+import { refreshBlockSourceMetadata } from './blocks/refreshSourceMetadata';
+import { prepareEditPlan } from './editPlan';
 import {
 	generateEnvironmentSource,
 	groupEnvironmentContributions,
-	isEnvironmentSource,
 	isGeneratedEnvironmentBlock,
 } from './generatedEnvironment';
 import type { ProjectMembership } from './membership';
+import { collectChanges, type Mutation, setSource } from './mutation';
 import { reconstructProject } from './reconstruction';
 import { captureProjectSnapshot, snapshotFromProjectModel } from './snapshots';
 import { walkProjectBlocks, walkProjectLevels } from './tree';
 
 const generatedChange = { kind: 'generated' } as const satisfies ProjectChangeDetails;
 
-/** A structural plan conflict detected before beginning a mutation. */
-export class ProjectEditPlanError extends Error {
-	constructor(
-		public readonly code: 'detached_block' | 'detached_project' | 'deleted_block' | 'deleted_project',
-		message: string
-	) {
-		super(message);
-		this.name = 'ProjectEditPlanError';
-	}
-}
-
 /** Internal mutation service; replacing the project remains a core lifecycle operation. */
 export interface ProjectTransactionService extends ProjectTransactions {
 	load(project: ProjectObjectModel): void;
-}
-
-interface SourceBefore {
-	code: string[];
-	entry: string | undefined;
-}
-
-interface Mutation {
-	before: Map<EditorCodeBlock, SourceBefore>;
-	insertedBlocks: EditorCodeBlock[];
-	collections: Set<ProjectLevel>;
-	longArgumentChanged?: boolean;
-	placeProject?: ProjectLevel;
-}
-
-function sameSource(first: readonly string[], second: readonly string[]): boolean {
-	return first.length === second.length && first.every((line, index) => line === second[index]);
-}
-
-function sourceAffectsCompilation(before: readonly string[], after: readonly string[]): boolean {
-	return (
-		before.length !== after.length ||
-		before.some(
-			(line, index) => line !== after[index] && (!isOrdinaryCommentLine(line) || !isOrdinaryCommentLine(after[index]))
-		)
-	);
-}
-
-function rememberSource(mutation: Mutation, block: EditorCodeBlock): void {
-	if (!mutation.before.has(block)) {
-		mutation.before.set(block, { code: block.code, entry: block.entry });
-	}
-}
-
-/** Find the surviving visible level if the batch deletes one of its owning groups. */
-function survivingProject(
-	project: ProjectLevel,
-	current: ProjectLevel,
-	deletes: ReadonlySet<EditorCodeBlock>
-): ProjectLevel | undefined {
-	if (project === current) return project;
-	for (const block of project.blocks) {
-		if (!block.childLevel) continue;
-		const found = survivingProject(block.childLevel, current, deletes);
-		if (found) return deletes.has(block) ? project : found;
-	}
 }
 
 /**
@@ -127,31 +66,6 @@ export function createProjectTransactionService(
 	let active = false;
 	let configPending = false;
 	let environmentPending = false;
-
-	const collectChanges = (mutation: Mutation) => {
-		let compilation = mutation.collections.size > 0;
-		let changed = compilation || mutation.longArgumentChanged === true;
-		for (const [block, before] of mutation.before) {
-			if (!sameSource(before.code, block.code)) {
-				changed = true;
-				compilation ||= sourceAffectsCompilation(before.code, block.code);
-			} else {
-				block.code = before.code;
-			}
-			if (before.entry !== block.entry) {
-				changed = true;
-				compilation = true;
-			}
-		}
-		return { changed, compilation };
-	};
-
-	const setSource = (mutation: Mutation, block: EditorCodeBlock, code: string[]): boolean => {
-		if (sameSource(code, block.code)) return false;
-		rememberSource(mutation, block);
-		block.code = code;
-		return true;
-	};
 
 	const materializeEnvironment = (mutation: Mutation) => {
 		if (!projectLoaded) return;
@@ -264,156 +178,47 @@ export function createProjectTransactionService(
 		}
 	};
 
-	const createBlock = (source: ProjectSourceBlock, project: ProjectLevel): EditorCodeBlock => {
-		const code = [...source.code];
-		const name = getCodeBlockNameFromSource(code);
-		const block = createEditorCodeBlock({
-			code,
-			name,
-			projectPath: project.path,
-			creationIndex: projectState.nextCodeBlockCreationIndex++,
-			entry: source.entry,
-		});
-		if (source.childLevel) {
-			const child: ProjectLevel = {
-				path: createChildProjectGroupPath(project.path, name),
-				entries: [...source.childLevel.entries],
-				blocks: [],
-			};
-			child.blocks = source.childLevel.blocks
-				.filter(sourceBlock => !isEnvironmentSource(sourceBlock.code))
-				.map(sourceBlock => createBlock(sourceBlock, child));
-			block.childLevel = child;
+	const updateLongArguments = (mutation: Mutation, updates: ReadonlyMap<string, string>) => {
+		const changed = new Set<string>();
+		for (const [reference, value] of updates) {
+			if (longArguments.set(reference, value)) changed.add(reference);
 		}
-		return block;
+		if (!changed.size) return;
+		mutation.longArgumentChanged = true;
+		const affected = [...walkProjectBlocks(projectState.rootLevel)].filter(block =>
+			block.parsedDirectives.some(directive =>
+				directive.longArgumentReferences?.some(reference => reference !== undefined && changed.has(reference))
+			)
+		);
+		for (const block of affected) refreshBlockSourceMetadata(block, projectState.longDirectiveArguments);
+		configPending = true;
+		coordinator.refreshBlocks(affected);
 	};
 
-	const apply = (plan: ProjectEditPlan, { history = 'debounced' }: ProjectEditOptions = {}): ProjectEditResult => {
+	const apply = (
+		plan: ProjectEditPlan,
+		{ history = 'debounced' }: ProjectEditOptions = {},
+		longArgumentUpdates?: ReadonlyMap<string, string>
+	): ProjectEditResult => {
 		if (active) throw new Error('Cannot start a project edit during another project edit');
-		const requestedInserts = plan.inserts ?? [];
-		const updates = (plan.updates ?? []).filter(({ codeBlock }) => !codeBlock.readOnly);
-		const deletes = new Set(
-			(plan.deletes ?? []).filter(block => !block.readOnly && membership.getOwner(block) !== undefined)
-		);
-		const removedLevels = new Set<ProjectLevel>();
-		for (const block of deletes) {
-			if (block.childLevel) for (const level of walkProjectLevels(block.childLevel)) removedLevels.add(level);
+		const prepared = prepareEditPlan(plan, membership);
+		const { candidates, inserts, deletes } = prepared;
+		if (!candidates.size && !inserts.length && !deletes.size) {
+			return longArgumentUpdates?.size
+				? finishMutation(mutation => updateLongArguments(mutation, longArgumentUpdates), { kind: 'longArgument' })
+				: { changed: false, insertedBlocks: [] };
 		}
-		// Deleting a group already removes its descendants from the attached project.
-		for (const block of deletes) {
-			if (removedLevels.has(membership.getOwner(block)!)) deletes.delete(block);
-		}
-		// Check project-tree preconditions before allocating IDs or touching any live
-		// source. Source contents (including incomplete declarations) remain editable.
-		for (const { codeBlock } of updates) {
-			const owner = membership.getOwner(codeBlock);
-			if (!owner) throw new ProjectEditPlanError('detached_block', 'Cannot update a detached block');
-			if (deletes.has(codeBlock) || removedLevels.has(owner)) {
-				throw new ProjectEditPlanError('deleted_block', 'Cannot update a block being deleted');
-			}
-		}
-		for (const { targetLevel } of requestedInserts) {
-			if (!membership.hasProject(targetLevel)) {
-				throw new ProjectEditPlanError('detached_project', 'Cannot insert into a detached project level');
-			}
-			if (removedLevels.has(targetLevel)) {
-				throw new ProjectEditPlanError('deleted_project', 'Cannot insert into a project group being deleted');
-			}
-		}
-		// Generated blocks exclusively own each scope's constants env namespace.
-		// Authored attempts to create one are no-ops, like edits to the read-only owner.
-		const inserts = requestedInserts.filter(({ source }) => !isEnvironmentSource(source.code));
-		// Combine repeated updates before comparing actual candidate source, rather than
-		// publishing transient changes or invalidating unchanged block identities.
-		const candidates = new Map<EditorCodeBlock, { code?: string[]; entry?: string }>();
-		for (const { codeBlock, code, entry } of updates) {
-			const update = candidates.get(codeBlock) ?? {};
-			if (code !== undefined) update.code = [...code];
-			if (entry !== undefined) update.entry = entry;
-			candidates.set(codeBlock, update);
-		}
-		for (const [block, update] of candidates) {
-			if (update.code && isEnvironmentSource(update.code)) {
-				candidates.delete(block);
-				continue;
-			}
-			if (update.code && sameSource(update.code, block.code)) delete update.code;
-			if (update.code === undefined && !supportsExecutionEntry(block)) delete update.entry;
-			if (update.entry === block.entry) delete update.entry;
-			if (update.code === undefined && update.entry === undefined) candidates.delete(block);
-		}
-		if (!candidates.size && !inserts.length && !deletes.size) return { changed: false, insertedBlocks: [] };
 
 		return finishMutation(
 			mutation => {
 				if (history === 'checkpoint') events.dispatch('beforeProjectEdit');
-				const currentProject = projectState.activeLevel;
-				const nextProject = deletes.size
-					? survivingProject(projectState.rootLevel, currentProject, deletes)!
-					: currentProject;
-				const viewChanged = nextProject !== currentProject;
-				if (viewChanged) {
-					rememberCurrentProjectViewport(state);
-					cancelPendingProjectViewport(state);
-				}
-				const editedBlocks: EditorCodeBlock[] = [];
-				for (const [block, update] of candidates) {
-					if (update.code && setSource(mutation, block, update.code)) editedBlocks.push(block);
-				}
-				let groupScopesChanged = removedLevels.size > 0;
-				for (const block of editedBlocks) {
-					const previousPath = block.childLevel?.path;
-					refreshBlockSourceMetadata(block, projectState.longDirectiveArguments);
-					longArguments.reserveMissingReferences(block.parsedDirectives);
-					if (block.childLevel && block.childLevel.path !== previousPath) groupScopesChanged = true;
-				}
-				for (const [block, update] of candidates) {
-					// Requested entries apply to the final source type, not an intermediate
-					// incomplete draft or the type before the source edit.
-					if (update.entry !== undefined && supportsExecutionEntry(block)) {
-						rememberSource(mutation, block);
-						block.entry = update.entry;
-					}
-					rememberEntry(membership.getOwner(block)!, block);
-				}
-				for (const block of deletes) {
-					const owner = membership.getOwner(block)!;
-					mutation.collections.add(owner);
-					owner.blocks.splice(owner.blocks.indexOf(block), 1);
-					// Publish clearing the current selection only once the whole edit is applied.
-					if ((owner !== currentProject || viewChanged) && owner.selectedBlock === block)
-						owner.selectedBlock = undefined;
-				}
-				const insertedByLevel = new Map<ProjectLevel, EditorCodeBlock[]>();
-				for (const { targetLevel, source } of inserts) {
-					const block = createBlock(source, targetLevel);
-					targetLevel.blocks.push(block);
-					mutation.insertedBlocks.push(block);
-					mutation.collections.add(targetLevel);
-					if (block.childLevel) groupScopesChanged = true;
-					const added = insertedByLevel.get(targetLevel) ?? [];
-					added.push(block);
-					insertedByLevel.set(targetLevel, added);
-				}
-				if (mutation.collections.size > 0) membership.reset(projectState.rootLevel);
-				for (const [level, blocks] of insertedByLevel) {
-					prepareProjectSourceMetadata(level, blocks, projectState.longDirectiveArguments);
-					// A hidden project's usable positions are still derived from authored grid coordinates.
-					for (const block of blocks.flatMap(block => [
-						block,
-						...(block.childLevel ? [...walkProjectBlocks(block.childLevel)] : []),
-					])) {
-						longArguments.reserveMissingReferences(block.parsedDirectives);
-						block.x = block.gridX * state.viewport.vGrid;
-						block.y = block.gridY * state.viewport.hGrid;
-					}
-				}
-				if (viewChanged) {
-					store.set('project.activeLevel', nextProject);
-					mutation.placeProject = nextProject;
-				} else if (currentProject.selectedBlock && deletes.has(currentProject.selectedBlock)) {
-					store.set('project.activeLevel.selectedBlock', undefined);
-				}
+				const { editedBlocks, groupScopesChanged, viewChanged, nextProject } = applyEditPlan(
+					store,
+					prepared,
+					mutation,
+					membership,
+					longArguments
+				);
 				configPending = true;
 				// Group insertion, deletion and renaming can change which scope owns a contribution.
 				if (groupScopesChanged) environmentPending = true;
@@ -422,30 +227,16 @@ export function createProjectTransactionService(
 					// The layout tracker already queued the destination when the active level changed.
 					if (!viewChanged || project !== nextProject) coordinator.refreshProject(project);
 				}
+				if (longArgumentUpdates?.size) updateLongArguments(mutation, longArgumentUpdates);
 			},
 			{ kind: 'edit', history }
 		);
 	};
 
-	const createLongDirectiveArgument = (value: string): string => {
+	const setDirectiveArguments = (edits: readonly DirectiveArgumentEdit[], options?: ProjectEditOptions): boolean => {
 		if (active) throw new Error('Cannot start a project edit during another project edit');
-		return longArguments.create(value);
-	};
-
-	const setLongDirectiveArgument = (reference: string, value: string): boolean => {
-		return finishMutation(
-			mutation => {
-				if (!longArguments.set(reference, value)) return;
-				mutation.longArgumentChanged = true;
-				const affected = [...walkProjectBlocks(projectState.rootLevel)].filter(block =>
-					block.parsedDirectives.some(directive => directive.longArgumentReferences?.includes(reference))
-				);
-				for (const block of affected) refreshBlockSourceMetadata(block, projectState.longDirectiveArguments);
-				configPending = true;
-				coordinator.refreshBlocks(affected);
-			},
-			{ kind: 'longArgument' }
-		).changed;
+		const { updates, longArgumentUpdates } = planDirectiveArgumentEdits(edits, longArguments);
+		return apply({ updates }, options, longArgumentUpdates).changed;
 	};
 
 	const install = (snapshot: EditorProjectSnapshot, replacementArguments?: LongDirectiveArguments): void => {
@@ -509,5 +300,5 @@ export function createProjectTransactionService(
 			environmentPending = true;
 		}, generatedChange);
 	});
-	return { apply, load, capture, restore, createLongDirectiveArgument, setLongDirectiveArgument, refreshConfig };
+	return { apply, load, capture, restore, setDirectiveArguments, refreshConfig };
 }
