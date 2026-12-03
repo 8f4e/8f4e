@@ -248,11 +248,8 @@ constants env
 ; Changes will be overwritten
 
 ; Config byte sizes
-; 'piano-48khz-16s.pcm'
 const ASSET_PIANO_SIZE 55301318
-; 'mezzo-48khz-16s.pcm'
 const ASSET_MEZZO_SIZE 47498866
-; 'forte-48khz-16s.pcm'
 const ASSET_FORTE_SIZE 55096884
 
 constantsEnd

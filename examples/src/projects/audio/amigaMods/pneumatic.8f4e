@@ -537,73 +537,39 @@ const SAMPLE_RATE 48000
 const AUDIO_BUFFER_SIZE 128
 
 ; Config byte sizes
-; 'patterns_ch1.bin'
 const ASSET_CH1_SIZE 9984
-; 'patterns_ch2.bin'
 const ASSET_CH2_SIZE 9984
-; 'patterns_ch3.bin'
 const ASSET_CH3_SIZE 9984
-; 'patterns_ch4.bin'
 const ASSET_CH4_SIZE 9984
-; 'sample_1.pcm'
 const ASSET_SAMPLE1_SIZE 2104
-; 'sample_2.pcm'
 const ASSET_SAMPLE2_SIZE 4904
-; 'sample_3.pcm'
 const ASSET_SAMPLE3_SIZE 15938
-; 'sample_4.pcm'
 const ASSET_SAMPLE4_SIZE 11062
-; 'sample_5.pcm'
 const ASSET_SAMPLE5_SIZE 10276
-; 'sample_6.pcm'
 const ASSET_SAMPLE6_SIZE 16404
-; 'sample_7.pcm'
 const ASSET_SAMPLE7_SIZE 16016
-; 'sample_8.pcm'
 const ASSET_SAMPLE8_SIZE 4926
-; 'sample_10.pcm'
 const ASSET_SAMPLE10_SIZE 25774
-; 'sample_11.pcm'
 const ASSET_SAMPLE11_SIZE 52982
-; 'sample_12.pcm'
 const ASSET_SAMPLE12_SIZE 14260
-; 'sample_13.pcm'
 const ASSET_SAMPLE13_SIZE 30708
-; 'sample_14.pcm'
 const ASSET_SAMPLE14_SIZE 6970
-; 'sample_15.pcm'
 const ASSET_SAMPLE15_SIZE 62562
-; 'sample_16.pcm'
 const ASSET_SAMPLE16_SIZE 9826
-; 'sample_17.pcm'
 const ASSET_SAMPLE17_SIZE 4836
-; 'sample_18.pcm'
 const ASSET_SAMPLE18_SIZE 4906
-; 'sample_19.pcm'
 const ASSET_SAMPLE19_SIZE 64490
-; 'sample_20.pcm'
 const ASSET_SAMPLE20_SIZE 10132
-; 'sample_21.pcm'
 const ASSET_SAMPLE21_SIZE 37218
-; 'sample_22.pcm'
 const ASSET_SAMPLE22_SIZE 16426
-; 'sample_23.pcm'
 const ASSET_SAMPLE23_SIZE 10964
-; 'sample_24.pcm'
 const ASSET_SAMPLE24_SIZE 53156
-; 'sample_25.pcm'
 const ASSET_SAMPLE25_SIZE 4540
-; 'sample_26.pcm'
 const ASSET_SAMPLE26_SIZE 12602
-; 'sample_27.pcm'
 const ASSET_SAMPLE27_SIZE 52974
-; 'sample_28.pcm'
 const ASSET_SAMPLE28_SIZE 52892
-; 'sample_29.pcm'
 const ASSET_SAMPLE29_SIZE 12636
-; 'sample_30.pcm'
 const ASSET_SAMPLE30_SIZE 22586
-; 'sample_31.pcm'
 const ASSET_SAMPLE31_SIZE 20432
 
 constantsEnd

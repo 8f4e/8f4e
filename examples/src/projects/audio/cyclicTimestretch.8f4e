@@ -252,7 +252,6 @@ const SAMPLE_RATE 44100
 const AUDIO_BUFFER_SIZE 128
 
 ; Config byte sizes
-; 'we_need_jungle_8s_44100.pcm'
 const ASSET_AMEN_SIZE 87256
 
 constantsEnd

@@ -16,7 +16,6 @@ constants env
 ; Changes will be overwritten
 
 ; Config byte sizes
-; 'lubadh_guitar_3_48khz_16s.raw'
 const ASSET_PIANO_SIZE 921600
 
 const SAMPLE_RATE 48000

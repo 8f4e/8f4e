@@ -74,7 +74,6 @@ const SAMPLE_RATE 48000
 const AUDIO_BUFFER_SIZE 128
 
 ; Config byte sizes
-; 'lubadh_violin_6_48khz_16s.raw'
 const ASSET_PIANO_SIZE 960000
 
 constantsEnd

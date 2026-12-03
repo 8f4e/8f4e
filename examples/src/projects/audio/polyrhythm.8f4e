@@ -24,7 +24,6 @@ const SAMPLE_RATE 48000
 const AUDIO_BUFFER_SIZE 128
 
 ; Config byte sizes
-; '808-snare-48khz-s16le.pcm'
 const ASSET_SNARE_SIZE 19688
 
 constantsEnd

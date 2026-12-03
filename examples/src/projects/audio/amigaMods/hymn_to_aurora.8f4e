@@ -251,29 +251,17 @@ const SAMPLE_RATE 48000
 const AUDIO_BUFFER_SIZE 128
 
 ; Config byte sizes
-; 'sample_1.bin'
 const ASSET_SAMPLE1_SIZE 9964
-; 'sample_2.bin'
 const ASSET_SAMPLE2_SIZE 10004
-; 'sample_3.bin'
 const ASSET_SAMPLE3_SIZE 1180
-; 'sample_4.bin'
 const ASSET_SAMPLE4_SIZE 2300
-; 'sample_5.bin'
 const ASSET_SAMPLE5_SIZE 3900
-; 'sample_6.bin'
 const ASSET_SAMPLE6_SIZE 7712
-; 'sample_7.bin'
 const ASSET_SAMPLE7_SIZE 4414
-; 'sample_8.bin'
 const ASSET_SAMPLE8_SIZE 9900
-; 'sample_9.bin'
 const ASSET_SAMPLE9_SIZE 9100
-; 'sample_10.bin'
 const ASSET_SAMPLE10_SIZE 9550
-; 'sample_11.bin'
 const ASSET_SAMPLE11_SIZE 9906
-; 'sample_12.bin'
 const ASSET_SAMPLE12_SIZE 9000
 
 constantsEnd

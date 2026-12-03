@@ -502,45 +502,25 @@ const SAMPLE_RATE 48000
 const AUDIO_BUFFER_SIZE 128
 
 ; Config byte sizes
-; 'patterns_ch1.bin'
 const ASSET_CH1_SIZE 6656
-; 'patterns_ch2.bin'
 const ASSET_CH2_SIZE 6656
-; 'patterns_ch3.bin'
 const ASSET_CH3_SIZE 6656
-; 'patterns_ch4.bin'
 const ASSET_CH4_SIZE 6656
-; 'sample_1.pcm'
 const ASSET_SAMPLE1_SIZE 2812
-; 'sample_2.pcm'
 const ASSET_SAMPLE2_SIZE 28726
-; 'sample_3.pcm'
 const ASSET_SAMPLE3_SIZE 58182
-; 'sample_4.pcm'
 const ASSET_SAMPLE4_SIZE 58708
-; 'sample_5.pcm'
 const ASSET_SAMPLE5_SIZE 28656
-; 'sample_6.pcm'
 const ASSET_SAMPLE6_SIZE 57040
-; 'sample_7.pcm'
 const ASSET_SAMPLE7_SIZE 18354
-; 'sample_9.pcm'
 const ASSET_SAMPLE9_SIZE 7026
-; 'sample_10.pcm'
 const ASSET_SAMPLE10_SIZE 14456
-; 'sample_11.pcm'
 const ASSET_SAMPLE11_SIZE 14352
-; 'sample_12.pcm'
 const ASSET_SAMPLE12_SIZE 17822
-; 'sample_13.pcm'
 const ASSET_SAMPLE13_SIZE 28508
-; 'sample_14.pcm'
 const ASSET_SAMPLE14_SIZE 3318
-; 'sample_15.pcm'
 const ASSET_SAMPLE15_SIZE 65534
-; 'sample_16.pcm'
 const ASSET_SAMPLE16_SIZE 48020
-; 'sample_17.pcm'
 const ASSET_SAMPLE17_SIZE 35098
 
 constantsEnd

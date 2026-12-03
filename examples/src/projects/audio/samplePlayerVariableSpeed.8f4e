@@ -20,7 +20,6 @@ const SAMPLE_RATE 44100
 const AUDIO_BUFFER_SIZE 128
 
 ; Config byte sizes
-; 'amen-170bpm-8s.pcm'
 const ASSET_AMEN_SIZE 62258
 
 constantsEnd
