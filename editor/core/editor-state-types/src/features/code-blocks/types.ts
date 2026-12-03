@@ -12,6 +12,7 @@ import type {
 } from '@8f4e/language-spec';
 import type { Position } from '../../shared/types';
 import type { CodeBlockDisplayModel } from './buildDisplayModel';
+import type { LayoutGap } from './layout';
 
 /**
  * The type of an editor block, determined by structural ownership or document content markers.
@@ -94,8 +95,8 @@ export interface EditorCodeBlock {
 	hideAfterSourceLineIndex?: number;
 	/** Logical rows currently presented by the editor, before render-only glyph resolution. */
 	displayModel: CodeBlockDisplayModel;
-	/** The gaps between lines */
-	gaps: Map<number, { size: number }>;
+	/** Independent visible gaps, ordered by their settled grid position. */
+	gaps: readonly LayoutGap[];
 	cursor: {
 		/** Raw source column shared by editing and selection. */
 		col: number;

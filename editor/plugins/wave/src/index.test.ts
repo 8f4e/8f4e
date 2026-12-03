@@ -43,7 +43,7 @@ describe('wave plugin', () => {
 		const test = await setup(code);
 		test.render();
 		const x = (test.codeBlock.lineNumberColumnWidth + 2) * test.state.viewport.vGrid;
-		expect(test.codeBlock.gaps.get(2)?.size).toBe(rows);
+		expect(test.codeBlock.gaps.find(gap => gap.displayRow === 2)?.heightInRows).toBe(rows);
 		expect(test.draw.startGroup).toHaveBeenCalledWith(x, 48);
 		expect(test.draw.drawFill).toHaveBeenNthCalledWith(
 			1,
@@ -223,7 +223,7 @@ describe('wave plugin', () => {
 			],
 		});
 		test.render();
-		expect(test.codeBlock.gaps.get(2)?.size).toBe(8);
+		expect(test.codeBlock.gaps.find(gap => gap.displayRow === 2)?.heightInRows).toBe(8);
 		expect(test.draw.drawFill).toHaveBeenNthCalledWith(1, 0, 0, PALETTE_INDICES.darkSurface, expect.any(Number), 128);
 		test.store.projectTransactions.apply({
 			updates: [
@@ -231,7 +231,7 @@ describe('wave plugin', () => {
 			],
 		});
 		test.render();
-		expect(test.codeBlock.gaps.size).toBe(0);
+		expect(test.codeBlock.gaps.length).toBe(0);
 		expect(test.draw.drawFill).not.toHaveBeenCalled();
 	});
 
@@ -291,7 +291,7 @@ describe('wave plugin', () => {
 		expect(test.codeBlock.parsedDirectives).toContainEqual(
 			expect.objectContaining({ name: 'wave', args: ['&samples', 'count(samples)'] })
 		);
-		expect(test.codeBlock.gaps.size).toBe(0);
+		expect(test.codeBlock.gaps.length).toBe(0);
 		expect(test.draw.drawFill).not.toHaveBeenCalled();
 	});
 
@@ -302,7 +302,7 @@ describe('wave plugin', () => {
 			updates: [{ codeBlock: test.codeBlock, code: [...test.codeBlock.code, '; edited after disposal'] }],
 		});
 		test.render();
-		expect(test.codeBlock.gaps.size).toBe(0);
+		expect(test.codeBlock.gaps.length).toBe(0);
 		expect(test.draw.drawFill).not.toHaveBeenCalled();
 	});
 

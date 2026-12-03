@@ -90,7 +90,7 @@ test('draws wrapped contributor messages between source rows and clears their re
 		await expect(readAsciiViewport(canvas)).toMatchFileSnapshot('./__snapshots__/contributor-errors.viewport.snap');
 		context.store.set('codeErrors.fixture-one', []);
 		context.store.set('codeErrors.fixture-two', []);
-		expect(block.gaps.size).toBe(0);
+		expect(block.gaps.length).toBe(0);
 		expect(block.height).toBe(height);
 		context.store.set('codeErrors.fixture-global', [{ message: 'Internal compiler error: worker unavailable' }]);
 		editor.renderFrame();

@@ -177,7 +177,7 @@ entryEnd`);
 			memoryGeneration: 1,
 		});
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'controls')!;
-		await expect.poll(() => block.gaps.get(3)?.size).toBe(2);
+		await expect.poll(() => block.gaps.find(gap => gap.displayRow === 3)?.heightInRows).toBe(2);
 		await expect.poll(() => canvas.style.touchAction).toBe('none');
 		const rect = canvas.getBoundingClientRect();
 		const frame = window.frameElement!.getBoundingClientRect();

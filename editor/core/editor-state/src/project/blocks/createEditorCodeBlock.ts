@@ -40,7 +40,7 @@ export function createEditorCodeBlock(overrides: Partial<EditorCodeBlock> = {}):
 		},
 		tabStopsByLine: code.map(() => []),
 		displayModel: buildDisplayModel(code),
-		gaps: new Map(),
+		gaps: [],
 		lineNumberColumnWidth: 1,
 		creationIndex: 0,
 		blockType: overrides.childLevel ? 'group' : 'unknown',

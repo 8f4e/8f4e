@@ -1,4 +1,9 @@
-import { createMockCodeBlock, createMockMemoryDeclarationSource, createMockState } from '@8f4e/editor-state-testing';
+import {
+	createMockCodeBlock,
+	createMockLayoutGap,
+	createMockMemoryDeclarationSource,
+	createMockState,
+} from '@8f4e/editor-state-testing';
 import type { State } from '@8f4e/editor-state-types';
 import type { CompiledModule, PlannedMemoryDeclaration } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
@@ -54,7 +59,7 @@ function setMemories(state: State, memories: PlannedMemoryDeclaration[]) {
 describe('deriveConnectors', () => {
 	it('places fixed references on their source rows alongside runtime pointer inputs', () => {
 		const state = createMockState();
-		const block = createMockCodeBlock({ gaps: new Map([[1, { size: 2 }]]) });
+		const block = createMockCodeBlock({ gaps: [createMockLayoutGap(1, 2)] });
 		setMemories(state, [createMemory({ name: 'dynamic', type: 'int*', pointerDepth: 1, lineNumber: 4 })]);
 		state.compiler.result.compiledModules['test-block'].referenceSlots = {
 			fixed: {
@@ -74,7 +79,7 @@ describe('deriveConnectors', () => {
 	});
 	it('gives pointer declarations both input and output connectors', () => {
 		const state = createMockState();
-		const block = createMockCodeBlock({ name: 'test-block', width: 100, gaps: new Map([[1, { size: 1 }]]) });
+		const block = createMockCodeBlock({ name: 'test-block', width: 100, gaps: [createMockLayoutGap(1, 1)] });
 		const output = createMemory({ name: 'output', lineNumber: 3 });
 		const buffer = createMemory({ name: 'buffer', lineNumber: 5, numberOfElements: 4, allocationUnitCount: 4 });
 		setMemories(state, [

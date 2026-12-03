@@ -1,23 +1,19 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
-import { displayRowToGridRow, matchRuntimeDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
+import { matchRuntimeDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
 import { getCodeBlockMemoryScope, prepareDeclarationRead, resolveMemoryAddress } from '@8f4e/editor-state/memory';
-import type { EditorCodeBlock, EditorLayoutRegistry, State } from '@8f4e/editor-state-types';
+import type { EditorCodeBlock, EditorLayoutRegistry, LayoutGap, State } from '@8f4e/editor-state-types';
 import type { SliderDirectiveData } from '../helpers/data';
 import { createSliderDirectiveData } from '../helpers/data';
 import type { Slider } from '../types';
 
 function resolveSliderLayout(
 	slider: SliderDirectiveData,
+	gap: LayoutGap,
 	graphicData: EditorCodeBlock,
 	state: State,
 	sliders: Slider[]
 ): void {
 	if (!graphicData.name) {
-		return;
-	}
-
-	const displayRow = graphicData.displayModel.sourceLineIndexToDisplayRow[slider.sourceLineIndex];
-	if (displayRow === undefined) {
 		return;
 	}
 
@@ -35,9 +31,9 @@ function resolveSliderLayout(
 	sliders.push({
 		moduleId: memory.target.moduleId,
 		width: graphicData.width - (graphicData.lineNumberColumnWidth + 2) * state.viewport.vGrid,
-		height: state.viewport.hGrid * 2,
+		height: state.viewport.hGrid * gap.heightInRows,
 		x: (graphicData.lineNumberColumnWidth + 2) * state.viewport.vGrid,
-		y: (displayRowToGridRow(displayRow, graphicData.gaps) + 1) * state.viewport.hGrid,
+		y: gap.startGridRow * state.viewport.hGrid,
 		memoryName: memory.memory.name!,
 		target: { byteAddress: memory.memory.byteAddress, valueType },
 		read,
@@ -65,7 +61,10 @@ export function registerSliderPreparation(
 		}
 		const widgets: Slider[] = [];
 		slidersByBlock.set(codeBlock, widgets);
-		for (const data of items) resolveSliderLayout(data, codeBlock, state, widgets);
+		items.forEach((data, index) => {
+			const gap = contribution.getGap(codeBlock, index);
+			if (gap) resolveSliderLayout(data, gap, codeBlock, state, widgets);
+		});
 	});
 	return () => {
 		unsubscribe();

@@ -52,7 +52,7 @@ noteEnd`;
 		const env = blocks.find(block => block.name === 'env')!;
 		expect(env.code).not.toContain('const SAVED_0 0');
 		expect(env.displayModel.lines.map(line => line.text)).toEqual(env.code);
-		expect(blocks.find(block => block.name === 'imported')!.gaps.size).toBeGreaterThan(0);
+		expect(blocks.find(block => block.name === 'imported')!.gaps.length).toBeGreaterThan(0);
 		expect(() => editor!.renderFrame()).not.toThrow();
 		await expect(readAsciiViewport(canvas)).toMatchFileSnapshot(
 			'./__snapshots__/project-import-with-diagnostic.viewport.snap'

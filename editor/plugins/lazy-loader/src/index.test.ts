@@ -243,11 +243,11 @@ entryEnd`
 		const editor = setup([registration], matchingSource);
 		editor.load(matchingSource.replace('audio', 'replacement'));
 		const block = editor.state.project.activeLevel.blocks.find(block => block.name === 'replacement')!;
-		expect(block.gaps.size).toBe(0);
+		expect(block.gaps.length).toBe(0);
 		const revision = editor.state.projectChange.revision;
 		const compilerRevision = editor.state.compilerInputRevision;
 		pending.resolve(plugin);
-		await vi.waitFor(() => expect(block.gaps.get(1)?.size).toBe(3));
+		await vi.waitFor(() => expect(block.gaps.find(gap => gap.displayRow === 1)?.heightInRows).toBe(3));
 		expect(registration.load).toHaveBeenCalledOnce();
 		expect(plugin.setup).toHaveBeenCalledOnce();
 		expect(editor.state.projectChange.revision).toBe(revision);

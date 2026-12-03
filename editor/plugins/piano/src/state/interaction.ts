@@ -43,7 +43,7 @@ export function registerPianoInteraction(
 					x >= codeBlock.x + keyboard.x - state.viewport.x &&
 					x <= codeBlock.x + keyboard.x + keyboard.width - state.viewport.x &&
 					y >= codeBlock.y + keyboard.y - state.viewport.y &&
-					y <= codeBlock.y + keyboard.y + keyboard.height - state.viewport.y
+					y < codeBlock.y + keyboard.y + keyboard.height - state.viewport.y
 			);
 
 		if (!keyboard) {

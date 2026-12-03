@@ -48,7 +48,7 @@ export function registerSliderInteraction(
 					x >= codeBlock.x + slider.x - state.viewport.x &&
 					x <= codeBlock.x + slider.x + slider.width - state.viewport.x &&
 					y >= codeBlock.y + slider.y - state.viewport.y &&
-					y <= codeBlock.y + slider.y + slider.height - state.viewport.y
+					y < codeBlock.y + slider.y + slider.height - state.viewport.y
 			);
 
 		if (!slider) {

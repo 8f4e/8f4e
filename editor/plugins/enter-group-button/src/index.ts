@@ -1,6 +1,5 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
 import { PALETTE_INDICES, type PaletteConfig, resolvePalette } from '@8f4e/editor-palette';
-import { displayRowToGridRow } from '@8f4e/editor-state';
 import type { CodeBlockPointerDownEvent, EditorCodeBlock, InternalPointerEvent } from '@8f4e/editor-state-types';
 import { INPUT_LAYERS } from '@8f4e/editor-state-types';
 import { type GlyphIds, textToGlyphIds } from '@8f4e/web-ui';
@@ -56,12 +55,14 @@ export const enterGroupButtonPlugin: EditorPlugin = {
 			contribution.update(codeBlock, {
 				verticalSpaceAfterSourceLine: [{ sourceLineIndex: 0, heightInRows: RESERVED_ROWS }],
 			});
+			const gap = contribution.getGap(codeBlock, 0);
+			if (!gap) return;
 			const { vGrid, hGrid } = state.viewport;
 			const columns = Math.min(BUTTON_COLUMNS, codeBlock.width / vGrid - 2);
 			const x = Math.floor((codeBlock.width / vGrid - columns) / 2) * vGrid;
 			buttons.set(codeBlock, {
 				x,
-				y: (displayRowToGridRow(row, codeBlock.gaps) + 1) * hGrid,
+				y: gap.startGridRow * hGrid,
 				width: columns * vGrid,
 				height: hGrid,
 				labelX: x + Math.floor((columns - LABEL.length) / 2) * vGrid,

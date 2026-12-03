@@ -111,17 +111,28 @@ describe('independent layout contributions', () => {
 		const second = layout.createContribution();
 		first.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 3 }], minGridWidth: 40 });
 		second.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 2 }], minGridWidth: 30 });
-		expect(block.gaps.get(1)?.size).toBe(5);
+		expect(block.gaps.map(gap => [gap.startGridRow, gap.heightInRows])).toEqual([
+			[2, 3],
+			[5, 2],
+		]);
+		expect(first.getGap(block, 0)).toBe(block.gaps[0]);
+		expect(second.getGap(block, 0)).toBe(block.gaps[1]);
 		expect(block.width).toBe(40 * state.viewport.vGrid);
 		expect(block.height).toBe(height + 5 * state.viewport.hGrid);
 		first.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 1 }] });
-		expect(block.gaps.get(1)?.size).toBe(3);
+		expect(block.gaps.map(gap => [gap.startGridRow, gap.heightInRows])).toEqual([
+			[2, 1],
+			[3, 2],
+		]);
+		expect(second.getGap(block, 0)?.startGridRow).toBe(3);
 		expect(block.width).toBe(30 * state.viewport.vGrid);
 		first.remove(block);
-		expect(block.gaps.get(1)?.size).toBe(2);
+		expect(block.gaps.find(gap => gap.displayRow === 1)?.heightInRows).toBe(2);
+		expect(first.getGap(block, 0)).toBeUndefined();
+		expect(second.getGap(block, 0)?.startGridRow).toBe(2);
 		second.dispose();
 		first.dispose();
-		expect(block.gaps.size).toBe(0);
+		expect(block.gaps.length).toBe(0);
 		expect(block.height).toBe(height);
 		expect(block.width).toBe(width);
 		expect(serializeToProject(state)).toEqual(source);
@@ -140,14 +151,14 @@ describe('independent layout contributions', () => {
 			contribution.update(codeBlock, {
 				verticalSpaceAfterSourceLine: rows ? [{ sourceLineIndex: 1, heightInRows: rows }] : [],
 			});
-			calculated(codeBlock.height, codeBlock.gaps.get(1)?.size ?? 0);
+			calculated(codeBlock.height, codeBlock.gaps.find(gap => gap.displayRow === 1)?.heightInRows ?? 0);
 		});
 		expect(calculated).toHaveBeenLastCalledWith(block.height, 2);
 		const calls = calculated.mock.calls.length;
 		contribution.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 2 }] });
 		expect(calculated).toHaveBeenCalledTimes(calls);
 		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: ['module audio', 'moduleEnd'] }]);
-		expect(block.gaps.size).toBe(0);
+		expect(block.gaps.length).toBe(0);
 		expect(calculated).toHaveBeenLastCalledWith(block.height, 0);
 		const revision = state.projectChange.revision;
 		unsubscribe();
@@ -160,7 +171,7 @@ describe('independent layout contributions', () => {
 		const second = setup();
 		const contribution = first.layout.createContribution();
 		contribution.update(first.block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 2 }] });
-		expect(second.block.gaps.size).toBe(0);
+		expect(second.block.gaps.length).toBe(0);
 		const onLayout = vi.fn();
 		const unsubscribe = first.layout.subscribe(onLayout);
 		first.state.viewport.hGrid = 24;

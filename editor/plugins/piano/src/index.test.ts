@@ -132,7 +132,7 @@ describe('piano plugin', () => {
 	});
 	it('reserves six rows, requires enough width, and draws 24 keys with note labels', async () => {
 		const test = await setup();
-		expect(test.codeBlock.gaps.get(3)).toEqual({ size: 6 });
+		expect(test.codeBlock.gaps.find(gap => gap.displayRow === 3)?.heightInRows).toBe(6);
 		expect(test.codeBlock.width).toBe(48 * test.state.viewport.vGrid);
 		test.render();
 		expect(test.draw.startGroup).toHaveBeenCalledWith(0, 64);
@@ -245,7 +245,7 @@ describe('piano plugin', () => {
 		expect(test.codeBlock.width).toBe(
 			getCodeBlockGridWidth(test.codeBlock.code, test.codeBlock.tabStopsByLine) * test.state.viewport.vGrid
 		);
-		expect(test.codeBlock.gaps.size).toBe(0);
+		expect(test.codeBlock.gaps.length).toBe(0);
 		expect(await test.menuItems()).toEqual([]);
 	});
 	it('does not draw or interact when memory cannot be resolved', async () => {
@@ -398,7 +398,7 @@ describe('piano plugin', () => {
 		expect(bare.codeBlock.width).toBe(
 			getCodeBlockGridWidth(bare.codeBlock.code, bare.codeBlock.tabStopsByLine) * bare.state.viewport.vGrid
 		);
-		expect(bare.codeBlock.gaps.size).toBe(0);
+		expect(bare.codeBlock.gaps.length).toBe(0);
 		expect(await bare.menuItems()).toEqual([]);
 	});
 	it('unregisters drawing, interaction, menu actions, and layout contributions on disposal', async () => {
@@ -414,7 +414,7 @@ describe('piano plugin', () => {
 		test.store.projectTransactions.apply({
 			updates: [{ codeBlock: test.codeBlock, code: [...test.codeBlock.code, '; edited after disposal'] }],
 		});
-		expect(test.codeBlock.gaps.size).toBe(0);
+		expect(test.codeBlock.gaps.length).toBe(0);
 		expect(test.codeBlock.width).toBe(
 			getCodeBlockGridWidth(test.codeBlock.code, test.codeBlock.tabStopsByLine) * test.state.viewport.vGrid
 		);

@@ -11,7 +11,7 @@ test('slider plugin draws minimum middle and maximum values', async ({ onTestFin
 	canvas.style.background = '#000';
 	document.body.append(canvas);
 	onTestFinished(() => canvas.remove());
-	const { store, events, renderRegistry, memoryViews } = await setupCompiledBlockTest(
+	const { store, events, renderRegistry, memoryViews, block, update } = await setupCompiledBlockTest(
 		`8f4e/v1
 entry main
 module audio
@@ -39,6 +39,13 @@ entryEnd`,
 	try {
 		renderer.renderFrame();
 		await expect(canvas).toMatchScreenshot();
+		update(
+			block.code
+				.filter(line => line !== '; @slider &middle 0 1 0.01')
+				.map(line => (line === '; @slider &minimum 0 1' ? `${line} @slider &middle 0 1 0.01` : line))
+		);
+		renderer.renderFrame();
+		await expect(canvas).toMatchScreenshot('chained-sliders');
 	} finally {
 		renderer.destroy();
 	}

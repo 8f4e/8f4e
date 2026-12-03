@@ -161,8 +161,12 @@ const unsubscribe = layout.subscribe(({ codeBlock, state }) => {
 ```
 
 Requests are values, independent of directives. Space requests use zero-based source lines and editor rows. Requests
-after the same line add together; minimum widths combine by maximum, in editor columns. Core maps source lines to
-display rows and skips hidden lines. Each update replaces this contribution's complete request for that block.
+after the same line retain separate gap geometry; minimum widths combine by maximum, in editor columns. Core maps
+source lines to display rows and skips hidden lines. Each update replaces this contribution's complete request for that block.
+Use `contribution.getGap(codeBlock, requestIndex)` to obtain the calculated `startGridRow` and `heightInRows` for a request
+instead of calculating offsets. A newly submitted gap may not appear until the next calculation. Same-line gaps follow contribution
+order (default `0`), registration order, and request order; use `layout.createContribution({ order: 1 })` for content
+that belongs after ordinary gaps, such as inline diagnostics.
 `contribution.remove(codeBlock)` clears one block, and `contribution.dispose()` removes the owner's requests.
 
 `layout.subscribe(listener)` reports the visible blocks when positive grid dimensions are available and reports them

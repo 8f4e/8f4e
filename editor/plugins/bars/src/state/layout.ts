@@ -1,5 +1,5 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
-import { displayRowToGridRow, matchRuntimeDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
+import { matchRuntimeDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
 import { getCodeBlockMemoryScope, prepareBuffer } from '@8f4e/editor-state/memory';
 import type { EditorCodeBlock, EditorLayoutRegistry } from '@8f4e/editor-state-types';
 import { createBarsDirectiveData } from '../helpers/data';
@@ -26,22 +26,23 @@ export function registerBarsPreparation(
 				});
 			}
 			barsByBlock.set(graphicData, []);
-			items.forEach(data => {
+			items.forEach((data, index) => {
+				const gap = contribution.getGap(graphicData, index);
+				if (!gap) return;
 				const scope = getCodeBlockMemoryScope(graphicData);
 				const buffer = prepareBuffer(state, scope, data.startAddressMemoryId, data.length);
 				if (!buffer) return;
 				const valueSpec = buffer.samples.spec;
 
-				const displayRow = graphicData.displayModel.sourceLineIndexToDisplayRow[data.lineNumber] ?? data.lineNumber;
 				const width = graphicData.width - (graphicData.lineNumberColumnWidth + 2) * state.viewport.vGrid;
 				const minValue = data.minValueOverride ?? valueSpec.minValue;
 				const maxValue = data.maxValueOverride ?? valueSpec.maxValue;
 
 				barsByBlock.get(graphicData)!.push({
 					width,
-					height: state.viewport.hGrid * 8,
+					height: state.viewport.hGrid * gap.heightInRows,
 					x: (graphicData.lineNumberColumnWidth + 2) * state.viewport.vGrid,
-					y: (displayRowToGridRow(displayRow, graphicData.gaps) + 1) * state.viewport.hGrid,
+					y: gap.startGridRow * state.viewport.hGrid,
 					inverseValueRange: maxValue === minValue ? 0 : 1 / (maxValue - minValue),
 					buffer,
 					minValue,

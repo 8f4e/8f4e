@@ -99,7 +99,7 @@ test.each([
 		if (light) expect(state.editorConfig.color).toMatchObject({ surface: '#f4f0e7', ink: '#3e4a4b' });
 		const root = state.project.activeLevel;
 		const group = root.blocks.find(block => block.name === 'audio')!;
-		await expect.poll(() => group.gaps.get(0)?.size).toBe(2);
+		await expect.poll(() => group.gaps.find(gap => gap.displayRow === 0)?.heightInRows).toBe(2);
 		const revision = state.projectChange.revision;
 		state.viewport.x = 0;
 		state.viewport.y = 0;

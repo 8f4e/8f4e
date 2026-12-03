@@ -1,6 +1,6 @@
 import { compileProject } from '@8f4e/compiler';
 import { serializeToProject } from '@8f4e/editor-state';
-import { createMockCodeBlock, createMockState } from '@8f4e/editor-state-testing';
+import { createMockCodeBlock, createMockLayoutGap, createMockState } from '@8f4e/editor-state-testing';
 import type { AssertionResult } from '@8f4e/editor-state-types';
 import type { AssertionSite } from '@8f4e/language-spec';
 import { runTests } from '@8f4e/test-runner';
@@ -106,7 +106,7 @@ describe('assertion marker derivation', () => {
 		const { block, state } = setup();
 		state.assertionResults = [invocation(site()), invocation(site({ siteId: 1, lineNumber: 4 }))];
 		block.displayModel.sourceLineIndexToDisplayRow[4] = undefined;
-		block.gaps.set(1, { size: 3 });
+		block.gaps = [createMockLayoutGap(1, 3)];
 		expect(deriveAssertionMarkers(block, state)).toEqual([{ passed: true, x: 8, y: 80, width: 16, height: 16 }]);
 		block.displayModel = createMockCodeBlock({ code }).displayModel;
 		expect(deriveAssertionMarkers(block, state)).toHaveLength(2);

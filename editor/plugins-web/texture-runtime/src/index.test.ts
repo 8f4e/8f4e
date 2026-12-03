@@ -451,12 +451,12 @@ it('hides texture views and their reserved space when source is collapsed', asyn
 	test.editTextures('; @hide\n; @textureUpload &rgba rgba 1 1\n; @texture &rgba 512:16 1 1');
 	const sourceWidth = getCodeBlockGridWidth(test.block.code, test.block.tabStopsByLine) * test.state.viewport.vGrid;
 	expect(test.block.width).toBeGreaterThan(sourceWidth);
-	expect(test.block.gaps.size).toBeGreaterThan(0);
+	expect(test.block.gaps.length).toBeGreaterThan(0);
 
 	test.store.set('project.activeLevel.selectedBlock', undefined);
 	expect(test.block.displayModel.lines.at(-1)?.isPlaceholder).toBe(true);
 	expect(test.block.width).toBe(sourceWidth);
-	expect(test.block.gaps.size).toBe(0);
+	expect(test.block.gaps.length).toBe(0);
 	test.frame();
 	expect(test.gl.createTexture).not.toHaveBeenCalled();
 });
@@ -662,7 +662,7 @@ moduleEnd
 entryEnd`,
 	});
 	const block = test.state.project.activeLevel.blocks.find(block => block.name === 'viewer')!;
-	expect(block.gaps.get(3)?.size).toBe(1);
+	expect(block.gaps.find(gap => gap.displayRow === 3)?.heightInRows).toBe(1);
 	const height = block.height;
 	test.frame();
 	expect(test.gl.drawArrays).not.toHaveBeenCalled();

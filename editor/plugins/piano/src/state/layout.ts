@@ -1,7 +1,7 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
-import { displayRowToGridRow, matchRuntimeDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
+import { matchRuntimeDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
 import { getCodeBlockMemoryScope, resolveMemoryAddress } from '@8f4e/editor-state/memory';
-import type { EditorCodeBlock, EditorLayoutRegistry, State } from '@8f4e/editor-state-types';
+import type { EditorCodeBlock, EditorLayoutRegistry, LayoutGap, State } from '@8f4e/editor-state-types';
 import { textToGlyphIds } from '@8f4e/web-ui';
 import type { PianoDirectiveData } from '../helpers/data';
 import { createPianoDirectiveData } from '../helpers/data';
@@ -48,6 +48,7 @@ function createPianoKeyboardKeys(
 
 function preparePiano(
 	pianoKeyboard: PianoDirectiveData,
+	gap: LayoutGap | undefined,
 	graphicData: EditorCodeBlock,
 	state: State,
 	bindings: PianoMemoryBindings[],
@@ -80,10 +81,7 @@ function preparePiano(
 	};
 	bindings.push(binding);
 
-	const displayRow = graphicData.displayModel.sourceLineIndexToDisplayRow[pianoKeyboard.sourceLineIndex];
-	if (displayRow === undefined) {
-		return;
-	}
+	if (!gap) return;
 
 	const keyWidth = state.viewport.vGrid * 2;
 	const keyY = state.viewport.hGrid;
@@ -95,7 +93,7 @@ function preparePiano(
 
 	keyboards.push({
 		x: 0,
-		y: (displayRowToGridRow(displayRow, graphicData.gaps) + 1) * state.viewport.hGrid,
+		y: gap.startGridRow * state.viewport.hGrid,
 		width: KEY_COUNT * keyWidth,
 		height,
 		keyWidth,
@@ -145,7 +143,9 @@ export function registerPianoPreparation(
 		const widgets: PianoKeyboard[] = [];
 		bindingsByBlock.set(codeBlock, bindings);
 		keyboardsByBlock.set(codeBlock, widgets);
-		for (const data of items) preparePiano(data, codeBlock, state, bindings, widgets);
+		items.forEach((data, index) =>
+			preparePiano(data, contribution.getGap(codeBlock, index), codeBlock, state, bindings, widgets)
+		);
 	});
 	return () => {
 		unsubscribe();

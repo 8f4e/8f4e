@@ -2,6 +2,7 @@ import type {
 	EditorCodeBlock,
 	EventDispatcher,
 	GridSize,
+	LayoutGap,
 	ProjectLevel,
 	State,
 	Viewport,
@@ -16,6 +17,23 @@ import {
 
 /** Representative character-cell dimensions for tests that need settled pixel geometry. */
 export const TEST_GRID_SIZE = { vGrid: 8, hGrid: 16 } as const satisfies GridSize;
+
+/** A gap fixture for tests that do not need the layout coordinator. */
+export function createMockLayoutGap(
+	displayRow: number,
+	heightInRows: number,
+	overrides: Partial<LayoutGap> = {}
+): LayoutGap {
+	return {
+		contributionId: 0,
+		requestIndex: 0,
+		sourceLineIndex: displayRow,
+		displayRow,
+		startGridRow: displayRow + 1,
+		heightInRows,
+		...overrides,
+	};
+}
 
 type DeepPartial<T> = T extends (...args: never[]) => unknown
 	? T
@@ -84,7 +102,7 @@ export function createMockCodeBlock(options: Partial<EditorCodeBlock> & { cursor
 		},
 		tabStopsByLine: code.map(() => []),
 		displayModel,
-		gaps: new Map(),
+		gaps: [],
 		lineNumberColumnWidth: 1,
 		creationIndex: 0,
 		blockType: overrides.childLevel ? 'group' : 'unknown',

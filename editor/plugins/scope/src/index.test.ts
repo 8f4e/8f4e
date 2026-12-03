@@ -16,7 +16,7 @@ describe('scope plugin', () => {
 		const index = test.compiled.memoryPlan.modules.audio.memory.level.byteAddress / 4;
 		const height = test.state.viewport.hGrid * 8;
 		test.render();
-		expect(test.block.gaps.get(2)?.size).toBe(8);
+		expect(test.block.gaps.find(gap => gap.displayRow === 2)?.heightInRows).toBe(8);
 		expect(test.backgrounds()).toHaveLength(1);
 		expect(test.traces()).toHaveLength(0);
 		const width = test.backgrounds()[0][3]!;
@@ -125,7 +125,10 @@ describe('scope plugin', () => {
 			'; @scope left 10 @scope right 20',
 			'moduleEnd',
 		]);
-		expect(test.block.gaps.get(3)?.size).toBe(16);
+		expect(test.block.gaps.map(gap => [gap.startGridRow, gap.heightInRows])).toEqual([
+			[4, 8],
+			[12, 8],
+		]);
 		vi.advanceTimersByTime(100);
 		test.render();
 		expect(test.backgrounds()).toHaveLength(2);
@@ -227,7 +230,7 @@ describe('scope plugin', () => {
 
 	it('reserves space before compilation, pauses for stale metadata, and resumes after compilation', async () => {
 		const test = await setup(source, { publish: false });
-		expect(test.block.gaps.get(2)?.size).toBe(8);
+		expect(test.block.gaps.find(gap => gap.displayRow === 2)?.heightInRows).toBe(8);
 		vi.advanceTimersByTime(100);
 		expect(test.getMemory).not.toHaveBeenCalled();
 		test.acceptCompilation(test.initialCompilation);
@@ -264,7 +267,7 @@ describe('scope plugin', () => {
 				message: '@scope: sample rate must not exceed 250 Hz.',
 			},
 		]);
-		expect(test.block.gaps.size).toBe(0);
+		expect(test.block.gaps.length).toBe(0);
 		test.acceptCompilation(test.initialCompilation);
 		vi.advanceTimersByTime(100);
 		test.render();
@@ -273,7 +276,7 @@ describe('scope plugin', () => {
 
 		test.update(invalid.map(line => line.replace('251', '250')));
 		expect(test.state.codeErrors.scope).toEqual([]);
-		expect(test.block.gaps.get(2)?.size).toBe(8);
+		expect(test.block.gaps.find(gap => gap.displayRow === 2)?.heightInRows).toBe(8);
 		test.acceptCompilation(await compileCurrentProject(test.state));
 		vi.advanceTimersByTime(4);
 		test.render();
@@ -339,7 +342,7 @@ describe('scope plugin', () => {
 		test.acceptCompilation(await compileCurrentProject(test.state));
 		vi.advanceTimersByTime(100);
 		test.render();
-		expect(test.block.gaps.get(2)?.size).toBe(8);
+		expect(test.block.gaps.find(gap => gap.displayRow === 2)?.heightInRows).toBe(8);
 		expect(test.backgrounds()).toHaveLength(0);
 		expect(test.traces()).toHaveLength(0);
 	});
@@ -406,7 +409,7 @@ describe('scope plugin', () => {
 			try {
 				sync.mockClear();
 				contribution.update(voice, space);
-				expect(voice.gaps.get(1)?.size).toBe(1);
+				expect(voice.gaps.find(gap => gap.displayRow === 1)?.heightInRows).toBe(1);
 				expect(sync).not.toHaveBeenCalled();
 				contribution.update(test.block, space);
 				expect(sync).toHaveBeenCalled();
@@ -424,13 +427,13 @@ describe('scope plugin', () => {
 		const second = await setup(source);
 		vi.advanceTimersByTime(100);
 		omitted.render();
-		expect(omitted.block.gaps.size).toBe(0);
+		expect(omitted.block.gaps.length).toBe(0);
 		expect(omitted.getMemory).not.toHaveBeenCalled();
 		first.update(['module audio', 'float level 0', 'moduleEnd']);
 		first.acceptCompilation(await compileCurrentProject(first.state));
 		vi.advanceTimersByTime(100);
 		expect(first.getMemory).toHaveBeenCalledTimes(1);
-		expect(first.block.gaps.size).toBe(0);
+		expect(first.block.gaps.length).toBe(0);
 		first.update(source);
 		first.acceptCompilation(await compileCurrentProject(first.state));
 		vi.advanceTimersByTime(100);
@@ -439,7 +442,7 @@ describe('scope plugin', () => {
 		first.render();
 		second.render();
 		expect(first.getMemory).toHaveBeenCalledTimes(2);
-		expect(first.block.gaps.size).toBe(0);
+		expect(first.block.gaps.length).toBe(0);
 		expect(first.backgrounds()).toHaveLength(0);
 		expect(second.traces()).toHaveLength(4);
 	});

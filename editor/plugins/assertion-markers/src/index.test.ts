@@ -1,6 +1,11 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import initState from '@8f4e/editor-state';
-import { createMockCodeBlock, createMockEventDispatcher, createMockState } from '@8f4e/editor-state-testing';
+import {
+	createMockCodeBlock,
+	createMockEventDispatcher,
+	createMockLayoutGap,
+	createMockState,
+} from '@8f4e/editor-state-testing';
 import type { DrawContext, MemoryViews } from '@8f4e/web-ui';
 import { createEditorRenderRegistry } from '@8f4e/web-ui';
 import { describe, expect, it, vi } from 'vitest';
@@ -49,7 +54,7 @@ describe('assertion markers plugin', () => {
 		state.assertionResults[0].passed = false;
 		state.viewport.hGrid = 20;
 		state.viewport.vGrid = 10;
-		codeBlock.gaps.set(1, { size: 2 });
+		codeBlock.gaps = [createMockLayoutGap(1, 2)];
 		render();
 		expect(draw.drawFill).toHaveBeenLastCalledWith(10, 80, PALETTE_INDICES.negativeBase, 20, 20);
 		for (const hide of [

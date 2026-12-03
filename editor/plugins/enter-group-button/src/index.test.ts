@@ -105,7 +105,7 @@ it('reserves two rows for a centered flat button and half-block shadow, even whe
 	const test = setup();
 	const { block, state } = test;
 	expect(block.displayModel.lines.at(-1)?.isPlaceholder).toBe(true);
-	expect(block.gaps.get(0)?.size).toBe(2);
+	expect(block.gaps.find(gap => gap.displayRow === 0)?.heightInRows).toBe(2);
 	expect(block.height).toBe(test.height + 2 * state.viewport.hGrid);
 	test.render();
 	const [x, y, , width, height] = test.drawFill.mock.calls[0];
@@ -121,7 +121,7 @@ it('reserves two rows for a centered flat button and half-block shadow, even whe
 		[x + vGrid, y + hGrid, textToGlyphIds('▀'.repeat(15)), PALETTE_INDICES.black],
 		[x + 2 * vGrid, y, textToGlyphIds('Enter group'), PALETTE_INDICES.selectionInk],
 	]);
-	expect(test.ordinary.gaps.size).toBe(0);
+	expect(test.ordinary.gaps.length).toBe(0);
 	test.render(test.ordinary);
 	expect(test.drawGlyphs).not.toHaveBeenCalled();
 	expect(test.drawFill).not.toHaveBeenCalled();
@@ -288,7 +288,7 @@ it('removes drawing, layout contributions, and input handlers on disposal', () =
 	test.press();
 	test.uninstall();
 	expect(test.block.height).toBe(test.height);
-	expect(test.block.gaps.size).toBe(0);
+	expect(test.block.gaps.length).toBe(0);
 	test.render();
 	expect(test.drawGlyphs).not.toHaveBeenCalled();
 	expect(test.drawFill).not.toHaveBeenCalled();

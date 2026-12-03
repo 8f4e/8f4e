@@ -178,7 +178,7 @@ Core stores source-owned facts on `EditorCodeBlock`, including `hideAfterSourceL
 The display model, containing visible rows and their mappings to source lines, is built separately during layout.
 Layout types live separately in
 `editor-state-types/src/features/code-blocks/layout.ts`: `CodeBlockLayoutContribution`, `EditorLayoutContribution`,
-`CodeBlockLayoutContext`, and `EditorLayoutRegistry`. Keep feature-specific widget models private to their plugins.
+`CodeBlockLayoutContext`, `LayoutGap`, and `EditorLayoutRegistry`. Keep feature-specific widget models private to their plugins.
 
 ## Adding a New Directive
 
@@ -269,8 +269,12 @@ contribution.update(codeBlock, {
 });
 ```
 
-Source lines are zero-based; heights use editor rows and widths use editor columns. Space after the same line adds
-across owners; minimum widths combine by maximum. Core maps source lines to display rows and skips hidden lines.
+Source lines are zero-based; heights use editor rows and widths use editor columns. Gaps after the same line remain
+independent and are stacked by contribution order, then registration and request order. Minimum widths combine by maximum.
+Core maps source lines to display rows and skips hidden lines. Resolve a request using
+`contribution.getGap(codeBlock, requestIndex)`, which returns a visible `LayoutGap` or `undefined`; multiply
+`startGridRow` and `heightInRows` by the vertical grid size for block-local geometry. Use the same settled geometry
+for drawing and hit testing rather than calculating offsets in the plugin.
 `remove(codeBlock)` clears one block and `dispose()` removes all requests belonging to that owner.
 
 Subscribe with `layout.subscribe(({ codeBlock, state }) => { ... })`. The callback runs for the current visible blocks

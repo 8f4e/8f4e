@@ -39,7 +39,7 @@ entryEnd`;
 			lineNumber: 3,
 			message: 'Assertion failed: expected nonzero, received 0',
 		});
-		await expect.poll(() => block().gaps.get(3)?.size).toBeGreaterThan(0);
+		await expect.poll(() => block().gaps.find(gap => gap.displayRow === 3)?.heightInRows).toBeGreaterThan(0);
 		await expect
 			.poll(() => editor.state.loadingIndicators.find(item => item.id === 'plugin:coordinate-grid')?.status)
 			.toBe('done');
@@ -108,7 +108,7 @@ entryEnd`;
 		});
 		await expect.poll(() => editor.state.info.testRuntime?.status, { timeout: 10000 }).toBe('passed');
 		expect(editor.state.codeErrors['test-runtime']).toEqual([]);
-		expect(block().gaps.size).toBe(0);
+		expect(block().gaps.length).toBe(0);
 		expect(block().height).toBe(block().displayModel.lines.length * editor.state.viewport.hGrid);
 	} finally {
 		editor.dispose();

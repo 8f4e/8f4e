@@ -42,7 +42,7 @@ entryEnd`),
 				message: '@scope: sample rate must not exceed 250 Hz.',
 			},
 		]);
-		expect(block().gaps.get(3)?.size).toBeGreaterThan(0);
+		expect(block().gaps.find(gap => gap.displayRow === 3)?.heightInRows).toBeGreaterThan(0);
 		editor.state.viewport.x = 0;
 		editor.state.viewport.y = 0;
 		editor.renderFrame();
@@ -60,7 +60,7 @@ entryEnd`),
 			],
 		});
 		expect(editor.state.codeErrors.scope).toEqual([]);
-		expect(block().gaps.get(3)?.size).toBe(8);
+		expect(block().gaps.find(gap => gap.displayRow === 3)?.heightInRows).toBe(8);
 	} finally {
 		editor.dispose();
 		canvas.remove();

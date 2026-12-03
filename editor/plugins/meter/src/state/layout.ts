@@ -1,5 +1,5 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
-import { displayRowToGridRow, matchRuntimeDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
+import { matchRuntimeDirectives, subscribeToBlockPreparation } from '@8f4e/editor-state';
 import {
 	getCodeBlockMemoryScope,
 	getMemoryTargetAtSourceLine,
@@ -47,11 +47,11 @@ export function registerMeterPreparation(
 				});
 			}
 			metersByBlock.set(graphicData, []);
-			items.forEach(({ data, read }) => {
-				if (!read) return;
+			items.forEach(({ data, read }, index) => {
+				const gap = contribution.getGap(graphicData, index);
+				if (!read || !gap) return;
 				const valueSpec = read.spec;
 
-				const displayRow = graphicData.displayModel.sourceLineIndexToDisplayRow[data.lineNumber] ?? data.lineNumber;
 				const minValue = data.minValueOverride ?? valueSpec.minValue;
 				const maxValue = data.maxValueOverride ?? valueSpec.maxValue;
 				const width = graphicData.width - (graphicData.lineNumberColumnWidth + 2) * state.viewport.vGrid;
@@ -64,9 +64,9 @@ export function registerMeterPreparation(
 
 				metersByBlock.get(graphicData)!.push({
 					width,
-					height: state.viewport.hGrid,
+					height: state.viewport.hGrid * gap.heightInRows,
 					x: (graphicData.lineNumberColumnWidth + 2) * state.viewport.vGrid,
-					y: (displayRowToGridRow(displayRow, graphicData.gaps) + 1) * state.viewport.hGrid,
+					y: gap.startGridRow * state.viewport.hGrid,
 					isBipolar,
 					amplitudeLimit,
 					inverseValueRange,

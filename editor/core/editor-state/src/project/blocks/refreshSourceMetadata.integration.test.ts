@@ -193,7 +193,7 @@ entryEnd`),
 
 		contribution.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 0, heightInRows: 2 }] });
 		expect(block.height).toBe(5 * state.viewport.hGrid);
-		expect(block.gaps.get(0)?.size).toBe(2);
+		expect(block.gaps.find(gap => gap.displayRow === 0)?.heightInRows).toBe(2);
 		expect(block.parsedDirectives).toBe(directives);
 		expect(block.hideAfterSourceLineIndex).toBe(1);
 
@@ -254,7 +254,7 @@ noteEnd`),
 		expect(completedLayouts).not.toContain(false);
 		const env = state.project.activeLevel.blocks.find(block => block.name === 'env')!;
 		expect(env.code).not.toContain('const SAVED_0 0');
-		expect(state.project.activeLevel.blocks.find(block => block.name === 'imported')!.gaps.size).toBe(1);
+		expect(state.project.activeLevel.blocks.find(block => block.name === 'imported')!.gaps.length).toBe(1);
 	} finally {
 		contribution.dispose();
 		store.dispose();
