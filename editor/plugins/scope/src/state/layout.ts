@@ -17,20 +17,17 @@ export function registerScopePreparation(
 	readScopeDirectives: ScopeDirectiveReader
 ) {
 	const contribution = layout.createContribution();
-	const prepare = ({ codeBlock, state }: CodeBlockLayoutContext, reason: 'layout' | 'data') => {
+	const request = ({ codeBlock }: CodeBlockLayoutContext) => {
+		const items = readScopeDirectives(codeBlock.parsedDirectives).scopes;
+		contribution.update(codeBlock, {
+			gaps: items.map(data => ({ sourceLineIndex: data.lineNumber, heightInRows: HEIGHT_IN_ROWS })),
+		});
+	};
+	const prepare = ({ codeBlock, state }: CodeBlockLayoutContext) => {
 		const items = readScopeDirectives(codeBlock.parsedDirectives).scopes;
 		if (!items.length) {
 			scopesByBlock.delete(codeBlock);
-			if (reason === 'layout') contribution.remove(codeBlock);
 			return;
-		}
-		if (reason === 'layout') {
-			contribution.update(codeBlock, {
-				verticalSpaceAfterSourceLine: items.map(data => ({
-					sourceLineIndex: data.lineNumber,
-					heightInRows: HEIGHT_IN_ROWS,
-				})),
-			});
 		}
 		const previous = [...(scopesByBlock.get(codeBlock) ?? [])];
 		const scopes: Scope[] = [];
@@ -70,11 +67,11 @@ export function registerScopePreparation(
 		if (scopes.length) scopesByBlock.set(codeBlock, scopes);
 		else scopesByBlock.delete(codeBlock);
 	};
-	const unsubscribe = layout.subscribe(context => prepare(context, 'layout'));
+	const unsubscribe = layout.subscribe({ request, settled: prepare });
 	return {
 		refresh: (state: State) => {
 			if (state.viewport.vGrid <= 0 || state.viewport.hGrid <= 0) return;
-			for (const codeBlock of state.project.activeLevel.blocks) prepare({ codeBlock, state }, 'data');
+			for (const codeBlock of state.project.activeLevel.blocks) prepare({ codeBlock, state });
 		},
 		dispose: () => {
 			unsubscribe();

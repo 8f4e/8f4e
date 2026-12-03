@@ -69,7 +69,7 @@ it('refreshes nested block highlights after edits, layout contributions, and gri
 	const contribution = test.store.layout.createContribution();
 	cleanups.push(contribution.dispose);
 	contribution.update(test.block, {
-		verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 2 }],
+		gaps: [{ sourceLineIndex: 1, heightInRows: 2 }],
 		minGridWidth: 40,
 	});
 	test.render();
@@ -160,7 +160,7 @@ it('refreshes text and reserved rows after source edits and late layout contribu
 	const test = setup();
 	const contribution = test.store.layout.createContribution();
 	cleanups.push(contribution.dispose);
-	contribution.update(test.block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 2 }] });
+	contribution.update(test.block, { gaps: [{ sourceLineIndex: 1, heightInRows: 2 }] });
 	const before = test.render();
 	expect(before).toHaveLength(5);
 	expect(before.slice(2, 4)).toEqual([[], []]);
@@ -178,7 +178,7 @@ it('draws contributed rows before notifying other layout listeners', () => {
 	const completed: ReturnType<typeof test.render>[] = [];
 	test.events.on('codeBlockLayoutsChanged', () => completed.push(test.render()));
 	const contribution = test.store.layout.createContribution();
-	contribution.update(test.block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 2 }] });
+	contribution.update(test.block, { gaps: [{ sourceLineIndex: 1, heightInRows: 2 }] });
 	expect(completed).toHaveLength(1);
 	expect(completed[0]).toHaveLength(5);
 	expect(test.render()[0]).toBe(completed[0][0]);
@@ -208,7 +208,7 @@ it('refreshes only the completed blocks and retains prepared text for unrelated 
 	const before = test.render();
 	const contribution = test.store.layout.createContribution();
 	cleanups.push(contribution.dispose);
-	contribution.update(env, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 0, heightInRows: 2 }] });
+	contribution.update(env, { gaps: [{ sourceLineIndex: 0, heightInRows: 2 }] });
 	const after = test.render(env);
 	expect(after).toHaveLength(envRows.length + 2);
 	expect(after[0]).not.toBe(envRows[0]);

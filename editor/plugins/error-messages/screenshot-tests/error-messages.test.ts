@@ -43,11 +43,13 @@ test('draws wrapped contributor messages between source rows and clears their re
 				setup: services => {
 					context = services;
 					const glyphsByBlock = new WeakMap<object, GlyphIds[]>();
-					const removePreparation = services.layout.subscribe(({ codeBlock }) => {
-						glyphsByBlock.set(
-							codeBlock,
-							codeBlock.displayModel.lines.map(line => textToGlyphIds(line.text))
-						);
+					const removePreparation = services.layout.subscribe({
+						settled: ({ codeBlock }) => {
+							glyphsByBlock.set(
+								codeBlock,
+								codeBlock.displayModel.lines.map(line => textToGlyphIds(line.text))
+							);
+						},
 					});
 					const removeDrawer = services.renderRegistry.registerCodeBlockDrawer(({ draw, state, codeBlock }) => {
 						codeBlock.displayModel.lines.forEach((line, row) =>

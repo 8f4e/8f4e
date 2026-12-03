@@ -405,7 +405,7 @@ describe('scope plugin', () => {
 			const voice = group.childLevel!.blocks.find(block => block.name === 'voice')!;
 			const sync = vi.mocked(sampler.mock.results[0].value.sync);
 			const contribution = test.store.layout.createContribution();
-			const space = { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 1 }] };
+			const space = { gaps: [{ sourceLineIndex: 1, heightInRows: 1 }] };
 			try {
 				sync.mockClear();
 				contribution.update(voice, space);

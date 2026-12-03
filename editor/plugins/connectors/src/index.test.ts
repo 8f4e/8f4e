@@ -69,7 +69,7 @@ describe('connectors plugin', () => {
 		const sink = state.project.activeLevel.blocks.find(block => block.name === 'sink')!;
 		const contribution = store.layout.createContribution();
 		cleanups.push(contribution.dispose);
-		contribution.update(sink, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 2 }] });
+		contribution.update(sink, { gaps: [{ sourceLineIndex: 1, heightInRows: 2 }] });
 		expect(connectorPositions(sink)).toContainEqual({ x: 0, y: 4 * state.viewport.hGrid });
 	});
 

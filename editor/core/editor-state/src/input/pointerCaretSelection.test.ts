@@ -61,7 +61,7 @@ describe('pointer caret selection', () => {
 		expect(note.displayModel.lines.map(line => line.text)).toEqual(['note test', '; @hide', '...']);
 		const contribution = store.layout.createContribution();
 		cleanups.push(contribution.dispose);
-		contribution.update(note, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 2, heightInRows: 2 }] });
+		contribution.update(note, { gaps: [{ sourceLineIndex: 2, heightInRows: 2 }] });
 		store.set('project.activeLevel.selectedBlock', note);
 		expect(note.displayModel.lines.map(line => line.text)).toEqual(note.code);
 		setGridSize(state, events, { vGrid: 12, hGrid: 24 });

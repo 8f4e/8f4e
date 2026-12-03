@@ -11,20 +11,18 @@ export function registerBarsPreparation(
 	barsByBlock: WeakMap<EditorCodeBlock, Bars[]>
 ): () => void {
 	const contribution = layout.createContribution();
-	const unsubscribe = subscribeToBlockPreparation(
-		store,
-		layout,
-		'compiler.result',
-		({ codeBlock: graphicData, state }, reason) => {
+	const unsubscribe = subscribeToBlockPreparation(store, layout, 'compiler.result', {
+		request: ({ codeBlock: graphicData }) => {
 			const items = matchRuntimeDirectives(graphicData.parsedDirectives, [{ name: 'bars' }]).flatMap(directive => {
 				const data = createBarsDirectiveData(directive.args, directive.sourceLineIndex);
 				return data ? [data] : [];
 			});
-			if (reason === 'layout') {
-				contribution.update(graphicData, {
-					verticalSpaceAfterSourceLine: items.map(data => ({ sourceLineIndex: data.lineNumber, heightInRows: 8 })),
-				});
-			}
+			contribution.update(graphicData, {
+				gaps: items.map(data => ({ sourceLineIndex: data.lineNumber, heightInRows: 8 })),
+			});
+			return items;
+		},
+		settled: ({ codeBlock: graphicData, state }, items = []) => {
 			barsByBlock.set(graphicData, []);
 			items.forEach((data, index) => {
 				const gap = contribution.getGap(graphicData, index);
@@ -48,8 +46,8 @@ export function registerBarsPreparation(
 					minValue,
 				});
 			});
-		}
-	);
+		},
+	});
 	return () => {
 		unsubscribe();
 		contribution.dispose();

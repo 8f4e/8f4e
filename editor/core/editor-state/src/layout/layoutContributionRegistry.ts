@@ -1,6 +1,7 @@
 import type {
 	CodeBlockLayoutContext,
 	CodeBlockLayoutContribution,
+	CodeBlockLayoutSubscription,
 	EditorCodeBlock,
 	EditorLayoutRegistry,
 	LayoutGap,
@@ -9,13 +10,14 @@ import type {
 export type LayoutGapRequest = Omit<LayoutGap, 'displayRow' | 'startGridRow'> & { order: number };
 
 export interface BlockLayoutRequests {
-	verticalSpaceAfterSourceLine: readonly LayoutGapRequest[];
+	gaps: readonly LayoutGapRequest[];
 	minGridWidth?: number;
 }
 
 export interface LayoutRegistry extends EditorLayoutRegistry {
 	getContribution: (codeBlock: EditorCodeBlock) => BlockLayoutRequests;
-	publish: (context: CodeBlockLayoutContext) => void;
+	publishRequests: (context: CodeBlockLayoutContext) => void;
+	publishSettled: (context: CodeBlockLayoutContext) => void;
 }
 
 export function createLayoutRegistry(onChange: (codeBlock?: EditorCodeBlock) => void): LayoutRegistry {
@@ -24,7 +26,7 @@ export function createLayoutRegistry(onChange: (codeBlock?: EditorCodeBlock) => 
 		{ order: number; values: WeakMap<EditorCodeBlock, CodeBlockLayoutContribution> }
 	>();
 	let nextContributionId = 0;
-	const listeners = new Set<(context: CodeBlockLayoutContext) => void>();
+	const subscriptions = new Set<CodeBlockLayoutSubscription>();
 	return {
 		createContribution: ({ order = 0 } = {}) => {
 			const contributionId = nextContributionId++;
@@ -35,18 +37,23 @@ export function createLayoutRegistry(onChange: (codeBlock?: EditorCodeBlock) => 
 					const previous = values.get(codeBlock);
 					if (
 						previous?.minGridWidth === value.minGridWidth &&
-						(previous?.verticalSpaceAfterSourceLine.length ?? 0) === value.verticalSpaceAfterSourceLine.length &&
-						value.verticalSpaceAfterSourceLine.every((space, index) => {
-							const old = previous!.verticalSpaceAfterSourceLine[index];
-							return old.sourceLineIndex === space.sourceLineIndex && old.heightInRows === space.heightInRows;
+						(previous?.gaps.length ?? 0) === value.gaps.length &&
+						value.gaps.every((space, index) => {
+							const old = previous!.gaps[index];
+							return (
+								old.sourceLineIndex === space.sourceLineIndex &&
+								old.heightInRows === space.heightInRows &&
+								old.focusTarget === space.focusTarget
+							);
 						})
 					)
-						return;
+						return false;
 					values.set(codeBlock, {
 						minGridWidth: value.minGridWidth,
-						verticalSpaceAfterSourceLine: value.verticalSpaceAfterSourceLine.map(space => ({ ...space })),
+						gaps: value.gaps.map(space => ({ ...space })),
 					});
 					onChange(codeBlock);
+					return true;
 				},
 				getGap: (codeBlock, requestIndex) =>
 					codeBlock.gaps.find(gap => gap.contributionId === contributionId && gap.requestIndex === requestIndex),
@@ -58,28 +65,31 @@ export function createLayoutRegistry(onChange: (codeBlock?: EditorCodeBlock) => 
 				},
 			};
 		},
-		subscribe: listener => {
-			listeners.add(listener);
+		subscribe: subscription => {
+			subscriptions.add(subscription);
 			onChange();
 			return () => {
-				listeners.delete(listener);
+				subscriptions.delete(subscription);
 			};
 		},
 		getContribution: codeBlock => {
-			const verticalSpaceAfterSourceLine: LayoutGapRequest[] = [];
+			const gaps: LayoutGapRequest[] = [];
 			let minGridWidth: number | undefined;
 			for (const [contributionId, { order, values }] of contributions) {
 				const value = values.get(codeBlock);
 				if (!value) continue;
-				value.verticalSpaceAfterSourceLine.forEach((request, requestIndex) => {
-					verticalSpaceAfterSourceLine.push({ ...request, contributionId, requestIndex, order });
+				value.gaps.forEach((request, requestIndex) => {
+					gaps.push({ ...request, contributionId, requestIndex, order });
 				});
 				if (value.minGridWidth !== undefined) minGridWidth = Math.max(minGridWidth ?? 0, value.minGridWidth);
 			}
-			return { verticalSpaceAfterSourceLine, minGridWidth };
+			return { gaps, minGridWidth };
 		},
-		publish: context => {
-			for (const listener of listeners) listener(context);
+		publishRequests: context => {
+			for (const subscription of subscriptions) subscription.request?.(context);
+		},
+		publishSettled: context => {
+			for (const subscription of subscriptions) subscription.settled?.(context);
 		},
 	};
 }

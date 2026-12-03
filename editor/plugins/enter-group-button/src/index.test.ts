@@ -131,7 +131,7 @@ it('uses current font geometry and remains centered after the code block width c
 	const test = setup();
 	const contribution = test.store.layout.createContribution();
 	onTestFinished(contribution.dispose);
-	contribution.update(test.block, { verticalSpaceAfterSourceLine: [], minGridWidth: 53 });
+	contribution.update(test.block, { gaps: [], minGridWidth: 53 });
 	setGridSize(test.state, test.events, { vGrid: 7, hGrid: 14 });
 	test.render();
 	const [x, y, , width, height] = test.drawFill.mock.calls[0];

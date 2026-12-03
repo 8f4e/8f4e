@@ -28,11 +28,13 @@ async function setup(source: string) {
 					context = services;
 					services.events.on('codeBlockPointerDown', blockPressed, { capture: true });
 					const glyphsByBlock = new WeakMap<object, GlyphIds[]>();
-					const removePreparation = services.layout.subscribe(({ codeBlock }) => {
-						glyphsByBlock.set(
-							codeBlock,
-							codeBlock.displayModel.lines.map(line => textToGlyphIds(line.text))
-						);
+					const removePreparation = services.layout.subscribe({
+						settled: ({ codeBlock }) => {
+							glyphsByBlock.set(
+								codeBlock,
+								codeBlock.displayModel.lines.map(line => textToGlyphIds(line.text))
+							);
+						},
 					});
 					const removeDrawer = services.renderRegistry.registerCodeBlockDrawer(({ draw, state, codeBlock }) => {
 						const errors = getCodeBlockErrors(state, codeBlock);

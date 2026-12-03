@@ -17,11 +17,13 @@ test('renders code, notes, tabs, folds, and contributed gaps', async () => {
 				id: 'fixture-layout',
 				setup: ({ layout }) => {
 					const contribution = layout.createContribution();
-					const unsubscribe = layout.subscribe(({ codeBlock }) => {
-						if (codeBlock.name === 'syntax')
-							contribution.update(codeBlock, {
-								verticalSpaceAfterSourceLine: [{ sourceLineIndex: 5, heightInRows: 2 }],
-							});
+					const unsubscribe = layout.subscribe({
+						request: ({ codeBlock }) => {
+							if (codeBlock.name === 'syntax')
+								contribution.update(codeBlock, {
+									gaps: [{ sourceLineIndex: 5, heightInRows: 2 }],
+								});
+						},
 					});
 					return () => {
 						unsubscribe();

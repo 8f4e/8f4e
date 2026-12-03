@@ -63,7 +63,7 @@ entryEnd`);
 		await expect(canvas).toMatchScreenshot('conditional-result-producers');
 		store.set('project.activeLevel.selectedBlock.cursor.row', 4);
 		const contribution = layout.createContribution();
-		contribution.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 2, heightInRows: 1 }] });
+		contribution.update(block, { gaps: [{ sourceLineIndex: 2, heightInRows: 1 }] });
 		editor.renderFrame();
 		await expect(canvas).toMatchScreenshot('arithmetic-producers-with-gap');
 		contribution.dispose();

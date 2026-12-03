@@ -10,8 +10,10 @@ export const connectorsPlugin: EditorPlugin = {
 	id: 'connectors',
 	setup: ({ store, layout, renderRegistry }) => {
 		const widgetsByBlock = new WeakMap<EditorCodeBlock, ConnectorWidgets>();
-		const unsubscribe = subscribeToBlockPreparation(store, layout, 'compiler.result', ({ codeBlock, state }) => {
-			widgetsByBlock.set(codeBlock, deriveConnectors(codeBlock, state));
+		const unsubscribe = subscribeToBlockPreparation(store, layout, 'compiler.result', {
+			settled: ({ codeBlock, state }) => {
+				widgetsByBlock.set(codeBlock, deriveConnectors(codeBlock, state));
+			},
 		});
 		const unregisterDrawer = renderRegistry.registerCodeBlockDrawer(({ draw, state, codeBlock, memoryViews }) => {
 			const widgets = widgetsByBlock.get(codeBlock);

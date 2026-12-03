@@ -111,10 +111,10 @@ Plugins can consume cached records from their project-change or layout subscript
    stops from those records.
 2. Core calculates dimensions, display rows, source-line gaps, and cursor coordinates using the retained facts,
    current selection, and independent layout requests. It does not reparse source.
-3. Layout subscribers receive the calculated block and current state. A plugin can read directives or other inputs,
-   update its requests, and derive private widget geometry.
-4. Changed requests trigger recalculation; unchanged requests do nothing. Core completes these calculations
-   synchronously before emitting `codeBlockLayoutsChanged`, which the code-rendering plugin uses to refresh prepared text.
+3. Request subscribers receive provisional geometry and current state. A plugin reads directives or other inputs and
+   updates its requests. Changed requests trigger recalculation; unchanged requests do nothing.
+4. Once all requests settle, settled subscribers derive private widget geometry once per affected block. Core then
+   emits `codeBlockLayoutsChanged`, which the code-rendering plugin uses to refresh prepared text.
 
 The layout service works independently of directives. A plugin without any directive can use it, for example to
 reserve space after asynchronously loaded data arrives.
@@ -264,7 +264,7 @@ A plugin receives `layout` in its setup context. Create an owner for requests an
 ```ts
 const contribution = layout.createContribution();
 contribution.update(codeBlock, {
-  verticalSpaceAfterSourceLine: [{ sourceLineIndex: 2, heightInRows: 2 }],
+  gaps: [{ sourceLineIndex: 2, heightInRows: 2 }],
   minGridWidth: 40,
 });
 ```
@@ -277,13 +277,16 @@ Core maps source lines to display rows and skips hidden lines. Resolve a request
 for drawing and hit testing rather than calculating offsets in the plugin.
 `remove(codeBlock)` clears one block and `dispose()` removes all requests belonging to that owner.
 
-Subscribe with `layout.subscribe(({ codeBlock, state }) => { ... })`. The callback runs for the current visible blocks
-immediately and whenever their layout is calculated, including source, font, metadata, and contribution changes.
-Dimensions, display rows, gaps, cursor coordinates, and cached directive records are current. Match records through
+Subscribe with `layout.subscribe({ request, settled })`. Both callbacks receive `{ codeBlock, state }`; either may be
+omitted. Request callbacks run during layout calculation and can replace their requests. Settled callbacks run once
+after all requests settle, including source, font, selection and contribution changes. Match records through
 `matchRuntimeDirectives` if your feature uses directives; other features can derive requests from different inputs.
 
-Subscribers may replace their own requests. An unchanged value is a no-op; changed values cause another calculation
-before rendering. Keep geometry in a private map shared by drawing and hit testing. Coordinates are relative to the
+An unchanged request is a no-op; changed values cause another calculation before settled callbacks. Keep geometry
+in a private map shared by drawing and hit testing, and do not submit new requests in the settled callback. An optional
+`focusTarget` symbol identifies a plugin-owned widget independently of request order; reuse it across layout passes.
+It carries no input behavior.
+Coordinates are relative to the
 block; viewport placement remains core-owned. Unsubscribe before disposing requests so callbacks cannot resubmit them.
 Plugins own every subscription and contribution disposer. Layout changes do not edit source or trigger compilation.
 

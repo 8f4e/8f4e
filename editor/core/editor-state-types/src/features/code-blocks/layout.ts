@@ -1,12 +1,18 @@
 import type { EditorCodeBlock, ProjectLevel, State } from '../../index';
 
-export interface VerticalSpaceAfterSourceLine {
+/** An opaque plugin-owned identity for a focusable control, independent of its position in a request list. */
+export type GapFocusHandle = symbol;
+
+export interface GapRequest {
+	/** The source line immediately preceding this gap. */
 	sourceLineIndex: number;
 	heightInRows: number;
+	/** Reuse the same handle across layout passes for the same widget. */
+	focusTarget?: GapFocusHandle;
 }
 
 /** A single contributed gap, in settled block-local grid coordinates. */
-export interface LayoutGap extends Readonly<VerticalSpaceAfterSourceLine> {
+export interface LayoutGap extends Readonly<GapRequest> {
 	/** Together with requestIndex, identifies the request within this editor and block. */
 	readonly contributionId: number;
 	readonly requestIndex: number;
@@ -17,13 +23,14 @@ export interface LayoutGap extends Readonly<VerticalSpaceAfterSourceLine> {
 }
 
 export interface CodeBlockLayoutContribution {
-	verticalSpaceAfterSourceLine: readonly VerticalSpaceAfterSourceLine[];
+	gaps: readonly GapRequest[];
 	minGridWidth?: number;
 }
 
 export interface EditorLayoutContribution {
-	update: (codeBlock: EditorCodeBlock, value: CodeBlockLayoutContribution) => void;
-	/** Resolve this contribution's request by its index in verticalSpaceAfterSourceLine. Hidden gaps have no geometry. */
+	/** Replace this block's requests; returns whether the contribution changed. */
+	update: (codeBlock: EditorCodeBlock, value: CodeBlockLayoutContribution) => boolean;
+	/** Resolve this contribution's request by its index in gaps. Hidden gaps have no geometry. */
 	getGap: (codeBlock: EditorCodeBlock, requestIndex: number) => LayoutGap | undefined;
 	remove: (codeBlock: EditorCodeBlock) => void;
 	dispose: () => void;
@@ -32,6 +39,13 @@ export interface EditorLayoutContribution {
 export interface CodeBlockLayoutContext {
 	codeBlock: EditorCodeBlock;
 	state: State;
+}
+
+export interface CodeBlockLayoutSubscription {
+	/** Derive requests from source and provisional geometry. May run repeatedly during settling. */
+	request?: (context: CodeBlockLayoutContext) => void;
+	/** Prepare drawing, hit-testing or focus from final geometry. Must not submit layout requests. */
+	settled?: (context: CodeBlockLayoutContext) => void;
 }
 
 /** These blocks in one owning level have settled source/display rows, contributions, and positions. */
@@ -43,6 +57,6 @@ export interface CodeBlockLayoutsChangedEvent {
 export interface EditorLayoutRegistry {
 	/** Same-line requests are ordered by order, then contribution registration and local request order. */
 	createContribution: (options?: { order?: number }) => EditorLayoutContribution;
-	/** Subscribe to calculated block layout, including the current visible blocks immediately. */
-	subscribe: (listener: (context: CodeBlockLayoutContext) => void) => () => void;
+	/** Subscribe to either or both layout phases, including the current visible blocks immediately. */
+	subscribe: (subscription: CodeBlockLayoutSubscription) => () => void;
 }

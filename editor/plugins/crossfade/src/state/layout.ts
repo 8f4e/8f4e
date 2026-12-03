@@ -11,20 +11,18 @@ export function registerCrossfadePreparation(
 	crossfadesByBlock: WeakMap<EditorCodeBlock, Crossfade[]>
 ): () => void {
 	const contribution = layout.createContribution();
-	const unsubscribe = subscribeToBlockPreparation(
-		store,
-		layout,
-		'compiler.result',
-		({ codeBlock: graphicData, state }, reason) => {
+	const unsubscribe = subscribeToBlockPreparation(store, layout, 'compiler.result', {
+		request: ({ codeBlock: graphicData }) => {
 			const items = matchRuntimeDirectives(graphicData.parsedDirectives, [{ name: 'crossfade' }]).flatMap(directive => {
 				const data = createCrossfadeDirectiveData(directive.args, directive.sourceLineIndex);
 				return data ? [data] : [];
 			});
-			if (reason === 'layout') {
-				contribution.update(graphicData, {
-					verticalSpaceAfterSourceLine: items.map(data => ({ sourceLineIndex: data.lineNumber, heightInRows: 2 })),
-				});
-			}
+			contribution.update(graphicData, {
+				gaps: items.map(data => ({ sourceLineIndex: data.lineNumber, heightInRows: 2 })),
+			});
+			return items;
+		},
+		settled: ({ codeBlock: graphicData, state }, items = []) => {
 			crossfadesByBlock.set(graphicData, []);
 			items.forEach((data, index) => {
 				const gap = contribution.getGap(graphicData, index);
@@ -67,8 +65,8 @@ export function registerCrossfadePreparation(
 					centerX: Math.floor(trackWidth / 2),
 				});
 			});
-		}
-	);
+		},
+	});
 	return () => {
 		unsubscribe();
 		contribution.dispose();

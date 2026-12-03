@@ -76,7 +76,7 @@ functionEnd int`);
 		const contribution = layout.createContribution();
 		try {
 			contribution.update(block, {
-				verticalSpaceAfterSourceLine: [{ sourceLineIndex: block.code.indexOf('push 7'), heightInRows: 1 }],
+				gaps: [{ sourceLineIndex: block.code.indexOf('push 7'), heightInRows: 1 }],
 			});
 			events.dispatch('pointermove', { buttons: 1, movementX: 16, movementY: -16 });
 			expect(editor.state.viewport).toMatchObject({ x: -16, y: 16 });

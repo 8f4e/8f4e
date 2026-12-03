@@ -151,12 +151,16 @@ Use `layout.createContribution()` for a plugin-owned set of block layout request
 ```ts
 const contribution = layout.createContribution();
 contribution.update(codeBlock, {
-	verticalSpaceAfterSourceLine: [{ sourceLineIndex: 2, heightInRows: 8 }],
+	gaps: [{ sourceLineIndex: 2, heightInRows: 8 }],
 	minGridWidth: 40,
 });
-const unsubscribe = layout.subscribe(({ codeBlock, state }) => {
-	// Recalculate requests from current source/state, or derive drawing and hit-test geometry.
-	// Width, height, display rows, gaps, and cursor coordinates are current.
+const unsubscribe = layout.subscribe({
+	request: ({ codeBlock, state }) => {
+		// Derive requests from source/state and the provisional layout.
+	},
+	settled: ({ codeBlock, state }) => {
+		// Derive drawing and hit-test geometry from the final layout.
+	},
 });
 ```
 
@@ -167,21 +171,25 @@ Use `contribution.getGap(codeBlock, requestIndex)` to obtain the calculated `sta
 instead of calculating offsets. A newly submitted gap may not appear until the next calculation. Same-line gaps follow contribution
 order (default `0`), registration order, and request order; use `layout.createContribution({ order: 1 })` for content
 that belongs after ordinary gaps, such as inline diagnostics.
+An optional `focusTarget` symbol is an identity owned by the plugin, preserved in the resulting gap even if its
+request index changes. Reuse the same handle across layout passes while the widget remains the same. Layout does not
+assign focus or route input.
 `contribution.remove(codeBlock)` clears one block, and `contribution.dispose()` removes the owner's requests.
 
-`layout.subscribe(listener)` reports the visible blocks when positive grid dimensions are available and reports them
-again when core calculates their layout, including source, grid size, selection and contribution changes.
-It returns an unsubscribe function. Plugin preparation that depends on other data observes that data directly.
-`subscribeToBlockPreparation(store, layout, 'compiler.result', prepare)` from `@8f4e/editor-state` is an opt-in
+`layout.subscribe({ request, settled })` reports visible blocks when positive grid dimensions are available and again
+after source, grid size, selection and contribution changes. Either callback may be omitted. Requests may run on
+multiple calculation passes; settled callbacks run once per affected block after all requests settle and must not
+submit further requests. The method returns an unsubscribe function.
+`subscribeToBlockPreparation(store, layout, 'compiler.result', { request, settled })` from `@8f4e/editor-state` is an opt-in
 convenience for preparing block-local data from layout and an explicit state selector; data changes prepare the
-current view without automatically invalidating its geometry. Its callback receives a reason (`layout` or `data`);
-source-owned space requests belong to the layout path, while requests derived from the observed data can update
-their contributions when that data changes.
+current view without automatically invalidating its geometry. The optional request callback can return data to be
+reused by the settled callback and subsequent selector refreshes. Data-derived requests may explicitly update their
+contribution from a separate subscription.
 Each block retains `tabStopsByLine`, derived from its cached directive records when source changes. Caret movement,
 pointer placement, sizing and presentation reuse those tab stops. Block navigation also uses the settled display model.
 Caret movement updates its vertical position using the settled display rows and gaps; it does not refresh layout or
 publish `codeBlockLayoutsChanged`. Plugins that follow the caret should subscribe to the selected block or its cursor.
-Subscribers may update their requests; core finishes pending recalculations synchronously before notifying the render
+Request subscribers may update their requests; core finishes pending recalculations synchronously before notifying the render
 projection. An unchanged submission is a no-op, allowing requests derived in subscriptions to settle without recursive
 refresh loops. Keep widget data private and use the final geometry for both drawing and hit testing.
 

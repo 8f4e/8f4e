@@ -40,10 +40,12 @@ describe('example modules plugin', () => {
 	it("places dependencies after the inserted block's contributed width", async () => {
 		const test = setup();
 		const contribution = test.store.layout.createContribution();
-		const unsubscribe = test.store.layout.subscribe(({ codeBlock }) => {
-			if (codeBlock.name === 'target') {
-				contribution.update(codeBlock, { verticalSpaceAfterSourceLine: [], minGridWidth: 60 });
-			}
+		const unsubscribe = test.store.layout.subscribe({
+			request: ({ codeBlock }) => {
+				if (codeBlock.name === 'target') {
+					contribution.update(codeBlock, { gaps: [], minGridWidth: 60 });
+				}
+			},
 		});
 		cleanups.push(() => {
 			unsubscribe();

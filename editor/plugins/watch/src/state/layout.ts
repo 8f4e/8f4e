@@ -16,11 +16,8 @@ export function registerWatchPreparation(
 	layout: EditorLayoutRegistry,
 	watchesByBlock: WeakMap<EditorCodeBlock, WatchValue[]>
 ): () => void {
-	const unsubscribe = subscribeToBlockPreparation(
-		store,
-		layout,
-		'compiler.result',
-		({ codeBlock: graphicData, state }) => {
+	const unsubscribe = subscribeToBlockPreparation(store, layout, 'compiler.result', {
+		settled: ({ codeBlock: graphicData, state }) => {
 			const items = matchRuntimeDirectives(graphicData.parsedDirectives, [{ name: 'watch', aliases: ['w'] }])
 				.map(directive => createWatchDirectiveData(directive.args, directive.sourceLineIndex))
 				.filter(data => data !== undefined);
@@ -48,7 +45,7 @@ export function registerWatchPreparation(
 					displayFormat: data.displayFormat,
 				});
 			});
-		}
-	);
+		},
+	});
 	return unsubscribe;
 }

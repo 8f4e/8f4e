@@ -642,7 +642,7 @@ describe('tooltip lifecycle', () => {
 		const projectRevision = state.projectChange.revision;
 		const compilerRevision = state.compilerInputRevision;
 
-		contribution.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 2 }] });
+		contribution.update(block, { gaps: [{ sourceLineIndex: 1, heightInRows: 2 }] });
 		const updated = tooltip.getState();
 		expect(updated.layout.y).toBe(initial.layout.y + 2 * state.viewport.hGrid);
 		expect(updated.layout.y).toBe(block.cursor.y);

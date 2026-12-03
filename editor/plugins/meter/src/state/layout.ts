@@ -20,36 +20,35 @@ export function registerMeterPreparation(
 	metersByBlock: WeakMap<EditorCodeBlock, Meter[]>
 ): () => void {
 	const contribution = layout.createContribution();
-	const unsubscribe = subscribeToBlockPreparation(
-		store,
-		layout,
-		'compiler.result',
-		({ codeBlock: graphicData, state }, reason) => {
-			const scope = getCodeBlockMemoryScope(graphicData);
+	const unsubscribe = subscribeToBlockPreparation(store, layout, 'compiler.result', {
+		request: ({ codeBlock: graphicData, state }) => {
 			const items = matchRuntimeDirectives(graphicData.parsedDirectives, [{ name: 'meter' }]).flatMap(directive => {
 				const data = createMeterDirectiveData(directive.args, directive.sourceLineIndex);
 				if (!data) return [];
 				const declaration =
 					data.memoryId === undefined ? getMemoryTargetAtSourceLine(state, graphicData, data.lineNumber) : undefined;
 				if (data.memoryId === undefined && !declaration) return [];
+				return [data];
+			});
+			contribution.update(graphicData, {
+				gaps: items.map(data => ({ sourceLineIndex: data.lineNumber, heightInRows: 1 })),
+			});
+			return items;
+		},
+		settled: ({ codeBlock: graphicData, state }, items = []) => {
+			const scope = getCodeBlockMemoryScope(graphicData);
+			metersByBlock.set(graphicData, []);
+			items.forEach((data, index) => {
+				const gap = contribution.getGap(graphicData, index);
+				if (!gap) return;
+				const declaration =
+					data.memoryId === undefined ? getMemoryTargetAtSourceLine(state, graphicData, data.lineNumber) : undefined;
+				if (data.memoryId === undefined && !declaration) return;
 				const access = declaration?.target
 					? { target: declaration.target, options: {} }
 					: prepareMemoryAccess(state, scope, data.memoryId);
 				const read = access && (prepareAddressedRead(access) ?? prepareNumericRead(access));
-				return [{ data, read }];
-			});
-			if (reason === 'layout') {
-				contribution.update(graphicData, {
-					verticalSpaceAfterSourceLine: items.map(({ data }) => ({
-						sourceLineIndex: data.lineNumber,
-						heightInRows: 1,
-					})),
-				});
-			}
-			metersByBlock.set(graphicData, []);
-			items.forEach(({ data, read }, index) => {
-				const gap = contribution.getGap(graphicData, index);
-				if (!read || !gap) return;
+				if (!read) return;
 				const valueSpec = read.spec;
 
 				const minValue = data.minValueOverride ?? valueSpec.minValue;
@@ -79,8 +78,8 @@ export function registerMeterPreparation(
 					maxValue,
 				});
 			});
-		}
-	);
+		},
+	});
 	return () => {
 		unsubscribe();
 		contribution.dispose();

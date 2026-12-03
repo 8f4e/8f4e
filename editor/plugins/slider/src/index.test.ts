@@ -78,7 +78,7 @@ describe('slider plugin', () => {
 		const update = vi.spyOn(createContribution.mock.results[0].value, 'update');
 		setGridSize(test.state, test.events, { ...TEST_GRID_SIZE, vGrid: TEST_GRID_SIZE.vGrid + 2 });
 		expect(update).toHaveBeenCalledWith(test.block, {
-			verticalSpaceAfterSourceLine: [{ sourceLineIndex: 2, heightInRows: 2 }],
+			gaps: [{ sourceLineIndex: 2, heightInRows: 2 }],
 		});
 		update.mockClear();
 
@@ -135,7 +135,7 @@ describe('slider plugin', () => {
 			'moduleEnd',
 		]);
 		const other = test.store.layout.createContribution({ order: -1 });
-		other.update(test.block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 3, heightInRows: 1 }] });
+		other.update(test.block, { gaps: [{ sourceLineIndex: 3, heightInRows: 1 }] });
 		expect(test.block.gaps.map(gap => [gap.startGridRow, gap.heightInRows])).toEqual([
 			[4, 1],
 			[5, 2],

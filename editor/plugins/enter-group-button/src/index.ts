@@ -45,31 +45,37 @@ export const enterGroupButtonPlugin: EditorPlugin = {
 		store.subscribe('editorConfig.color', updateShadowColor);
 		const buttons = new WeakMap<EditorCodeBlock, ButtonBounds>();
 		const contribution = layout.createContribution();
-		const unsubscribeLayout = layout.subscribe(({ codeBlock, state }) => {
-			const row = codeBlock.displayModel.sourceLineIndexToDisplayRow[0];
-			if (!codeBlock.childLevel || row === undefined) {
-				buttons.delete(codeBlock);
-				contribution.remove(codeBlock);
-				return;
-			}
-			contribution.update(codeBlock, {
-				verticalSpaceAfterSourceLine: [{ sourceLineIndex: 0, heightInRows: RESERVED_ROWS }],
-			});
-			const gap = contribution.getGap(codeBlock, 0);
-			if (!gap) return;
-			const { vGrid, hGrid } = state.viewport;
-			const columns = Math.min(BUTTON_COLUMNS, codeBlock.width / vGrid - 2);
-			const x = Math.floor((codeBlock.width / vGrid - columns) / 2) * vGrid;
-			buttons.set(codeBlock, {
-				x,
-				y: gap.startGridRow * hGrid,
-				width: columns * vGrid,
-				height: hGrid,
-				labelX: x + Math.floor((columns - LABEL.length) / 2) * vGrid,
-				shadowX: vGrid,
-				shadowY: Math.ceil(hGrid / 2),
-				bottomShadow: columns === BUTTON_COLUMNS ? SHADOW_BOTTOM : SHADOW_BOTTOM.slice(0, columns),
-			});
+		const unsubscribeLayout = layout.subscribe({
+			request: ({ codeBlock }) => {
+				const row = codeBlock.displayModel.sourceLineIndexToDisplayRow[0];
+				if (!codeBlock.childLevel || row === undefined) {
+					contribution.remove(codeBlock);
+					return;
+				}
+				contribution.update(codeBlock, {
+					gaps: [{ sourceLineIndex: 0, heightInRows: RESERVED_ROWS }],
+				});
+			},
+			settled: ({ codeBlock, state }) => {
+				const gap = contribution.getGap(codeBlock, 0);
+				if (!gap) {
+					buttons.delete(codeBlock);
+					return;
+				}
+				const { vGrid, hGrid } = state.viewport;
+				const columns = Math.min(BUTTON_COLUMNS, codeBlock.width / vGrid - 2);
+				const x = Math.floor((codeBlock.width / vGrid - columns) / 2) * vGrid;
+				buttons.set(codeBlock, {
+					x,
+					y: gap.startGridRow * hGrid,
+					width: columns * vGrid,
+					height: hGrid,
+					labelX: x + Math.floor((columns - LABEL.length) / 2) * vGrid,
+					shadowX: vGrid,
+					shadowY: Math.ceil(hGrid / 2),
+					bottomShadow: columns === BUTTON_COLUMNS ? SHADOW_BOTTOM : SHADOW_BOTTOM.slice(0, columns),
+				});
+			},
 		});
 
 		let pressedBlock: EditorCodeBlock | undefined;

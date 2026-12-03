@@ -112,7 +112,7 @@ it('uses layout contributions from project-change subscribers when replacing a p
 	cleanups.push(contribution.dispose);
 	test.store.subscribe('projectChange', () => {
 		contribution.update(test.block('sample'), {
-			verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 2 }],
+			gaps: [{ sourceLineIndex: 1, heightInRows: 2 }],
 		});
 	});
 	test.events.on(

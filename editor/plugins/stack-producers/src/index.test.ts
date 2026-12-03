@@ -69,7 +69,7 @@ it('prepares coordinates from settled gaps, block width, and grid dimensions', a
 	const contribution = test.store.layout.createContribution();
 	onTestFinished(contribution.dispose);
 	contribution.update(test.block, {
-		verticalSpaceAfterSourceLine: [{ sourceLineIndex: 2, heightInRows: 2 }],
+		gaps: [{ sourceLineIndex: 2, heightInRows: 2 }],
 		minGridWidth: 40,
 	});
 	expect(test.drawBackground()).toEqual([

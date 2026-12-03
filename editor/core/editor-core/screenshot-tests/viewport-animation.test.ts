@@ -30,8 +30,10 @@ test('draws blocks entering the viewport during navigation and culls blocks leav
 				setup: services => {
 					context = services;
 					const glyphsByBlock = new WeakMap<object, GlyphIds>();
-					const removePreparation = services.layout.subscribe(({ codeBlock }) => {
-						glyphsByBlock.set(codeBlock, textToGlyphIds(codeBlock.name));
+					const removePreparation = services.layout.subscribe({
+						settled: ({ codeBlock }) => {
+							glyphsByBlock.set(codeBlock, textToGlyphIds(codeBlock.name));
+						},
 					});
 					const removeDrawer = services.renderRegistry.registerCodeBlockDrawer(({ draw, codeBlock }) => {
 						visible.push(codeBlock.name);

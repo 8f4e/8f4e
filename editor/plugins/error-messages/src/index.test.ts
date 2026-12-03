@@ -91,7 +91,7 @@ describe('error messages plugin', () => {
 		const revision = test.state.projectChange.revision;
 		const compilerRevision = test.state.compilerInputRevision;
 		const other = test.store.layout.createContribution();
-		other.update(test.block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 2, heightInRows: 3 }] });
+		other.update(test.block, { gaps: [{ sourceLineIndex: 2, heightInRows: 3 }] });
 		test.render();
 		expect(test.block.gaps.map(gap => [gap.startGridRow, gap.heightInRows])).toEqual([
 			[3, 3],
@@ -118,7 +118,7 @@ describe('error messages plugin', () => {
 		const test = setup({ custom: [{ codeBlockId: 7, lineNumber: 2, message: 'a long error message '.repeat(12) }] });
 		const rows = test.block.gaps.find(gap => gap.displayRow === 2)!.heightInRows;
 		const width = test.store.layout.createContribution();
-		width.update(test.block, { minGridWidth: 300, verticalSpaceAfterSourceLine: [] });
+		width.update(test.block, { minGridWidth: 300, gaps: [] });
 		expect(test.block.gaps.find(gap => gap.displayRow === 2)!.heightInRows).toBeLessThan(rows);
 		test.state.viewport.vGrid = 10;
 		test.state.viewport.hGrid = 20;

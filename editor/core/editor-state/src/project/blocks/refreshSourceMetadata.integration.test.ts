@@ -14,7 +14,7 @@ it('settles source and configuration immediately, but publishes pixel layout onl
 	});
 	const state = store.getState();
 	const onLayout = vi.fn();
-	const unsubscribeLayout = store.layout.subscribe(onLayout);
+	const unsubscribeLayout = store.layout.subscribe({ settled: onLayout });
 	const notifications: string[] = [];
 	events.on('codeBlockLayoutsChanged', () => notifications.push('layout'));
 	events.on('gridSizeChanged', () => {
@@ -82,7 +82,7 @@ it('continues laying out source while a replacement grid is pending', () => {
 	setGridSize(store.getState(), events, { vGrid: 6, hGrid: 12 });
 	const state = store.getState();
 	const onLayout = vi.fn();
-	const unsubscribeLayout = store.layout.subscribe(onLayout);
+	const unsubscribeLayout = store.layout.subscribe({ settled: onLayout });
 	try {
 		markGridSizePending(state);
 		events.dispatch('loadProject', {
@@ -191,7 +191,7 @@ entryEnd`),
 		expect(block.displayModel.lines.map(line => line.text)).toEqual([code[0], code[1], '...']);
 		expect(block.height).toBe(3 * state.viewport.hGrid);
 
-		contribution.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 0, heightInRows: 2 }] });
+		contribution.update(block, { gaps: [{ sourceLineIndex: 0, heightInRows: 2 }] });
 		expect(block.height).toBe(5 * state.viewport.hGrid);
 		expect(block.gaps.find(gap => gap.displayRow === 0)?.heightInRows).toBe(2);
 		expect(block.parsedDirectives).toBe(directives);
@@ -227,7 +227,7 @@ it('announces completed layouts after environment source preparation and contrib
 		for (const block of state.project.activeLevel.blocks) {
 			if (block.name === 'imported') {
 				contribution.update(block, {
-					verticalSpaceAfterSourceLine: [{ sourceLineIndex: 2, heightInRows: 2 }],
+					gaps: [{ sourceLineIndex: 2, heightInRows: 2 }],
 				});
 			}
 		}
@@ -282,20 +282,22 @@ noteEnd`),
 	const dependent = store.layout.createContribution();
 	const notifications: Array<readonly EditorCodeBlock[]> = [];
 	let updateDependent = false;
-	const unsubscribe = store.layout.subscribe(({ codeBlock }) => {
-		if (updateDependent && codeBlock === first) {
-			dependent.update(second, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 3 }] });
-		}
+	const unsubscribe = store.layout.subscribe({
+		request: ({ codeBlock }) => {
+			if (updateDependent && codeBlock === first) {
+				dependent.update(second, { gaps: [{ sourceLineIndex: 1, heightInRows: 3 }] });
+			}
+		},
 	});
 	events.on('codeBlockLayoutsChanged', ({ codeBlocks }: CodeBlockLayoutsChangedEvent) => {
 		notifications.push([...codeBlocks]);
 	});
 	try {
-		contribution.update(first, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 1 }] });
+		contribution.update(first, { gaps: [{ sourceLineIndex: 1, heightInRows: 1 }] });
 		expect(notifications).toEqual([[first]]);
 		notifications.length = 0;
 		updateDependent = true;
-		contribution.update(first, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 2 }] });
+		contribution.update(first, { gaps: [{ sourceLineIndex: 1, heightInRows: 2 }] });
 		expect(notifications).toEqual([[first, second]]);
 		expect(first.height).toBe(5 * state.viewport.hGrid);
 		expect(second.height).toBe(6 * state.viewport.hGrid);

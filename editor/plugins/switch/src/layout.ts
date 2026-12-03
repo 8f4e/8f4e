@@ -26,11 +26,8 @@ export function registerSwitchPreparation(
 	layout: EditorLayoutRegistry,
 	widgets: WeakMap<EditorCodeBlock, SwitchWidget[]>
 ): () => void {
-	const unsubscribe = subscribeToBlockPreparation(
-		store,
-		layout,
-		'compiler.result',
-		({ codeBlock: graphicData, state }) => {
+	const unsubscribe = subscribeToBlockPreparation(store, layout, 'compiler.result', {
+		settled: ({ codeBlock: graphicData, state }) => {
 			const items = matchRuntimeDirectives(graphicData.parsedDirectives, [{ name: 'switch' }]).flatMap(directive => {
 				const data = createSwitchDirectiveData(directive.args, directive.sourceLineIndex);
 				return data ? [data] : [];
@@ -53,7 +50,7 @@ export function registerSwitchPreparation(
 					onValue: coerceToMemoryValue(data.onValue, valueType),
 				});
 			});
-		}
-	);
+		},
+	});
 	return unsubscribe;
 }

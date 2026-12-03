@@ -13,7 +13,7 @@ export function calculateBlockLayout(block: EditorCodeBlock, state: State, contr
 	});
 	block.displayModel = displayModel;
 	block.lineNumberColumnWidth = block.code.length.toString().length;
-	updateBlockGaps(block, contribution.verticalSpaceAfterSourceLine);
+	updateBlockGaps(block, contribution.gaps);
 	const { vGrid, hGrid } = state.viewport;
 	block.width = getCodeBlockGridWidth(block.code, block.tabStopsByLine, contribution.minGridWidth) * vGrid;
 	const gapRows = block.gaps.reduce((total, gap) => total + gap.heightInRows, 0);

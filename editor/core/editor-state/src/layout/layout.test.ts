@@ -36,7 +36,7 @@ describe('independent layout contributions', () => {
 			},
 		]);
 		const contribution = layout.createContribution();
-		contribution.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 2 }] });
+		contribution.update(block, { gaps: [{ sourceLineIndex: 1, heightInRows: 2 }] });
 		store.set('project.activeLevel.selectedBlock.cursor.row', 1);
 		const displayModel = block.displayModel;
 		events.dispatch('navigateCodeBlock', { direction: 'down' });
@@ -53,9 +53,9 @@ describe('independent layout contributions', () => {
 		const { store, state, block, layout, events } = setup();
 		store.set('project.activeLevel.selectedBlock', block);
 		const contribution = layout.createContribution();
-		contribution.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 2 }] });
+		contribution.update(block, { gaps: [{ sourceLineIndex: 1, heightInRows: 2 }] });
 		const onLayout = vi.fn();
-		const unsubscribe = layout.subscribe(onLayout);
+		const unsubscribe = layout.subscribe({ settled: onLayout });
 		const onCompleted = vi.fn();
 		events.on('codeBlockLayoutsChanged', onCompleted);
 		onLayout.mockClear();
@@ -86,7 +86,7 @@ describe('independent layout contributions', () => {
 		const { store, state, layout } = setup();
 		const onLayout = vi.fn();
 		const onCompilerInput = vi.fn();
-		const unsubscribe = layout.subscribe(onLayout);
+		const unsubscribe = layout.subscribe({ settled: onLayout });
 		store.subscribe('compilerInputRevision', onCompilerInput);
 		onLayout.mockClear();
 
@@ -109,8 +109,8 @@ describe('independent layout contributions', () => {
 		const width = block.width;
 		const first = layout.createContribution();
 		const second = layout.createContribution();
-		first.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 3 }], minGridWidth: 40 });
-		second.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 2 }], minGridWidth: 30 });
+		first.update(block, { gaps: [{ sourceLineIndex: 1, heightInRows: 3 }], minGridWidth: 40 });
+		second.update(block, { gaps: [{ sourceLineIndex: 1, heightInRows: 2 }], minGridWidth: 30 });
 		expect(block.gaps.map(gap => [gap.startGridRow, gap.heightInRows])).toEqual([
 			[2, 3],
 			[5, 2],
@@ -119,7 +119,7 @@ describe('independent layout contributions', () => {
 		expect(second.getGap(block, 0)).toBe(block.gaps[1]);
 		expect(block.width).toBe(40 * state.viewport.vGrid);
 		expect(block.height).toBe(height + 5 * state.viewport.hGrid);
-		first.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 1 }] });
+		first.update(block, { gaps: [{ sourceLineIndex: 1, heightInRows: 1 }] });
 		expect(block.gaps.map(gap => [gap.startGridRow, gap.heightInRows])).toEqual([
 			[2, 1],
 			[3, 2],
@@ -141,24 +141,27 @@ describe('independent layout contributions', () => {
 		expect(state.compilerInputRevision).toBe(compilerRevision);
 	});
 
-	it('lets subscribers recalculate requests from source changes and receive the resulting layout', () => {
+	it('settles changing requests before preparing final geometry exactly once per affected block', () => {
 		const { store, state, block, layout } = setup();
 		const contribution = layout.createContribution();
 		const calculated = vi.fn();
-		const unsubscribe = layout.subscribe(({ codeBlock }) => {
-			if (codeBlock !== block) return;
-			const rows = codeBlock.code.includes('; space') ? 2 : 0;
-			contribution.update(codeBlock, {
-				verticalSpaceAfterSourceLine: rows ? [{ sourceLineIndex: 1, heightInRows: rows }] : [],
-			});
-			calculated(codeBlock.height, codeBlock.gaps.find(gap => gap.displayRow === 1)?.heightInRows ?? 0);
+		const unsubscribe = layout.subscribe({
+			request: ({ codeBlock }) => {
+				if (codeBlock !== block) return;
+				const rows = codeBlock.code.includes('; space') ? 2 : 0;
+				contribution.update(codeBlock, { gaps: rows ? [{ sourceLineIndex: 1, heightInRows: rows }] : [] });
+			},
+			settled: ({ codeBlock }) => {
+				if (codeBlock === block) calculated(codeBlock.height, contribution.getGap(block, 0)?.heightInRows ?? 0);
+			},
 		});
-		expect(calculated).toHaveBeenLastCalledWith(block.height, 2);
+		expect(calculated).toHaveBeenCalledExactlyOnceWith(block.height, 2);
 		const calls = calculated.mock.calls.length;
-		contribution.update(block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 2 }] });
+		contribution.update(block, { gaps: [{ sourceLineIndex: 1, heightInRows: 2 }] });
 		expect(calculated).toHaveBeenCalledTimes(calls);
 		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: ['module audio', 'moduleEnd'] }]);
 		expect(block.gaps.length).toBe(0);
+		expect(calculated).toHaveBeenCalledTimes(calls + 1);
 		expect(calculated).toHaveBeenLastCalledWith(block.height, 0);
 		const revision = state.projectChange.revision;
 		unsubscribe();
@@ -166,14 +169,42 @@ describe('independent layout contributions', () => {
 		expect(state.projectChange.revision).toBe(revision);
 	});
 
+	it('preserves plugin-owned focus handles across request reordering and publishes replacements at the same geometry', () => {
+		const { block, layout } = setup();
+		const contribution = layout.createContribution();
+		const first = Symbol('first');
+		const second = Symbol('second');
+		const replacement = Symbol('replacement');
+		const request = (focusTarget: symbol) => ({ sourceLineIndex: 1, heightInRows: 2, focusTarget });
+		contribution.update(block, { gaps: [request(first), request(second)] });
+		const seen = vi.fn();
+		const unsubscribe = layout.subscribe({
+			settled: ({ codeBlock }) => {
+				if (codeBlock === block) seen(codeBlock.gaps.map(gap => gap.focusTarget));
+			},
+		});
+		expect(seen).toHaveBeenCalledExactlyOnceWith([first, second]);
+		seen.mockClear();
+		contribution.update(block, { gaps: [request(second)] });
+		expect(contribution.getGap(block, 0)).toMatchObject({ focusTarget: second, startGridRow: 2 });
+		expect(seen).toHaveBeenCalledExactlyOnceWith([second]);
+		seen.mockClear();
+		expect(contribution.update(block, { gaps: [request(replacement)] })).toBe(true);
+		expect(seen).toHaveBeenCalledExactlyOnceWith([replacement]);
+		expect(contribution.update(block, { gaps: [request(replacement)] })).toBe(false);
+		expect(seen).toHaveBeenCalledOnce();
+		unsubscribe();
+		contribution.dispose();
+	});
+
 	it('updates geometry after font changes and keeps editors independent', () => {
 		const first = setup();
 		const second = setup();
 		const contribution = first.layout.createContribution();
-		contribution.update(first.block, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 2 }] });
+		contribution.update(first.block, { gaps: [{ sourceLineIndex: 1, heightInRows: 2 }] });
 		expect(second.block.gaps.length).toBe(0);
 		const onLayout = vi.fn();
-		const unsubscribe = first.layout.subscribe(onLayout);
+		const unsubscribe = first.layout.subscribe({ settled: onLayout });
 		first.state.viewport.hGrid = 24;
 		first.events.dispatch('gridSizeChanged');
 		expect(first.block.height).toBe(5 * 24);

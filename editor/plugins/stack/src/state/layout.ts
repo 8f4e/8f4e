@@ -45,11 +45,8 @@ export function registerStackPreparation(
 	layout: EditorLayoutRegistry,
 	labelsByBlock: WeakMap<EditorCodeBlock, StackLabel[]>
 ): () => void {
-	const unsubscribe = subscribeToBlockPreparation(
-		store,
-		layout,
-		'compiler.result',
-		({ codeBlock: graphicData, state }) => {
+	const unsubscribe = subscribeToBlockPreparation(store, layout, 'compiler.result', {
+		settled: ({ codeBlock: graphicData, state }) => {
 			const items = matchRuntimeDirectives(graphicData.parsedDirectives, [{ name: 'stack', aliases: ['s'] }]).filter(
 				directive => directive.args.length === 0
 			);
@@ -83,7 +80,7 @@ export function registerStackPreparation(
 					glyphs: textToGlyphIds(formatStack(stackAnalysisLine.stackAnalysis.stackAfter)),
 				});
 			});
-		}
-	);
+		},
+	});
 	return unsubscribe;
 }

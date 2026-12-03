@@ -54,7 +54,7 @@ describe('wire connections', () => {
 		const { hGrid, y } = state.viewport;
 		const contribution = store.layout.createContribution();
 		cleanups.push(contribution.dispose);
-		contribution.update(sink, { verticalSpaceAfterSourceLine: [{ sourceLineIndex: 1, heightInRows: 2 }] });
+		contribution.update(sink, { gaps: [{ sourceLineIndex: 1, heightInRows: 2 }] });
 		expect(readConnections()).toHaveLength(1);
 		expect(readConnections()[0][1]).toBe(sink.y + Math.round(4.5 * hGrid) - y);
 	});

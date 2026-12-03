@@ -49,22 +49,25 @@ export function registerSliderPreparation(
 	slidersByBlock: WeakMap<EditorCodeBlock, Slider[]>
 ): () => void {
 	const contribution = layout.createContribution();
-	const unsubscribe = subscribeToBlockPreparation(store, layout, 'compiler.result', ({ codeBlock, state }, reason) => {
-		const items = matchRuntimeDirectives(codeBlock.parsedDirectives, [{ name: 'slider' }]).flatMap(directive => {
-			const data = createSliderDirectiveData(directive.args, directive.sourceLineIndex);
-			return data ? [data] : [];
-		});
-		if (reason === 'layout') {
-			contribution.update(codeBlock, {
-				verticalSpaceAfterSourceLine: items.map(data => ({ sourceLineIndex: data.sourceLineIndex, heightInRows: 2 })),
+	const unsubscribe = subscribeToBlockPreparation(store, layout, 'compiler.result', {
+		request: ({ codeBlock }) => {
+			const items = matchRuntimeDirectives(codeBlock.parsedDirectives, [{ name: 'slider' }]).flatMap(directive => {
+				const data = createSliderDirectiveData(directive.args, directive.sourceLineIndex);
+				return data ? [data] : [];
 			});
-		}
-		const widgets: Slider[] = [];
-		slidersByBlock.set(codeBlock, widgets);
-		items.forEach((data, index) => {
-			const gap = contribution.getGap(codeBlock, index);
-			if (gap) resolveSliderLayout(data, gap, codeBlock, state, widgets);
-		});
+			contribution.update(codeBlock, {
+				gaps: items.map(data => ({ sourceLineIndex: data.sourceLineIndex, heightInRows: 2 })),
+			});
+			return items;
+		},
+		settled: ({ codeBlock, state }, items = []) => {
+			const widgets: Slider[] = [];
+			slidersByBlock.set(codeBlock, widgets);
+			items.forEach((data, index) => {
+				const gap = contribution.getGap(codeBlock, index);
+				if (gap) resolveSliderLayout(data, gap, codeBlock, state, widgets);
+			});
+		},
 	});
 	return () => {
 		unsubscribe();

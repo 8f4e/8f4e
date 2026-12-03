@@ -128,24 +128,27 @@ export function registerPianoPreparation(
 	keyboardsByBlock: WeakMap<EditorCodeBlock, PianoKeyboard[]>
 ): () => void {
 	const contribution = layout.createContribution();
-	const unsubscribe = subscribeToBlockPreparation(store, layout, 'compiler.result', ({ codeBlock, state }, reason) => {
-		const items = matchRuntimeDirectives(codeBlock.parsedDirectives, [{ name: 'piano' }]).flatMap(directive => {
-			const data = createPianoDirectiveData(directive.args, directive.sourceLineIndex);
-			return data ? [data] : [];
-		});
-		if (reason === 'layout') {
+	const unsubscribe = subscribeToBlockPreparation(store, layout, 'compiler.result', {
+		request: ({ codeBlock }) => {
+			const items = matchRuntimeDirectives(codeBlock.parsedDirectives, [{ name: 'piano' }]).flatMap(directive => {
+				const data = createPianoDirectiveData(directive.args, directive.sourceLineIndex);
+				return data ? [data] : [];
+			});
 			contribution.update(codeBlock, {
-				verticalSpaceAfterSourceLine: items.map(data => ({ sourceLineIndex: data.sourceLineIndex, heightInRows: 6 })),
+				gaps: items.map(data => ({ sourceLineIndex: data.sourceLineIndex, heightInRows: 6 })),
 				minGridWidth: items.length ? PIANO_KEYBOARD_MIN_GRID_WIDTH : undefined,
 			});
-		}
-		const bindings: PianoMemoryBindings[] = [];
-		const widgets: PianoKeyboard[] = [];
-		bindingsByBlock.set(codeBlock, bindings);
-		keyboardsByBlock.set(codeBlock, widgets);
-		items.forEach((data, index) =>
-			preparePiano(data, contribution.getGap(codeBlock, index), codeBlock, state, bindings, widgets)
-		);
+			return items;
+		},
+		settled: ({ codeBlock, state }, items = []) => {
+			const bindings: PianoMemoryBindings[] = [];
+			const widgets: PianoKeyboard[] = [];
+			bindingsByBlock.set(codeBlock, bindings);
+			keyboardsByBlock.set(codeBlock, widgets);
+			items.forEach((data, index) =>
+				preparePiano(data, contribution.getGap(codeBlock, index), codeBlock, state, bindings, widgets)
+			);
+		},
 	});
 	return () => {
 		unsubscribe();

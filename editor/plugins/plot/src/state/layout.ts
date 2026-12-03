@@ -11,20 +11,18 @@ export function registerPlotPreparation(
 	plotsByBlock: WeakMap<EditorCodeBlock, Plot[]>
 ): () => void {
 	const contribution = layout.createContribution();
-	const unsubscribe = subscribeToBlockPreparation(
-		store,
-		layout,
-		'compiler.result',
-		({ codeBlock: graphicData, state }, reason) => {
+	const unsubscribe = subscribeToBlockPreparation(store, layout, 'compiler.result', {
+		request: ({ codeBlock: graphicData }) => {
 			const items = matchRuntimeDirectives(graphicData.parsedDirectives, [{ name: 'plot' }]).flatMap(directive => {
 				const data = createPlotDirectiveData(directive.args, directive.sourceLineIndex);
 				return data ? [data] : [];
 			});
-			if (reason === 'layout') {
-				contribution.update(graphicData, {
-					verticalSpaceAfterSourceLine: items.map(data => ({ sourceLineIndex: data.lineNumber, heightInRows: 8 })),
-				});
-			}
+			contribution.update(graphicData, {
+				gaps: items.map(data => ({ sourceLineIndex: data.lineNumber, heightInRows: 8 })),
+			});
+			return items;
+		},
+		settled: ({ codeBlock: graphicData, state }, items = []) => {
 			plotsByBlock.set(graphicData, []);
 			items.forEach((data, index) => {
 				const gap = contribution.getGap(graphicData, index);
@@ -44,8 +42,8 @@ export function registerPlotPreparation(
 					maxValue: data.maxValueOverride ?? valueSpec.maxValue,
 				});
 			});
-		}
-	);
+		},
+	});
 	return () => {
 		unsubscribe();
 		contribution.dispose();

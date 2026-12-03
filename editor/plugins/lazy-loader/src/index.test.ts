@@ -228,13 +228,15 @@ entryEnd`
 		registration.load = vi.fn(() => pending.promise);
 		plugin.setup = vi.fn(({ layout }: EditorPluginContext) => {
 			const contribution = layout.createContribution();
-			const unsubscribe = layout.subscribe(({ codeBlock }) =>
-				contribution.update(codeBlock, {
-					verticalSpaceAfterSourceLine: matchRuntimeDirectives(codeBlock.parsedDirectives, [{ name: 'custom' }]).map(
-						directive => ({ sourceLineIndex: directive.sourceLineIndex, heightInRows: 3 })
-					),
-				})
-			);
+			const unsubscribe = layout.subscribe({
+				request: ({ codeBlock }) =>
+					contribution.update(codeBlock, {
+						gaps: matchRuntimeDirectives(codeBlock.parsedDirectives, [{ name: 'custom' }]).map(directive => ({
+							sourceLineIndex: directive.sourceLineIndex,
+							heightInRows: 3,
+						})),
+					}),
+			});
 			return () => {
 				unsubscribe();
 				contribution.dispose();

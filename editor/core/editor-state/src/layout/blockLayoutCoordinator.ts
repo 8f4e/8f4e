@@ -30,8 +30,13 @@ export function createLayoutCoordinator(
 				blocks.delete(block);
 				if (membership.getOwner(block) !== level) continue;
 				calculateBlockLayout(block, state, layout.getContribution(block));
-				layout.publish({ codeBlock: block, state });
+				layout.publishRequests({ codeBlock: block, state });
 				completed.get(level)!.add(block);
+			}
+			for (const [level, blocks] of completed) {
+				for (const codeBlock of blocks) {
+					if (membership.getOwner(codeBlock) === level) layout.publishSettled({ codeBlock, state });
+				}
 			}
 		} finally {
 			calculating = false;
@@ -39,6 +44,7 @@ export function createLayoutCoordinator(
 		for (const [level, blocks] of completed) {
 			events.dispatch('codeBlockLayoutsChanged', { level, codeBlocks: [...blocks] });
 		}
+		if (pending.size) flush();
 	};
 
 	const getPendingBlocks = (level: ProjectLevel): Set<EditorCodeBlock> => {
