@@ -75,6 +75,13 @@ describe('editor config schema contributions', () => {
 		expect(resolve([entry('settings.scale', '2'), entry('settings.targetAddress', value, moduleId)])).toEqual({
 			config: { settings: { scale: 2, targetAddress: expected } },
 			configByGroupPath: {},
+			sources: {
+				global: {
+					'settings.scale': { codeBlockId: 0, sourceLineIndex: 1, value: 2 },
+					'settings.targetAddress': { codeBlockId: 0, sourceLineIndex: 1, value: expected },
+				},
+				byGroupPath: {},
+			},
 			errors: [],
 		});
 	});

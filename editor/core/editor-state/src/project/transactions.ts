@@ -1,4 +1,5 @@
 import type {
+	DirectiveArgumentEdit,
 	EditorCodeBlock,
 	EditorConfigSchemaContributionRegistry,
 	EditorMode,
@@ -16,6 +17,7 @@ import type {
 import { createChildProjectGroupPath, type ProjectObjectModel, ROOT_PROJECT_GROUP_PATH } from '@8f4e/language-spec';
 import type { StateManager } from '@8f4e/state-manager';
 import { isOrdinaryCommentLine } from '../directives/directiveRecords';
+import { replaceDirectiveArguments } from '../directives/editing/replaceDirectiveArguments';
 import resolveProjectDirectives from '../directives/global/resolveProjectDirectives';
 import { LongDirectiveArguments } from '../directives/longDirectiveArguments';
 import type { LayoutCoordinator } from '../layout/blockLayoutCoordinator';
@@ -288,7 +290,28 @@ export function createProjectTransactionService(
 		return block;
 	};
 
-	const apply = (plan: ProjectEditPlan, { history = 'debounced' }: ProjectEditOptions = {}): ProjectEditResult => {
+	const updateLongArguments = (mutation: Mutation, updates: ReadonlyMap<string, string>) => {
+		const changed = new Set<string>();
+		for (const [reference, value] of updates) {
+			if (longArguments.set(reference, value)) changed.add(reference);
+		}
+		if (!changed.size) return;
+		mutation.longArgumentChanged = true;
+		const affected = [...walkProjectBlocks(projectState.rootLevel)].filter(block =>
+			block.parsedDirectives.some(directive =>
+				directive.longArgumentReferences?.some(reference => reference !== undefined && changed.has(reference))
+			)
+		);
+		for (const block of affected) refreshBlockSourceMetadata(block, projectState.longDirectiveArguments);
+		configPending = true;
+		coordinator.refreshBlocks(affected);
+	};
+
+	const apply = (
+		plan: ProjectEditPlan,
+		{ history = 'debounced' }: ProjectEditOptions = {},
+		longArgumentUpdates?: ReadonlyMap<string, string>
+	): ProjectEditResult => {
 		if (active) throw new Error('Cannot start a project edit during another project edit');
 		const requestedInserts = plan.inserts ?? [];
 		const updates = (plan.updates ?? []).filter(({ codeBlock }) => !codeBlock.readOnly);
@@ -342,7 +365,11 @@ export function createProjectTransactionService(
 			if (update.entry === block.entry) delete update.entry;
 			if (update.code === undefined && update.entry === undefined) candidates.delete(block);
 		}
-		if (!candidates.size && !inserts.length && !deletes.size) return { changed: false, insertedBlocks: [] };
+		if (!candidates.size && !inserts.length && !deletes.size) {
+			return longArgumentUpdates?.size
+				? finishMutation(mutation => updateLongArguments(mutation, longArgumentUpdates), { kind: 'longArgument' })
+				: { changed: false, insertedBlocks: [] };
+		}
 
 		return finishMutation(
 			mutation => {
@@ -422,30 +449,61 @@ export function createProjectTransactionService(
 					// The layout tracker already queued the destination when the active level changed.
 					if (!viewChanged || project !== nextProject) coordinator.refreshProject(project);
 				}
+				if (longArgumentUpdates?.size) updateLongArguments(mutation, longArgumentUpdates);
 			},
 			{ kind: 'edit', history }
 		);
 	};
 
-	const createLongDirectiveArgument = (value: string): string => {
+	const setDirectiveArguments = (edits: readonly DirectiveArgumentEdit[], options?: ProjectEditOptions): boolean => {
 		if (active) throw new Error('Cannot start a project edit during another project edit');
-		return longArguments.create(value);
-	};
-
-	const setLongDirectiveArgument = (reference: string, value: string): boolean => {
-		return finishMutation(
-			mutation => {
-				if (!longArguments.set(reference, value)) return;
-				mutation.longArgumentChanged = true;
-				const affected = [...walkProjectBlocks(projectState.rootLevel)].filter(block =>
-					block.parsedDirectives.some(directive => directive.longArgumentReferences?.includes(reference))
-				);
-				for (const block of affected) refreshBlockSourceMetadata(block, projectState.longDirectiveArguments);
-				configPending = true;
-				coordinator.refreshBlocks(affected);
-			},
-			{ kind: 'longArgument' }
-		).changed;
+		const byBlock = new Map<EditorCodeBlock, Map<number, Map<number, DirectiveArgumentEdit>>>();
+		for (const edit of edits) {
+			const { codeBlock, directive, argumentIndex } = edit;
+			if (codeBlock.readOnly) continue;
+			let byLine = byBlock.get(codeBlock);
+			if (!byLine) byBlock.set(codeBlock, (byLine = new Map()));
+			let byIndex = byLine.get(directive.sourceLineIndex);
+			if (!byIndex) byLine.set(directive.sourceLineIndex, (byIndex = new Map()));
+			byIndex.set(argumentIndex, edit);
+		}
+		const updates: { codeBlock: EditorCodeBlock; code: string[] }[] = [];
+		const longArgumentUpdates = new Map<string, string>();
+		for (const [codeBlock, byLine] of byBlock) {
+			let code = codeBlock.code;
+			// Rewriting a continuation must not shift later edit targets.
+			for (const [row, byIndex] of [...byLine].sort(([first], [second]) => second - first)) {
+				const directive = codeBlock.parsedDirectives.find(directive => directive.sourceLineIndex === row)!;
+				const args: string[] = [];
+				const count = Math.max(directive.args.length, ...[...byIndex.keys()].map(index => index + 1));
+				let sourceChanged = false;
+				for (let index = 0; index < count; index++) {
+					const reference = directive.longArgumentReferences?.[index];
+					const previous = reference ?? directive.args[index];
+					const edit = byIndex.get(index);
+					if (!edit) {
+						if (previous !== undefined) args.push(previous);
+						continue;
+					}
+					const { value, preferReference } = edit;
+					if (value === undefined) {
+						sourceChanged ||= previous !== undefined;
+					} else if (reference !== undefined) {
+						longArgumentUpdates.set(reference, value);
+						args.push(reference);
+					} else if (preferReference) {
+						args.push(longArguments.create(value));
+						sourceChanged = true;
+					} else {
+						args.push(value);
+						sourceChanged ||= previous !== value;
+					}
+				}
+				if (sourceChanged) code = replaceDirectiveArguments(code, row, args);
+			}
+			if (code !== codeBlock.code) updates.push({ codeBlock, code });
+		}
+		return apply({ updates }, options, longArgumentUpdates).changed;
 	};
 
 	const install = (snapshot: EditorProjectSnapshot, replacementArguments?: LongDirectiveArguments): void => {
@@ -509,5 +567,5 @@ export function createProjectTransactionService(
 			environmentPending = true;
 		}, generatedChange);
 	});
-	return { apply, load, capture, restore, createLongDirectiveArgument, setLongDirectiveArgument, refreshConfig };
+	return { apply, load, capture, restore, setDirectiveArguments, refreshConfig };
 }

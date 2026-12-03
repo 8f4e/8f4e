@@ -81,6 +81,13 @@ describe('editor config schema resolution', () => {
 				},
 			},
 			configByGroupPath: {},
+			sources: {
+				global: {
+					language: { codeBlockId: 0, sourceLineIndex: 1, value: 'sample' },
+					'settings.label': { codeBlockId: 0, sourceLineIndex: 1, value: 'example' },
+				},
+				byGroupPath: {},
+			},
 			errors: [
 				{ lineNumber: 4, message: "unsupported language 'invalid'", codeBlockId: 7 },
 				{
@@ -139,6 +146,7 @@ describe('editor config schema resolution', () => {
 		expect(resolveEditorConfigEntries([validEntry, invalidEntry], typedRegistry)).toEqual({
 			config: { settings: { count: 120 } },
 			configByGroupPath: {},
+			sources: { global: { 'settings.count': { codeBlockId: 0, sourceLineIndex: 1, value: 120 } }, byGroupPath: {} },
 			errors: [{ lineNumber: 1, message: 'invalid count', codeBlockId: 0 }],
 		});
 		expect(count).toHaveBeenCalledTimes(2);
@@ -167,7 +175,42 @@ describe('editor config schema resolution', () => {
 			resolveEditorConfigEntries([entry('plugin.nested.option', 'true')], {
 				plugin: { root: 'plugin', schema: { type: 'object' } },
 			})
-		).toEqual({ config: { plugin: { nested: { option: 'true' } } }, configByGroupPath: {}, errors: [] });
+		).toEqual({
+			config: { plugin: { nested: { option: 'true' } } },
+			configByGroupPath: {},
+			sources: {
+				global: { 'plugin.nested.option': { codeBlockId: 0, sourceLineIndex: 1, value: 'true' } },
+				byGroupPath: {},
+			},
+			errors: [],
+		});
+	});
+
+	it('retains the last effective source independently for every scope and ignores shadowed paths', () => {
+		const { sources } = resolveEditorConfigEntries(
+			[
+				entry('plugin.path.child', 'shadowed'),
+				{ ...entry('plugin.path', 'final'), codeBlockId: 3 },
+				{ ...entry('assets.kick', 'root'), codeBlockId: 4 },
+				{ ...entry('assets.kick', 'other'), groupPath: 'nested', codeBlockId: 5 },
+				{ ...entry('assets.kick', 'other'), groupPath: 'nested', codeBlockId: 6 },
+			],
+			{
+				plugin: { root: 'plugin', schema: { type: 'object' } },
+				assets: {
+					root: 'assets',
+					scope: 'group',
+					schema: { type: 'object', additionalProperties: { type: 'string' } },
+				},
+			}
+		);
+		expect(sources).toEqual({
+			global: { 'plugin.path': { codeBlockId: 3, sourceLineIndex: 1, value: 'final' } },
+			byGroupPath: {
+				'': { 'assets.kick': { codeBlockId: 4, sourceLineIndex: 1, value: 'root' } },
+				nested: { 'assets.kick': { codeBlockId: 6, sourceLineIndex: 1, value: 'other' } },
+			},
+		});
 	});
 });
 

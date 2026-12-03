@@ -429,9 +429,10 @@ adapt viewport coordinates to authored positions, and `deleteCodeBlocks(store, b
 Both `projectTransactions.apply(plan, options)` and `applyCodeBlockSourceEdits(store, edits, options)` accept a history policy:
 `debounced` (default) or `checkpoint`. Changes confined to the generated managed environment publish a `generated`
 change without affecting history; authored changes in the same transaction still follow the requested policy.
-Plugins can use `projectTransactions.createLongDirectiveArgument(value)` to allocate a compact reference for a source
-edit, and `projectTransactions.setLongDirectiveArgument(reference, value)` to replace its payload without changing the source.
-Payload updates publish a `longArgument` change without recording the old value in history.
+Plugins use `projectTransactions.setDirectiveArguments(edits)` to update existing runtime directive arguments in a
+single transaction. The service updates referenced values in place and preserves inline values unless the caller
+requests a reference with `preferReference`. Reference-only updates publish a `longArgument` change without
+recording the old value in history.
 
 The service prepares source metadata, settles configuration and
 synchronous generated source, refreshes available layout, and publishes the final change. Only actual changes to

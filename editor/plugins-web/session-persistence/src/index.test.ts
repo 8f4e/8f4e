@@ -143,14 +143,17 @@ describe('session persistence plugin', () => {
 			project: parseProjectSource(`8f4e/v1\nnote asset\n; @future ${first}\nnoteEnd`),
 		});
 		const block = test.state.project.rootLevel.blocks.find(block => block.name === 'asset')!;
-		const reference = block.parsedDirectives[0].longArgumentReferences![0]!;
 		const source = [...block.code];
 		test.storage.setItem.mockClear();
-		test.store.projectTransactions.setLongDirectiveArgument(reference, second);
+		const edit = () =>
+			test.store.projectTransactions.setDirectiveArguments([
+				{ codeBlock: block, directive: block.parsedDirectives[0], argumentIndex: 0, value: second },
+			]);
+		edit();
 		expect(block.code).toEqual(source);
 		expect(test.storage.setItem).toHaveBeenCalledOnce();
 		expect(JSON.parse(test.storage.getItem('session')!).notes[0].code).toContain(`; @future ${second}`);
-		test.store.projectTransactions.setLongDirectiveArgument(reference, second);
+		edit();
 		expect(test.storage.setItem).toHaveBeenCalledOnce();
 	});
 

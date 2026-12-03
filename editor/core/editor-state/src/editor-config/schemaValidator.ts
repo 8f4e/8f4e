@@ -241,7 +241,7 @@ export function parseSchemaConfigValue(
 					{
 						path: '',
 						value,
-						groupPath: entry?.groupPath,
+						groupPath: entry?.groupPath ?? ROOT_PROJECT_GROUP_PATH,
 						sourceLineIndex: 0,
 						codeBlockId: -1,
 						moduleId: entry?.moduleId,

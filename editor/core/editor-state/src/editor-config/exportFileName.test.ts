@@ -16,6 +16,10 @@ describe('export file name editor config', () => {
 		expect(resolve('samplePlayer')).toEqual({
 			config: { export: { fileName: 'samplePlayer' } },
 			configByGroupPath: {},
+			sources: {
+				global: { 'export.fileName': { codeBlockId: 0, sourceLineIndex: 1, value: 'samplePlayer' } },
+				byGroupPath: {},
+			},
 			errors: [],
 		});
 	});

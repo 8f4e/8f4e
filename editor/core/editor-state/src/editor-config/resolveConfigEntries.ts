@@ -3,13 +3,16 @@ import type {
 	EditorConfig,
 	EditorConfigByGroupPath,
 	EditorConfigEntry,
+	EditorConfigPrimitiveValue,
 	EditorConfigSchemaContribution,
 	EditorConfigSchemaContributionRegistry,
-	EditorConfigValue,
+	EditorConfigSource,
+	EditorConfigSources,
 	JSONSchemaLike,
 } from '@8f4e/editor-state-types';
 import type { ProjectGroupPath } from '@8f4e/language-spec';
 import { isUnderConfigRoot } from './registerConfigSchemas';
+import { readConfigPath } from './resolveConfigValue';
 import {
 	collectSchemaConfigPaths,
 	getSchemaForConfigPath,
@@ -19,7 +22,12 @@ import {
 import { setEditorConfigPath } from './setConfigPath';
 import { formatDidYouMeanSuffix } from './suggestions';
 
-type Resolution = { value: EditorConfigValue } | { message: string };
+type Resolution = { value: EditorConfigPrimitiveValue } | { message: string };
+
+/** Only keep origins that still supply the final value after spatial last-write-wins resolution. */
+function effectiveSources(config: EditorConfig, sources: Map<string, EditorConfigSource>) {
+	return Object.fromEntries([...sources].filter(([path, source]) => readConfigPath(config, path) === source.value));
+}
 
 function resolveValue(
 	entry: EditorConfigEntry,
@@ -42,9 +50,16 @@ function unknownPath(path: string, knownPaths: string[]): Resolution {
 export function resolveEditorConfigEntries(
 	entries: EditorConfigEntry[],
 	registry: EditorConfigSchemaContributionRegistry
-): { config: EditorConfig; configByGroupPath: EditorConfigByGroupPath; errors: CodeError[] } {
+): {
+	config: EditorConfig;
+	configByGroupPath: EditorConfigByGroupPath;
+	sources: EditorConfigSources;
+	errors: CodeError[];
+} {
 	const config: EditorConfig = {};
 	const scopedConfigs = new Map<ProjectGroupPath, EditorConfig>();
+	const globalSources = new Map<string, EditorConfigSource>();
+	const scopedSources = new Map<ProjectGroupPath, Map<string, EditorConfigSource>>();
 	const errors: CodeError[] = [];
 	const contributions = Object.values(registry).filter(
 		(contribution): contribution is EditorConfigSchemaContribution => contribution !== undefined
@@ -75,14 +90,35 @@ export function resolveEditorConfigEntries(
 		if ('message' in resolved) {
 			errors.push({ lineNumber: entry.sourceLineIndex, message: resolved.message, codeBlockId: entry.codeBlockId });
 		} else if (contribution?.scope === 'group') {
-			if (entry.groupPath === undefined) continue;
 			const scoped = scopedConfigs.get(entry.groupPath) ?? {};
 			setEditorConfigPath(scoped, entry.path, resolved.value);
 			scopedConfigs.set(entry.groupPath, scoped);
+			const sources = scopedSources.get(entry.groupPath) ?? new Map<string, EditorConfigSource>();
+			sources.set(entry.path, {
+				codeBlockId: entry.codeBlockId,
+				sourceLineIndex: entry.sourceLineIndex,
+				value: resolved.value,
+			});
+			scopedSources.set(entry.groupPath, sources);
 		} else {
 			setEditorConfigPath(config, entry.path, resolved.value);
+			globalSources.set(entry.path, {
+				codeBlockId: entry.codeBlockId,
+				sourceLineIndex: entry.sourceLineIndex,
+				value: resolved.value,
+			});
 		}
 	}
 
-	return { config, configByGroupPath: Object.fromEntries(scopedConfigs), errors };
+	return {
+		config,
+		configByGroupPath: Object.fromEntries(scopedConfigs),
+		sources: {
+			global: effectiveSources(config, globalSources),
+			byGroupPath: Object.fromEntries(
+				[...scopedSources].map(([path, sources]) => [path, effectiveSources(scopedConfigs.get(path)!, sources)])
+			),
+		},
+		errors,
+	};
 }

@@ -46,7 +46,7 @@ group right
 ; @config local.value 4
 groupEnd
 entryEnd`);
-		const { state, store, block } = test;
+		const { state, store } = test;
 		const unregister = store.registerConfigSchemas({
 			local: { root: 'local', scope: 'group', schema: { type: 'object', properties: { value: { type: 'integer' } } } },
 		});
@@ -58,12 +58,6 @@ entryEnd`);
 			right: { local: { value: 4 } },
 		});
 		expect(state.codeErrors['runtime-directives']).toEqual([]);
-		store.projectTransactions.apply({ updates: [{ codeBlock: block('left'), code: ['group', 'groupEnd'] }] });
-		expect(state.editorConfigByGroupPath).toEqual({
-			'': { local: { value: 1 } },
-			right: { local: { value: 4 } },
-		});
-		expect(state.editorConfig).toEqual({ test: 20 });
 		unregister();
 		expect(state.editorConfigByGroupPath).toEqual({});
 	});

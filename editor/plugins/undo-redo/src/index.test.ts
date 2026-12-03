@@ -80,14 +80,15 @@ describe('history tracking effect', () => {
 			notes: [{ id: 0, code: ['note asset', `; @future ${first}`, 'noteEnd'] }],
 		});
 		const asset = () => state.project.rootLevel.blocks.find(block => block.name === 'asset')!;
-		const reference = asset().parsedDirectives[0].longArgumentReferences![0]!;
 		store.projectTransactions.apply(
 			{ updates: [{ codeBlock: asset(), code: [...asset().code.slice(0, -1), '; comment', 'noteEnd'] }] },
 			{ history: 'checkpoint' }
 		);
 		events.dispatch('undo');
 		expect(asset().code).not.toContain('; comment');
-		store.projectTransactions.setLongDirectiveArgument(reference, second);
+		store.projectTransactions.setDirectiveArguments([
+			{ codeBlock: asset(), directive: asset().parsedDirectives[0], argumentIndex: 0, value: second },
+		]);
 		expect(asset().parsedDirectives[0].args).toEqual([second]);
 		expectNoHistoryAction({ state, events }, 'undo');
 		events.dispatch('redo');

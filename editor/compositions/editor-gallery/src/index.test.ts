@@ -158,6 +158,34 @@ it('omits mode switching while retaining navigation and editing', async () => {
 	expect(createGroupPathPlugin).toHaveBeenCalledWith({ topRow: 0 });
 });
 
+it('loads binary asset configuration, hex editors, and memory bindings independently', async () => {
+	const browserWindow = { navigator: {}, matchMedia: () => ({ matches: false }) };
+	vi.mocked(initEditor).mockResolvedValue({ dispose: vi.fn() } as unknown as Editor);
+	await mountGalleryEditor({ ownerDocument: { defaultView: browserWindow } } as HTMLCanvasElement);
+	await loadDeferredPlugins();
+	const entries = vi.mocked(createLazyPluginLoaderPlugin).mock.calls.at(-1)![0];
+	const storage = entries.find(entry => entry.id === 'bin-config')!;
+	const hex = entries.find(entry => entry.id === 'hex-editor')!;
+	const binding = entries.find(entry => entry.id === 'config-memory')!;
+	const config = { name: 'config', args: ['bin.kick', 'AQIDBA=='], sourceLineIndex: 0, isTrailing: false };
+	const view = { name: 'hex', args: ['bin.kick'], sourceLineIndex: 1, isTrailing: false };
+	const copy = { name: 'bind', args: ['bin.kick', '&buffer'], sourceLineIndex: 2, isTrailing: false };
+	expect(storage.scope).toBe('project');
+	expect(hex.scope).toBe('view');
+	expect(binding.scope).toBe('project');
+	expect(storage.matches([config])).toBe(true);
+	expect(storage.matches([view])).toBe(false);
+	expect(hex.matches([config])).toBe(false);
+	expect(hex.matches([view])).toBe(true);
+	expect(binding.matches([config, view])).toBe(false);
+	expect(binding.matches([copy])).toBe(true);
+	expect(storage.matches([copy])).toBe(false);
+	expect(hex.matches([copy])).toBe(false);
+	expect((await storage.load()).id).toBe('bin-config');
+	expect((await hex.load()).id).toBe('hex-editor');
+	expect((await binding.load()).id).toBe('config-memory');
+});
+
 it.each([false, true])('honors an explicit default font with coarse pointer %s', async coarse => {
 	const browserWindow = { navigator: {}, matchMedia: () => ({ matches: coarse }) };
 	vi.mocked(initEditor).mockResolvedValue({ dispose: vi.fn() } as unknown as Editor);

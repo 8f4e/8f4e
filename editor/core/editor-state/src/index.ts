@@ -13,7 +13,6 @@ export { error as logError, log as logMessage } from './diagnostics/logging';
 export { matchRuntimeDirectives } from './directives/directiveRecords';
 export {
 	removeDirective,
-	updateDirectiveArgs,
 	upsertDirective,
 } from './directives/editing/index';
 export { parseBlockDirectives } from './directives/parseBlockDirectives';
@@ -27,6 +26,8 @@ export {
 	parseInteger,
 } from './directives/runtimeDirectiveArgumentTypes';
 export { default as getExportBaseName } from './editor-config/getExportBaseName';
+export { resolveConfigSource } from './editor-config/resolveConfigSource';
+export { resolveConfigValue } from './editor-config/resolveConfigValue';
 export {
 	collectSchemaConfigPaths,
 	getSchemaForConfigPath,
