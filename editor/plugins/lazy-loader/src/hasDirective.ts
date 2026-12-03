@@ -5,10 +5,11 @@ export function hasDirective(directives: readonly ParsedDirectiveRecord[], name:
 	return directives.some(directive => directive.name === name);
 }
 
-/** Match a config root without requiring its lazy plugin's schema to be installed. */
+/** Match config-producing directives without requiring the destination schema to be installed. */
 export function hasConfig(directives: readonly ParsedDirectiveRecord[], root: string): boolean {
 	return directives.some(
 		directive =>
-			directive.name === 'config' && (directive.args[0] === root || directive.args[0]?.startsWith(`${root}.`) === true)
+			(directive.name === 'config' || directive.name === 'load') &&
+			(directive.args[0] === root || directive.args[0]?.startsWith(`${root}.`) === true)
 	);
 }

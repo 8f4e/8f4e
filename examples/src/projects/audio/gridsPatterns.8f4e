@@ -25,7 +25,7 @@ constants env
 const SAMPLE_RATE 48000
 const AUDIO_BUFFER_SIZE 128
 
-; URL asset sizes in bytes
+; Config byte sizes
 ; '808-kick-48khz-s16le.pcm'
 const ASSET_KICK_SIZE 29410
 ; '808-snare-48khz-s16le.pcm'
@@ -59,13 +59,15 @@ note
 ; @config audioRuntime.sampleRate 48000
 ; @config audioRuntime.audioOutBufferLAddress audioout:buffer
 ; @config audioRuntime.audioOutBufferRAddress audioout:buffer
-; @config urlAssets.baseUrl https://static.8f4e.com/assets/samples/
-; @config urlAssets.kick.path 808-kick-48khz-s16le.pcm
-; @config urlAssets.kick.memory kick:buffer
-; @config urlAssets.snare.path 808-snare-48khz-s16le.pcm
-; @config urlAssets.snare.memory snare:buffer
-; @config urlAssets.hihat.path 808-hihat-48khz-s16le.pcm
-; @config urlAssets.hihat.memory hiHat:buffer
+; @load bin.kick https://static.8f4e.com/assets/samples/808-kick-48khz-s16le.pcm
+; @size bin.kick ASSET_KICK_SIZE
+; @bind bin.kick &kick:buffer
+; @load bin.snare https://static.8f4e.com/assets/samples/808-snare-48khz-s16le.pcm
+; @size bin.snare ASSET_SNARE_SIZE
+; @bind bin.snare &snare:buffer
+; @load bin.hihat https://static.8f4e.com/assets/samples/808-hihat-48khz-s16le.pcm
+; @size bin.hihat ASSET_HIHAT_SIZE
+; @bind bin.hihat &hiHat:buffer
 
 noteEnd
 

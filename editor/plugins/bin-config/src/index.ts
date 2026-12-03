@@ -1,6 +1,6 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
 
-/** Registers the group-local namespace for source-embedded asset strings. */
+/** Registers the group-local namespace for binary config strings. */
 export const binConfigPlugin: EditorPlugin = {
 	id: 'bin-config',
 	setup: ({ store }) =>

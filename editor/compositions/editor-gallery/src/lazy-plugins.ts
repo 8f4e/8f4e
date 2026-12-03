@@ -142,11 +142,16 @@ export function createLazyPluginRegistry({
 				),
 		},
 		{
-			id: 'url-assets',
+			id: 'url-loader',
 			scope: 'project',
-			matches: directives => hasConfig(directives, 'urlAssets'),
-			load: () =>
-				import('@8f4e/editor-plugin-url-assets').then(module => module.createUrlAssetsPlugin({ getMemoryBytes })),
+			matches: directives => hasDirective(directives, 'load'),
+			load: () => import('@8f4e/editor-plugin-url-loader').then(module => module.urlLoaderPlugin),
+		},
+		{
+			id: 'config-size',
+			scope: 'project',
+			matches: directives => hasDirective(directives, 'size'),
+			load: () => import('@8f4e/editor-plugin-config-size').then(module => module.configSizePlugin),
 		},
 
 		{

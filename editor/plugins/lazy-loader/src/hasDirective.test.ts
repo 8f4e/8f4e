@@ -8,9 +8,11 @@ describe('cached directive signals', () => {
 			'; @config customSettings.enabled false',
 			'; @config customSettingsExtra.enabled true',
 			'; @config otherRoot',
+			'; @load bin.kick https://example.com/kick.pcm',
 		]);
 		expect(hasConfig(directives, 'customSettings')).toBe(true);
 		expect(hasConfig(directives, 'otherRoot')).toBe(true);
+		expect(hasConfig(directives, 'bin')).toBe(true);
 		expect(hasConfig(directives, 'custom')).toBe(false);
 		expect(hasConfig(directives, 'missing')).toBe(false);
 	});

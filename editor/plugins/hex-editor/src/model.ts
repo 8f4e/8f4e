@@ -16,7 +16,10 @@ export interface HexEditorState {
 
 export function decodeBytes(encoded: string): Uint8Array | undefined {
 	try {
-		return Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
+		const decoded = atob(encoded);
+		const bytes = new Uint8Array(decoded.length);
+		for (let index = 0; index < bytes.length; index++) bytes[index] = decoded.charCodeAt(index);
+		return bytes;
 	} catch {
 		return undefined;
 	}

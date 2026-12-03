@@ -20,7 +20,10 @@ interface Destination {
 
 function decodeBase64(value: string): Uint8Array | undefined {
 	try {
-		return Uint8Array.from(atob(value), character => character.charCodeAt(0));
+		const decoded = atob(value);
+		const bytes = new Uint8Array(decoded.length);
+		for (let index = 0; index < bytes.length; index++) bytes[index] = decoded.charCodeAt(index);
+		return bytes;
 	} catch {
 		return undefined;
 	}

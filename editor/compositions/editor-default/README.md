@@ -162,8 +162,9 @@ Plot, scope, wave, meter, bars, watch, stack, switch, button, piano, slider, hex
 `@8f4e/editor-plugin-lazy-loader`. The per-editor registry in `src/lazy-plugins.ts` matches cached parsed directives
 and dynamically imports their implementations. Wave matches `@wave`, `@wave2`, and `@wave4`;
 watch matches `@watch` and `@w`, and stack matches `@stack` and `@s`.
-MIDI input, binary asset configuration, and URL assets load when raw `@config midi.*`, `@config bin.*`, or `@config urlAssets.*` directives appear, before their
-schemas are registered. The registry supplies the canvas's navigator and live compiler getters to those factories,
+MIDI input and binary configuration schemas load when raw `@config` or `@load` declarations for their respective
+namespaces appear, before their schemas are registered. The URL loader activates for `@load` and the config size
+plugin activates for `@size`. The registry supplies the canvas's navigator and live compiler getters to MIDI,
 and the compiler's live memory writer to control factories after importing them.
 The loader scans automatically after project changes, including typing, paste, undo/redo, URL and session loads.
 Visual/control plugins use `view` scope and load when their signals appear in the current project level, including
@@ -174,9 +175,9 @@ Imports finish in the background; mounting and initial-project notifications do 
 The `plugins` option replaces the default feature set: pass `[]` to omit feature plugins, or a custom array to select and extend it. The compiler remains installed first. Use `initEditor` from editor-core for a composition without a compiler or with a different compiler plugin.
 Each editor installs and disposes its own plugin effects. See the [plugin contract](../../core/editor-core/README.md#plugins).
 
-`@8f4e/editor-plugin-url-assets` loads on demand from group-scoped `urlAssets` configuration. It owns fetching, caching, memory
-copies, loading-indicator lifecycle, and generated size constants. The default editor supplies a getter for current compiler memory
-bytes, so memory replacement and growth are visible to the plugin without sharing browser-specific context fields.
+`@8f4e/editor-plugin-url-loader` owns fetching, caching, loading-indicator lifecycle, and its read-only config provider.
+`@8f4e/editor-plugin-config-size` contributes byte-size constants; the independent binder owns memory copies
+and receives a getter for live compiler memory bytes.
 
 The deferred set includes `@8f4e/editor-plugin-assertion-markers` for executed assertion indicators.
 `@8f4e/editor-plugin-keyboard-memory` loads lazily from raw `@config keyboard.*` directives anywhere in the project,

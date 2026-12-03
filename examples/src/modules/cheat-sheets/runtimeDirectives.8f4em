@@ -13,8 +13,9 @@ constants runtimeDirectives
 ; @ config color.<path> <value>	Override a named editor color.
 ; @ config font <font>	Change the editor font.
 ; @ config export.fileName <fileName>	Set the export file name for the project.
-; @ config urlAssets.<id>.url <url>	Define a binary asset URL.
-; @ config urlAssets.<id>.memory <memoryId>	Load a binary asset into memory.
+; @ load <configPath> <url>	Load URL bytes as a base64 config value.
+; @ size <configPath> <constantName>	Generate a decoded byte size constant.
+; @ bind <configPath> <memoryId>	Copy binary config into memory.
 ; @ config keyboard.keyCodeMemory <memoryId>	Store keyboard key codes in a module memory.
 ; @ config keyboard.keyPressedMemory <memoryId>	Store pressed-key state in a module memory.
 ; @ config runtime <runtimeId>	Select the runtime backend for the project.

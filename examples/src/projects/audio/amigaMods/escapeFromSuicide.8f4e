@@ -606,7 +606,7 @@ constants env
 const SAMPLE_RATE 48000
 const AUDIO_BUFFER_SIZE 128
 
-; URL asset sizes in bytes
+; Config byte sizes
 ; 'patterns_ch1.bin'
 const ASSET_CH1_SIZE 15360
 ; 'patterns_ch2.bin'
@@ -879,40 +879,72 @@ note
 ; @pos 9 -115
 ; Assets
 ; @tab 22
-; @config urlAssets.baseUrl https://static.8f4e.com/assets/mods/escape_from_suicide/
-; @config urlAssets.sample1.path sample_1.pcm
-; @config urlAssets.sample3.path sample_3.pcm
-; @config urlAssets.sample4.path sample_4.pcm
-; @config urlAssets.sample5.path sample_5.pcm
-; @config urlAssets.sample6.path sample_6.pcm
-; @config urlAssets.sample7.path sample_7.pcm
-; @config urlAssets.sample8.path sample_8.pcm
-; @config urlAssets.sample9.path sample_9.pcm
-; @config urlAssets.sample10.path sample_10.pcm
-; @config urlAssets.sample11.path sample_11.pcm
-; @config urlAssets.sample12.path sample_12.pcm
-; @config urlAssets.sample13.path sample_13.pcm
-; @config urlAssets.sample14.path sample_14.pcm
-; @config urlAssets.sample15.path sample_15.pcm
-; @config urlAssets.sample16.path sample_16.pcm
-; @config urlAssets.sample17.path sample_17.pcm
-; @config urlAssets.sample18.path sample_18.pcm
-; @config urlAssets.sample19.path sample_19.pcm
-; @config urlAssets.sample20.path sample_20.pcm
-; @config urlAssets.sample21.path sample_21.pcm
-; @config urlAssets.sample22.path sample_22.pcm
-; @config urlAssets.sample23.path sample_23.pcm
-; @config urlAssets.sample24.path sample_24.pcm
-; @config urlAssets.sample25.path sample_25.pcm
-; @config urlAssets.sample26.path sample_26.pcm
-; @config urlAssets.sample27.path sample_27.pcm
-; @config urlAssets.sample28.path sample_28.pcm
-; @config urlAssets.sample29.path sample_29.pcm
-; @config urlAssets.sample30.path sample_30.pcm
-; @config urlAssets.ch1.path patterns_ch1.bin
-; @config urlAssets.ch2.path patterns_ch2.bin
-; @config urlAssets.ch3.path patterns_ch3.bin
-; @config urlAssets.ch4.path patterns_ch4.bin
+; @load bin.sample1 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_1.pcm
+; @size bin.sample1 ASSET_SAMPLE1_SIZE
+; @load bin.sample3 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_3.pcm
+; @size bin.sample3 ASSET_SAMPLE3_SIZE
+; @load bin.sample4 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_4.pcm
+; @size bin.sample4 ASSET_SAMPLE4_SIZE
+; @load bin.sample5 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_5.pcm
+; @size bin.sample5 ASSET_SAMPLE5_SIZE
+; @load bin.sample6 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_6.pcm
+; @size bin.sample6 ASSET_SAMPLE6_SIZE
+; @load bin.sample7 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_7.pcm
+; @size bin.sample7 ASSET_SAMPLE7_SIZE
+; @load bin.sample8 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_8.pcm
+; @size bin.sample8 ASSET_SAMPLE8_SIZE
+; @load bin.sample9 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_9.pcm
+; @size bin.sample9 ASSET_SAMPLE9_SIZE
+; @load bin.sample10 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_10.pcm
+; @size bin.sample10 ASSET_SAMPLE10_SIZE
+; @load bin.sample11 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_11.pcm
+; @size bin.sample11 ASSET_SAMPLE11_SIZE
+; @load bin.sample12 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_12.pcm
+; @size bin.sample12 ASSET_SAMPLE12_SIZE
+; @load bin.sample13 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_13.pcm
+; @size bin.sample13 ASSET_SAMPLE13_SIZE
+; @load bin.sample14 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_14.pcm
+; @size bin.sample14 ASSET_SAMPLE14_SIZE
+; @load bin.sample15 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_15.pcm
+; @size bin.sample15 ASSET_SAMPLE15_SIZE
+; @load bin.sample16 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_16.pcm
+; @size bin.sample16 ASSET_SAMPLE16_SIZE
+; @load bin.sample17 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_17.pcm
+; @size bin.sample17 ASSET_SAMPLE17_SIZE
+; @load bin.sample18 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_18.pcm
+; @size bin.sample18 ASSET_SAMPLE18_SIZE
+; @load bin.sample19 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_19.pcm
+; @size bin.sample19 ASSET_SAMPLE19_SIZE
+; @load bin.sample20 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_20.pcm
+; @size bin.sample20 ASSET_SAMPLE20_SIZE
+; @load bin.sample21 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_21.pcm
+; @size bin.sample21 ASSET_SAMPLE21_SIZE
+; @load bin.sample22 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_22.pcm
+; @size bin.sample22 ASSET_SAMPLE22_SIZE
+; @load bin.sample23 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_23.pcm
+; @size bin.sample23 ASSET_SAMPLE23_SIZE
+; @load bin.sample24 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_24.pcm
+; @size bin.sample24 ASSET_SAMPLE24_SIZE
+; @load bin.sample25 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_25.pcm
+; @size bin.sample25 ASSET_SAMPLE25_SIZE
+; @load bin.sample26 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_26.pcm
+; @size bin.sample26 ASSET_SAMPLE26_SIZE
+; @load bin.sample27 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_27.pcm
+; @size bin.sample27 ASSET_SAMPLE27_SIZE
+; @load bin.sample28 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_28.pcm
+; @size bin.sample28 ASSET_SAMPLE28_SIZE
+; @load bin.sample29 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_29.pcm
+; @size bin.sample29 ASSET_SAMPLE29_SIZE
+; @load bin.sample30 https://static.8f4e.com/assets/mods/escape_from_suicide/sample_30.pcm
+; @size bin.sample30 ASSET_SAMPLE30_SIZE
+; @load bin.ch1 https://static.8f4e.com/assets/mods/escape_from_suicide/patterns_ch1.bin
+; @size bin.ch1 ASSET_CH1_SIZE
+; @load bin.ch2 https://static.8f4e.com/assets/mods/escape_from_suicide/patterns_ch2.bin
+; @size bin.ch2 ASSET_CH2_SIZE
+; @load bin.ch3 https://static.8f4e.com/assets/mods/escape_from_suicide/patterns_ch3.bin
+; @size bin.ch3 ASSET_CH3_SIZE
+; @load bin.ch4 https://static.8f4e.com/assets/mods/escape_from_suicide/patterns_ch4.bin
+; @size bin.ch4 ASSET_CH4_SIZE
 
 noteEnd
 
@@ -1201,7 +1233,7 @@ int* row &rowCount1:out
 ; @hide
 use env
 int[] _dat ASSET_CH1_SIZE/4
-; @config urlAssets.ch1.memory _dat
+; @bind bin.ch1 &_dat
 
 loop 8
 push &this
@@ -1265,7 +1297,7 @@ int* row &rowCount1:out
 ; @hide
 use env
 int[] _dat ASSET_CH2_SIZE/4
-; @config urlAssets.ch2.memory _dat
+; @bind bin.ch2 &_dat
 
 loop 8
 push &this
@@ -1329,7 +1361,7 @@ int* row &rowCount1:out
 ; @hide
 use env
 int[] _dat ASSET_CH3_SIZE/4
-; @config urlAssets.ch3.memory _dat
+; @bind bin.ch3 &_dat
 
 loop 8
 push &this
@@ -1393,7 +1425,7 @@ int* row &rowCount1:out
 ; @hide
 use env
 int[] _dat ASSET_CH4_SIZE/4
-; @config urlAssets.ch4.memory _dat
+; @bind bin.ch4 &_dat
 
 loop 8
 push &this
@@ -2169,95 +2201,95 @@ module samplePack1
 use env
 int8[] sample0 1
 int8[] sample1 ASSET_SAMPLE1_SIZE
-; @config urlAssets.sample1.memory sample1
+; @bind bin.sample1 &sample1
 ; @wave &sample1 count(sample1)
 int8[] sample3 ASSET_SAMPLE3_SIZE
-; @config urlAssets.sample3.memory sample3
+; @bind bin.sample3 &sample3
 ; @wave &sample3 count(sample3)
 int8[] sample4 ASSET_SAMPLE4_SIZE
-; @config urlAssets.sample4.memory sample4
+; @bind bin.sample4 &sample4
 ; @wave &sample4 count(sample4)
 int8[] sample5 ASSET_SAMPLE5_SIZE
-; @config urlAssets.sample5.memory sample5
+; @bind bin.sample5 &sample5
 ; @wave &sample5 count(sample5)
 int8[] sample6 ASSET_SAMPLE6_SIZE
-; @config urlAssets.sample6.memory sample6
+; @bind bin.sample6 &sample6
 ; @wave &sample6 count(sample6)
 int8[] sample7 ASSET_SAMPLE7_SIZE
-; @config urlAssets.sample7.memory sample7
+; @bind bin.sample7 &sample7
 ; @wave &sample7 count(sample7)
 int8[] sample8 ASSET_SAMPLE8_SIZE
-; @config urlAssets.sample8.memory sample8
+; @bind bin.sample8 &sample8
 ; @wave &sample8 count(sample8)
 int8[] sample9 ASSET_SAMPLE9_SIZE
-; @config urlAssets.sample9.memory sample9
+; @bind bin.sample9 &sample9
 ; @wave &sample9 count(sample9)
 int8[] sample10 ASSET_SAMPLE10_SIZE
-; @config urlAssets.sample10.memory sample10
+; @bind bin.sample10 &sample10
 ; @wave &sample10 count(sample10)
 int8[] sample11 ASSET_SAMPLE11_SIZE
-; @config urlAssets.sample11.memory sample11
+; @bind bin.sample11 &sample11
 ; @wave &sample11 count(sample11)
 int8[] sample12 ASSET_SAMPLE12_SIZE
-; @config urlAssets.sample12.memory sample12
+; @bind bin.sample12 &sample12
 ; @wave &sample12 count(sample12)
 int8[] sample13 ASSET_SAMPLE13_SIZE
-; @config urlAssets.sample13.memory sample13
+; @bind bin.sample13 &sample13
 ; @wave &sample13 count(sample13)
 int8[] sample14 ASSET_SAMPLE14_SIZE
-; @config urlAssets.sample14.memory sample14
+; @bind bin.sample14 &sample14
 ; @wave &sample14 count(sample14)
 int8[] sample15 ASSET_SAMPLE15_SIZE
-; @config urlAssets.sample15.memory sample15
+; @bind bin.sample15 &sample15
 ; @wave &sample15 count(sample15)
 moduleEnd
 module samplePack2
 ; @pos 491 -7
 use env
 int8[] sample16 ASSET_SAMPLE16_SIZE
-; @config urlAssets.sample16.memory sample16
+; @bind bin.sample16 &sample16
 ; @wave &sample16 count(sample16)
 int8[] sample17 ASSET_SAMPLE17_SIZE
-; @config urlAssets.sample17.memory sample17
+; @bind bin.sample17 &sample17
 ; @wave &sample17 count(sample17)
 int8[] sample18 ASSET_SAMPLE18_SIZE
-; @config urlAssets.sample18.memory sample18
+; @bind bin.sample18 &sample18
 ; @wave &sample18 count(sample18)
 int8[] sample19 ASSET_SAMPLE19_SIZE
-; @config urlAssets.sample19.memory sample19
+; @bind bin.sample19 &sample19
 ; @wave &sample19 count(sample19)
 int8[] sample20 ASSET_SAMPLE20_SIZE
-; @config urlAssets.sample20.memory sample20
+; @bind bin.sample20 &sample20
 ; @wave &sample20 count(sample20)
 int8[] sample21 ASSET_SAMPLE21_SIZE
-; @config urlAssets.sample21.memory sample21
+; @bind bin.sample21 &sample21
 ; @wave &sample21 count(sample21)
 int8[] sample22 ASSET_SAMPLE22_SIZE
-; @config urlAssets.sample22.memory sample22
+; @bind bin.sample22 &sample22
 ; @wave &sample22 count(sample22)
 int8[] sample23 ASSET_SAMPLE23_SIZE
-; @config urlAssets.sample23.memory sample23
+; @bind bin.sample23 &sample23
 ; @wave &sample23 count(sample23)
 int8[] sample24 ASSET_SAMPLE24_SIZE
-; @config urlAssets.sample24.memory sample24
+; @bind bin.sample24 &sample24
 ; @wave &sample24 count(sample24)
 int8[] sample25 ASSET_SAMPLE25_SIZE
-; @config urlAssets.sample25.memory sample25
+; @bind bin.sample25 &sample25
 ; @wave &sample25 count(sample25)
 int8[] sample26 ASSET_SAMPLE26_SIZE
-; @config urlAssets.sample26.memory sample26
+; @bind bin.sample26 &sample26
 ; @wave &sample26 count(sample26)
 int8[] sample27 ASSET_SAMPLE27_SIZE
-; @config urlAssets.sample27.memory sample27
+; @bind bin.sample27 &sample27
 ; @wave &sample27 count(sample27)
 int8[] sample28 ASSET_SAMPLE28_SIZE
-; @config urlAssets.sample28.memory sample28
+; @bind bin.sample28 &sample28
 ; @wave &sample28 count(sample28)
 int8[] sample29 ASSET_SAMPLE29_SIZE
-; @config urlAssets.sample29.memory sample29
+; @bind bin.sample29 &sample29
 ; @wave &sample29 count(sample29)
 int8[] sample30 ASSET_SAMPLE30_SIZE
-; @config urlAssets.sample30.memory sample30
+; @bind bin.sample30 &sample30
 ; @wave &sample30 count(sample30)
 moduleEnd
 module samplePlayer1

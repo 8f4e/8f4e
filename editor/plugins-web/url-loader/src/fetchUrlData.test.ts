@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import fetchUrlAsset from './fetchUrlAsset';
+import fetchUrlData from './fetchUrlData';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -10,9 +10,8 @@ describe('URL asset fetching and caching', () => {
 		const put = vi.fn();
 		vi.stubGlobal('fetch', fetchMock);
 		vi.stubGlobal('caches', { open: vi.fn().mockResolvedValue({ match, put }) });
-		const asset = await fetchUrlAsset('https://example.com/sample.pcm');
-		expect([...new Uint8Array(asset.data)]).toEqual([1, 2]);
-		expect(asset.fileName).toBe('sample.pcm');
+		const asset = await fetchUrlData('https://example.com/sample.pcm');
+		expect([...new Uint8Array(asset)]).toEqual([1, 2]);
 		expect(fetchMock).not.toHaveBeenCalled();
 		expect(put).not.toHaveBeenCalled();
 	});
@@ -21,17 +20,17 @@ describe('URL asset fetching and caching', () => {
 		const put = vi.fn().mockResolvedValue(undefined);
 		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(new Uint8Array([3, 4]))));
 		vi.stubGlobal('caches', { open: vi.fn().mockResolvedValue({ match: vi.fn().mockResolvedValue(undefined), put }) });
-		const asset = await fetchUrlAsset('https://example.com/sample.pcm');
-		expect([...new Uint8Array(asset.data)]).toEqual([3, 4]);
+		const asset = await fetchUrlData('https://example.com/sample.pcm');
+		expect([...new Uint8Array(asset)]).toEqual([3, 4]);
 		expect(put).toHaveBeenCalledWith('https://example.com/sample.pcm', expect.any(Response));
 		expect([...new Uint8Array(await put.mock.calls[0][1].arrayBuffer())]).toEqual([3, 4]);
 	});
 
-	it('fetches directly when CacheStorage is unavailable and resolves relative filenames', async () => {
+	it('fetches directly when CacheStorage is unavailable including relative URLs', async () => {
 		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(new Uint8Array([5]))));
 		vi.stubGlobal('caches', undefined);
 		vi.stubGlobal('location', { href: 'https://example.com/editor/' });
-		expect((await fetchUrlAsset('../sounds/kick.pcm?version=1')).fileName).toBe('kick.pcm');
+		expect([...new Uint8Array(await fetchUrlData('../sounds/kick.pcm?version=1'))]).toEqual([5]);
 	});
 
 	it.each(['opening', 'matching', 'reading', 'writing'])('loads network bytes when %s the cache fails', async stage => {
@@ -47,8 +46,8 @@ describe('URL asset fetching and caching', () => {
 		const fetchMock = vi.fn().mockResolvedValue(new Response(new Uint8Array([3, 4])));
 		vi.stubGlobal('caches', { open });
 		vi.stubGlobal('fetch', fetchMock);
-		const asset = await fetchUrlAsset('https://example.com/sample.pcm');
-		expect([...new Uint8Array(asset.data)]).toEqual([3, 4]);
+		const asset = await fetchUrlData('https://example.com/sample.pcm');
+		expect([...new Uint8Array(asset)]).toEqual([3, 4]);
 		expect(fetchMock).toHaveBeenCalledOnce();
 	});
 
@@ -56,7 +55,7 @@ describe('URL asset fetching and caching', () => {
 		const error = new Error('offline');
 		vi.stubGlobal('caches', { open: vi.fn().mockRejectedValue(new Error('Storage unavailable')) });
 		vi.stubGlobal('fetch', vi.fn().mockRejectedValue(error));
-		await expect(fetchUrlAsset('https://example.com/sample.pcm')).rejects.toBe(error);
+		await expect(fetchUrlData('https://example.com/sample.pcm')).rejects.toBe(error);
 	});
 
 	it('does not start a network request if cancelled during a cache lookup', async () => {
@@ -66,7 +65,7 @@ describe('URL asset fetching and caching', () => {
 		vi.stubGlobal('caches', { open: vi.fn().mockResolvedValue({ match }) });
 		vi.stubGlobal('fetch', fetchMock);
 		const controller = new AbortController();
-		const result = fetchUrlAsset('https://example.com/sample.pcm', controller.signal);
+		const result = fetchUrlData('https://example.com/sample.pcm', controller.signal);
 		await vi.waitFor(() => expect(match).toHaveBeenCalledOnce());
 		controller.abort();
 		finish(undefined);
@@ -82,7 +81,7 @@ describe('URL asset fetching and caching', () => {
 		vi.stubGlobal('caches', undefined);
 		vi.stubGlobal('fetch', fetchMock);
 		const controller = new AbortController();
-		const result = fetchUrlAsset('https://example.com/sample.pcm', controller.signal);
+		const result = fetchUrlData('https://example.com/sample.pcm', controller.signal);
 		await vi.waitFor(() => expect(read).toHaveBeenCalledOnce());
 		expect(fetchMock).toHaveBeenCalledExactlyOnceWith('https://example.com/sample.pcm', { signal: controller.signal });
 		controller.abort();
@@ -94,7 +93,7 @@ describe('URL asset fetching and caching', () => {
 		const put = vi.fn();
 		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 404 })));
 		vi.stubGlobal('caches', { open: vi.fn().mockResolvedValue({ match: vi.fn().mockResolvedValue(undefined), put }) });
-		await expect(fetchUrlAsset('https://example.com/missing.bin')).rejects.toThrow('404');
+		await expect(fetchUrlData('https://example.com/missing.bin')).rejects.toThrow('404');
 		expect(put).not.toHaveBeenCalled();
 	});
 });

@@ -1,8 +1,11 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import initEditor, { type Editor, type EditorPluginContext } from '@8f4e/editor-core';
+import { binConfigPlugin } from '@8f4e/editor-plugin-bin-config';
 import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
 import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
-import { createUrlAssetsPlugin } from '@8f4e/editor-plugin-url-assets';
+import { configSizePlugin } from '@8f4e/editor-plugin-config-size';
+import { createConfigToMemoryBinderPlugin } from '@8f4e/editor-plugin-config-to-memory-binder';
+import { urlLoaderPlugin } from '@8f4e/editor-plugin-url-loader';
 import { createAsciiCanvasRenderer, readAsciiViewport } from '@8f4e/web-ui-testing';
 import { expect, test, vi } from 'vitest';
 
@@ -19,8 +22,9 @@ constants env
 constantsEnd
 note config
 ; @pos 4 40
-; @config urlAssets.sound.url https://example.com/sample.pcm
-; @config urlAssets.sound.memory player:buffer
+; @load bin.sound https://example.com/sample.pcm
+; @size bin.sound ASSET_SOUND_SIZE
+; @bind bin.sound &player:buffer
 noteEnd
 entry main
 module player
@@ -42,7 +46,7 @@ entryEnd`);
 	vi.stubGlobal('caches', undefined);
 	let memory: Uint8Array | undefined;
 	let store!: EditorPluginContext['store'];
-	const plugin = createUrlAssetsPlugin({ getMemoryBytes: () => memory });
+	const plugin = createConfigToMemoryBinderPlugin({ getMemoryBytes: () => memory });
 	let editor: Editor | undefined;
 	try {
 		editor = await initEditor(canvas, {
@@ -51,6 +55,9 @@ entryEnd`);
 			plugins: [
 				configDirectivePlugin,
 				codeRenderingPlugin,
+				binConfigPlugin,
+				urlLoaderPlugin,
+				configSizePlugin,
 				{
 					...plugin,
 					setup: context => {
@@ -63,7 +70,7 @@ entryEnd`);
 		editor.state.editorMode = 'edit';
 		await vi.waitFor(() =>
 			expect(editor!.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toMatchObject([
-				{ id: 'asset:sound', message: 'Loading sound...', status: 'loading' },
+				{ id: 'load:https://example.com/sample.pcm', message: 'Loading bin.sound...', status: 'loading' },
 			])
 		);
 		editor.pauseRendering();

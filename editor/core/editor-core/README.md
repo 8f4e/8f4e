@@ -375,9 +375,10 @@ Their factories receive the input target or navigator and compiler-resource gett
 owns its configuration schema and cleanup. MIDI also owns its WASM instance and export cache; there is no separate
 environment-plugin manager in core.
 
-The URL-assets plugin owns group-scoped `urlAssets` configuration, browser fetching and caching, private asset bytes/metadata,
-memory copies, download-indicator lifecycle, and generated asset-size constants. Its factory receives a getter for current
-runtime memory bytes; the shared plugin context carries no browser resources or binary asset fields.
+The URL loader owns browser fetching and caching, download-indicator lifecycle and its read-only config provider.
+The independent bin-config plugin registers the group-local binary string namespace, config-size generates byte
+size constants, and the config-to-memory-binder plugin receives current runtime memory bytes through an injected getter.
+The shared plugin context carries no browser resources or binary asset fields.
 
 Plugins contribute source to generated `env` constants blocks by replacing their own scope map:
 

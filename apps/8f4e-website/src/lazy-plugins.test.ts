@@ -153,10 +153,11 @@ test.each([false, true])(
 	'recompiles with URL asset size constants after a lazy fetch completes (nested=%s)',
 	async nested => {
 		const assetUrl = `https://example.com/lazy-sized-${nested ? 'group' : 'root'}.pcm`;
-		const config = `; @config urlAssets.sound.url ${assetUrl}
-; @config urlAssets.sound.memory player:buffer`;
+		const config = `; @load bin.sound ${assetUrl}
+; @size bin.sound ASSET_SOUND_SIZE
+; @bind bin.sound &player:buffer`;
 		const moduleId = nested ? 'sampler/player' : 'player';
-		const assetId = nested ? 'sampler/sound' : 'sound';
+		const label = nested ? 'sampler/bin.sound' : 'bin.sound';
 		let finish!: (response: Response) => void;
 		const pending = new Promise<Response>(resolve => {
 			finish = resolve;
@@ -183,7 +184,7 @@ entryEnd`,
 			timeout: 10000,
 		});
 		expect(editor.state.loadingIndicators).toContainEqual(
-			expect.objectContaining({ id: `asset:${assetId}`, message: `Loading ${assetId}...`, status: 'loading' })
+			expect.objectContaining({ id: `load:${assetUrl}`, message: `Loading ${label}...`, status: 'loading' })
 		);
 		finish(new Response(new Uint8Array([1, 2, 3, 4, 5, 6])));
 		await vi.waitFor(
@@ -198,7 +199,7 @@ entryEnd`,
 		expect(editor.state.codeErrors['runtime-directives']).toEqual([]);
 		expect(editor.state.codeErrors.compiler).toEqual([]);
 		expect(editor.state.loadingIndicators).toContainEqual(
-			expect.objectContaining({ id: `asset:${assetId}`, status: 'done' })
+			expect.objectContaining({ id: `load:${assetUrl}`, status: 'done' })
 		);
 		expect(editor.state.project.activeLevel).toBe(editor.state.project.rootLevel);
 		if (nested) {
@@ -239,8 +240,8 @@ entryEnd`,
 				blockId: getEditorBlockId(config),
 				code: [
 					...config.code.slice(0, -1),
-					`; @config urlAssets.sound.url ${assetUrl}`,
-					'; @config urlAssets.sound.memory player:buffer',
+					`; @load bin.sound ${assetUrl}`,
+					'; @bind bin.sound &player:buffer',
 					'noteEnd',
 				],
 			},

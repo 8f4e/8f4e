@@ -2,7 +2,7 @@
   "name": "@8f4e/editor-plugin-bin-config",
   "version": "0.1.0",
   "private": true,
-  "description": "Group-scoped embedded binary asset configuration schema",
+  "description": "Group-scoped binary asset configuration schema",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

@@ -15,7 +15,7 @@ constants env
 ; Auto-generated environment constants
 ; Changes will be overwritten
 
-; URL asset sizes in bytes
+; Config byte sizes
 ; 'lubadh_guitar_3_48khz_16s.raw'
 const ASSET_PIANO_SIZE 921600
 
@@ -52,23 +52,24 @@ noteEnd
 
 note
 ; @pos -123 -46
-; @ config urlAssets.piano.url https://static.8f4e.com/assets/samples/lubadh_aimo4_48khz_16s.raw
-; @ config urlAssets.piano.url https://static.8f4e.com/assets/samples/lubadh_aimo5_48khz_16s.raw
-; @ config urlAssets.piano.url https://static.8f4e.com/assets/samples/lubadh_matthew1_48khz_16s.raw
-; @ config urlAssets.piano.url https://static.8f4e.com/assets/samples/lubadh_matthew4_48khz_16s.raw
-; @ config urlAssets.piano.url https://static.8f4e.com/assets/samples/lubadh_peaceful_48khz_16s.raw
-; @ config urlAssets.piano.url https://static.8f4e.com/assets/samples/lubadh_guitar_1_48khz_16s.raw
-; @ config urlAssets.piano.url https://static.8f4e.com/assets/samples/lubadh_guitar_2_48khz_16s.raw
-; @config urlAssets.piano.url https://static.8f4e.com/assets/samples/lubadh_guitar_3_48khz_16s.raw
-; @ config urlAssets.piano.url https://static.8f4e.com/assets/samples/lubadh_guitar_4_48khz_16s.raw
-; @ config urlAssets.piano.url https://static.8f4e.com/assets/samples/lubadh_guitar_5_48khz_16s.raw
-; @ config urlAssets.piano.url https://static.8f4e.com/assets/samples/lubadh_guitar_6_48khz_16s.raw
-; @ config urlAssets.piano.url https://static.8f4e.com/assets/samples/lubadh_violin_1_48khz_16s.raw
-; @ config urlAssets.piano.url https://static.8f4e.com/assets/samples/lubadh_violin_2_48khz_16s.raw
-; @ config urlAssets.piano.url https://static.8f4e.com/assets/samples/lubadh_violin_3_48khz_16s.raw
-; @ config urlAssets.piano.url https://static.8f4e.com/assets/samples/lubadh_violin_4_48khz_16s.raw
-; @ config urlAssets.piano.url https://static.8f4e.com/assets/samples/lubadh_violin_5_48khz_16s.raw
-; @ config urlAssets.piano.url https://static.8f4e.com/assets/samples/lubadh_violin_6_48khz_16s.raw
+; @ load bin.piano https://static.8f4e.com/assets/samples/lubadh_aimo4_48khz_16s.raw
+; @ load bin.piano https://static.8f4e.com/assets/samples/lubadh_aimo5_48khz_16s.raw
+; @ load bin.piano https://static.8f4e.com/assets/samples/lubadh_matthew1_48khz_16s.raw
+; @ load bin.piano https://static.8f4e.com/assets/samples/lubadh_matthew4_48khz_16s.raw
+; @ load bin.piano https://static.8f4e.com/assets/samples/lubadh_peaceful_48khz_16s.raw
+; @ load bin.piano https://static.8f4e.com/assets/samples/lubadh_guitar_1_48khz_16s.raw
+; @ load bin.piano https://static.8f4e.com/assets/samples/lubadh_guitar_2_48khz_16s.raw
+; @load bin.piano https://static.8f4e.com/assets/samples/lubadh_guitar_3_48khz_16s.raw
+; @size bin.piano ASSET_PIANO_SIZE
+; @ load bin.piano https://static.8f4e.com/assets/samples/lubadh_guitar_4_48khz_16s.raw
+; @ load bin.piano https://static.8f4e.com/assets/samples/lubadh_guitar_5_48khz_16s.raw
+; @ load bin.piano https://static.8f4e.com/assets/samples/lubadh_guitar_6_48khz_16s.raw
+; @ load bin.piano https://static.8f4e.com/assets/samples/lubadh_violin_1_48khz_16s.raw
+; @ load bin.piano https://static.8f4e.com/assets/samples/lubadh_violin_2_48khz_16s.raw
+; @ load bin.piano https://static.8f4e.com/assets/samples/lubadh_violin_3_48khz_16s.raw
+; @ load bin.piano https://static.8f4e.com/assets/samples/lubadh_violin_4_48khz_16s.raw
+; @ load bin.piano https://static.8f4e.com/assets/samples/lubadh_violin_5_48khz_16s.raw
+; @ load bin.piano https://static.8f4e.com/assets/samples/lubadh_violin_6_48khz_16s.raw
 noteEnd
 
 note
@@ -87,7 +88,7 @@ module pcmPlayer
 use env
 
 int16[] buffer ASSET_PIANO_SIZE/2
-; @config urlAssets.piano.memory buffer
+; @bind bin.piano &buffer
 int16* playhead &buffer
 float out
 
