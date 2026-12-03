@@ -4,6 +4,7 @@ import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { EditorCodeBlock } from '@8f4e/editor-state-types';
 import { getProjectGroups } from '@8f4e/language-spec';
 import { afterEach, describe, expect, it } from 'vitest';
+import { setSourceCaret } from '~/index';
 import initState, {
 	applyCodeBlockSourceEdits,
 	insertCodeBlocks,
@@ -152,8 +153,7 @@ describe('cached directive records', () => {
 		store.set('project.activeLevel.selectedBlock', block);
 		const tabStops = block.tabStopsByLine;
 		expect(tabStops).toEqual([[], [8], [8], [8]]);
-		store.set('project.activeLevel.selectedBlock.focus.row', 2);
-		store.set('project.activeLevel.selectedBlock.focus.col', 1);
+		setSourceCaret(store, 2, 1);
 		events.dispatch('gridSizeChanged');
 		expect(block.tabStopsByLine).toBe(tabStops);
 		const received: number[][][] = [];

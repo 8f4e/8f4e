@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { resolvePalette, toPaletteBytes } from '@8f4e/editor-palette';
+import { setSourceCaret } from '@8f4e/editor-state';
 import { createMockCodeBlock, createMockEventDispatcher, createMockState } from '@8f4e/editor-state-testing';
 import createStateManager from '@8f4e/state-manager';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -431,7 +432,7 @@ describe('web-ui init', () => {
 		events.dispatch.mockClear();
 		view.renderFrame(1000);
 		store.set('project.activeLevel.selectedBlock', block);
-		store.set('project.activeLevel.selectedBlock.focus.row', 1);
+		setSourceCaret(store, 1, 0);
 		view.renderFrame(1100);
 		const { viewport, blockPositions } = onBackground.mock.lastCall![0];
 		expect(viewport).toBe(onLayer.mock.lastCall![0].viewport);

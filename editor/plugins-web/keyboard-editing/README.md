@@ -21,7 +21,7 @@ focused widget through `focusedGapKeyDown`. Its owner explicitly calls `leaveFoc
 paste do not edit the source. While a gap owns focus there is no source caret, and the widget is responsible for
 its own caret. Core retains the previous visual column for restoring the source caret on release.
 Mutations calculate their resulting caret position directly. Shared source positions and tab geometry
-remain core services. Row and column are published together as one cursor update. Tab stops come from the
+remain core services. `setSourceCaret` publishes the row, column, and settled vertical position together. Tab stops come from the
 selected block's source-prepared `tabStopsByLine`; moving the caret does not reparse tab directives. Each installation
 prepares the caret's horizontal position from the source column, tab stops,
 line-number gutter, and grid width when its editing implementation loads, when the selection or cursor changes,

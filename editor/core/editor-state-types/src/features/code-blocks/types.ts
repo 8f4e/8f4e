@@ -82,8 +82,6 @@ export interface SourceCaret {
 	row: number;
 	/** Block-local vertical position in pixels. */
 	y: number;
-	focusTarget?: never;
-	visualColumn?: never;
 }
 
 export interface CodeBlockGapFocus {
@@ -93,9 +91,6 @@ export interface CodeBlockGapFocus {
 	visualColumn: number;
 	/** Last resolved gap anchor, used if the gap is removed. */
 	sourceLineIndex: number;
-	row?: never;
-	col?: never;
-	y?: never;
 }
 
 export type CodeBlockFocus = SourceCaret | CodeBlockGapFocus;

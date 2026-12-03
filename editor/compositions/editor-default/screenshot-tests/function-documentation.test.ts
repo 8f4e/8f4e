@@ -3,6 +3,7 @@ import initEditor, { type EditorPluginContext } from '@8f4e/editor-core';
 import { codeBlockBackgroundPlugin } from '@8f4e/editor-plugin-code-block-background';
 import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
 import { tooltipsPlugin } from '@8f4e/editor-plugin-tooltips';
+import { setSourceCaret } from '@8f4e/editor-state';
 import lerpSource from '@8f4e/stdlib/std/math/lerp.8f4e?raw';
 import { Engine } from 'glugglugglug';
 import { expect, test, vi } from 'vitest';
@@ -56,9 +57,10 @@ entryEnd`);
 			memoryGeneration: 1,
 		});
 		store.set('project.activeLevel.selectedBlock', block);
-		store.set(
-			'project.activeLevel.selectedBlock.focus.row',
-			block.code.findIndex(line => line.startsWith('call '))
+		setSourceCaret(
+			store,
+			block.code.findIndex(line => line.startsWith('call ')),
+			0
 		);
 		store.set('viewport.x', 0);
 		store.set('viewport.y', 0);

@@ -1,3 +1,4 @@
+import { getTestSourceCaret } from '@8f4e/editor-state-testing';
 import type { EditorCodeBlock, NavigateCodeBlockEvent } from '@8f4e/editor-state-types';
 import createStateManager from '@8f4e/state-manager';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -97,30 +98,26 @@ describe('codeBlockNavigation', () => {
 	it('should align the target highlighted line during horizontal navigation', () => {
 		selectedBlock.code = ['zero', 'one', 'two', 'three'];
 		selectedBlock.displayModel = buildDisplayModel(selectedBlock.code, { isExpandedForEditing: true });
-		selectedBlock.focus.row = 2;
-		selectedBlock.focus.col = 3;
-		selectedBlock.focus.y = 2 * state.viewport.hGrid;
+		selectedBlock.focus = { kind: 'source', row: 2, col: 3, y: 2 * state.viewport.hGrid };
 
 		rightBlock.code = ['a', 'bb', 'ccc', 'dddd', 'eeeee'];
 		rightBlock.displayModel = buildDisplayModel(rightBlock.code, { isExpandedForEditing: true });
-		rightBlock.focus.row = 0;
-		rightBlock.focus.col = 0;
+		getTestSourceCaret(rightBlock).row = 0;
+		getTestSourceCaret(rightBlock).col = 0;
 
 		registerBlockNavigation(createStateManager(state), events);
 
 		onNavigateCodeBlockHandler({ direction: 'right' });
 
 		expect(state.project.activeLevel.selectedBlock).toBe(rightBlock);
-		expect(rightBlock.focus.row).toBe(2);
-		expect(rightBlock.focus.col).toBe(3);
-		expect(rightBlock.focus.y).toBe(2 * state.viewport.hGrid);
+		expect(rightBlock.focus).toMatchObject({ kind: 'source', row: 2, col: 3, y: 2 * state.viewport.hGrid });
 	});
 
 	it('should navigate up when navigateCodeBlock event with up direction is dispatched', () => {
 		// Initialize the effect
 		registerBlockNavigation(createStateManager(state), events);
-		selectedBlock.focus.row = 0;
-		selectedBlock.focus.y = 0;
+		getTestSourceCaret(selectedBlock).row = 0;
+		getTestSourceCaret(selectedBlock).y = 0;
 
 		onNavigateCodeBlockHandler({ direction: 'up' });
 		expect(state.project.activeLevel.selectedBlock).toBe(upBlock);
@@ -131,8 +128,8 @@ describe('codeBlockNavigation', () => {
 		registerBlockNavigation(createStateManager(state), events);
 		selectedBlock.code = ['zero', 'one', 'two', 'three'];
 		selectedBlock.displayModel = buildDisplayModel(selectedBlock.code, { isExpandedForEditing: true });
-		selectedBlock.focus.row = 3;
-		selectedBlock.focus.y = 3 * state.viewport.hGrid;
+		getTestSourceCaret(selectedBlock).row = 3;
+		getTestSourceCaret(selectedBlock).y = 3 * state.viewport.hGrid;
 
 		onNavigateCodeBlockHandler({ direction: 'down' });
 		expect(state.project.activeLevel.selectedBlock).toBe(downBlock);
@@ -141,16 +138,13 @@ describe('codeBlockNavigation', () => {
 	it('should move to the first line of the current block before navigating upward', () => {
 		selectedBlock.code = ['zero', 'one', 'two', 'three'];
 		selectedBlock.displayModel = buildDisplayModel(selectedBlock.code, { isExpandedForEditing: true });
-		selectedBlock.focus.row = 2;
-		selectedBlock.focus.col = 2;
-		selectedBlock.focus.y = 2 * state.viewport.hGrid;
+		selectedBlock.focus = { kind: 'source', row: 2, col: 2, y: 2 * state.viewport.hGrid };
 
 		const result = navigateToCodeBlockInDirection(createStateManager(state), 'up', events);
 
 		expect(result).toBe(true);
 		expect(state.project.activeLevel.selectedBlock).toBe(selectedBlock);
-		expect(selectedBlock.focus.row).toBe(0);
-		expect(selectedBlock.focus.y).toBe(0);
+		expect(selectedBlock.focus).toMatchObject({ kind: 'source', row: 0, y: 0 });
 		expect(state.viewport.y).toBe(-176);
 		expect(events.dispatch).toHaveBeenCalledWith(
 			'viewportChanged',
@@ -163,35 +157,30 @@ describe('codeBlockNavigation', () => {
 	it('should update the selected block cursor through the store during vertical navigation', () => {
 		selectedBlock.code = ['zero', 'one', 'two', 'three'];
 		selectedBlock.displayModel = buildDisplayModel(selectedBlock.code, { isExpandedForEditing: true });
-		selectedBlock.focus.row = 2;
-		selectedBlock.focus.col = 2;
-		selectedBlock.focus.y = 2 * state.viewport.hGrid;
+		selectedBlock.focus = { kind: 'source', row: 2, col: 2, y: 2 * state.viewport.hGrid };
 
 		const store = createStateManager(state);
 		const onSelectedRowChanged = vi.fn();
-		store.subscribe('project.activeLevel.selectedBlock.focus.row', onSelectedRowChanged);
+		store.subscribe('project.activeLevel.selectedBlock.focus', onSelectedRowChanged);
 
 		const result = navigateToCodeBlockInDirection(store, 'up', events);
 
 		expect(result).toBe(true);
 		expect(state.project.activeLevel.selectedBlock).toBe(selectedBlock);
-		expect(selectedBlock.focus.row).toBe(0);
-		expect(onSelectedRowChanged).toHaveBeenCalledWith(0);
+		expect(selectedBlock.focus).toMatchObject({ kind: 'source', row: 0 });
+		expect(onSelectedRowChanged).toHaveBeenCalledWith({ kind: 'source', row: 0, col: 2, y: 0 });
 	});
 
 	it('should move to the last line of the current block before navigating downward', () => {
 		selectedBlock.code = ['zero', 'one', 'two', 'three'];
 		selectedBlock.displayModel = buildDisplayModel(selectedBlock.code, { isExpandedForEditing: true });
-		selectedBlock.focus.row = 1;
-		selectedBlock.focus.col = 1;
-		selectedBlock.focus.y = state.viewport.hGrid;
+		selectedBlock.focus = { kind: 'source', row: 1, col: 1, y: state.viewport.hGrid };
 
 		const result = navigateToCodeBlockInDirection(createStateManager(state), 'down', events);
 
 		expect(result).toBe(true);
 		expect(state.project.activeLevel.selectedBlock).toBe(selectedBlock);
-		expect(selectedBlock.focus.row).toBe(3);
-		expect(selectedBlock.focus.y).toBe(3 * state.viewport.hGrid);
+		expect(selectedBlock.focus).toMatchObject({ kind: 'source', row: 3, y: 3 * state.viewport.hGrid });
 		expect(state.viewport.y).toBe(-128);
 		expect(events.dispatch).toHaveBeenCalledWith(
 			'viewportChanged',
@@ -204,53 +193,41 @@ describe('codeBlockNavigation', () => {
 	it('should select the bottom row of the block above after the current top row is highlighted', () => {
 		selectedBlock.code = ['zero', 'one', 'two', 'three'];
 		selectedBlock.displayModel = buildDisplayModel(selectedBlock.code, { isExpandedForEditing: true });
-		selectedBlock.focus.row = 0;
-		selectedBlock.focus.col = 2;
-		selectedBlock.focus.y = 0;
+		selectedBlock.focus = { kind: 'source', row: 0, col: 2, y: 0 };
 
 		upBlock.code = ['a', 'bb', 'ccc'];
 		upBlock.displayModel = buildDisplayModel(upBlock.code, { isExpandedForEditing: true });
-		upBlock.focus.row = 0;
-		upBlock.focus.col = 0;
-		upBlock.focus.y = 0;
+		upBlock.focus = { kind: 'source', row: 0, col: 0, y: 0 };
 
 		const result = navigateToCodeBlockInDirection(createStateManager(state), 'up', events);
 
 		expect(result).toBe(true);
 		expect(state.project.activeLevel.selectedBlock).toBe(upBlock);
-		expect(upBlock.focus.row).toBe(2);
-		expect(upBlock.focus.col).toBe(2);
-		expect(upBlock.focus.y).toBe(2 * state.viewport.hGrid);
+		expect(upBlock.focus).toMatchObject({ kind: 'source', row: 2, col: 2, y: 2 * state.viewport.hGrid });
 	});
 
 	it('should select the top row of the block below after the current bottom row is highlighted', () => {
 		selectedBlock.code = ['zero', 'one', 'two', 'three'];
 		selectedBlock.displayModel = buildDisplayModel(selectedBlock.code, { isExpandedForEditing: true });
-		selectedBlock.focus.row = 3;
-		selectedBlock.focus.col = 3;
-		selectedBlock.focus.y = 3 * state.viewport.hGrid;
+		selectedBlock.focus = { kind: 'source', row: 3, col: 3, y: 3 * state.viewport.hGrid };
 
 		downBlock.code = ['a', 'bb', 'ccc'];
 		downBlock.displayModel = buildDisplayModel(downBlock.code, { isExpandedForEditing: true });
-		downBlock.focus.row = 2;
-		downBlock.focus.col = 1;
-		downBlock.focus.y = 2 * state.viewport.hGrid;
+		downBlock.focus = { kind: 'source', row: 2, col: 1, y: 2 * state.viewport.hGrid };
 
 		const result = navigateToCodeBlockInDirection(createStateManager(state), 'down', events);
 
 		expect(result).toBe(true);
 		expect(state.project.activeLevel.selectedBlock).toBe(downBlock);
-		expect(downBlock.focus.row).toBe(0);
-		expect(downBlock.focus.col).toBe(1);
-		expect(downBlock.focus.y).toBe(0);
+		expect(downBlock.focus).toMatchObject({ kind: 'source', row: 0, col: 1, y: 0 });
 	});
 
 	it('should center viewport on the newly selected highlighted line', () => {
 		// Initialize the effect
 		registerBlockNavigation(createStateManager(state), events);
 
-		selectedBlock.focus.y = state.viewport.hGrid;
-		rightBlock.focus.y = 5 * state.viewport.hGrid;
+		getTestSourceCaret(selectedBlock).y = state.viewport.hGrid;
+		getTestSourceCaret(rightBlock).y = 5 * state.viewport.hGrid;
 
 		onNavigateCodeBlockHandler({ direction: 'right' });
 
@@ -328,7 +305,7 @@ describe('codeBlockNavigation', () => {
 		});
 
 		it('should center viewport on the jumped-to code block', () => {
-			downBlock.focus.y = 3 * state.viewport.hGrid;
+			getTestSourceCaret(downBlock).y = 3 * state.viewport.hGrid;
 
 			jumpToCodeBlock(createStateManager(state), 4, events);
 

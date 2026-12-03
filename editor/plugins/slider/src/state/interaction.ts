@@ -10,6 +10,7 @@ import type {
 	MemoryWriter,
 } from '@8f4e/editor-state-types';
 import { INPUT_LAYERS } from '@8f4e/editor-state-types';
+import { steppedValue } from '../helpers/steppedValue';
 import type { Slider } from '../types';
 
 interface ActiveSlider {
@@ -29,9 +30,6 @@ export function registerSliderInteraction(
 	let activeSlider: ActiveSlider | null = null;
 
 	const writeSliderValue = (slider: Slider, value: number) => {
-		if (slider.step !== undefined) {
-			value = slider.min + Math.round((value - slider.min) / slider.step) * slider.step;
-		}
 		const lowerBound = Math.min(slider.min, slider.max);
 		const upperBound = Math.max(slider.min, slider.max);
 		writeMemory(slider.target, Math.max(lowerBound, Math.min(upperBound, value)));
@@ -41,7 +39,11 @@ export function registerSliderInteraction(
 		const relativeX = x - (codeBlock.x + slider.x - state.viewport.x);
 		const normalizedValue = Math.max(0, Math.min(1, relativeX / slider.width));
 
-		writeSliderValue(slider, slider.min + normalizedValue * (slider.max - slider.min));
+		const value = slider.min + normalizedValue * (slider.max - slider.min);
+		writeSliderValue(
+			slider,
+			slider.step === undefined ? value : steppedValue(slider.min, slider.max, slider.step, value)
+		);
 	};
 
 	const onFocusedGapKeyDown = (event: FocusedGapKeyDownEvent) => {
@@ -61,9 +63,13 @@ export function registerSliderInteraction(
 		const value = readValue(slider);
 		if (value === undefined || slider.min === slider.max) return;
 		const range = slider.max - slider.min;
-		const step = slider.step ?? (slider.read.spec.isInteger ? 1 : Math.abs(range) / 100);
-		const direction = (event.key === 'ArrowRight' ? 1 : -1) * Math.sign(range);
-		writeSliderValue(slider, value + direction * step);
+		const move = event.key === 'ArrowRight' ? 1 : -1;
+		if (slider.step !== undefined) {
+			writeSliderValue(slider, steppedValue(slider.min, slider.max, slider.step, value, move));
+		} else {
+			const step = slider.read.spec.isInteger ? 1 : Math.abs(range) / 100;
+			writeSliderValue(slider, value + move * Math.sign(range) * step);
+		}
 	};
 
 	const onCodeBlockPointerDown = (event: CodeBlockPointerDownEvent) => {

@@ -5,6 +5,8 @@ import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
 import { createKeyboardEditingPlugin } from '@8f4e/editor-plugin-keyboard-editing';
 import { createMouseInputPlugin } from '@8f4e/editor-plugin-mouse-input';
 import { createSliderPlugin } from '@8f4e/editor-plugin-slider';
+import { setSourceCaret } from '@8f4e/editor-state';
+import { getTestSourceCaret } from '@8f4e/editor-state-testing';
 import { Engine } from 'glugglugglug';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -68,11 +70,11 @@ entryEnd`);
 		store.set('viewport.y', 8 * state.viewport.hGrid);
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'controls')!;
 		store.set('project.activeLevel.selectedBlock', block);
-		store.set('project.activeLevel.selectedBlock.focus', { kind: 'source', row: 3, col: 2, y: 0 });
+		setSourceCaret(store, 3, 2);
 		canvas.focus();
 		const revision = state.projectChange.revision;
 		await userEvent.keyboard('{ArrowDown}{ArrowRight}');
-		expect(block.focus.focusTarget).toBe(block.gaps[0].focusTarget);
+		expect(block.focus).toMatchObject({ kind: 'gap', focusTarget: block.gaps[0].focusTarget });
 		expect(values[address]).toBeCloseTo(0.3);
 		expect(block.focus).toEqual({
 			kind: 'gap',
@@ -84,34 +86,34 @@ entryEnd`);
 		await expect(canvas).toMatchScreenshot('focused-slider');
 		await userEvent.keyboard('{ArrowLeft}{ArrowDown}');
 		expect(values[address]).toBeCloseTo(0.2);
-		expect(block.focus.focusTarget).toBeUndefined();
+		expect(block.focus.kind).toBe('source');
 		expect(block.focus).toMatchObject({ kind: 'source', row: 4, col: 2 });
 		await userEvent.keyboard('{ArrowUp}');
-		expect(block.focus.focusTarget).toBe(block.gaps[0].focusTarget);
+		expect(block.focus).toMatchObject({ kind: 'gap', focusTarget: block.gaps[0].focusTarget });
 		const gap = block.gaps[0];
 		const sliderPoint = {
 			x: block.x - state.viewport.x + 60,
 			y: block.y - state.viewport.y + gap.startGridRow * state.viewport.hGrid + 8,
 		};
 		await userEvent.click(canvas, { position: sliderPoint });
-		expect(block.focus.focusTarget).toBe(gap.focusTarget);
+		expect(block.focus).toMatchObject({ kind: 'gap', focusTarget: gap.focusTarget });
 		await userEvent.click(canvas, {
 			position: { x: block.x - state.viewport.x + 40, y: block.y - state.viewport.y + state.viewport.hGrid + 8 },
 		});
-		expect(block.focus.focusTarget).toBeUndefined();
-		const previousColumn = block.focus.col;
+		expect(block.focus.kind).toBe('source');
+		const previousColumn = getTestSourceCaret(block).col;
 		await userEvent.click(canvas, { position: { x: 350, y: 180 } });
 		expect(state.project.activeLevel.selectedBlock).toBeUndefined();
 		await userEvent.click(canvas, { position: sliderPoint });
 		expect(state.project.activeLevel.selectedBlock).toBe(block);
-		expect(block.focus.focusTarget).toBe(gap.focusTarget);
+		expect(block.focus).toMatchObject({ kind: 'gap', focusTarget: gap.focusTarget });
 		expect(block.focus).toMatchObject({ kind: 'gap', sourceLineIndex: 3 });
 		expect(block.focus).not.toHaveProperty('row');
 		const valueAfterClick = values[address];
 		await userEvent.keyboard('{ArrowRight}');
 		expect(values[address]).toBeCloseTo(valueAfterClick + 0.1);
 		await userEvent.keyboard('{Escape}');
-		expect(block.focus.focusTarget).toBeUndefined();
+		expect(block.focus.kind).toBe('source');
 		expect(block.focus).toMatchObject({ kind: 'source', row: 3, col: previousColumn });
 		expect(state.projectChange.revision).toBe(revision);
 	} finally {

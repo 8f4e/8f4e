@@ -3,6 +3,7 @@ import initEditor, { type EditorPluginContext } from '@8f4e/editor-core';
 import { codeBlockBackgroundPlugin } from '@8f4e/editor-plugin-code-block-background';
 import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
 import { stackProducersPlugin } from '@8f4e/editor-plugin-stack-producers';
+import { setSourceCaret } from '@8f4e/editor-state';
 import { Engine } from 'glugglugglug';
 import { expect, test } from 'vitest';
 
@@ -58,10 +59,10 @@ entryEnd`);
 			memoryGeneration: 1,
 		});
 		store.set('project.activeLevel.selectedBlock', block);
-		store.set('project.activeLevel.selectedBlock.focus.row', 11);
+		setSourceCaret(store, 11, 0);
 		editor.renderFrame();
 		await expect(canvas).toMatchScreenshot('conditional-result-producers');
-		store.set('project.activeLevel.selectedBlock.focus.row', 4);
+		setSourceCaret(store, 4, 0);
 		const contribution = layout.createContribution();
 		contribution.update(block, { gaps: [{ sourceLineIndex: 2, heightInRows: 1 }] });
 		editor.renderFrame();

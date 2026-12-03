@@ -7,7 +7,14 @@ import type { Slider } from '../types';
 
 const HANDLE_LABEL = textToGlyphIds('░');
 
-export function drawSliders(engine: DrawContext, state: State, sliders: Slider[], memoryViews: MemoryViews): void {
+export type DrawableSlider = Pick<Slider, 'x' | 'y' | 'width' | 'height' | 'read' | 'min' | 'max'>;
+
+export function drawSliders(
+	engine: DrawContext,
+	state: State,
+	sliders: readonly DrawableSlider[],
+	memoryViews: MemoryViews
+): void {
 	for (const { x, y, width, height, read, min, max } of sliders) {
 		const value = readNumericValue(read, memoryViews);
 		if (value === undefined || min === max) {

@@ -6,6 +6,7 @@ import initState, {
 	insertCodeBlocks,
 	serializeToProject,
 	setGridSize,
+	setSourceCaret,
 } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { EditorCodeBlock, EditorProjectSnapshot, ProjectChange, State } from '@8f4e/editor-state-types';
@@ -203,7 +204,7 @@ describe('history tracking with real project mutations', () => {
 		// schedule a history snapshot that wiped the redo stack after 1s.
 		store.set('project.activeLevel.selectedBlock', currentModule());
 		store.set('project.activeLevel.selectedBlock.code', currentModule().code);
-		store.set('project.activeLevel.selectedBlock.focus.row', 2);
+		setSourceCaret(store, 2, 0);
 		await vi.advanceTimersByTimeAsync(2000);
 
 		expectNoHistoryAction({ state, events }, 'undo');
@@ -486,8 +487,8 @@ describe('history tracking with real project mutations', () => {
 	it('records nothing for selection, caret movement, or repeated selection alone', async () => {
 		store.set('project.activeLevel.selectedBlock', block);
 		store.set('project.activeLevel.selectedBlock', block);
-		store.set('project.activeLevel.selectedBlock.focus.row', 2);
-		store.set('project.activeLevel.selectedBlock.focus.row', 1);
+		setSourceCaret(store, 2, 0);
+		setSourceCaret(store, 1, 0);
 		await vi.advanceTimersByTimeAsync(3000);
 
 		expect(state.projectChange.revision).toBe(baselineRevision);

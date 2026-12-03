@@ -1,7 +1,8 @@
 import { EventEmitter } from 'node:events';
 import type { EditorCodeBlock, State } from '@8f4e/editor-core';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import { createMockCodeBlock, createMockState } from '@8f4e/editor-state-testing';
+import { setSourceCaret } from '@8f4e/editor-state';
+import { createMockCodeBlock, createMockState, getTestSourceCaret } from '@8f4e/editor-state-testing';
 import createStateManager from '@8f4e/state-manager';
 import { textToGlyphIds } from '@8f4e/web-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -72,7 +73,7 @@ describe('editing caret presentation', () => {
 		// A tab reaches column 4; the following character reaches 5, plus four gutter cells.
 		expect(draw.drawGlyphs).toHaveBeenLastCalledWith(72, 96, textToGlyphIds('_'), PALETTE_INDICES.inkBase);
 		state.viewport.vGrid = 12;
-		block.focus.y = 144;
+		getTestSourceCaret(block).y = 144;
 		events.dispatch('codeBlockLayoutsChanged', {
 			level: state.project.activeLevel,
 			codeBlocks: [block],
@@ -89,7 +90,7 @@ describe('editing caret presentation', () => {
 		expect(draw.drawGlyphs).toHaveBeenLastCalledWith(156, 144, textToGlyphIds('_'), PALETTE_INDICES.inkBase);
 		block.code[0] = '; @tab 16';
 		block.tabStopsByLine = [[16], [16]];
-		block.focus.col = 1;
+		getTestSourceCaret(block).col = 1;
 		block.lineNumberColumnWidth = 3;
 		events.dispatch('codeBlockLayoutsChanged', {
 			level: state.project.activeLevel,
@@ -116,7 +117,7 @@ describe('editing caret presentation', () => {
 		expect(draw.drawGlyphs).toHaveBeenCalledTimes(5);
 		expect(draw.drawGlyphs).toHaveBeenLastCalledWith(64, 16, textToGlyphIds('_'), PALETTE_INDICES.inkBase);
 		expect(readSource).not.toHaveBeenCalled();
-		block.focus.col = 3;
+		getTestSourceCaret(block).col = 3;
 		events.dispatch('codeBlockLayoutsChanged', {
 			level: state.project.activeLevel,
 			codeBlocks: [block],
@@ -145,11 +146,11 @@ describe('editing caret presentation', () => {
 		const { store, draw, context, presentation } = setup(state, block);
 		presentation.drawCaret(context);
 		expect(draw.drawGlyphs).toHaveBeenLastCalledWith(56, 16, textToGlyphIds('_'), PALETTE_INDICES.inkBase);
-		store.set('project.activeLevel.selectedBlock.focus.col', 2);
+		setSourceCaret(store, 1, 2);
 		presentation.drawCaret(context);
 		expect(draw.drawGlyphs).toHaveBeenLastCalledWith(64, 16, textToGlyphIds('_'), PALETTE_INDICES.inkBase);
 		presentation.dispose();
-		store.set('project.activeLevel.selectedBlock.focus.col', 3);
+		setSourceCaret(store, 1, 3);
 		presentation.drawCaret(context);
 		expect(draw.drawGlyphs).toHaveBeenLastCalledWith(64, 16, textToGlyphIds('_'), PALETTE_INDICES.inkBase);
 	});
@@ -170,7 +171,7 @@ describe('editing caret presentation', () => {
 		second.presentation.drawCaret(second.context);
 		expect(second.draw.drawGlyphs).toHaveBeenLastCalledWith(56, 32, textToGlyphIds('_'), PALETTE_INDICES.inkBase);
 		first.presentation.dispose();
-		secondBlock.focus.col = 2;
+		getTestSourceCaret(secondBlock).col = 2;
 		second.events.dispatch('codeBlockLayoutsChanged', {
 			level: second.state.project.activeLevel,
 			codeBlocks: [secondBlock],

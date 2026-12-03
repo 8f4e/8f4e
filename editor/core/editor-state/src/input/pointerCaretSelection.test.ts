@@ -56,7 +56,7 @@ describe('pointer caret selection', () => {
 		if (editorMode === 'edit') events.dispatch('enterEditMode');
 		store.set('project.activeLevel.selectedBlock', selectedBlock);
 		const onSelectedRowChanged = vi.fn();
-		store.subscribe('project.activeLevel.selectedBlock.focus.row', onSelectedRowChanged);
+		store.subscribe('project.activeLevel.selectedBlock.focus', onSelectedRowChanged);
 
 		events.dispatch('codeBlockPointerDown', {
 			relativeX: 8 * 8,
@@ -66,7 +66,7 @@ describe('pointer caret selection', () => {
 
 		expect(state.editorMode).toBe(editorMode);
 		expect(selectedBlock.focus).toEqual({ kind: 'source', row: 1, col: 2, y: 16 });
-		expect(onSelectedRowChanged).toHaveBeenCalledWith(1);
+		expect(onSelectedRowChanged).toHaveBeenCalledWith({ kind: 'source', row: 1, col: 2, y: 16 });
 	});
 
 	it('keeps folded source selection and gap geometry available without an editing plugin', () => {

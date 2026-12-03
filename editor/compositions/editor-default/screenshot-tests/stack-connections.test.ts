@@ -4,6 +4,7 @@ import { codeBlockBackgroundPlugin } from '@8f4e/editor-plugin-code-block-backgr
 import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
 import { stackConnectionsPlugin } from '@8f4e/editor-plugin-stack-connections';
 import { stackProducersPlugin } from '@8f4e/editor-plugin-stack-producers';
+import { setSourceCaret } from '@8f4e/editor-state';
 import { Engine } from 'glugglugglug';
 import { expect, test } from 'vitest';
 
@@ -70,8 +71,7 @@ functionEnd int`);
 			memoryGeneration: 1,
 		});
 		store.set('project.activeLevel.selectedBlock', block);
-		const select = (instruction: string) =>
-			store.set('project.activeLevel.selectedBlock.focus.row', block.code.indexOf(instruction));
+		const select = (instruction: string) => setSourceCaret(store, block.code.indexOf(instruction), 0);
 		select('call sum3');
 		const contribution = layout.createContribution();
 		try {

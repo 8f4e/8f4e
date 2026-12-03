@@ -1,6 +1,7 @@
 import initEditor, { type Editor, type EditorPluginContext } from '@8f4e/editor-core';
 import { createDefaultEditorPlugins } from '@8f4e/editor-default';
 import { EMPTY_DEFAULT_PROJECT } from '@8f4e/editor-state';
+import { getTestSourceCaret } from '@8f4e/editor-state-testing';
 import { createAsciiCanvasRenderer, readAsciiViewport } from '@8f4e/web-ui-testing';
 import { afterEach, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -69,12 +70,12 @@ test('Ctrl/Cmd+V pastes plain text into the selected block through native clipbo
 		})
 		.toBe('target');
 	const block = target();
-	const { row, col } = block.focus;
+	const { row, col } = getTestSourceCaret(block);
 	const beforeTyping = block.code[row];
 	await userEvent.keyboard('>');
 	await expect.poll(() => target().code[row]).toBe(beforeTyping.slice(0, col) + '>' + beforeTyping.slice(col));
 	const beforePaste = target().code[row];
-	const pasteCol = target().focus.col;
+	const pasteCol = getTestSourceCaret(target()).col;
 	const text = 'Text pasted at the caret';
 	await navigator.clipboard.writeText(text);
 	const modifier = navigator.platform.startsWith('Mac') ? 'Meta' : 'Control';

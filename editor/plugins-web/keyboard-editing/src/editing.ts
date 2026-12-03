@@ -1,11 +1,16 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
-import { applyCodeBlockSourceEdits, clampSourcePosition, releaseGapFocus } from '@8f4e/editor-state';
-import type { Direction, EditorCodeBlock, FocusedGapKeyDownEvent } from '@8f4e/editor-state-types';
+import {
+	applyCodeBlockSourceEdits,
+	clampSourcePosition,
+	dispatchFocusedGapKeyDown,
+	setSourceCaret,
+	tryEnterGapFocus,
+} from '@8f4e/editor-state';
+import type { Direction, EditorCodeBlock } from '@8f4e/editor-state-types';
 import deleteBackward from './deleteBackward';
 import insertNewLine from './insertNewLine';
 import insertText from './insertText';
 import { moveCaret } from './moveCaret';
-import { moveGapFocus } from './moveGapFocus';
 
 export { default as createCaretPresentation } from './drawCaret';
 
@@ -24,7 +29,7 @@ function applyTextEdit(
 	applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: edit.code }]);
 	if (store.getState().project.activeLevel.selectedBlock !== block) return;
 	const [row, col] = clampSourcePosition(block.code, edit.row, edit.col);
-	store.set('project.activeLevel.selectedBlock.focus', { kind: 'source', row, col, y: 0 });
+	setSourceCaret(store, row, col);
 }
 
 export function handleKeydown(event: KeyboardEvent, { store, events }: EditorPluginContext): void {
@@ -33,21 +38,9 @@ export function handleKeydown(event: KeyboardEvent, { store, events }: EditorPlu
 	const { key, metaKey, ctrlKey } = event;
 	const block = state.project.activeLevel.selectedBlock;
 	const direction = directions[key];
-	if (block?.focus.kind === 'gap') {
-		const input: FocusedGapKeyDownEvent = {
-			codeBlock: block,
-			focusTarget: block.focus.focusTarget,
-			key,
-			metaKey,
-			ctrlKey,
-			altKey: event.altKey,
-			shiftKey: event.shiftKey,
-			leaveFocus: direction => {
-				if (direction && moveGapFocus(store, block, direction)) return;
-				releaseGapFocus(store);
-			},
-		};
-		events.dispatch('focusedGapKeyDown', input);
+	if (
+		dispatchFocusedGapKeyDown(store, events, { key, metaKey, ctrlKey, altKey: event.altKey, shiftKey: event.shiftKey })
+	) {
 		event.preventDefault();
 		return;
 	}
@@ -63,9 +56,9 @@ export function handleKeydown(event: KeyboardEvent, { store, events }: EditorPlu
 	const caret = block.focus;
 	if (direction) {
 		event.preventDefault();
-		if ((direction === 'up' || direction === 'down') && moveGapFocus(store, block, direction)) return;
+		if ((direction === 'up' || direction === 'down') && tryEnterGapFocus(store, block, direction)) return;
 		const [row, col] = moveCaret(block.code, block.tabStopsByLine, caret.row, caret.col, direction);
-		store.set('project.activeLevel.selectedBlock.focus', { ...caret, row, col });
+		setSourceCaret(store, row, col);
 		return;
 	}
 	if (block.readOnly) return;

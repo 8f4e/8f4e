@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { afterEach, describe, expect, it } from 'vitest';
-import initState, { applyCodeBlockSourceEdits, serializeProjectLevel } from '../index';
+import initState, { applyCodeBlockSourceEdits, serializeProjectLevel, setSourceCaret } from '../index';
 import { refreshBlockSourceMetadata } from '../project/blocks/refreshSourceMetadata';
 import { getCurrentCompiledLineForCodeBlock } from './getCurrentCompiledLineForCodeBlock';
 
@@ -72,7 +72,7 @@ describe.each(['module', 'function'] as const)('current compiled lines in a %s',
 			{ codeBlock: test.block, code: [test.block.code[0], '; comment', '', ...test.block.code.slice(1)] },
 		]);
 		test.store.set('project.activeLevel.selectedBlock', test.block);
-		test.store.set('project.activeLevel.selectedBlock.focus.row', 5);
+		setSourceCaret(test.store, 5, 0);
 		expect(getCurrentCompiledLineForCodeBlock(test.block, test.state)).toBeUndefined();
 		const compiled = await compileProject(serializeProjectLevel(test.state.project.rootLevel), {
 			includeStackAnalysis: true,

@@ -14,8 +14,8 @@ values within the range. Each slider adds two rows below its directive and fills
 Clicks and drags update runtime memory; the handle reads live memory on each frame.
 In edit mode, click or drag a slider, or move the source caret up or down into its gap, to focus it. Left and Right
 adjust its live value by the declared step, or by one for integers and one percent of the range for floats. Up and Down
-continue through the layout; Escape returns to the source caret. Pointer interaction in view mode does not acquire
-focus. Keyboard changes do not rewrite source.
+continue through the layout; Escape returns to the source caret. Both ends are reachable even when the range is not
+a multiple of the step. Pointer interaction in view mode does not acquire focus. Keyboard changes do not rewrite source.
 
 Ranges may descend: `; @slider &gain 100 0` puts `100` on the left and `0` on the right.
 

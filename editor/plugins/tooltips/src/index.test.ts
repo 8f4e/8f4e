@@ -1,5 +1,6 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
+import { setSourceCaret } from '@8f4e/editor-state';
 import { describe, expect, it } from 'vitest';
 import { tooltipsPlugin } from './index';
 
@@ -9,7 +10,7 @@ async function setup(installed = true) {
 		{ blockName: 'controls', plugin: installed ? tooltipsPlugin : undefined }
 	);
 	fixture.store.set('project.activeLevel.selectedBlock', fixture.block);
-	fixture.store.set('project.activeLevel.selectedBlock.focus.row', 4);
+	setSourceCaret(fixture.store, 4, 0);
 	return fixture;
 }
 

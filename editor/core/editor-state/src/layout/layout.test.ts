@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import { parseProjectSource } from '@8f4e/compiler';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import initState, { applyCodeBlockSourceEdits, serializeToProject, setGridSize } from '../index';
+import initState, { applyCodeBlockSourceEdits, serializeToProject, setGridSize, setSourceCaret } from '../index';
 import * as widthMeasurement from './getSourceGridWidth';
 
 const cleanups: Array<() => void> = [];
@@ -38,14 +38,12 @@ describe('independent layout contributions', () => {
 		]);
 		const contribution = layout.createContribution();
 		contribution.update(block, { gaps: [{ sourceLineIndex: 1, heightInRows: 2 }] });
-		store.set('project.activeLevel.selectedBlock.focus.row', 1);
+		setSourceCaret(store, 1, 0);
 		const displayModel = block.displayModel;
 		events.dispatch('navigateCodeBlock', { direction: 'down' });
-		expect(block.focus.row).toBe(3);
-		expect(block.focus.y).toBe(5 * state.viewport.hGrid);
+		expect(block.focus).toMatchObject({ kind: 'source', row: 3, y: 5 * state.viewport.hGrid });
 		events.dispatch('navigateCodeBlock', { direction: 'up' });
-		expect(block.focus.row).toBe(0);
-		expect(block.focus.y).toBe(0);
+		expect(block.focus).toMatchObject({ kind: 'source', row: 0, y: 0 });
 		expect(block.displayModel).toBe(displayModel);
 		contribution.dispose();
 	});
@@ -64,16 +62,14 @@ describe('independent layout contributions', () => {
 		const height = block.height;
 		const revision = state.compilerInputRevision;
 
-		store.set('project.activeLevel.selectedBlock.focus.row', 2);
-		store.set('project.activeLevel.selectedBlock.focus.col', 1);
+		setSourceCaret(store, 2, 1);
 		expect(block.focus).toEqual({ kind: 'source', row: 2, col: 1, y: 4 * state.viewport.hGrid });
 		events.dispatch('codeBlockPointerDown', {
 			codeBlock: block,
 			relativeX: 40,
 			relativeY: state.viewport.hGrid,
 		});
-		expect(block.focus.row).toBe(1);
-		expect(block.focus.y).toBe(state.viewport.hGrid);
+		expect(block.focus).toMatchObject({ kind: 'source', row: 1, y: state.viewport.hGrid });
 		expect(block.displayModel).toBe(displayModel);
 		expect(block.height).toBe(height);
 		expect(state.compilerInputRevision).toBe(revision);

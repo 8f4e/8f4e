@@ -1,5 +1,6 @@
 import type { CodeBlockPointerDownEvent, EventDispatcher, State } from '@8f4e/editor-state-types';
 import type { StateManager } from '@8f4e/state-manager';
+import { setSourceCaret } from '../layout/sourceCaret';
 import { clampSourcePosition } from '../layout/text-geometry/clampSourcePosition';
 import gridRowToDisplayRow from '../layout/text-geometry/gridRowToDisplayRow';
 import { getRawIndexForVisualColumn } from '../layout/text-geometry/tabLayout';
@@ -20,12 +21,7 @@ export default function registerPointerCaretSelection(store: StateManager<State>
 			tabStopsByLine[Math.min(row, codeBlock.code.length - 1)] || []
 		);
 		const [boundedRow, boundedCol] = clampSourcePosition(codeBlock.code, row, col);
-		store.set('project.activeLevel.selectedBlock.focus', {
-			kind: 'source',
-			row: boundedRow,
-			col: boundedCol,
-			y: 0,
-		});
+		setSourceCaret(store, boundedRow, boundedCol);
 	};
 
 	events.on('codeBlockPointerDown', onCodeBlockPointerDown);

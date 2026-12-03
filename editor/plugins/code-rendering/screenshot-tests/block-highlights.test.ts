@@ -1,5 +1,6 @@
 import initEditor, { getEditorBlockId } from '@8f4e/editor-core';
 import { EMPTY_DEFAULT_PROJECT } from '@8f4e/editor-state';
+import { getTestSourceCaret } from '@8f4e/editor-state-testing';
 import { Engine } from 'glugglugglug';
 import { expect, test } from 'vitest';
 import { codeRenderingPlugin } from '../src/index';
@@ -61,8 +62,8 @@ test('renders nested block highlights below selection and text with a folded blo
 		editor.navigation.openGroup(getEditorBlockId(group));
 		const block = editor.state.project.activeLevel.blocks.find(block => block.name === 'nested')!;
 		editor.state.project.activeLevel.selectedBlock = block;
-		block.focus.row = 6;
-		block.focus.y = editor.state.viewport.hGrid * 6;
+		getTestSourceCaret(block).row = 6;
+		getTestSourceCaret(block).y = editor.state.viewport.hGrid * 6;
 		editor.renderFrame();
 		await expect(canvas).toMatchScreenshot('block-highlights');
 	} finally {

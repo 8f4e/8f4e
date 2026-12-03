@@ -12,7 +12,7 @@ export interface CurrentCompiledLine {
 export function getCurrentCompiledLineForCodeBlock(
 	block: EditorCodeBlock,
 	state: State,
-	sourceLineNumber = block.focus.row
+	sourceLineNumber = block.focus.kind === 'source' ? block.focus.row : undefined
 ): CurrentCompiledLine | undefined {
 	if (sourceLineNumber === undefined) return undefined;
 	if (state.compiler.result.inputRevision !== state.compilerInputRevision) return undefined;

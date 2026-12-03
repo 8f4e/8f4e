@@ -2,12 +2,13 @@ import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
-import { applyCodeBlockSourceEdits, claimGapFocus, releaseGapFocus, setGridSize } from '@8f4e/editor-state';
+import { applyCodeBlockSourceEdits, claimGapFocus, setGridSize, setSourceCaret } from '@8f4e/editor-state';
 import {
 	createMockCodeBlock,
 	createMockEventDispatcher,
 	createMockMemoryDeclarationSource,
 	createMockState,
+	getTestSourceCaret,
 } from '@8f4e/editor-state-testing';
 import { type CompiledStackAnalysisLine, createFunctionId, createProjectModuleId } from '@8f4e/language-spec';
 import createStateManager from '@8f4e/state-manager';
@@ -62,9 +63,10 @@ describe.each(['module', 'function'] as const)('inline operand tooltips in a %s'
 		publishCompileResult(compiled, store.getState().compilerInputRevision);
 		const block = store.getState().project.activeLevel.blocks.find(block => block.name === 'sample')!;
 		store.set('project.activeLevel.selectedBlock', block);
-		store.set(
-			'project.activeLevel.selectedBlock.focus.row',
-			block.code.findIndex(line => line.startsWith('sub'))
+		setSourceCaret(
+			store,
+			block.code.findIndex(line => line.startsWith('sub')),
+			0
 		);
 
 		expect(tooltip.getState().text[0]).toBe(signature);
@@ -115,7 +117,7 @@ functionEnd float`);
 		const floatFunction = blocks.find(block => block.name === 'transform' && block.code.includes('param float'))!;
 		const select = (block: typeof caller, row: number) => {
 			store.set('project.activeLevel.selectedBlock', block);
-			store.set('project.activeLevel.selectedBlock.focus.row', row);
+			setSourceCaret(store, row, 0);
 		};
 		select(caller, 1);
 		expect(tooltip.getState().text).toContain('Integer transformation.');
@@ -163,7 +165,7 @@ entryEnd`);
 		publishCompileResult(compiled, store.getState().compilerInputRevision);
 		const block = store.getState().project.activeLevel.blocks.find(block => block.name === 'sample')!;
 		store.set('project.activeLevel.selectedBlock', block);
-		store.set('project.activeLevel.selectedBlock.focus.row', 2);
+		setSourceCaret(store, 2, 0);
 		expect(tooltip.getState().text[0]).toBe('sub (T -- T)');
 		const editLine = (line: string) => {
 			const code = [...block.code];
@@ -222,7 +224,7 @@ entryEnd`);
 			},
 		});
 		store.set('project.activeLevel.selectedBlock', selectedBlock);
-		store.set('project.activeLevel.selectedBlock.focus.row', addRow);
+		setSourceCaret(store, addRow, 0);
 
 		expect(tooltip.getState().text).toEqual([
 			'add (T T -- T)',
@@ -315,7 +317,7 @@ functionEnd int`);
 			},
 		});
 		store.set('project.activeLevel.selectedBlock', selectedBlock);
-		store.set('project.activeLevel.selectedBlock.focus.row', 3);
+		setSourceCaret(store, 3, 0);
 
 		expect(tooltip.getState().text).toEqual([
 			'add (T T -- T)',
@@ -452,7 +454,7 @@ functionEnd int`);
 		expect(tooltip.getState().lineCount).toBe(tooltip.getState().text.length);
 		expect(tooltip.getState().widthChars).toBeGreaterThanOrEqual(19);
 
-		store.set('project.activeLevel.selectedBlock.focus.row', 1);
+		setSourceCaret(store, 1, 0);
 
 		expect(tooltip.getState().liveValues).toEqual([]);
 	});
@@ -481,7 +483,7 @@ functionEnd int`);
 			'type and pushes the result.',
 		]);
 
-		store.set('project.activeLevel.selectedBlock.focus.row', 1);
+		setSourceCaret(store, 1, 0);
 
 		expect(tooltip.getState().text).toEqual(['drop (T -- )', 'Removes the top value from the', 'stack.']);
 	});
@@ -515,7 +517,7 @@ functionEnd int`);
 
 		expect(tooltip.getState().text).toEqual(['Starts a module block.', 'execution order: 2']);
 
-		store.set('project.activeLevel.selectedBlock.focus.row', 1);
+		setSourceCaret(store, 1, 0);
 
 		expect(tooltip.getState().text).not.toContain('execution order: 2');
 	});
@@ -575,7 +577,7 @@ describe('tooltip lifecycle', () => {
 		events.dispatch('enterEditMode');
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'sample')!;
 		store.set('project.activeLevel.selectedBlock', block);
-		store.set('project.activeLevel.selectedBlock.focus', { kind: 'source', row: 2, col: 1, y: 0 });
+		setSourceCaret(store, 2, 1);
 		const contribution = store.layout.createContribution();
 		cleanups.push(contribution.dispose);
 		const focusTarget = Symbol();
@@ -583,7 +585,7 @@ describe('tooltip lifecycle', () => {
 		expect(tooltip.getState().text[0]).toBe('drop (T -- )');
 		claimGapFocus(store, block, focusTarget);
 		expect(tooltip.getState().lineCount).toBe(0);
-		releaseGapFocus(store);
+		setSourceCaret(store, 2, 1);
 		expect(tooltip.getState().text[0]).toBe('drop (T -- )');
 	});
 
@@ -599,7 +601,7 @@ describe('tooltip lifecycle', () => {
 			events.dispatch('enterEditMode');
 			const block = state.project.activeLevel.blocks.find(block => block.name === 'sample')!;
 			store.set('project.activeLevel.selectedBlock', block);
-			store.set('project.activeLevel.selectedBlock.focus', { kind: 'source', row: 2, col: 0, y: 0 });
+			setSourceCaret(store, 2, 0);
 			await Promise.resolve();
 			expect(tooltip.getState().text[0]).toBe('drop (T -- )');
 			describeLine.mockClear();
@@ -611,7 +613,7 @@ describe('tooltip lifecycle', () => {
 			applyCodeBlockSourceEdits(store, [
 				{ codeBlock: block, code: ['module sample', 'push 1', '', 'drop', 'moduleEnd'] },
 			]);
-			store.set('project.activeLevel.selectedBlock.focus', { kind: 'source', row: 3, col: 0, y: 0 });
+			setSourceCaret(store, 3, 0);
 			expect(state.projectChange.revision).toBe(projectRevision + 1);
 			expect(state.compilerInputRevision).toBe(compilerRevision + 1);
 			expect(describeLine).not.toHaveBeenCalled();
@@ -624,7 +626,7 @@ describe('tooltip lifecycle', () => {
 			const current = tooltip.getState();
 			expect(current.text[0]).toBe('drop (T -- )');
 			expect(current.target?.lineNumber).toBe(3);
-			expect(current.layout.y).toBe(block.focus.y);
+			expect(current.layout.y).toBe(getTestSourceCaret(block).y);
 			expect(current.animation.startedAt).toBe(200);
 			await Promise.resolve();
 			expect(tooltip.getState()).toBe(current);
@@ -641,7 +643,7 @@ describe('tooltip lifecycle', () => {
 		});
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'sample')!;
 		store.set('project.activeLevel.selectedBlock', block);
-		store.set('project.activeLevel.selectedBlock.focus.row', 2);
+		setSourceCaret(store, 2, 0);
 		const initial = tooltip.getState();
 		const projectRevision = state.projectChange.revision;
 		const compilerRevision = state.compilerInputRevision;
@@ -649,7 +651,7 @@ describe('tooltip lifecycle', () => {
 		contribution.update(block, { gaps: [{ sourceLineIndex: 1, heightInRows: 2 }] });
 		const updated = tooltip.getState();
 		expect(updated.layout.y).toBe(initial.layout.y + 2 * state.viewport.hGrid);
-		expect(updated.layout.y).toBe(block.focus.y);
+		expect(updated.layout.y).toBe(getTestSourceCaret(block).y);
 		expect(updated.animation.startedAt).toBe(initial.animation.startedAt);
 		expect(state.projectChange.revision).toBe(projectRevision);
 		expect(state.compilerInputRevision).toBe(compilerRevision);
@@ -665,18 +667,18 @@ describe('tooltip lifecycle', () => {
 		events.dispatch('enterEditMode');
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'sample')!;
 		store.set('project.activeLevel.selectedBlock', block);
-		store.set('project.activeLevel.selectedBlock.focus.row', 1);
+		setSourceCaret(store, 1, 0);
 		const initial = tooltip.getState();
 		setGridSize(state, events, { vGrid: 10, hGrid: state.viewport.hGrid });
 		expect(tooltip.getState().layout.width).toBe((tooltip.getState().widthChars + 2) * 10);
 		expect(tooltip.getState().layout.width).not.toBe(initial.layout.width);
 		expect(tooltip.getState().animation.startedAt).toBe(initial.animation.startedAt);
 		const disposed = tooltip.getState();
-		store.set('project.activeLevel.selectedBlock.focus.row', 1);
+		setSourceCaret(store, 1, 0);
 		tooltip.dispose();
 		await Promise.resolve();
 		expect(tooltip.getState()).toBe(disposed);
-		store.set('project.activeLevel.selectedBlock.focus.row', 0);
+		setSourceCaret(store, 0, 0);
 		events.dispatch('gridSizeChanged');
 		await Promise.resolve();
 		expect(tooltip.getState()).toBe(disposed);
@@ -731,7 +733,7 @@ functionEnd int`;
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'caller')!;
 		publishCompileResult(first, state.compilerInputRevision);
 		store.set('project.activeLevel.selectedBlock', block);
-		store.set('project.activeLevel.selectedBlock.focus.row', 1);
+		setSourceCaret(store, 1, 0);
 
 		expect(tooltip.getState().text.slice(0, 2).join(' ')).toBe('call identity (value: int -- int)');
 		const identity = state.project.activeLevel.blocks.find(block => block.name === 'identity')!;
@@ -743,7 +745,7 @@ functionEnd int`;
 		});
 		publishCompileResult(updated, inputRevision);
 		expect(tooltip.getState().text.slice(0, 2).join(' ')).toBe('call identity (input: int -- int)');
-		store.set('project.activeLevel.selectedBlock.focus.row', 2);
+		setSourceCaret(store, 2, 0);
 		expect(tooltip.getState().text[0]).toBe('drop (T -- )');
 		store.set('compiler.result', {
 			...state.compiler.result,
@@ -751,7 +753,7 @@ functionEnd int`;
 			compiledModules: {},
 			compiledFunctions: {},
 		});
-		store.set('project.activeLevel.selectedBlock.focus.row', 1);
+		setSourceCaret(store, 1, 0);
 		expect(tooltip.getState().text[0]).toBe('call (args... -- returns...)');
 	});
 });
@@ -785,24 +787,24 @@ entryEnd`);
 		expect(activeStackRow).toBeGreaterThanOrEqual(0);
 		publishCompileResult(compiled, state.compilerInputRevision);
 		store.set('project.activeLevel.selectedBlock', inactive!);
-		store.set('project.activeLevel.selectedBlock.focus.row', inactiveStackRow);
+		setSourceCaret(store, inactiveStackRow, 0);
 
 		expect(tooltip.getState().text.some(line => line.startsWith('after:'))).toBe(false);
-		store.set('project.activeLevel.selectedBlock.focus.row', 1);
+		setSourceCaret(store, 1, 0);
 		expect(tooltip.getState().liveValues).toEqual([]);
-		store.set('project.activeLevel.selectedBlock.focus.row', 0);
+		setSourceCaret(store, 0, 0);
 		expect(tooltip.getState().text).not.toContain('execution order: 1');
 
 		store.set('project.activeLevel.selectedBlock', active!);
-		store.set('project.activeLevel.selectedBlock.focus.row', activeStackRow);
+		setSourceCaret(store, activeStackRow, 0);
 		expect(tooltip.getState().text).toContain('after: [+int=2]');
-		store.set('project.activeLevel.selectedBlock.focus.row', 1);
+		setSourceCaret(store, 1, 0);
 		expect(tooltip.getState().liveValues).toHaveLength(2);
-		store.set('project.activeLevel.selectedBlock.focus.row', 0);
+		setSourceCaret(store, 0, 0);
 		expect(tooltip.getState().text).toContain('execution order: 1');
 
 		store.set('project.activeLevel.selectedBlock', inactive!);
-		store.set('project.activeLevel.selectedBlock.focus.row', inactiveStackRow);
+		setSourceCaret(store, inactiveStackRow, 0);
 		applyCodeBlockSourceEdits(store, [
 			{ codeBlock: inactive!, code: inactive!.code.map(line => (line === '; @pos 12 0' ? '; @pos 50 0' : line)) },
 		]);

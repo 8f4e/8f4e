@@ -14,9 +14,9 @@ describe('keyboard navigation', () => {
 			}
 		});
 		expect(test.key('ArrowDown').defaultPrevented).toBe(true);
-		expect(test.block.focus.row).toBe(2);
+		expect(test.block.focus).toMatchObject({ kind: 'source', row: 2 });
 		expect(test.key('ArrowLeft').defaultPrevented).toBe(false);
-		expect(test.block.focus.col).toBe(4);
+		expect(test.block.focus).toMatchObject({ kind: 'source', col: 4 });
 		expect(positions).toEqual([{ row: 2, col: 4 }]);
 		expect(test.state.projectChange.revision).toBe(revision);
 	});
@@ -42,7 +42,7 @@ describe('keyboard navigation', () => {
 		const test = setup(createKeyboardNavigationPlugin, 'view');
 		test.disposePlugin();
 		expect(test.key('ArrowDown').defaultPrevented).toBe(false);
-		expect(test.block.focus.row).toBe(1);
+		expect(test.block.focus).toMatchObject({ kind: 'source', row: 1 });
 	});
 	it('leaves text editing and undo unhandled', () => {
 		const test = setup(createKeyboardNavigationPlugin);

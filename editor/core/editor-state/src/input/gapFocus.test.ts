@@ -1,8 +1,9 @@
 import { EventEmitter } from 'node:events';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
+import type { FocusedGapKeyDownEvent } from '@8f4e/editor-state-types';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { describe, expect, it, onTestFinished } from 'vitest';
-import initState, { claimGapFocus, releaseGapFocus, setGridSize } from '../index';
+import initState, { claimGapFocus, dispatchFocusedGapKeyDown, setGridSize, setSourceCaret } from '../index';
 
 function setup() {
 	const emitter = new EventEmitter();
@@ -23,17 +24,24 @@ function setup() {
 	const handle = Symbol('widget');
 	const gap = { sourceLineIndex: 1, heightInRows: 2, focusTarget: handle };
 	contribution.update(block, { gaps: [gap] });
-	store.set('project.activeLevel.selectedBlock.focus', { kind: 'source', row: 1, col: 2, y: 0 });
+	setSourceCaret(store, 1, 2);
 	claimGapFocus(store, block, handle);
 	return { store, state, events, block, contribution, handle, gap, load };
 }
 
 describe('gap focus lifecycle', () => {
 	it('restores a source caret on release or selection change', () => {
-		const { store, state, handle, block } = setup();
+		const { store, state, events, handle, block } = setup();
 		expect(block.focus).toEqual({ kind: 'gap', focusTarget: handle, visualColumn: 2, sourceLineIndex: 1 });
-		releaseGapFocus(store);
-		expect(block.focus).toMatchObject({ kind: 'source', row: 1, col: 2 });
+		events.on('focusedGapKeyDown', (event: FocusedGapKeyDownEvent) => event.leaveFocus());
+		dispatchFocusedGapKeyDown(store, events, {
+			key: 'Escape',
+			altKey: false,
+			ctrlKey: false,
+			metaKey: false,
+			shiftKey: false,
+		});
+		expect(block.focus).toEqual({ kind: 'source', row: 1, col: 2, y: TEST_GRID_SIZE.hGrid });
 		claimGapFocus(store, block, handle);
 		store.set(
 			'project.activeLevel.selectedBlock',
@@ -47,7 +55,7 @@ describe('gap focus lifecycle', () => {
 	it('keeps focus when the same gap changes geometry, and clears it when the contribution removes the gap', () => {
 		const { block, contribution, handle, gap } = setup();
 		contribution.update(block, { gaps: [{ ...gap, heightInRows: 4 }] });
-		expect(block.focus.focusTarget).toBe(handle);
+		expect(block.focus).toMatchObject({ kind: 'gap', focusTarget: handle });
 		contribution.remove(block);
 		expect(block.focus).toMatchObject({ kind: 'source', row: 1, col: 2 });
 		contribution.update(block, { gaps: [gap] });
@@ -55,12 +63,12 @@ describe('gap focus lifecycle', () => {
 	});
 
 	it('clears gap focus on mode exit and project replacement', () => {
-		const { store, state, block, events, handle, load } = setup();
+		const { store, block, events, handle, load } = setup();
 		events.dispatch('exitToViewMode');
 		expect(block.focus.kind).toBe('source');
 		events.dispatch('enterEditMode');
 		claimGapFocus(store, block, handle);
 		load();
-		expect(state.project.activeLevel.selectedBlock?.focus.focusTarget).toBeUndefined();
+		expect(block.focus.kind).toBe('source');
 	});
 });

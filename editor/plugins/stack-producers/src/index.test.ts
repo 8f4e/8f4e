@@ -2,7 +2,7 @@ import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { compileCurrentProject, compileTestProject } from '@8f4e/editor-plugin-testing/compile';
 import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
-import { applyCodeBlockSourceEdits, claimGapFocus, releaseGapFocus } from '@8f4e/editor-state';
+import { applyCodeBlockSourceEdits, claimGapFocus, setSourceCaret } from '@8f4e/editor-state';
 import { expect, it, onTestFinished } from 'vitest';
 import { stackProducersPlugin } from './index';
 
@@ -33,7 +33,7 @@ async function setup(blockType = 'module', code = ['push 2', 'push 3', 'add', 'p
 	};
 	const select = (row: number) => {
 		store.set('project.activeLevel.selectedBlock', block);
-		store.set('project.activeLevel.selectedBlock.focus.row', row);
+		setSourceCaret(store, row, 0);
 	};
 	return {
 		...harness,
@@ -91,7 +91,7 @@ it('hides producer highlights while a widget owns focus', async () => {
 	expect(test.drawBackground()).toHaveLength(2);
 	claimGapFocus(test.store, test.block, focusTarget);
 	expect(test.drawBackground()).toEqual([]);
-	releaseGapFocus(test.store);
+	test.select(5);
 	expect(test.drawBackground()).toHaveLength(2);
 });
 

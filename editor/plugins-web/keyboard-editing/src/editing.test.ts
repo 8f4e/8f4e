@@ -1,4 +1,4 @@
-import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
+import { applyCodeBlockSourceEdits, setSourceCaret } from '@8f4e/editor-state';
 import type { FocusedGapKeyDownEvent } from '@8f4e/editor-state-types';
 import { describe, expect, it, vi } from 'vitest';
 import { setup } from './__tests__/setup';
@@ -26,15 +26,10 @@ describe('keyboard editing', () => {
 		const originalCode = environment.code;
 		const revision = test.state.projectChange.revision;
 		test.store.set('project.activeLevel.selectedBlock', environment);
-		test.store.set('project.activeLevel.selectedBlock.focus', { kind: 'source', row: 0, col: 0, y: 0 });
+		setSourceCaret(test.store, 0, 0);
 		expect(test.key('ArrowRight').defaultPrevented).toBe(true);
 		expect(environment.focus).toMatchObject({ row: 0, col: 1 });
-		test.store.set('project.activeLevel.selectedBlock.focus', {
-			kind: 'source',
-			row: environment.code.length - 1,
-			col: environment.code.at(-1)!.length,
-			y: 0,
-		});
+		setSourceCaret(test.store, environment.code.length - 1, environment.code.at(-1)!.length);
 		const cursor = { ...environment.focus };
 		for (const key of ['Enter', 'x', 'Backspace', 'Tab']) test.key(key);
 		test.paste('\ntext');
@@ -45,7 +40,7 @@ describe('keyboard editing', () => {
 
 	it('clamps the cursor after external source replacement and allows subsequent typing', () => {
 		const test = setup(plugin);
-		test.store.set('project.activeLevel.selectedBlock.focus', { kind: 'source', row: 3, col: 9, y: 0 });
+		setSourceCaret(test.store, 3, 9);
 		applyCodeBlockSourceEdits(test.store, [{ codeBlock: test.block, code: ['module main', 'x'] }]);
 		expect(test.block.focus).toMatchObject({ row: 1, col: 1 });
 		test.key('a');
@@ -100,7 +95,7 @@ describe('keyboard editing', () => {
 		const initial = 'a'.repeat(64);
 		const line = `; @config export.fileName ${initial}`;
 		applyCodeBlockSourceEdits(test.store, [{ codeBlock: test.block, code: ['module main', line, 'moduleEnd'] }]);
-		test.block.focus = { kind: 'source', row: 1, col: line.length, y: 0 };
+		setSourceCaret(test.store, 1, line.length);
 		test.key('b');
 		test.key('c');
 		test.paste('de');
@@ -114,8 +109,7 @@ describe('keyboard editing', () => {
 		applyCodeBlockSourceEdits(test.store, [
 			{ codeBlock: test.block, code: ['module main', '; explanation', 'push 1', 'drop', 'moduleEnd'] },
 		]);
-		test.block.focus.row = 1;
-		test.block.focus.col = test.block.code[1].length;
+		setSourceCaret(test.store, 1, test.block.code[1].length);
 		const revision = test.state.projectChange.revision;
 		const compilerRevision = test.state.compilerInputRevision;
 		const onInputChanged = vi.fn();
@@ -136,14 +130,13 @@ describe('keyboard editing', () => {
 		applyCodeBlockSourceEdits(test.store, [
 			{ codeBlock: test.block, code: ['module main', '; @tab 8', '\tx', '123456789', 'moduleEnd'] },
 		]);
-		test.block.focus.row = 2;
-		test.block.focus.col = 1;
+		setSourceCaret(test.store, 2, 1);
 		const revision = test.state.projectChange.revision;
 		const compilerRevision = test.state.compilerInputRevision;
 		test.key('ArrowDown');
 		expect(test.block.focus).toMatchObject({ row: 3, col: 8 });
 		test.key('ArrowLeft');
-		expect(test.block.focus.col).toBe(7);
+		expect(test.block.focus).toMatchObject({ kind: 'source', col: 7 });
 		test.key('ArrowUp');
 		expect(test.block.focus).toMatchObject({ row: 2, col: 1 });
 		expect(test.state.projectChange.revision).toBe(revision);
@@ -169,9 +162,8 @@ describe('keyboard editing', () => {
 				event.leaveFocus(event.key === 'ArrowUp' ? 'up' : 'down');
 		});
 		test.events.on('focusedGapKeyDown', input);
-		test.store.set('project.activeLevel.selectedBlock.focus', { kind: 'source', row: 1, col: 2, y: 0 });
+		setSourceCaret(test.store, 1, 2);
 		test.key('ArrowDown');
-		expect(test.block.focus.focusTarget).toBe(first);
 		expect(test.block.focus).toEqual({ kind: 'gap', focusTarget: first, visualColumn: 2, sourceLineIndex: 1 });
 		expect(input).not.toHaveBeenCalled();
 		for (const key of ['ArrowRight', 'a', 'Backspace', 'Enter', 'Tab'])
@@ -181,21 +173,19 @@ describe('keyboard editing', () => {
 		expect(input.mock.calls[0][0]).toMatchObject({ codeBlock: test.block, focusTarget: first, key: 'ArrowRight' });
 		expect(test.block.focus).toEqual({ kind: 'gap', focusTarget: first, visualColumn: 2, sourceLineIndex: 1 });
 		test.key('ArrowDown');
-		expect(test.block.focus.focusTarget).toBe(second);
+		expect(test.block.focus).toMatchObject({ kind: 'gap', focusTarget: second });
 		test.key('ArrowDown');
-		expect(test.block.focus.focusTarget).toBeUndefined();
-		expect(test.block.focus).toMatchObject({ row: 2, col: 2 });
+		expect(test.block.focus).toMatchObject({ kind: 'source', row: 2, col: 2 });
 		test.key('ArrowDown');
-		expect(test.block.focus.row).toBe(3);
+		expect(test.block.focus).toMatchObject({ kind: 'source', row: 3 });
 		test.key('ArrowUp');
-		expect(test.block.focus.row).toBe(2);
+		expect(test.block.focus).toMatchObject({ kind: 'source', row: 2 });
 		test.key('ArrowUp');
-		expect(test.block.focus.focusTarget).toBe(second);
+		expect(test.block.focus).toMatchObject({ kind: 'gap', focusTarget: second });
 		test.key('ArrowUp');
-		expect(test.block.focus.focusTarget).toBe(first);
+		expect(test.block.focus).toMatchObject({ kind: 'gap', focusTarget: first });
 		test.key('ArrowUp');
-		expect(test.block.focus.focusTarget).toBeUndefined();
-		expect(test.block.focus).toMatchObject({ row: 1, col: 2 });
+		expect(test.block.focus).toMatchObject({ kind: 'source', row: 1, col: 2 });
 		expect(test.state.projectChange.revision).toBe(revision);
 		contribution.dispose();
 	});
@@ -207,22 +197,22 @@ describe('keyboard editing', () => {
 		const gap = { sourceLineIndex: 1, heightInRows: 2, focusTarget: handle };
 		contribution.update(test.block, { gaps: [gap] });
 		test.key('ArrowDown');
-		expect(test.block.focus.focusTarget).toBe(handle);
+		expect(test.block.focus).toMatchObject({ kind: 'gap', focusTarget: handle });
 		test.key('ArrowDown');
-		expect(test.block.focus.focusTarget).toBe(handle);
+		expect(test.block.focus).toMatchObject({ kind: 'gap', focusTarget: handle });
 		test.key('Escape');
-		expect(test.block.focus.focusTarget).toBe(handle);
+		expect(test.block.focus).toMatchObject({ kind: 'gap', focusTarget: handle });
 		const undo = vi.fn();
 		test.events.on('undo', undo);
 		expect(test.key('z', { ctrlKey: true }).defaultPrevented).toBe(true);
 		expect(undo).not.toHaveBeenCalled();
-		expect(test.block.focus.focusTarget).toBe(handle);
+		expect(test.block.focus).toMatchObject({ kind: 'gap', focusTarget: handle });
 		const release = (event: FocusedGapKeyDownEvent) => {
 			if (event.key === 'Escape') event.leaveFocus();
 		};
 		test.events.on('focusedGapKeyDown', release);
 		expect(test.key('Escape').defaultPrevented).toBe(true);
-		expect(test.block.focus.focusTarget).toBeUndefined();
+		expect(test.block.focus.kind).toBe('source');
 		expect(test.state.editorMode).toBe('edit');
 		contribution.dispose();
 	});
@@ -244,7 +234,7 @@ describe('keyboard editing', () => {
 		test.events.on('focusedGapKeyDown', event => {
 			event.leaveFocus(event.key === 'ArrowDown' ? 'down' : 'up');
 		});
-		test.store.set('project.activeLevel.selectedBlock.focus', { kind: 'source', row: 2, col: 1, y: 0 });
+		setSourceCaret(test.store, 2, 1);
 		test.key('ArrowDown');
 		expect(test.block.focus).toMatchObject({ kind: 'gap', focusTarget: first, visualColumn: 8 });
 		test.key('ArrowDown');
@@ -260,27 +250,25 @@ describe('keyboard editing', () => {
 	it('keeps horizontal movement within the line bounds', () => {
 		const test = setup(plugin);
 		test.key('ArrowRight');
-		expect(test.block.focus.col).toBe(6);
+		expect(test.block.focus).toMatchObject({ kind: 'source', col: 6 });
 		test.key('ArrowLeft');
-		expect(test.block.focus.col).toBe(5);
-		test.block.focus.col = 0;
+		expect(test.block.focus).toMatchObject({ kind: 'source', col: 5 });
+		setSourceCaret(test.store, 1, 0);
 		test.key('ArrowLeft');
-		expect(test.block.focus.col).toBe(0);
+		expect(test.block.focus).toMatchObject({ kind: 'source', col: 0 });
 	});
 	it('keeps vertical movement within the block bounds', () => {
 		const test = setup(plugin);
-		test.block.focus.row = 0;
-		test.block.focus.col = 0;
+		setSourceCaret(test.store, 0, 0);
 		test.key('ArrowUp');
 		expect(test.block.focus).toMatchObject({ row: 0, col: 0 });
-		test.block.focus.row = test.block.code.length - 1;
+		setSourceCaret(test.store, test.block.code.length - 1, 0);
 		test.key('ArrowDown');
-		expect(test.block.focus.row).toBe(test.block.code.length - 1);
+		expect(test.block.focus).toMatchObject({ kind: 'source', row: test.block.code.length - 1 });
 	});
 	it('ignores backspace at the start of a block', () => {
 		const test = setup(plugin);
-		test.block.focus.row = 0;
-		test.block.focus.col = 0;
+		setSourceCaret(test.store, 0, 0);
 		const revision = test.state.projectChange.revision;
 		test.key('Backspace');
 		expect(test.state.projectChange.revision).toBe(revision);
@@ -323,7 +311,7 @@ describe('text pasting', () => {
 		const test = setup(plugin);
 		const revision = test.state.projectChange.revision;
 		const compiler = test.state.compilerInputRevision;
-		test.block.focus = { kind: 'source', row: 1, col: 5, y: 0 };
+		setSourceCaret(test.store, 1, 5);
 		expect(test.paste('2\r\n\tpush 3').defaultPrevented).toBe(true);
 		expect(test.block.code).toEqual(['module main', 'push 2', '\tpush 31', 'drop', 'moduleEnd']);
 		expect(test.block.focus).toMatchObject({ row: 2, col: 7 });
