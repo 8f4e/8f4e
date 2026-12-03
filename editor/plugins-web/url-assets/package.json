@@ -1,6 +1,6 @@
 {
   "name": "@8f4e/editor-plugin-url-assets",
-  "version": "0.3.17",
+  "version": "0.3.18",
   "private": true,
   "description": "URL asset fetching, caching and memory loading for the 8f4e editor",
   "type": "module",
