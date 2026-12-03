@@ -28,7 +28,7 @@ export function createSliderPlugin({
 				drawSliders(draw, state, slidersByBlock.get(codeBlock) ?? [], memoryViews);
 			});
 			const unregisterInteraction = registerSliderInteraction(
-				state,
+				store,
 				events,
 				slidersByBlock,
 				writeMemory,

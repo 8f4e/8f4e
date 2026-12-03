@@ -149,6 +149,43 @@ describe('slider plugin', () => {
 		expect(test.block.gaps[0].focusTarget).toBe(other);
 	});
 
+	it('claims focus for the clicked slider and anchors the source caret to its directive', async () => {
+		const test = await setup([
+			'module controls',
+			'float gain 0.25',
+			'float mix 0.5',
+			'; @slider &gain 0 1 0.1',
+			'; @slider &mix 0 1 0.1',
+			'; @hide',
+			'moduleEnd',
+		]);
+		const [gain, mix] = test.block.gaps.map(gap => gap.focusTarget!);
+		const otherBlock = test.state.project.activeLevel.blocks.find(block => block !== test.block)!;
+		test.store.set('project.activeLevel.selectedBlock', otherBlock);
+		const revision = test.state.projectChange.revision;
+		test.press(0.5, 3);
+		expect(test.state.project.activeLevel.selectedBlock).toBe(test.block);
+		expect(test.state.focusedGap).toBe(gain);
+		expect(test.block.cursor.row).toBe(3);
+		test.release();
+		expect(test.state.focusedGap).toBe(gain);
+		const onFocus = vi.fn();
+		test.store.subscribe('focusedGap', onFocus);
+		test.press(0.5, 3);
+		test.release();
+		expect(onFocus).not.toHaveBeenCalled();
+		test.press(0.5, 4);
+		test.release();
+		expect(test.state.focusedGap).toBe(mix);
+		expect(test.block.cursor.row).toBe(4);
+		const memory = test.compiled.memoryPlan.modules.controls.memory;
+		test.key(mix, 'ArrowRight');
+		expect(test.memoryViews.float32[memory.mix.allocationUnitAddress]).toBeCloseTo(0.6);
+		expect(test.memoryViews.float32[memory.gain.allocationUnitAddress]).toBeCloseTo(0.5);
+		expect(test.state.projectChange.revision).toBe(revision);
+		expect(test.state.compilerInputRevision).toBe(test.initialRevision);
+	});
+
 	it('uses a one-percent step for float sliders without an explicit step', async () => {
 		const test = await setup(['module controls', 'float gain 0.25', '; @slider &gain 0 2', 'moduleEnd']);
 		const focusTarget = test.block.gaps[0].focusTarget!;
@@ -308,8 +345,11 @@ describe('slider plugin', () => {
 			const original = [...test.block.code];
 			const viewport = { x: test.state.viewport.x, y: test.state.viewport.y };
 			const blockPosition = { x: test.block.x, y: test.block.y };
+			const previousSelection = test.state.project.activeLevel.selectedBlock;
 			test.events.dispatch('pointerdown', { ...test.point(0.25), buttons: 1, altKey: false, stopPropagation: false });
 			expect(test.state.project.draggedCodeBlock).toBeUndefined();
+			expect(test.state.project.activeLevel.selectedBlock).toBe(editing ? test.block : previousSelection);
+			expect(test.state.focusedGap).toBe(editing ? test.block.gaps[0].focusTarget : undefined);
 			expect(test.move(0.75).stopPropagation).toBe(true);
 			expect(test.write).toHaveBeenLastCalledWith(
 				{
@@ -323,6 +363,7 @@ describe('slider plugin', () => {
 			expect(test.block.code).toEqual(original);
 			expect(test.state.compilerInputRevision).toBe(test.initialRevision);
 			test.release();
+			expect(test.state.focusedGap).toBe(editing ? test.block.gaps[0].focusTarget : undefined);
 			test.write.mockClear();
 			test.move(0.5);
 			expect(test.write).not.toHaveBeenCalled();
@@ -451,7 +492,7 @@ describe('slider plugin', () => {
 		});
 		const observed: string[][] = [];
 		test.store.subscribe('compilerInputRevision', () => observed.push([...test.block.code]));
-		test.state.project.activeLevel.selectedBlock = undefined;
+		test.store.set('project.activeLevel.selectedBlock', undefined);
 		test.events.dispatch(item.action!, item.payload);
 		expect(test.block.code).toContain('float gain 0.7');
 		expect(test.state.compilerInputRevision).toBe(test.initialRevision + 1);
@@ -478,18 +519,17 @@ describe('slider plugin', () => {
 	it('uses the selected block for a save action without a target', async () => {
 		const test = await setup();
 		test.press(0.5);
-		test.state.project.activeLevel.selectedBlock = test.block;
 		test.events.dispatch('saveSliderValuesToCode');
 		expect(test.block.code).toContain('float gain 0.5');
 	});
 	it('hides saving in view mode and disables it without readable memory', async () => {
 		const test = await setup();
 		test.press();
-		test.state.editorMode = 'view';
+		test.store.set('editorMode', 'view');
 		expect(await test.menuItems()).toEqual([]);
 		test.events.dispatch('saveSliderValuesToCode', { codeBlock: test.block });
 		expect(test.state.compilerInputRevision).toBe(test.initialRevision);
-		test.state.editorMode = 'edit';
+		test.store.set('editorMode', 'edit');
 		test.getMemory.mockReturnValue(null);
 		expect(await test.menuItems()).toContainEqual({ title: 'Save slider values to code', disabled: true });
 	});

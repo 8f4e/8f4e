@@ -12,9 +12,10 @@ Fixed references resolve to their backing module, including when saving slider v
 The default range is `0..127` for integer memory and `0..1` for floating-point memory. An optional positive step snaps
 values within the range. Each slider adds two rows below its directive and fills the block's available content width.
 Clicks and drags update runtime memory; the handle reads live memory on each frame.
-In edit mode, move the source caret up or down into a slider's gap to focus it. Left and Right adjust its live value
-by the declared step, or by one for integers and one percent of the range for floats. Up and Down continue through
-the layout; Escape returns to the source caret. Keyboard changes do not rewrite source.
+In edit mode, click or drag a slider, or move the source caret up or down into its gap, to focus it. Left and Right
+adjust its live value by the declared step, or by one for integers and one percent of the range for floats. Up and Down
+continue through the layout; Escape returns to the source caret. Pointer interaction in view mode does not acquire
+focus. Keyboard changes do not rewrite source.
 
 Ranges may descend: `; @slider &gain 100 0` puts `100` on the left and `0` on the right.
 

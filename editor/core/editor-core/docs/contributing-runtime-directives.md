@@ -291,6 +291,8 @@ The keyboard editing plugin visits that gap in edit mode, setting `state.focused
 passing `'up'` or `'down'` continues navigation in that direction. There is no automatic keyboard exit for an
 unhandled key. Code rendering draws the shared focus background for the entire gap, so widget plugins do not need
 to draw their own focus highlights.
+To claim focus from a pointer interaction, select the widget's block and position the source caret before setting
+`state.focusedGap` through the store. Setting the selection or caret afterward would dismiss the focus.
 Coordinates are relative to the
 block; viewport placement remains core-owned. Unsubscribe before disposing requests so callbacks cannot resubmit them.
 Plugins own every subscription and contribution disposer. Layout changes do not edit source or trigger compilation.

@@ -94,8 +94,18 @@ entryEnd`);
 			position: { x: block.x - state.viewport.x + 40, y: block.y - state.viewport.y + state.viewport.hGrid + 8 },
 		});
 		expect(state.focusedGap).toBeUndefined();
+		await userEvent.click(canvas, { position: { x: 350, y: 180 } });
+		expect(state.project.activeLevel.selectedBlock).toBeUndefined();
 		await userEvent.click(canvas, { position: sliderPoint });
+		expect(state.project.activeLevel.selectedBlock).toBe(block);
+		expect(state.focusedGap).toBe(gap.focusTarget);
+		expect(block.cursor.row).toBe(3);
+		const valueAfterClick = values[address];
+		await userEvent.keyboard('{ArrowRight}');
+		expect(values[address]).toBeCloseTo(valueAfterClick + 0.1);
+		await userEvent.keyboard('{Escape}');
 		expect(state.focusedGap).toBeUndefined();
+		expect(block.cursor.row).toBe(3);
 		expect(state.projectChange.revision).toBe(revision);
 	} finally {
 		editor.dispose();

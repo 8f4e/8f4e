@@ -22,6 +22,7 @@ handle is `state.focusedGap`. The keyboard editing plugin delivers normalized `f
 while a gap is focused; the owning plugin decides when to call the event's synchronous `leaveFocus()` operation.
 Pass `'up'` or `'down'` to continue through the layout, or omit the direction to return to the source caret.
 Unhandled keys do not leave the gap or edit source. Clicking outside the gap, changing the selected caret/block or
-mode, or removing the gap also clears focus. Mouse input does not acquire gap focus.
+mode, or removing the gap also clears focus. Pointer input does not acquire focus automatically; widget plugins can
+claim focus in edit mode by first selecting the block and positioning its source caret, then setting `focusedGap`.
 Plugins use `startGridRow` and `heightInRows` for block-local drawing and hit testing. Source row conversions account
 for all preceding gaps, and physical rows inside a gap resolve to its preceding display row.
