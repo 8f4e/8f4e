@@ -158,6 +158,16 @@ describe('toggle skip execution plugin', () => {
 		}
 	);
 
+	it('unskips a module with a comment immediately after the directive', async () => {
+		const { events, state, codeBlock } = createContext(['module demo', '#skipExecution; already skipped', 'moduleEnd']);
+		events.dispatch('contextmenu', { x: 16, y: 16 });
+		await Promise.resolve();
+		const index = state.contextMenu.items.findIndex(item => item.action === 'toggleModuleSkipExecutionDirective');
+		expect(state.contextMenu.items[index]?.title).toContain('Unskip module');
+		events.dispatch('activateContextMenuItem', { x: 16, y: 16, index });
+		expect(codeBlock.code).toEqual(['module demo', 'moduleEnd']);
+	});
+
 	it('opens the clicked block menu and toggles that block through the menu action', async () => {
 		const events = createEvents();
 		const { store, dispose } = setupState(events, {

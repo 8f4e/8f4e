@@ -10,6 +10,7 @@ describe('isSkipExecutionDirective', () => {
 	});
 
 	it('matches #skipExecution with trailing semicolon comment', () => {
+		expect(isSkipExecutionDirective('#skipExecution; comment')).toBe(true);
 		expect(isSkipExecutionDirective('#skipExecution ; comment')).toBe(true);
 		expect(isSkipExecutionDirective('  #skipExecution ; skip this module')).toBe(true);
 	});

@@ -38,6 +38,19 @@ describe('grouping plugin', () => {
 		expect(updated.find(item => item.action === 'toggleGroupSkipExecutionDirective')?.title).toContain('Unskip group');
 	});
 
+	it('unskips a group with comments immediately after the directives', async () => {
+		const test = setup({
+			code: source.replaceAll('; @group audio', '; @group audio\n#skipExecution; already skipped'),
+		});
+		const items = await test.openMenu();
+		const index = items.findIndex(item => item.action === 'toggleGroupSkipExecutionDirective');
+		expect(items[index]?.title).toContain('Unskip group');
+		test.events.dispatch('activateContextMenuItem', { index, x: 0, y: 0 });
+		for (const name of ['first', 'second']) {
+			expect(test.block(name).code.some(line => line.startsWith('#skipExecution'))).toBe(false);
+		}
+	});
+
 	it.each([
 		['; @group', false],
 		['int value 0 ; @group audio', true],
