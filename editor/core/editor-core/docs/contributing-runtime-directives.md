@@ -289,7 +289,8 @@ in a private map shared by drawing and hit testing, and do not submit new reques
 The keyboard editing plugin visits that gap in edit mode, setting `state.focusedGap` to its handle. Listen to
 `focusedGapKeyDown`, match the handle, and use `event.leaveFocus()` when the feature decides to return to source;
 passing `'up'` or `'down'` continues navigation in that direction. There is no automatic keyboard exit for an
-unhandled key. Use the handle when drawing a widget's focus presentation.
+unhandled key. Code rendering draws the shared focus background for the entire gap, so widget plugins do not need
+to draw their own focus highlights.
 Coordinates are relative to the
 block; viewport placement remains core-owned. Unsubscribe before disposing requests so callbacks cannot resubmit them.
 Plugins own every subscription and contribution disposer. Layout changes do not edit source or trigger compilation.

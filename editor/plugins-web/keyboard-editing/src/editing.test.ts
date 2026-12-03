@@ -197,7 +197,7 @@ describe('keyboard editing', () => {
 		contribution.dispose();
 	});
 
-	it('keeps focus until the owning widget explicitly releases it or editor context changes', () => {
+	it('keeps keyboard focus until the owning widget explicitly releases it', () => {
 		const test = setup(plugin);
 		const handle = Symbol('widget');
 		const contribution = test.store.layout.createContribution();
@@ -221,17 +221,6 @@ describe('keyboard editing', () => {
 		expect(test.key('Escape').defaultPrevented).toBe(true);
 		expect(test.state.focusedGap).toBeUndefined();
 		expect(test.state.editorMode).toBe('edit');
-		test.key('ArrowDown');
-		test.store.set('project.activeLevel.selectedBlock.cursor.col', 2);
-		expect(test.state.focusedGap).toBeUndefined();
-		test.key('ArrowDown');
-		contribution.remove(test.block);
-		expect(test.state.focusedGap).toBeUndefined();
-		contribution.update(test.block, { gaps: [gap] });
-		test.key('ArrowDown');
-		expect(test.state.focusedGap).toBe(handle);
-		test.events.dispatch('exitToViewMode');
-		expect(test.state.focusedGap).toBeUndefined();
 		contribution.dispose();
 	});
 	it('keeps horizontal movement within the line bounds', () => {

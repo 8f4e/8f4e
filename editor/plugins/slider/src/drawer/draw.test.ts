@@ -42,20 +42,4 @@ describe('drawSliders', () => {
 			[12, 16, textToGlyphIds('░'), PALETTE_INDICES.darkBase],
 		]);
 	});
-
-	it('marks just the focused slider', () => {
-		const engine = createDrawContextMock();
-		const state = createMockState({ focusedGap: slider.focusTarget });
-		drawSliders(
-			engine,
-			state,
-			[slider, { ...slider, focusTarget: Symbol() }],
-			createTestMemoryViews({ float32: new Float32Array([0.5]) })
-		);
-		const focusMarks = vi.mocked(engine.drawFill).mock.calls.filter(call => call[2] === PALETTE_INDICES.primaryBase);
-		expect(focusMarks).toEqual([
-			[0, 0, PALETTE_INDICES.primaryBase, 32, 2],
-			[0, 30, PALETTE_INDICES.primaryBase, 32, 2],
-		]);
-	});
 });
