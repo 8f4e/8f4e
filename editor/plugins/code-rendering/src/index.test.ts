@@ -87,7 +87,7 @@ it('refreshes nested block highlights after edits, layout contributions, and gri
 it('draws line selection after nested highlights and before source text', () => {
 	const test = setup(['module audio', 'if', 'push 1', 'ifEnd', 'moduleEnd']);
 	test.store.set('project.activeLevel.selectedBlock', test.block);
-	test.store.set('project.activeLevel.selectedBlock.cursor.row', 2);
+	test.store.set('project.activeLevel.selectedBlock.focus.row', 2);
 	test.render();
 	expect(test.drawFills).toHaveBeenLastCalledWith(0, 32, PALETTE_INDICES.primarySoft, test.block.width, 16);
 	expect(test.drawFills.mock.invocationCallOrder[0]).toBeLessThan(test.drawFills.mock.invocationCallOrder[1]);
@@ -104,11 +104,16 @@ it('prepares the selected gap and refreshes it on focus, layout, and grid change
 	cleanups.push(contribution.dispose);
 	const focusTarget = Symbol();
 	contribution.update(test.block, { gaps: [{ sourceLineIndex: 1, heightInRows: 2, focusTarget }] });
-	test.store.set('project.activeLevel.selectedBlock.cursor.row', 2);
+	test.store.set('project.activeLevel.selectedBlock.focus.row', 2);
 	test.render();
 	expect(test.drawFills).toHaveBeenCalledExactlyOnceWith(0, 64, PALETTE_INDICES.primarySoft, test.block.width, 16);
 	const lookup = vi.spyOn(test.block.gaps, 'find');
-	test.store.set('focusedGap', focusTarget);
+	test.store.set('project.activeLevel.selectedBlock.focus', {
+		kind: 'gap',
+		focusTarget,
+		visualColumn: 0,
+		sourceLineIndex: 1,
+	});
 	expect(lookup).toHaveBeenCalledOnce();
 	lookup.mockClear();
 	for (let frame = 0; frame < 3; frame++) {
@@ -123,7 +128,7 @@ it('prepares the selected gap and refreshes it on focus, layout, and grid change
 	setGridSize(test.state, test.events, { vGrid: 10, hGrid: 20 });
 	test.render();
 	expect(test.drawFills).toHaveBeenCalledExactlyOnceWith(0, 40, PALETTE_INDICES.primarySoft, 400, 60);
-	test.store.set('focusedGap', undefined);
+	test.store.set('project.activeLevel.selectedBlock.focus', { kind: 'source', row: 2, col: 0, y: 0 });
 	test.render();
 	expect(test.drawFills).toHaveBeenCalledExactlyOnceWith(0, 100, PALETTE_INDICES.primarySoft, 400, 20);
 	test.store.set('project.activeLevel.selectedBlock', undefined);

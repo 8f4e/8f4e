@@ -330,8 +330,8 @@ describe('public editor editing handle', () => {
 		const revision = editing.getRevision();
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'original')!;
 		store.set('project.activeLevel.selectedBlock', block);
-		block.cursor.row = 1;
-		block.cursor.col = block.code[1].length;
+		block.focus.row = 1;
+		block.focus.col = block.code[1].length;
 		applyCodeBlockSourceEdits(store, [
 			{ codeBlock: block, code: block.code.map((line, row) => (row === 1 ? `${line}9` : line)) },
 		]);

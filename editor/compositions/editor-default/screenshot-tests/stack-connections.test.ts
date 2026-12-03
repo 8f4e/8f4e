@@ -71,7 +71,7 @@ functionEnd int`);
 		});
 		store.set('project.activeLevel.selectedBlock', block);
 		const select = (instruction: string) =>
-			store.set('project.activeLevel.selectedBlock.cursor.row', block.code.indexOf(instruction));
+			store.set('project.activeLevel.selectedBlock.focus.row', block.code.indexOf(instruction));
 		select('call sum3');
 		const contribution = layout.createContribution();
 		try {

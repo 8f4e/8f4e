@@ -3,6 +3,7 @@ import type {
 	EditorCodeBlock,
 	EventDispatcher,
 	NavigateCodeBlockEvent,
+	SourceCaret,
 	State,
 } from '@8f4e/editor-state-types';
 import type { StateManager } from '@8f4e/state-manager';
@@ -11,21 +12,12 @@ import gridRowToDisplayRow from '../layout/text-geometry/gridRowToDisplayRow';
 import centerViewportOnCodeBlockCursor from '../viewport/centerViewportOnCodeBlockCursor';
 import updateViewport from '../viewport/updateViewport';
 import findClosestCodeBlockInDirection from './findClosestCodeBlockInDirection';
+import { releaseGapFocus } from './gapFocus';
 
-type CodeBlockCursor = EditorCodeBlock['cursor'];
-type CodeBlockCursorUpdate = Partial<CodeBlockCursor> & Pick<CodeBlockCursor, 'row' | 'col'>;
+type CodeBlockCursorUpdate = Pick<SourceCaret, 'row' | 'col' | 'y'>;
 
-function setSelectedCodeBlockCursor(
-	store: StateManager<State>,
-	block: EditorCodeBlock,
-	cursor: CodeBlockCursorUpdate
-): void {
-	const nextCursor = {
-		...block.cursor,
-		...cursor,
-	};
-
-	store.set('project.activeLevel.selectedBlock.cursor', nextCursor);
+function setSelectedCodeBlockCursor(store: StateManager<State>, cursor: CodeBlockCursorUpdate): void {
+	store.set('project.activeLevel.selectedBlock.focus', { kind: 'source', ...cursor });
 }
 
 function alignTargetBlockCursorForHorizontalNavigation(
@@ -34,7 +26,8 @@ function alignTargetBlockCursorForHorizontalNavigation(
 	targetBlock: EditorCodeBlock
 ): void {
 	const state = store.getState();
-	const sourceAbsoluteCursorY = sourceBlock.y + sourceBlock.cursor.y;
+	if (sourceBlock.focus.kind !== 'source') return;
+	const sourceAbsoluteCursorY = sourceBlock.y + sourceBlock.focus.y;
 	const targetRelativeCursorY = sourceAbsoluteCursorY - targetBlock.y;
 	const targetPhysicalRow = Math.max(Math.floor(targetRelativeCursorY / state.viewport.hGrid), 0);
 	const displayModel = targetBlock.displayModel;
@@ -42,9 +35,9 @@ function alignTargetBlockCursorForHorizontalNavigation(
 	const boundedDisplayRow = Math.min(Math.max(targetDisplayRow, 0), Math.max(displayModel.lines.length - 1, 0));
 	const targetSourceLineIndex = displayModel.lines[boundedDisplayRow]?.sourceLineIndex ?? 0;
 
-	setSelectedCodeBlockCursor(store, targetBlock, {
+	setSelectedCodeBlockCursor(store, {
 		row: targetSourceLineIndex,
-		col: Math.min(sourceBlock.cursor.col, targetBlock.code[targetSourceLineIndex]?.length ?? 0),
+		col: Math.min(sourceBlock.focus.col, targetBlock.code[targetSourceLineIndex]?.length ?? 0),
 		y: displayRowToGridRow(boundedDisplayRow, targetBlock.gaps) * state.viewport.hGrid,
 	});
 }
@@ -61,15 +54,15 @@ function setBlockCursorToDisplayRow(
 	const boundedDisplayRow = Math.min(Math.max(displayRow, 0), maxDisplayRow);
 	const targetSourceLineIndex = displayModel.lines[boundedDisplayRow]?.sourceLineIndex ?? 0;
 
-	setSelectedCodeBlockCursor(store, block, {
+	setSelectedCodeBlockCursor(store, {
 		row: targetSourceLineIndex,
-		col: Math.min(sourceCol ?? block.cursor.col, block.code[targetSourceLineIndex]?.length ?? 0),
+		col: Math.min(sourceCol ?? block.focus.col ?? 0, block.code[targetSourceLineIndex]?.length ?? 0),
 		y: displayRowToGridRow(boundedDisplayRow, block.gaps) * state.viewport.hGrid,
 	});
 }
 
 function getSelectedBlockDisplayRow(state: State, block: EditorCodeBlock): number {
-	const physicalRow = Math.max(Math.floor(block.cursor.y / state.viewport.hGrid), 0);
+	const physicalRow = Math.max(Math.floor((block.focus.y ?? 0) / state.viewport.hGrid), 0);
 	return gridRowToDisplayRow(physicalRow, block.gaps);
 }
 
@@ -102,7 +95,7 @@ function alignTargetBlockCursorForVerticalNavigation(
 	const maxDisplayRow = Math.max(displayModel.lines.length - 1, 0);
 	const targetDisplayRow = direction === 'up' ? maxDisplayRow : 0;
 
-	setBlockCursorToDisplayRow(store, targetBlock, targetDisplayRow, sourceBlock.cursor.col);
+	setBlockCursorToDisplayRow(store, targetBlock, targetDisplayRow, sourceBlock.focus.col);
 }
 
 /**
@@ -128,6 +121,7 @@ export function navigateToCodeBlockInDirection(
 	// Get the current viewport's code blocks
 	const codeBlocks = state.project.activeLevel.blocks;
 	const currentBlock = state.project.activeLevel.selectedBlock;
+	releaseGapFocus(store);
 
 	// Find the closest code block in the specified direction
 	if (
@@ -182,6 +176,7 @@ export function jumpToCodeBlock(
 
 	// If we found a block, select it and center viewport on it
 	if (targetBlock) {
+		releaseGapFocus(store);
 		store.set('project.activeLevel.selectedBlock', targetBlock);
 		const { x, y } = centerViewportOnCodeBlockCursor(state.viewport, targetBlock);
 		updateViewport(state, x, y, events, 'navigation');

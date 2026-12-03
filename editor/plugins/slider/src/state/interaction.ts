@@ -1,4 +1,5 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
+import { claimGapFocus } from '@8f4e/editor-state';
 import type {
 	CodeBlockPointerDownEvent,
 	EditorCodeBlock,
@@ -84,17 +85,10 @@ export function registerSliderInteraction(
 		event.stopPropagation = true;
 		if (state.editorMode === 'edit') {
 			const focusTarget = slider.focusTarget;
-			if (state.project.activeLevel.selectedBlock !== codeBlock) {
-				store.set('project.activeLevel.selectedBlock', codeBlock);
-				// Selecting the block may expand folded source and rebuild its widget geometry.
-				slider = slidersByBlock.get(codeBlock)!.find(widget => widget.focusTarget === focusTarget)!;
-			}
-			const row = codeBlock.gaps.find(gap => gap.focusTarget === focusTarget)!.sourceLineIndex;
-			if (codeBlock.cursor.row !== row) {
-				const col = Math.min(codeBlock.cursor.col, codeBlock.code[row].length);
-				store.set('project.activeLevel.selectedBlock.cursor', { ...codeBlock.cursor, row, col });
-			}
-			if (state.focusedGap !== focusTarget) store.set('focusedGap', focusTarget);
+			const selectionChanged = state.project.activeLevel.selectedBlock !== codeBlock;
+			claimGapFocus(store, codeBlock, focusTarget);
+			// Selecting the block may rebuild its widget geometry.
+			if (selectionChanged) slider = slidersByBlock.get(codeBlock)!.find(widget => widget.focusTarget === focusTarget)!;
 		}
 		activeSlider = { slider, codeBlock };
 

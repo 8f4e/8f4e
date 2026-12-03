@@ -48,11 +48,11 @@ export default function trackBlockLayout(
 	events.on('codeBlockLayoutContributionsChanged', onLayoutContributionsChanged);
 	events.on('gridSizeChanged', refreshCurrentProjectLayout);
 	store.subscribe('project.activeLevel', onActiveLevelUpdated);
-	store.subscribe('project.activeLevel.selectedBlock.cursor', updateSelectedCursor);
+	store.subscribe('project.activeLevel.selectedBlock.focus', updateSelectedCursor);
 	return () => {
 		events.off('codeBlockLayoutContributionsChanged', onLayoutContributionsChanged);
 		events.off('gridSizeChanged', refreshCurrentProjectLayout);
 		store.unsubscribe('project.activeLevel', onActiveLevelUpdated);
-		store.unsubscribe('project.activeLevel.selectedBlock.cursor', updateSelectedCursor);
+		store.unsubscribe('project.activeLevel.selectedBlock.focus', updateSelectedCursor);
 	};
 }

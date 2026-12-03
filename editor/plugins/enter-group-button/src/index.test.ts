@@ -202,7 +202,7 @@ it('keeps a group button press active during a caret move in another block', () 
 	const test = setup();
 	test.store.set('project.activeLevel.selectedBlock', test.ordinary);
 	expect(test.press().stopPropagation).toBe(true);
-	test.store.set('project.activeLevel.selectedBlock.cursor.col', 1);
+	test.store.set('project.activeLevel.selectedBlock.focus.col', 1);
 	expect(test.release().stopPropagation).toBe(true);
 	expect(test.openGroup).toHaveBeenCalledExactlyOnceWith({ codeBlock: test.block });
 });

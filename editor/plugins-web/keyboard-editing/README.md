@@ -18,7 +18,9 @@ mode before processing keys. Core history remains available to programmatic edit
 The loaded implementation handles all unmodified arrow keys, preserving visual columns across tabs on vertical
 movement. Vertical navigation visits gaps with a `focusTarget`, then routes keydown events exclusively to the
 focused widget through `focusedGapKeyDown`. Its owner explicitly calls `leaveFocus` to exit; unhandled keys and
-paste do not edit the source. Mutations calculate their resulting caret position directly. Shared source positions and tab geometry
+paste do not edit the source. While a gap owns focus there is no source caret, and the widget is responsible for
+its own caret. Core retains the previous visual column for restoring the source caret on release.
+Mutations calculate their resulting caret position directly. Shared source positions and tab geometry
 remain core services. Row and column are published together as one cursor update. Tab stops come from the
 selected block's source-prepared `tabStopsByLine`; moving the caret does not reparse tab directives. Each installation
 prepares the caret's horizontal position from the source column, tab stops,

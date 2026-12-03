@@ -16,7 +16,8 @@ export function createEditorCodeBlock(overrides: Partial<EditorCodeBlock> = {}):
 	const gridX = overrides.gridX ?? 0;
 	const gridY = overrides.gridY ?? 0;
 
-	const cursor = overrides.cursor ?? {
+	const focus = overrides.focus ?? {
+		kind: 'source' as const,
 		col: 0,
 		row: 0,
 		y: 0,
@@ -29,7 +30,7 @@ export function createEditorCodeBlock(overrides: Partial<EditorCodeBlock> = {}):
 		gridY,
 		width,
 		height,
-		cursor,
+		focus,
 		name,
 		code,
 		sourcePreparation: overrides.sourcePreparation ?? {

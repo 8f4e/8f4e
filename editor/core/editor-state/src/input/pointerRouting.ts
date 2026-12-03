@@ -2,6 +2,7 @@ import type { CodeBlockPointerDownEvent, EventDispatcher, InternalPointerEvent, 
 import { INPUT_LAYERS } from '@8f4e/editor-state-types';
 import type { StateManager } from '@8f4e/state-manager';
 import findCodeBlockAtViewportCoordinates from './findCodeBlockAtViewportCoordinates';
+import { dismissGapFocusOutsidePointer } from './gapFocus';
 
 export default function registerPointerRouting(store: StateManager<State>, events: EventDispatcher): () => void {
 	const state = store.getState();
@@ -21,10 +22,15 @@ export default function registerPointerRouting(store: StateManager<State>, event
 	const capturePointerDown = (event: InternalPointerEvent) => {
 		// Probes must not activate overlays or reach controls beneath them.
 		if (state.dialogStack.length > 0 || state.contextMenu.open) return;
+		const previousFocus = state.project.activeLevel.selectedBlock?.focus;
 		const pointer = getBlockPointer(event);
-		if (!pointer) return;
-		events.dispatch('codeBlockPointerDown', pointer, { phase: 'capture' });
-		event.stopPropagation = pointer.stopPropagation;
+		if (pointer) {
+			events.dispatch('codeBlockPointerDown', pointer, { phase: 'capture' });
+			event.stopPropagation = pointer.stopPropagation;
+		}
+		if (state.project.activeLevel.selectedBlock?.focus === previousFocus) {
+			dismissGapFocusOutsidePointer(store, event);
+		}
 	};
 	const onPointerDown = (event: InternalPointerEvent) => {
 		const pointer = getBlockPointer(event);

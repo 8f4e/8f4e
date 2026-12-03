@@ -17,7 +17,7 @@ describe('centerViewportOnCodeBlockCursor', () => {
 			y: 400,
 			width: 200,
 			height: 160,
-			cursor: { y: 48 },
+			focus: { kind: 'source', y: 48 },
 		};
 
 		const nextViewport = centerViewportOnCodeBlockCursor(viewport, codeBlock);

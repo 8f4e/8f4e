@@ -25,12 +25,12 @@ export default function createTooltip(
 	function prepareSelectedLineTooltip(now: number): void {
 		const selectedCodeBlock = state.project.activeLevel.selectedBlock;
 
-		if (!selectedCodeBlock) {
+		if (selectedCodeBlock?.focus.kind !== 'source') {
 			tooltip = createEmptyTooltipState();
 			return;
 		}
 
-		const source = describeSourceLine(selectedCodeBlock.code[selectedCodeBlock.cursor.row]);
+		const source = describeSourceLine(selectedCodeBlock.code[selectedCodeBlock.focus.row]);
 		const module =
 			selectedCodeBlock.name && selectedCodeBlock.blockType !== 'function'
 				? getCompiledModuleForCodeBlock(selectedCodeBlock, state)
@@ -76,7 +76,7 @@ export default function createTooltip(
 	};
 	const onLayoutsChanged = ({ codeBlocks }: CodeBlockLayoutsChangedEvent) => {
 		const selected = state.project.activeLevel.selectedBlock;
-		if (selected && codeBlocks.includes(selected) && selected.cursor.y !== tooltip.layout.y) {
+		if (selected?.focus.kind === 'source' && codeBlocks.includes(selected) && selected.focus.y !== tooltip.layout.y) {
 			invalidate();
 		}
 	};

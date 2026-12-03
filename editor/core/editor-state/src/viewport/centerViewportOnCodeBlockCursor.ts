@@ -3,8 +3,8 @@ import type { CodeBlockBounds } from './centerViewportOnCodeBlock';
 import roundToGrid from './roundToGrid';
 
 export interface CodeBlockCursorBounds extends CodeBlockBounds {
-	cursor: {
-		y: number;
+	focus: {
+		y?: number;
 	};
 }
 
@@ -16,7 +16,7 @@ export default function centerViewportOnCodeBlockCursor<T extends CodeBlockCurso
 	codeBlock: T
 ): Position {
 	const blockCenterX = codeBlock.x + codeBlock.width / 2;
-	const highlightedLineY = codeBlock.y + codeBlock.cursor.y;
+	const highlightedLineY = codeBlock.y + (codeBlock.focus.y ?? codeBlock.height / 2);
 	const [x, y] = roundToGrid(blockCenterX - viewport.width / 2, highlightedLineY - viewport.height / 2, viewport);
 
 	return {

@@ -100,11 +100,7 @@ describe('tooltip drawing', () => {
 		const block = createMockCodeBlock({
 			width: 100,
 			height: 80,
-			cursor: {
-				row: 1,
-				col: 0,
-				y: 16,
-			},
+			focus: { kind: 'source', row: 1, col: 0, y: 16 },
 		});
 		const state = createMockState({
 			project: {
@@ -169,11 +165,7 @@ describe('tooltip drawing', () => {
 			width: 100,
 			height: 80,
 			name: 'test',
-			cursor: {
-				row: 0,
-				col: 0,
-				y: 16,
-			},
+			focus: { kind: 'source', row: 0, col: 0, y: 16 },
 			code: ['add'],
 		});
 		const state = createMockState({

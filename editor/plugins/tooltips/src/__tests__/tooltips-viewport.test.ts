@@ -59,7 +59,7 @@ entryEnd`
 	codeBlock.x = 440;
 	codeBlock.y = 64;
 	store.set('project.activeLevel.selectedBlock', codeBlock);
-	store.set('project.activeLevel.selectedBlock.cursor.row', row);
+	store.set('project.activeLevel.selectedBlock.focus.row', row);
 	if (!call) memoryViews.int32[compiled.memoryPlan.modules.controls.memory.value.allocationUnitAddress] = 42;
 
 	const renderer = await initView(store, events, ascii, memoryViews, {

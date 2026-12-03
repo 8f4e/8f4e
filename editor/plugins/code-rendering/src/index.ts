@@ -1,5 +1,6 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
+import { getFocusedGap } from '@8f4e/editor-state';
 import type { CodeBlockLayoutsChangedEvent, EditorCodeBlock } from '@8f4e/editor-state-types';
 import deriveBlockHighlights from './block-highlights/deriveBlockHighlights';
 import deriveCodeBlockCodeCells from './deriveCodeBlockCodeCells';
@@ -15,8 +16,7 @@ export const codeRenderingPlugin: EditorPlugin = {
 		let focusedHighlight: { y: number; width: number; height: number } | undefined;
 		const prepareFocusedHighlight = () => {
 			const codeBlock = state.project.activeLevel.selectedBlock;
-			const gap =
-				state.focusedGap === undefined ? undefined : codeBlock?.gaps.find(gap => gap.focusTarget === state.focusedGap);
+			const gap = codeBlock && getFocusedGap(codeBlock);
 			focusedHighlight =
 				gap && codeBlock
 					? {
@@ -38,7 +38,6 @@ export const codeRenderingPlugin: EditorPlugin = {
 		};
 		events.on('codeBlockLayoutsChanged', refresh);
 		store.subscribe('project.activeLevel.selectedBlock', prepareFocusedHighlight);
-		store.subscribe('focusedGap', prepareFocusedHighlight);
 		const level = state.project.activeLevel;
 		refresh({ level, codeBlocks: level.blocks });
 		const unregisterDrawer = renderRegistry.registerCodeBlockDrawer(context => {
@@ -46,13 +45,15 @@ export const codeRenderingPlugin: EditorPlugin = {
 			const rendering = renderingByBlock.get(codeBlock)!;
 			for (const { x, y, width, height, color } of rendering.highlights) draw.drawFill(x, y, color, width, height);
 			renderRegistry.drawCodeBlockTextBackgrounds(context);
-			if (state.project.activeLevel.selectedBlock === codeBlock) {
+			if (state.project.activeLevel.selectedBlock === codeBlock && codeBlock.focus.kind === 'source') {
+				draw.drawFill(0, codeBlock.focus.y, PALETTE_INDICES.primarySoft, codeBlock.width, state.viewport.hGrid);
+			} else if (state.project.activeLevel.selectedBlock === codeBlock && focusedHighlight) {
 				draw.drawFill(
 					0,
-					focusedHighlight?.y ?? codeBlock.cursor.y,
+					focusedHighlight.y,
 					PALETTE_INDICES.primarySoft,
-					focusedHighlight?.width ?? codeBlock.width,
-					focusedHighlight?.height ?? state.viewport.hGrid
+					focusedHighlight.width,
+					focusedHighlight.height
 				);
 			}
 			const rows = rendering.cells;
@@ -63,7 +64,6 @@ export const codeRenderingPlugin: EditorPlugin = {
 		return () => {
 			events.off('codeBlockLayoutsChanged', refresh);
 			store.unsubscribe('project.activeLevel.selectedBlock', prepareFocusedHighlight);
-			store.unsubscribe('focusedGap', prepareFocusedHighlight);
 			unregisterDrawer();
 			renderingByBlock = new WeakMap();
 		};

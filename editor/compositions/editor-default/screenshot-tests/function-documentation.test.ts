@@ -57,7 +57,7 @@ entryEnd`);
 		});
 		store.set('project.activeLevel.selectedBlock', block);
 		store.set(
-			'project.activeLevel.selectedBlock.cursor.row',
+			'project.activeLevel.selectedBlock.focus.row',
 			block.code.findIndex(line => line.startsWith('call '))
 		);
 		store.set('viewport.x', 0);

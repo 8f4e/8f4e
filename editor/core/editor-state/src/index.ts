@@ -42,6 +42,7 @@ export {
 	navigateToCodeBlockInDirection,
 } from './input/blockNavigation';
 export { default as findClosestCodeBlockInDirection } from './input/findClosestCodeBlockInDirection';
+export { claimGapFocus, getFocusedGap, releaseGapFocus } from './input/gapFocus';
 export { subscribeToBlockPreparation } from './layout/subscribeToBlockPreparation';
 export { clampSourcePosition } from './layout/text-geometry/clampSourcePosition';
 export { default as displayRowToGridRow } from './layout/text-geometry/displayRowToGridRow';

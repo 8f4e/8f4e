@@ -91,8 +91,8 @@ describe('session persistence plugin', () => {
 		test.events.dispatch('enterEditMode');
 		const block = test.state.project.activeLevel.blocks.find(block => block.name === 'retained')!;
 		test.store.set('project.activeLevel.selectedBlock', block);
-		block.cursor.row = 2;
-		block.cursor.col = block.code[2].length;
+		block.focus.row = 2;
+		block.focus.col = block.code[2].length;
 		applyCodeBlockSourceEdits(test.store, [
 			{ codeBlock: block, code: block.code.map((line, row) => (row === 2 ? `${line}2` : line)) },
 		]);
@@ -211,8 +211,8 @@ describe('session persistence plugin', () => {
 		const block = test.state.project.activeLevel.blocks.find(block => block.name === 'retained')!;
 		const original = test.store.projectTransactions.capture();
 		test.store.set('project.activeLevel.selectedBlock', block);
-		block.cursor.row = 2;
-		block.cursor.col = block.code[2].length;
+		block.focus.row = 2;
+		block.focus.col = block.code[2].length;
 		applyCodeBlockSourceEdits(test.store, [
 			{ codeBlock: block, code: block.code.map((line, row) => (row === 2 ? `${line}2` : line)) },
 		]);
@@ -222,7 +222,7 @@ describe('session persistence plugin', () => {
 		test.storage.setItem.mockClear();
 		test.store.set('project.activeLevel.selectedBlock', restored);
 		test.store.set('project.activeLevel.selectedBlock', restored);
-		test.store.set('project.activeLevel.selectedBlock.cursor.row', 1);
+		test.store.set('project.activeLevel.selectedBlock.focus.row', 1);
 		applyCodeBlockSourceEdits(test.store, [{ codeBlock: restored, code: [...restored.code] }]);
 		await vi.advanceTimersByTimeAsync(2000);
 		expect(test.storage.setItem).not.toHaveBeenCalled();

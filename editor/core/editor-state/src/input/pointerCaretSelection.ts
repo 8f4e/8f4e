@@ -8,6 +8,7 @@ import { getRawIndexForVisualColumn } from '../layout/text-geometry/tabLayout';
 export default function registerPointerCaretSelection(store: StateManager<State>, events: EventDispatcher): () => void {
 	const state = store.getState();
 	const onCodeBlockPointerDown = ({ relativeX = 0, relativeY = 0, codeBlock }: CodeBlockPointerDownEvent) => {
+		if (codeBlock !== state.project.activeLevel.selectedBlock || codeBlock.focus.kind === 'gap') return;
 		const displayModel = codeBlock.displayModel;
 		const displayRow = gridRowToDisplayRow(Math.floor(relativeY / state.viewport.hGrid), codeBlock.gaps);
 		const row = displayModel.lines[Math.min(displayRow, displayModel.lines.length - 1)]?.sourceLineIndex ?? 0;
@@ -19,14 +20,11 @@ export default function registerPointerCaretSelection(store: StateManager<State>
 			tabStopsByLine[Math.min(row, codeBlock.code.length - 1)] || []
 		);
 		const [boundedRow, boundedCol] = clampSourcePosition(codeBlock.code, row, col);
-		if (codeBlock !== state.project.activeLevel.selectedBlock) {
-			return;
-		}
-
-		store.set('project.activeLevel.selectedBlock.cursor', {
-			...codeBlock.cursor,
+		store.set('project.activeLevel.selectedBlock.focus', {
+			kind: 'source',
 			row: boundedRow,
 			col: boundedCol,
+			y: 0,
 		});
 	};
 

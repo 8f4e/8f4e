@@ -61,8 +61,8 @@ test('renders nested block highlights below selection and text with a folded blo
 		editor.navigation.openGroup(getEditorBlockId(group));
 		const block = editor.state.project.activeLevel.blocks.find(block => block.name === 'nested')!;
 		editor.state.project.activeLevel.selectedBlock = block;
-		block.cursor.row = 6;
-		block.cursor.y = editor.state.viewport.hGrid * 6;
+		block.focus.row = 6;
+		block.focus.y = editor.state.viewport.hGrid * 6;
 		editor.renderFrame();
 		await expect(canvas).toMatchScreenshot('block-highlights');
 	} finally {

@@ -173,7 +173,7 @@ describe('history tracking with real project mutations', () => {
 		}));
 		block = currentModule();
 		store.set('project.activeLevel.selectedBlock', block);
-		block.cursor = { row: 1, col: 6, y: 16 };
+		block.focus = { kind: 'source', row: 1, col: 6, y: 16 };
 		baselineRevision = state.projectChange.revision;
 	});
 
@@ -203,7 +203,7 @@ describe('history tracking with real project mutations', () => {
 		// schedule a history snapshot that wiped the redo stack after 1s.
 		store.set('project.activeLevel.selectedBlock', currentModule());
 		store.set('project.activeLevel.selectedBlock.code', currentModule().code);
-		store.set('project.activeLevel.selectedBlock.cursor.row', 2);
+		store.set('project.activeLevel.selectedBlock.focus.row', 2);
 		await vi.advanceTimersByTimeAsync(2000);
 
 		expectNoHistoryAction({ state, events }, 'undo');
@@ -220,7 +220,7 @@ describe('history tracking with real project mutations', () => {
 
 		const restored = currentModule();
 		state.project.activeLevel.selectedBlock = restored;
-		restored.cursor = { row: 1, col: 6, y: 16 };
+		restored.focus = { kind: 'source', row: 1, col: 6, y: 16 };
 		replaceLine(1, 'push 13');
 
 		// The redo stack is gone before the debounce timer fires.
@@ -421,7 +421,7 @@ describe('history tracking with real project mutations', () => {
 		// The next edit is measured against the loaded project as its baseline.
 		const loaded = currentModule();
 		state.project.activeLevel.selectedBlock = loaded;
-		loaded.cursor = { row: 0, col: 11, y: 0 };
+		loaded.focus = { kind: 'source', row: 0, col: 11, y: 0 };
 		replaceLine(0, 'module other;');
 		await vi.advanceTimersByTimeAsync(1000);
 		dispatch('undo');
@@ -486,8 +486,8 @@ describe('history tracking with real project mutations', () => {
 	it('records nothing for selection, caret movement, or repeated selection alone', async () => {
 		store.set('project.activeLevel.selectedBlock', block);
 		store.set('project.activeLevel.selectedBlock', block);
-		store.set('project.activeLevel.selectedBlock.cursor.row', 2);
-		store.set('project.activeLevel.selectedBlock.cursor.row', 1);
+		store.set('project.activeLevel.selectedBlock.focus.row', 2);
+		store.set('project.activeLevel.selectedBlock.focus.row', 1);
 		await vi.advanceTimersByTimeAsync(3000);
 
 		expect(state.projectChange.revision).toBe(baselineRevision);

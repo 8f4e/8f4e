@@ -174,9 +174,13 @@ that belongs after ordinary gaps, such as inline diagnostics.
 An optional `focusTarget` symbol is an identity owned by the plugin, preserved in the resulting gap even if its
 request index changes. Reuse the same handle across layout passes while the widget remains the same. With the
 keyboard editing plugin installed, Up and Down from the source caret visit gaps with a focus target. While one
-is focused, `state.focusedGap` is its handle, and `focusedGapKeyDown` delivers keyboard input to plugins instead
+is focused, `codeBlock.focus` has kind `gap` and contains the handle instead of a source caret.
+`focusedGapKeyDown` delivers keyboard input to plugins instead
 of editing source. The owner matches the handle and explicitly calls `event.leaveFocus('up' | 'down')` to continue
 through the layout or `event.leaveFocus()` to return to the source caret. Unhandled keys leave focus unchanged.
+Widgets own their caret behavior. The editor retains the previous visual column and recreates the source caret
+when leaving the gap. A pointer-driven widget can use `claimGapFocus(store, codeBlock, focusTarget)` from
+`@8f4e/editor-state` to acquire focus.
 `contribution.remove(codeBlock)` clears one block, and `contribution.dispose()` removes the owner's requests.
 
 `layout.subscribe({ request, settled })` reports visible blocks when positive grid dimensions are available and again

@@ -27,7 +27,7 @@ describe('wave plugin', () => {
 		const memory = test.state.compiler.result.memoryPlan.modules.audio.memory.samples;
 		test.memoryViews.float32[memory.allocationUnitAddress + 1] = 1;
 		for (let frame = 0; frame < 4; frame++) {
-			test.store.set('project.activeLevel.selectedBlock.cursor.col', frame);
+			test.store.set('project.activeLevel.selectedBlock.focus.col', frame);
 			test.render();
 		}
 		const columns = vi.mocked(test.draw.drawFill).mock.calls.filter(call => call[2] === PALETTE_INDICES.highlightBase);

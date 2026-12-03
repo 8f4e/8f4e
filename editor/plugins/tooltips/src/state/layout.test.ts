@@ -27,7 +27,7 @@ describe('tooltip layout', () => {
 		tooltip = getTooltipState(content, state, selectedCodeBlock, tooltip, 200);
 		expect(tooltip.animation.startedAt).toBe(100);
 
-		selectedCodeBlock.cursor.row = 1;
+		selectedCodeBlock.focus.row = 1;
 		tooltip = getTooltipState(content, state, selectedCodeBlock, tooltip, 300);
 		expect(tooltip.animation.startedAt).toBe(300);
 	});

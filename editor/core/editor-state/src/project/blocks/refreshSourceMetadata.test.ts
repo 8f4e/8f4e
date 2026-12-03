@@ -152,8 +152,8 @@ describe('cached directive records', () => {
 		store.set('project.activeLevel.selectedBlock', block);
 		const tabStops = block.tabStopsByLine;
 		expect(tabStops).toEqual([[], [8], [8], [8]]);
-		store.set('project.activeLevel.selectedBlock.cursor.row', 2);
-		store.set('project.activeLevel.selectedBlock.cursor.col', 1);
+		store.set('project.activeLevel.selectedBlock.focus.row', 2);
+		store.set('project.activeLevel.selectedBlock.focus.col', 1);
 		events.dispatch('gridSizeChanged');
 		expect(block.tabStopsByLine).toBe(tabStops);
 		const received: number[][][] = [];
@@ -240,7 +240,7 @@ describe('cached directive records', () => {
 		const block = audio();
 		const original = store.projectTransactions.capture();
 		store.set('project.activeLevel.selectedBlock', block);
-		block.cursor = { row: 1, col: block.code[1].length, y: 0 };
+		block.focus = { kind: 'source', row: 1, col: block.code[1].length, y: 0 };
 		applyCodeBlockSourceEdits(store, [
 			{ codeBlock: block, code: block.code.map((line, row) => (row === 1 ? `${line} changed` : line)) },
 		]);

@@ -10,7 +10,8 @@ const VERTICAL = textToGlyphIds('│');
 const END = textToGlyphIds('└');
 
 function prepareConnection(block: EditorCodeBlock, state: State): Array<{ y: number; glyphs: GlyphIds }> {
-	const displayRow = block.displayModel.sourceLineIndexToDisplayRow[block.cursor.row];
+	if (block.focus.kind !== 'source') return [];
+	const displayRow = block.displayModel.sourceLineIndexToDisplayRow[block.focus.row];
 	if (displayRow === undefined) return [];
 	const producers = new Set(getStackOperandProducerRows(block, state));
 	if (!producers.size) return [];
@@ -39,11 +40,7 @@ export const stackConnectionsPlugin: EditorPlugin = {
 			selectedBlock = state.project.activeLevel.selectedBlock;
 			rows = selectedBlock ? prepareConnection(selectedBlock, state) : [];
 		};
-		const selectors = [
-			'project.activeLevel.selectedBlock.cursor.row',
-			'compiler.result',
-			'compilerInputRevision',
-		] as const;
+		const selectors = ['project.activeLevel.selectedBlock.focus', 'compiler.result', 'compilerInputRevision'] as const;
 		for (const selector of selectors) store.subscribe(selector, refresh);
 		const onLayoutsChanged = ({ codeBlocks }: CodeBlockLayoutsChangedEvent) => {
 			if (selectedBlock && codeBlocks.includes(selectedBlock)) refresh();

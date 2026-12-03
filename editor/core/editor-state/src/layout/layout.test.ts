@@ -38,14 +38,14 @@ describe('independent layout contributions', () => {
 		]);
 		const contribution = layout.createContribution();
 		contribution.update(block, { gaps: [{ sourceLineIndex: 1, heightInRows: 2 }] });
-		store.set('project.activeLevel.selectedBlock.cursor.row', 1);
+		store.set('project.activeLevel.selectedBlock.focus.row', 1);
 		const displayModel = block.displayModel;
 		events.dispatch('navigateCodeBlock', { direction: 'down' });
-		expect(block.cursor.row).toBe(3);
-		expect(block.cursor.y).toBe(5 * state.viewport.hGrid);
+		expect(block.focus.row).toBe(3);
+		expect(block.focus.y).toBe(5 * state.viewport.hGrid);
 		events.dispatch('navigateCodeBlock', { direction: 'up' });
-		expect(block.cursor.row).toBe(0);
-		expect(block.cursor.y).toBe(0);
+		expect(block.focus.row).toBe(0);
+		expect(block.focus.y).toBe(0);
 		expect(block.displayModel).toBe(displayModel);
 		contribution.dispose();
 	});
@@ -64,16 +64,16 @@ describe('independent layout contributions', () => {
 		const height = block.height;
 		const revision = state.compilerInputRevision;
 
-		store.set('project.activeLevel.selectedBlock.cursor.row', 2);
-		store.set('project.activeLevel.selectedBlock.cursor.col', 1);
-		expect(block.cursor).toEqual({ row: 2, col: 1, y: 4 * state.viewport.hGrid });
+		store.set('project.activeLevel.selectedBlock.focus.row', 2);
+		store.set('project.activeLevel.selectedBlock.focus.col', 1);
+		expect(block.focus).toEqual({ kind: 'source', row: 2, col: 1, y: 4 * state.viewport.hGrid });
 		events.dispatch('codeBlockPointerDown', {
 			codeBlock: block,
 			relativeX: 40,
 			relativeY: state.viewport.hGrid,
 		});
-		expect(block.cursor.row).toBe(1);
-		expect(block.cursor.y).toBe(state.viewport.hGrid);
+		expect(block.focus.row).toBe(1);
+		expect(block.focus.y).toBe(state.viewport.hGrid);
 		expect(block.displayModel).toBe(displayModel);
 		expect(block.height).toBe(height);
 		expect(state.compilerInputRevision).toBe(revision);

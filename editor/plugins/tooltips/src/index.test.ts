@@ -9,7 +9,7 @@ async function setup(installed = true) {
 		{ blockName: 'controls', plugin: installed ? tooltipsPlugin : undefined }
 	);
 	fixture.store.set('project.activeLevel.selectedBlock', fixture.block);
-	fixture.store.set('project.activeLevel.selectedBlock.cursor.row', 4);
+	fixture.store.set('project.activeLevel.selectedBlock.focus.row', 4);
 	return fixture;
 }
 

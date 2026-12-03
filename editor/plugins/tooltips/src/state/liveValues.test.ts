@@ -22,7 +22,7 @@ async function setup(source: string) {
 	const block = state.project.activeLevel.blocks.find(block => block.name === 'sink')!;
 	store.set('project.activeLevel.selectedBlock', block);
 	store.set(
-		'project.activeLevel.selectedBlock.cursor.row',
+		'project.activeLevel.selectedBlock.focus.row',
 		block.code.findIndex(line => line.includes(' input'))
 	);
 	function renderValues() {

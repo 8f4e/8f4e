@@ -69,12 +69,12 @@ test('Ctrl/Cmd+V pastes plain text into the selected block through native clipbo
 		})
 		.toBe('target');
 	const block = target();
-	const { row, col } = block.cursor;
+	const { row, col } = block.focus;
 	const beforeTyping = block.code[row];
 	await userEvent.keyboard('>');
 	await expect.poll(() => target().code[row]).toBe(beforeTyping.slice(0, col) + '>' + beforeTyping.slice(col));
 	const beforePaste = target().code[row];
-	const pasteCol = target().cursor.col;
+	const pasteCol = target().focus.col;
 	const text = 'Text pasted at the caret';
 	await navigator.clipboard.writeText(text);
 	const modifier = navigator.platform.startsWith('Mac') ? 'Meta' : 'Control';

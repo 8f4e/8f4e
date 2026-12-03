@@ -2,7 +2,7 @@ import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { compileCurrentProject, compileTestProject } from '@8f4e/editor-plugin-testing/compile';
 import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
-import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
+import { applyCodeBlockSourceEdits, claimGapFocus, releaseGapFocus } from '@8f4e/editor-state';
 import { expect, it, onTestFinished } from 'vitest';
 import { stackProducersPlugin } from './index';
 
@@ -33,7 +33,7 @@ async function setup(blockType = 'module', code = ['push 2', 'push 3', 'add', 'p
 	};
 	const select = (row: number) => {
 		store.set('project.activeLevel.selectedBlock', block);
-		store.set('project.activeLevel.selectedBlock.cursor.row', row);
+		store.set('project.activeLevel.selectedBlock.focus.row', row);
 	};
 	return {
 		...harness,
@@ -79,6 +79,20 @@ it('prepares coordinates from settled gaps, block width, and grid dimensions', a
 	test.state.viewport.hGrid = 20;
 	test.events.dispatch('gridSizeChanged');
 	expect(test.drawBackground().map(([, y]) => y)).toEqual([100, 120]);
+});
+
+it('hides producer highlights while a widget owns focus', async () => {
+	const test = await setup();
+	test.select(5);
+	const contribution = test.store.layout.createContribution();
+	onTestFinished(contribution.dispose);
+	const focusTarget = Symbol();
+	contribution.update(test.block, { gaps: [{ sourceLineIndex: 5, heightInRows: 1, focusTarget }] });
+	expect(test.drawBackground()).toHaveLength(2);
+	claimGapFocus(test.store, test.block, focusTarget);
+	expect(test.drawBackground()).toEqual([]);
+	releaseGapFocus(test.store);
+	expect(test.drawBackground()).toHaveLength(2);
 });
 
 it('clears outdated producer rows after edits, including when installed after an edit, until recompilation succeeds', async () => {

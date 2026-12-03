@@ -66,7 +66,7 @@ test('coordinates independent keyboard plugins across cold editing, navigation, 
 		await expect(canvas).toMatchScreenshot('view-mode-hint');
 		const block = editor.state.project.activeLevel.blocks.find(block => block.name === 'test')!;
 		context.store.set('project.activeLevel.selectedBlock', block);
-		block.cursor = { row: 3, col: 0, y: 0 };
+		block.focus = { kind: 'source', row: 3, col: 0, y: 0 };
 		const key = (key: string, modifiers: KeyboardEventInit = {}) => {
 			const event = new KeyboardEvent('keydown', { key, cancelable: true, bubbles: true, ...modifiers });
 			canvas.dispatchEvent(event);
@@ -88,7 +88,7 @@ test('coordinates independent keyboard plugins across cold editing, navigation, 
 		expect(key('z', { ctrlKey: true }).defaultPrevented).toBe(false);
 		expect(key('ArrowLeft').defaultPrevented).toBe(false);
 		expect(key('ArrowUp').defaultPrevented).toBe(true);
-		expect(block.cursor.row).toBe(1);
+		expect(block.focus.row).toBe(1);
 		key('e');
 		key('z', { ctrlKey: true });
 		expect(editor.state.project.activeLevel.blocks.find(block => block.name === 'test')!.code).toContain('hello');
@@ -98,8 +98,8 @@ test('coordinates independent keyboard plugins across cold editing, navigation, 
 		);
 		const selected = editor.state.project.activeLevel.blocks.find(block => block.name === 'test')!;
 		context.store.set('project.activeLevel.selectedBlock', selected);
-		context.store.set('project.activeLevel.selectedBlock.cursor.row', 2);
-		context.store.set('project.activeLevel.selectedBlock.cursor.col', 5);
+		context.store.set('project.activeLevel.selectedBlock.focus.row', 2);
+		context.store.set('project.activeLevel.selectedBlock.focus.col', 5);
 		expect(editor.state.editorMode).toBe('edit');
 		context.store.set('loadingIndicators', []);
 		editor.renderFrame();
