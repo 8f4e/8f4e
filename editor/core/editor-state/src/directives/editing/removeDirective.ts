@@ -1,7 +1,7 @@
-import { parseDirectiveLineRecord } from '../parseDirectiveLineRecord';
+import { rewriteDirectives } from './rewriteDirectives';
 
 /**
- * Removes every matching directive, preserving instructions with trailing directives.
+ * Removes every matching directive and its continuation lines, preserving trailing instructions.
  *
  * @param code - Array of code lines
  * @param name - Name of the directive to remove (e.g., 'group', 'watch')
@@ -15,9 +15,5 @@ import { parseDirectiveLineRecord } from '../parseDirectiveLineRecord';
  * ```
  */
 export function removeDirective(code: string[], name: string): string[] {
-	return code.flatMap(line => {
-		const { commentStart, record } = parseDirectiveLineRecord(line);
-		if (record?.name !== name) return [line];
-		return record.isTrailing ? [line.slice(0, commentStart).trimEnd()] : [];
-	});
+	return rewriteDirectives(code, name, (_args, instructionPrefix) => instructionPrefix?.trimEnd());
 }

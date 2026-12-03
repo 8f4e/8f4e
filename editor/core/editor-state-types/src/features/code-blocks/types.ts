@@ -46,6 +46,7 @@ export type MemoryWriter = (target: MemoryWriteTarget, value: number) => void;
 export interface RuntimeDirectiveLinePresentation {
 	/** First unquoted semicolon, or -1 when there is no comment. */
 	readonly commentStart: number;
+	/** The runtime directive marker, or marker-like words in prose and documentation comments. */
 	readonly directiveMarkerPositions: readonly number[];
 }
 

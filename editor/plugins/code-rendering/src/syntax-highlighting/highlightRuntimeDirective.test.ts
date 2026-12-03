@@ -14,16 +14,15 @@ describe('highlightRuntimeDirective', () => {
 		expect(colors[3]).toBe('comment');
 	});
 
-	it('colors marker-like tokens in trailing directive arguments', () => {
+	it('leaves later directive-like arguments in comment color', () => {
 		const line = 'push 1 ; @watch counter @testDirective';
-		const colors = new Array(line.length).fill(undefined);
-		colors[7] = 'comment';
+		const colors = new Array(line.length).fill('comment');
 
-		highlightRuntimeDirective([9, 24], colors, 'code', 'comment');
+		highlightRuntimeDirective([9], colors, 'code', 'comment');
 
 		expect(colors[9]).toBe('code');
 		expect(colors[10]).toBe('comment');
-		expect(colors[24]).toBe('code');
+		expect(colors[24]).toBe('comment');
 		expect(colors[25]).toBe('comment');
 	});
 });

@@ -16,8 +16,8 @@ export function parseDirectiveLineRecord(
 	let parseRecord = isTrailing || !parseFunctionDocumentationTagLine(line);
 	let record: DirectiveLineRecord | undefined;
 	for (const { 0: token, index } of line.slice(commentStart + 1).matchAll(/\S+/g)) {
-		if (directiveMarkerPositions) {
-			// Preserve highlighting for marker-like words in prose and documentation, not just parsed directives.
+		if (directiveMarkerPositions && !record) {
+			// Preserve marker-like words in prose and documentation, but not in runtime directive arguments.
 			for (const marker of token.matchAll(/(?:^|;)@(?=\w)/g)) {
 				directiveMarkerPositions.push(commentStart + index + marker.index + marker[0].length);
 			}

@@ -66,6 +66,7 @@ directives/
   editing/
     index.ts
     removeDirective.ts
+    rewriteDirectives.ts
     upsertDirective.ts
     updateDirectiveArgs.ts
 ```
@@ -129,8 +130,8 @@ import { removeDirective, upsertDirective, updateDirectiveArgs } from '../editin
 
 ### `removeDirective(code, name)`
 
-Removes every matching directive, preserving other directives and any instruction before a trailing comment.
-A standalone comment line is removed when it has no remaining directives.
+Removes every matching directive and its continuation lines, preserving other directives and any instruction before
+a trailing comment.
 
 ```ts
 // Remove all ; @group lines
@@ -151,7 +152,8 @@ code = upsertDirective(code, 'hide');
 
 ### `updateDirectiveArgs(code, name, updater)`
 
-Updates the arguments of all existing directive lines with the given name. Useful when you need to modify args without changing line placement.
+Updates the complete arguments of all existing directives with the given name, including any continuation lines.
+Each replacement uses a canonical single-line form at its original directive's position.
 
 ```ts
 // Set the requested nonstick mode on ; @group directive

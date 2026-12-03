@@ -24,6 +24,17 @@ describe('editing trailing directives', () => {
 		]);
 	});
 
+	it('updates and removes continued directives while preserving the instruction', () => {
+		const code = ['  int gate 0  ; @group audio', '; - nonstick', '; - [long:1]', '; @watch', '; - extra'];
+		expect(
+			updateDirectiveArgs(code, 'group', args => {
+				expect(args).toEqual(['audio', 'nonstick', '[long:1]']);
+				return ['mix', args[2]];
+			})
+		).toEqual(['  int gate 0  ; @group mix [long:1]', '; @watch', '; - extra']);
+		expect(removeDirective(code, 'group')).toEqual(['  int gate 0', '; @watch', '; - extra']);
+	});
+
 	it('upserts one canonical directive while preserving instructions containing previous occurrences', () => {
 		const code = ['module test', 'int gate 0 ; @pos 1 2', '; @watch', '; @pos 3 4', 'moduleEnd'];
 		expect(upsertDirective(code, 'pos', ['5', '6'])).toEqual([

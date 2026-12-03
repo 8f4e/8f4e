@@ -2,7 +2,7 @@ import type { ParsedDirectiveRecord, RuntimeDirectiveLinePresentation } from '@8
 import { parseFunctionDocumentationTagLine } from '@8f4e/tokenizer';
 import { parseDirectiveLineRecord } from './parseDirectiveLineRecord';
 
-function parseDirectiveContinuationArgs(
+export function parseDirectiveContinuationArgs(
 	line: string,
 	visitArgument?: (argument: string, column: number) => void
 ): string[] | undefined {
@@ -55,7 +55,7 @@ export function parseDirectiveRecords(
 		const directiveMarkerPositions: number[] | undefined = directiveLines ? [] : undefined;
 		const { commentStart, record } = parseDirectiveLineRecord(
 			line,
-			directiveMarkerPositions,
+			continuationArgs && previousRecord ? undefined : directiveMarkerPositions,
 			continuationArgs ? undefined : visitLineArgument
 		);
 		if (directiveLines && directiveMarkerPositions) {

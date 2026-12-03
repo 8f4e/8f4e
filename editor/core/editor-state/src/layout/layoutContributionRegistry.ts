@@ -4,10 +4,14 @@ import type {
 	CodeBlockLayoutSubscription,
 	EditorCodeBlock,
 	EditorLayoutRegistry,
-	LayoutGap,
+	GapRequest,
 } from '@8f4e/editor-state-types';
 
-export type LayoutGapRequest = Omit<LayoutGap, 'displayRow' | 'startGridRow'> & { order: number };
+export interface LayoutGapRequest extends Readonly<GapRequest> {
+	readonly contributionId: number;
+	readonly requestIndex: number;
+	order: number;
+}
 
 export interface BlockLayoutRequests {
 	gaps: readonly LayoutGapRequest[];

@@ -75,13 +75,19 @@ describe('prepareRuntimeDirectives', () => {
 			{ commentStart: -1, directiveMarkerPositions: [] },
 			{
 				commentStart: quoted.lastIndexOf(';'),
-				directiveMarkerPositions: [quoted.indexOf('@watch'), quoted.lastIndexOf('@hide')],
+				directiveMarkerPositions: [quoted.indexOf('@watch')],
 			},
 			{ commentStart: 0, directiveMarkerPositions: [prose.indexOf('@watch'), prose.indexOf('@hide')] },
 			{ commentStart: 0, directiveMarkerPositions: [docs.indexOf('@doc'), docs.indexOf('@watch')] },
 			{ commentStart: 0, directiveMarkerPositions: [continuation.indexOf('@watch')] },
 		]);
 		expect(records).toEqual([{ name: 'watch', args: ['value', '@hide'], isTrailing: true, sourceLineIndex: 1 }]);
+	});
+
+	it('highlights only the first marker of a runtime directive with continuation arguments', () => {
+		const { directiveLines, records } = prepareRuntimeDirectives(['; @unknown @argument', '; - @more', '; - @again']);
+		expect(directiveLines.map(line => line.directiveMarkerPositions)).toEqual([[2], [], []]);
+		expect(records[0].args).toEqual(['@argument', '@more', '@again']);
 	});
 
 	it('does not interpret punctuation attached to a directive name', () => {
