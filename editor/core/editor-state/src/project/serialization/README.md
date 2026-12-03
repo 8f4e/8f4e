@@ -99,4 +99,5 @@ group's source or layout being refreshed in the active view.
 ## Notes & Limitations
 
 - Compiled data is excluded from history snapshots to save memory
-- URL assets are declared with group-scoped `@config urlAssets...` values and loaded by `@8f4e/editor-plugin-url-assets`; exported projects do not embed binary payloads
+- Downloaded `@load` config values are transient: exported projects retain the URL declaration, not the payload.
+  Binary values embedded with `@config` remain in the serialized source.

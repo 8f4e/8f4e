@@ -1,11 +1,13 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import initEditor, { type Editor, type EditorPlugin, type EditorPluginContext } from '@8f4e/editor-core';
+import { binConfigPlugin } from '@8f4e/editor-plugin-bin-config';
 import { codeBlockBackgroundPlugin } from '@8f4e/editor-plugin-code-block-background';
 import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
 import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
+import { createConfigToMemoryBinderPlugin } from '@8f4e/editor-plugin-config-to-memory-binder';
 import { createDeferredPluginLoaderPlugin, createLazyPluginLoaderPlugin } from '@8f4e/editor-plugin-lazy-loader';
 import { createLoadingIndicatorsPlugin } from '@8f4e/editor-plugin-loading-indicators';
-import { createUrlAssetsPlugin } from '@8f4e/editor-plugin-url-assets';
+import { urlLoaderPlugin } from '@8f4e/editor-plugin-url-loader';
 import { createAsciiCanvasRenderer, readAsciiViewport } from '@8f4e/web-ui-testing';
 import { expect, test, vi } from 'vitest';
 
@@ -26,10 +28,10 @@ constants env
 constantsEnd
 note config
 ; @pos 80 50
-; @config urlAssets.sound.url https://example.com/sound.pcm
-; @config urlAssets.sound.memory player:buffer
-; @config urlAssets.missing.url https://example.com/missing.pcm
-; @config urlAssets.missing.memory player:buffer
+; @load bin.sound https://example.com/sound.pcm
+; @bind bin.sound &player:buffer
+; @load bin.missing https://example.com/missing.pcm
+; @bind bin.missing &player:buffer
 noteEnd
 entry main
 module player
@@ -66,7 +68,9 @@ entryEnd`);
 				codeBlockBackgroundPlugin,
 				codeRenderingPlugin,
 				loadingIndicatorsPlugin,
-				createUrlAssetsPlugin({ getMemoryBytes: () => memory }),
+				binConfigPlugin,
+				urlLoaderPlugin,
+				createConfigToMemoryBinderPlugin({ getMemoryBytes: () => memory }),
 				createLazyPluginLoaderPlugin([
 					{ id: 'plot plugin', scope: 'view', matches: () => true, load: () => pendingPlugin },
 				]),
@@ -81,8 +85,8 @@ entryEnd`);
 		});
 		expect(editor.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toMatchObject([
 			{ id: 'plugin:plot plugin', message: 'Loading plot plugin...', status: 'loading' },
-			{ id: 'asset:sound', message: 'Loading sound...', status: 'loading' },
-			{ id: 'asset:missing', message: 'Loading missing...', status: 'loading' },
+			{ id: 'load:https://example.com/sound.pcm', message: 'Loading bin.sound...', status: 'loading' },
+			{ id: 'load:https://example.com/missing.pcm', message: 'Loading bin.missing...', status: 'loading' },
 		]);
 		expect(editor.state.dialogStack).toEqual([]);
 		editor.pauseRendering();

@@ -196,6 +196,31 @@ groupEnd`
 	expect(test.read('nested/player')).toEqual([1, 2, 3, 4]);
 });
 
+it('copies global and group-scoped config updates together after config resolution settles', async () => {
+	const test = await setup({
+		source: SOURCE.replaceAll('data.other', 'shared.other'),
+	});
+	test.store.registerConfigSchemas({
+		shared: { root: 'shared', schema: { type: 'object', additionalProperties: { type: 'string' } } },
+	});
+	expect(test.read('player')).toEqual([1, 2, 3, 4]);
+	expect(test.read('preview')).toEqual([9, 8, 7, 0]);
+	test.getMemoryBytes.mockClear();
+
+	const config = test.block('config');
+	test.store.projectTransactions.apply({
+		updates: [
+			{
+				codeBlock: config,
+				code: config.code.map(line => line.replace('AQIDBAUG', 'BAUGBw==').replace('CQgH', 'BwgJCg==')),
+			},
+		],
+	});
+	expect(test.read('player')).toEqual([4, 5, 6, 7]);
+	expect(test.read('preview')).toEqual([7, 8, 9, 10]);
+	expect(test.getMemoryBytes).toHaveBeenCalledOnce();
+});
+
 it('works when config schemas register later, skips invalid values and stops writing on disposal', async () => {
 	const test = await setup({ schema: false });
 	expect(test.read('player')).toEqual([0, 0, 0, 0]);

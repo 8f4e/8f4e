@@ -176,12 +176,9 @@ constants env
 ; Auto-generated environment constants
 ; Changes will be overwritten
 
-; URL asset sizes in bytes
-; 'piano-48khz-16s.pcm'
+; Config byte sizes
 const ASSET_PIANO_SIZE 55301318
-; 'mezzo-48khz-16s.pcm'
 const ASSET_MEZZO_SIZE 47498866
-; 'forte-48khz-16s.pcm'
 const ASSET_FORTE_SIZE 55096884
 
 constantsEnd
@@ -701,7 +698,6 @@ note credits
 ; Original recordings: Tom Guder.
 ; Fuchs & Moehr Felt Piano, public domain.
 ; https://www.polyphone.io/en/forum/your-creations/850-acoustic-felt-piano-upright-fuchs-mohr
-; @config urlAssets.baseUrl https://static.8f4e.com/assets/samples/piano/
 noteEnd
 entry samples
 module sampleBuffers
@@ -713,16 +709,19 @@ module sampleBuffers
 use env
 int16[] piano ASSET_PIANO_SIZE/2
 ; @wave2 &piano count(piano)
-; @config urlAssets.piano.path piano-48khz-16s.pcm
-; @config urlAssets.piano.memory piano
+; @load bin.piano https://static.8f4e.com/assets/samples/piano/piano-48khz-16s.pcm
+; @size bin.piano ASSET_PIANO_SIZE
+; @bind bin.piano &piano
 int16[] mezzo ASSET_MEZZO_SIZE/2
 ; @wave2 &mezzo count(mezzo)
-; @config urlAssets.mezzo.path mezzo-48khz-16s.pcm
-; @config urlAssets.mezzo.memory mezzo
+; @load bin.mezzo https://static.8f4e.com/assets/samples/piano/mezzo-48khz-16s.pcm
+; @size bin.mezzo ASSET_MEZZO_SIZE
+; @bind bin.mezzo &mezzo
 int16[] forte ASSET_FORTE_SIZE/2
 ; @wave2 &forte count(forte)
-; @config urlAssets.forte.path forte-48khz-16s.pcm
-; @config urlAssets.forte.memory forte
+; @load bin.forte https://static.8f4e.com/assets/samples/piano/forte-48khz-16s.pcm
+; @size bin.forte ASSET_FORTE_SIZE
+; @bind bin.forte &forte
 moduleEnd
 entryEnd
 entry main

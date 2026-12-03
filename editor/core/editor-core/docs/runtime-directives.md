@@ -148,10 +148,7 @@ Supported paths:
 - `compiler.memoryGuards.enabled` - [Memory access guards](../../../plugins-web/compiler/README.md#wasm-optimization).
 - `color.<path>` - editor base palette color. See [Color Paths](./color-paths.md) for the full list of color paths.
 - `export.fileName` - base file name used by editor export actions.
-- `urlAssets.<id>.url` / `urlAssets.<id>.memory` - binary asset URL and memory load target.
-- `urlAssets.baseUrl` / `urlAssets.<id>.path` - shared URL prefix and per-asset path. `url` takes precedence over `path`.
-- `urlAssets.<id>.memories.<name>` - additional memory load targets for the same binary asset.
-- `bin.<id>` - group-local string for source-embedded binary data, conventionally base64.
+- `bin.<id>` - group-local string for binary data, conventionally base64, embedded in source or supplied by `@load`.
 - `keyboard.keyCodeMemory` / `keyboard.keyPressedMemory` - memory ids for browser keyboard state.
 - `midi.inputs.<id>.port` / `midi.inputs.<id>.callback` - browser MIDI input bindings.
 - `textureRuntime.enabled` / `textureRuntime.entry` - opt-in execution once per editor frame, independent of texture display.
@@ -164,8 +161,7 @@ Examples:
 ; @config export.fileName samplePlayer
 ; @config color.ink #cccccc
 ; @config color.surface #101820
-; @config urlAssets.amen.url https://static.example.com/amen.pcm
-; @config urlAssets.amen.memory pcmPlayer:buffer
+; @config bin.kick AQIDBA==
 ; @config keyboard.keyCodeMemory keyboard:keyCode
 ; @config keyboard.keyPressedMemory keyboard:keyPressed
 ; @config midi.inputs.0.port 0
@@ -175,7 +171,7 @@ Examples:
 #### Configuration precedence
 
 Configuration is global to the whole project by default, including nested project groups. A feature can opt its
-schema into group-local configuration; `urlAssets` is one such feature. Group-local settings resolve independently
+schema into group-local configuration; `bin` is one such feature. Group-local settings resolve independently
 in the root and every nested group, without inheriting parent settings. When multiple valid directives set
 the same path in its applicable scope, the last one in spatial order wins:
 
@@ -638,51 +634,45 @@ int\tbar
 moduleEnd
 ```
 
-### URL Asset Config
+### `@load`
 
-`@8f4e/editor-plugin-url-assets`, included by the default editor, defines named URLs and loads their bytes
-into runtime memory. The plugin owns fetching, CacheStorage, loading indicators, and generated size constants.
-
-```txt
-; @config urlAssets.<id>.url <url>
-; @config urlAssets.<id>.memory <memoryId>
-```
-
-Notes:
-
-- Asset IDs, their load targets and size constants are scoped to the group containing the directive, including
-  directives on the group declaration itself. Root assets belong to the root.
-- Asset size constants are auto-generated in the owning scope's `env` block as `ASSET_<ID>_SIZE`.
-- `memory` may use a local memory id inside a module block, or a module-qualified memory id relative to the owning group.
-- Use `use env` for local asset sizes. To import the parent environment under a separate name, use
-  `pass env outerEnv` on the group and `use outerEnv` in the consuming block.
-- Invalid paths/values are reported through config validation.
-- Binary payloads stay outside serialized project models; generated size constants are available to compilation.
-- Assets with a `url` but no load target are not fetched.
-- All assets are restored after a project is loaded or reopened and its compilation is accepted, when memory is
-  recreated, or when any configured destination's allocation changes. Changes to memory contents, including
-  runtime writes and compiler updates to declaration defaults, do not reload the assets during ordinary edits.
-
-Use `baseUrl` and per-asset `path` values for assets that share a URL prefix:
+`@8f4e/editor-plugin-url-loader`, included by the default and gallery editors, downloads a URL and provides its
+contents as a read-only base64 config string. The destination path must be accepted by an installed config schema.
 
 ```txt
-; @config urlAssets.baseUrl https://example.com/samples/
-; @config urlAssets.kick.path drums/kick.pcm
-; @config urlAssets.kick.memory player:buffer
+; @load <configPath> <url>
+; @load bin.kick https://example.com/samples/drums/kick.pcm
 ```
 
-This fetches `https://example.com/samples/drums/kick.pcm`. The base and path are joined with one slash at their
-boundary, including when `path` starts with a slash. Without `baseUrl`, `path` is used directly and may be relative
-to the editor page. A configured `url` takes precedence over `path` and is used unchanged. Assets with a `path`
-also require a memory load target to be fetched. The base URL is local to the same group as the asset.
+The loader downloads every active declaration, sharing requests for identical URLs and using CacheStorage
+when available. Relative URLs are resolved by the browser. The downloaded data is not embedded in serialized
+project source. Normal config scope and precedence apply; a `@hex` widget can view the value but not edit it.
+No memory binding or size constant is created implicitly.
 
-Multiple loads for one asset are supported with named load targets:
+### `@size`
+
+`@8f4e/editor-plugin-config-size` generates a compiler constant from the decoded base64 byte count of a config string,
+independently of its source or any memory destination.
 
 ```txt
-; @config urlAssets.<id>.memories.<name> <memoryId>
+; @size <configPath> <constantName>
+; @size bin.kick KICK_SIZE
 ```
 
-The recommended pattern is one load per asset and sharing that memory from other modules to reduce memory usage.
+The constant appears in the owning group’s generated `env` block when the value is available, and changes only
+when its decoded size changes. Use `use env` in the consuming module. To import the parent environment under
+a separate name, use `pass env outerEnv` on the group and `use outerEnv` in the consuming block.
+
+For an externally loaded sample, the directives can be combined without coupling their implementations:
+
+```txt
+; @load bin.kick https://example.com/kick.pcm
+; @size bin.kick KICK_SIZE
+; @bind bin.kick &player:buffer
+```
+
+The `player` module can now declare `int8[] buffer KICK_SIZE`. Repeat `@bind` to populate additional
+destinations if needed.
 
 ### `@favorite`
 

@@ -20,7 +20,10 @@ interface Destination {
 
 function decodeBase64(value: string): Uint8Array | undefined {
 	try {
-		return Uint8Array.from(atob(value), character => character.charCodeAt(0));
+		const decoded = atob(value);
+		const bytes = new Uint8Array(decoded.length);
+		for (let index = 0; index < bytes.length; index++) bytes[index] = decoded.charCodeAt(index);
+		return bytes;
 	} catch {
 		return undefined;
 	}
@@ -177,15 +180,13 @@ export function createConfigToMemoryBinderPlugin({
 
 			events.on('projectWillReplace', onProjectWillReplace);
 			store.subscribe('projectChange', syncBindings);
-			store.subscribe('editorConfig', syncBindings);
-			store.subscribe('editorConfigByGroupPath', syncBindings);
+			store.subscribe('editorConfigSources', syncBindings);
 			store.subscribe('compiler.result', onCompilerResult);
 			syncBindings();
 			return () => {
 				events.off('projectWillReplace', onProjectWillReplace);
 				store.unsubscribe('projectChange', syncBindings);
-				store.unsubscribe('editorConfig', syncBindings);
-				store.unsubscribe('editorConfigByGroupPath', syncBindings);
+				store.unsubscribe('editorConfigSources', syncBindings);
 				store.unsubscribe('compiler.result', onCompilerResult);
 				bindings.clear();
 				targets.clear();

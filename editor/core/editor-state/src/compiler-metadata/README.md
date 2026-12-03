@@ -55,10 +55,10 @@ before publishing metadata and runtime readiness. Core consumes that event to re
 on the compiler getter. The input revision and all compiler metadata are published atomically
 in one `state.compiler.result` replacement while `isCompiling` remains true. After metadata subscribers finish, `compiler.isCompiling` becomes false to resume runtimes.
 The published memory generation identifies the allocation, including one created during a superseded attempt.
-The editor reports whether memory was recreated by comparing consecutive accepted generations. The url-assets
-plugin restores all retained assets after project replacement or when the memory generation or resolved destination
+The editor reports whether memory was recreated by comparing consecutive accepted generations. The config-to-memory-binder
+plugin restores bound config values after project replacement or when the memory generation or resolved destination
 layout changes, before runtimes resume.
-Editor state stores no binary asset metadata.
+Editor state stores no binary asset memory metadata.
 
 Runtime environment constants arrive as root-scoped source through `envConstantContributions`; the generic env-block
 renderer treats every contributor uniformly within each project scope. Runtime plugins receive compiler artifact getters

@@ -250,30 +250,18 @@ constants env
 const SAMPLE_RATE 48000
 const AUDIO_BUFFER_SIZE 128
 
-; URL asset sizes in bytes
-; 'sample_1.bin'
+; Config byte sizes
 const ASSET_SAMPLE1_SIZE 9964
-; 'sample_2.bin'
 const ASSET_SAMPLE2_SIZE 10004
-; 'sample_3.bin'
 const ASSET_SAMPLE3_SIZE 1180
-; 'sample_4.bin'
 const ASSET_SAMPLE4_SIZE 2300
-; 'sample_5.bin'
 const ASSET_SAMPLE5_SIZE 3900
-; 'sample_6.bin'
 const ASSET_SAMPLE6_SIZE 7712
-; 'sample_7.bin'
 const ASSET_SAMPLE7_SIZE 4414
-; 'sample_8.bin'
 const ASSET_SAMPLE8_SIZE 9900
-; 'sample_9.bin'
 const ASSET_SAMPLE9_SIZE 9100
-; 'sample_10.bin'
 const ASSET_SAMPLE10_SIZE 9550
-; 'sample_11.bin'
 const ASSET_SAMPLE11_SIZE 9906
-; 'sample_12.bin'
 const ASSET_SAMPLE12_SIZE 9000
 
 constantsEnd
@@ -430,19 +418,30 @@ noteEnd
 note
 ; @pos -32 -109
 ; @tab 22
-; @config urlAssets.baseUrl https://static.8f4e.com/assets/mods/hymn_to_aurora/
-; @config urlAssets.sample1.path sample_1.bin
-; @config urlAssets.sample2.path sample_2.bin
-; @config urlAssets.sample3.path sample_3.bin
-; @config urlAssets.sample4.path sample_4.bin
-; @config urlAssets.sample5.path sample_5.bin
-; @config urlAssets.sample6.path sample_6.bin
-; @config urlAssets.sample7.path sample_7.bin
-; @config urlAssets.sample8.path sample_8.bin
-; @config urlAssets.sample9.path sample_9.bin
-; @config urlAssets.sample10.path sample_10.bin
-; @config urlAssets.sample11.path sample_11.bin
-; @config urlAssets.sample12.path sample_12.bin
+; @load bin.sample1 https://static.8f4e.com/assets/mods/hymn_to_aurora/sample_1.bin
+; @size bin.sample1 ASSET_SAMPLE1_SIZE
+; @load bin.sample2 https://static.8f4e.com/assets/mods/hymn_to_aurora/sample_2.bin
+; @size bin.sample2 ASSET_SAMPLE2_SIZE
+; @load bin.sample3 https://static.8f4e.com/assets/mods/hymn_to_aurora/sample_3.bin
+; @size bin.sample3 ASSET_SAMPLE3_SIZE
+; @load bin.sample4 https://static.8f4e.com/assets/mods/hymn_to_aurora/sample_4.bin
+; @size bin.sample4 ASSET_SAMPLE4_SIZE
+; @load bin.sample5 https://static.8f4e.com/assets/mods/hymn_to_aurora/sample_5.bin
+; @size bin.sample5 ASSET_SAMPLE5_SIZE
+; @load bin.sample6 https://static.8f4e.com/assets/mods/hymn_to_aurora/sample_6.bin
+; @size bin.sample6 ASSET_SAMPLE6_SIZE
+; @load bin.sample7 https://static.8f4e.com/assets/mods/hymn_to_aurora/sample_7.bin
+; @size bin.sample7 ASSET_SAMPLE7_SIZE
+; @load bin.sample8 https://static.8f4e.com/assets/mods/hymn_to_aurora/sample_8.bin
+; @size bin.sample8 ASSET_SAMPLE8_SIZE
+; @load bin.sample9 https://static.8f4e.com/assets/mods/hymn_to_aurora/sample_9.bin
+; @size bin.sample9 ASSET_SAMPLE9_SIZE
+; @load bin.sample10 https://static.8f4e.com/assets/mods/hymn_to_aurora/sample_10.bin
+; @size bin.sample10 ASSET_SAMPLE10_SIZE
+; @load bin.sample11 https://static.8f4e.com/assets/mods/hymn_to_aurora/sample_11.bin
+; @size bin.sample11 ASSET_SAMPLE11_SIZE
+; @load bin.sample12 https://static.8f4e.com/assets/mods/hymn_to_aurora/sample_12.bin
+; @size bin.sample12 ASSET_SAMPLE12_SIZE
 noteEnd
 
 note embeddedPattern1
@@ -1359,40 +1358,40 @@ module samplePack
 use env
 int8[] sample0 1
 int8[] sample1 ASSET_SAMPLE1_SIZE
-; @config urlAssets.sample1.memory sample1
+; @bind bin.sample1 &sample1
 ; @wave &sample1 count(sample1)
 int8[] sample2 ASSET_SAMPLE2_SIZE
-; @config urlAssets.sample2.memory sample2
+; @bind bin.sample2 &sample2
 ; @wave &sample2 count(sample2)
 int8[] sample3 ASSET_SAMPLE3_SIZE
-; @config urlAssets.sample3.memory sample3
+; @bind bin.sample3 &sample3
 ; @wave &sample3 count(sample3)
 int8[] sample4 ASSET_SAMPLE4_SIZE
-; @config urlAssets.sample4.memory sample4
+; @bind bin.sample4 &sample4
 ; @wave &sample4 count(sample4)
 int8[] sample5 ASSET_SAMPLE5_SIZE
-; @config urlAssets.sample5.memory sample5
+; @bind bin.sample5 &sample5
 ; @wave &sample5 count(sample5)
 int8[] sample6 ASSET_SAMPLE6_SIZE
-; @config urlAssets.sample6.memory sample6
+; @bind bin.sample6 &sample6
 ; @wave &sample6 count(sample6)
 int8[] sample7 ASSET_SAMPLE7_SIZE
-; @config urlAssets.sample7.memory sample7
+; @bind bin.sample7 &sample7
 ; @wave &sample7 count(sample7)
 int8[] sample8 ASSET_SAMPLE8_SIZE
-; @config urlAssets.sample8.memory sample8
+; @bind bin.sample8 &sample8
 ; @wave &sample8 count(sample8)
 int8[] sample9 ASSET_SAMPLE9_SIZE
-; @config urlAssets.sample9.memory sample9
+; @bind bin.sample9 &sample9
 ; @wave &sample9 count(sample9)
 int8[] sample10 ASSET_SAMPLE10_SIZE
-; @config urlAssets.sample10.memory sample10
+; @bind bin.sample10 &sample10
 ; @wave &sample10 count(sample10)
 int8[] sample11 ASSET_SAMPLE11_SIZE
-; @config urlAssets.sample11.memory sample11
+; @bind bin.sample11 &sample11
 ; @wave &sample11 count(sample11)
 int8[] sample12 ASSET_SAMPLE12_SIZE
-; @config urlAssets.sample12.memory sample12
+; @bind bin.sample12 &sample12
 ; @wave &sample12 count(sample12)
 moduleEnd
 module modSamplePlayer1

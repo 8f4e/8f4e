@@ -196,7 +196,7 @@ it.each([false, true])(
 		vi.stubGlobal('fetch', fetch);
 		vi.stubGlobal('caches', undefined);
 		const { state, entries, inner } = restoreSession(
-			'config urlAssets.sound.url https://example.com/lazy.pcm\n; @config urlAssets.sound.memory audio:points',
+			'load bin.sound https://example.com/lazy.pcm\n; @size bin.sound ASSET_SOUND_SIZE\n; @bind bin.sound &audio:points',
 			nested
 		);
 		const revision = state.compilerInputRevision;
@@ -209,7 +209,12 @@ it.each([false, true])(
 		expect(state.project.activeLevel).toBe(state.project.rootLevel);
 		expect(state.codeErrors['runtime-directives']).toEqual([]);
 		expect(fetch).toHaveBeenCalledExactlyOnceWith('https://example.com/lazy.pcm', { signal: expect.any(AbortSignal) });
-		expect(entries.filter(entry => entry.load.mock.calls.length).map(entry => entry.id)).toEqual(['url-assets']);
+		expect(entries.filter(entry => entry.load.mock.calls.length).map(entry => entry.id)).toEqual([
+			'bin-config',
+			'config-to-memory-binder',
+			'url-loader',
+			'config-size',
+		]);
 	}
 );
 

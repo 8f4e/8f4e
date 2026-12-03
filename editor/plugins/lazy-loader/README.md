@@ -20,9 +20,10 @@ const loader = createLazyPluginLoaderPlugin([
 Pass the loader alongside fixed plugins when constructing the editor. Use `view`
 scope for plot, scope, wave, meter, bars, watch, stack, switch, button, piano, slider, and crossfade. Supply the editor's
 live memory writer to control factories and live memory getter to the scope factory after their implementations load.
-Keyboard-to-memory input, MIDI input, URL assets, and
+Keyboard-to-memory input, MIDI input, URL loading, config size, config-to-memory binding, and
 audio/worker/test/texture runtime plugins use `project` scope. The texture runtime matches both `@texture` and its config root.
-Keyboard-to-memory input matches raw `@config keyboard.*` directives before its schema is installed.
+Schema-driven features such as keyboard-to-memory input match raw `@config` or `@load` declarations
+before their schemas are installed.
 Watch matches `@watch`/`@w`; stack matches `@stack`/`@s`.
 
 Each `LazyEditorPlugin` entry contains `id`, required `scope: 'view' | 'project'`, `matches(directives)`, and
