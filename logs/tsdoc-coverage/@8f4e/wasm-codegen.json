@@ -4402,5 +4402,26 @@
 				}
 			}
 		}
+	},
+	{
+		"commit": "6cd2ae72f28dcefcbcbf60722c02ae20f7524a1d",
+		"recordedAt": "2026-12-03T17:28:22.853Z",
+		"coverage": {
+			"documented": 4,
+			"total": 5,
+			"percentage": 80,
+			"byKind": {
+				"function": {
+					"documented": 4,
+					"total": 4,
+					"percentage": 100
+				},
+				"class-method": {
+					"documented": 0,
+					"total": 1,
+					"percentage": 0
+				}
+			}
+		}
 	}
 ]

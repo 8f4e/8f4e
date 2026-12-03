@@ -3163,5 +3163,20 @@
 			"gzip": 5660,
 			"brotli": 4958
 		}
+	},
+	{
+		"schemaVersion": 1,
+		"recordedAt": "2026-12-03T17:28:41.242Z",
+		"commit": "6cd2ae72f28dcefcbcbf60722c02ae20f7524a1d",
+		"branch": "",
+		"releaseTag": "@8f4e/web-ui@7.2.10",
+		"packageName": "@8f4e/web-ui",
+		"projectName": "@8f4e/web-ui",
+		"version": "7.2.10",
+		"bytes": {
+			"raw": 16468,
+			"gzip": 5660,
+			"brotli": 4958
+		}
 	}
 ]
