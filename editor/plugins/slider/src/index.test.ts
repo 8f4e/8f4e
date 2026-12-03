@@ -126,26 +126,27 @@ describe('slider plugin', () => {
 		expect(test.draw.drawFill).toHaveBeenCalledWith(0, 0, PALETTE_INDICES.surfaceRaised2, test.block.width - x, 32);
 		expect(vi.mocked(test.draw.drawGlyphs).mock.calls.map(call => call[1])).toEqual([0, 16]);
 	});
-	it('stacks and hits chained sliders independently after another contribution on the same row', async () => {
+	it('hits independently positioned sliders with another contribution on the same row', async () => {
 		const test = await setup([
 			'module controls',
 			'float gain 0.25',
 			'float mix 0.5',
-			'; @slider &gain 0 1 @slider &mix 0 1',
+			'; @slider &gain 0 1',
+			'; @slider &mix 0 1',
 			'moduleEnd',
 		]);
 		const other = test.store.layout.createContribution({ order: -1 });
-		other.update(test.block, { gaps: [{ sourceLineIndex: 3, heightInRows: 1 }] });
+		other.update(test.block, { gaps: [{ sourceLineIndex: 4, heightInRows: 1 }] });
 		expect(test.block.gaps.map(gap => [gap.startGridRow, gap.heightInRows])).toEqual([
-			[4, 1],
-			[5, 2],
-			[7, 2],
+			[4, 2],
+			[7, 1],
+			[8, 2],
 		]);
 		test.render();
 		const { hGrid } = test.state.viewport;
-		expect(vi.mocked(test.draw.startGroup).mock.calls.map(([, y]) => y)).toEqual([5 * hGrid, 7 * hGrid]);
-		const { x } = test.point(0.75, 3);
-		const y = test.block.y - test.state.viewport.y + 7 * hGrid;
+		expect(vi.mocked(test.draw.startGroup).mock.calls.map(([, y]) => y)).toEqual([4 * hGrid, 8 * hGrid]);
+		const { x } = test.point(0.75, 4);
+		const y = test.block.y - test.state.viewport.y + 8 * hGrid;
 		test.events.dispatch('codeBlockPointerDown', { codeBlock: test.block, x, y });
 		test.release();
 		expect(test.write).toHaveBeenCalledOnce();

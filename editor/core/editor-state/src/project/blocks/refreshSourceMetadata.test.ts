@@ -42,14 +42,14 @@ function matched(block: EditorCodeBlock) {
 }
 
 describe('source-owned block directive facts', () => {
-	it('derives @hide from a chained trailing directive', () => {
+	it('derives @hide from a trailing directive, not a directive-like argument', () => {
 		const block = createEditorCodeBlock({
-			code: ['module audio', 'int value 0 ; @watch @hide', '; hidden', 'moduleEnd'],
+			code: ['module audio', 'int value 0 ; @hide', '; hidden', 'moduleEnd'],
 		});
 		refreshBlockSourceMetadata(block);
 		expect(block.hideAfterSourceLineIndex).toBe(1);
 
-		block.code = ['module audio', '; @future', 'moduleEnd'];
+		block.code = ['module audio', 'int value 0 ; @watch @hide', 'moduleEnd'];
 		refreshBlockSourceMetadata(block);
 		expect(block.hideAfterSourceLineIndex).toBeUndefined();
 	});

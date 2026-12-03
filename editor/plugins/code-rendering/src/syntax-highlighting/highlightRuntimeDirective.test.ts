@@ -14,7 +14,7 @@ describe('highlightRuntimeDirective', () => {
 		expect(colors[3]).toBe('comment');
 	});
 
-	it('supports trailing and chained runtime directives', () => {
+	it('colors marker-like tokens in trailing directive arguments', () => {
 		const line = 'push 1 ; @watch counter @testDirective';
 		const colors = new Array(line.length).fill(undefined);
 		colors[7] = 'comment';

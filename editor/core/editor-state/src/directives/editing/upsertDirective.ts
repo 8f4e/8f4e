@@ -1,3 +1,4 @@
+import { serializeDirectiveComment } from '../directiveRecords';
 import { removeDirective } from './removeDirective';
 
 /**
@@ -23,7 +24,7 @@ import { removeDirective } from './removeDirective';
 export function upsertDirective(code: string[], name: string, args: string[] = []): string[] {
 	const withoutDirective = removeDirective(code, name);
 
-	const directive = args.length > 0 ? `; @${name} ${args.join(' ')}` : `; @${name}`;
+	const directive = serializeDirectiveComment(name, args);
 
 	if (withoutDirective.length === 0) {
 		return [directive];

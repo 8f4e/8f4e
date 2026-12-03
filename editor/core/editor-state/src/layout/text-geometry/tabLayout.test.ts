@@ -12,13 +12,8 @@ function tabStopsFor(code: string[]) {
 }
 
 describe('getTabStopsByLine', () => {
-	it('uses chained, inline and continued directives from the shared parser', () => {
-		expect(tabStopsFor(['; @tab 8', '; - 16', '\tvalue ; @tab 4 @hide', '\tother'])).toEqual([
-			[8, 16],
-			[8, 16],
-			[4],
-			[4],
-		]);
+	it('uses inline and continued directives from the shared parser', () => {
+		expect(tabStopsFor(['; @tab 8', '; - 16', '\tvalue ; @tab 4', '\tother'])).toEqual([[8, 16], [8, 16], [4], [4]]);
 	});
 
 	it('parses multiple stops from a single directive', () => {

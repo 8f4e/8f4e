@@ -41,7 +41,7 @@ describe('grouping plugin', () => {
 	it.each([
 		['; @group', false],
 		['int value 0 ; @group audio', true],
-		['; @group audio nonstick @favorite', true],
+		['; @group audio nonstick\n; @favorite', true],
 		['; @group\n; @group audio', true],
 	])('derives group membership through generic directive parsing: %s', async (directive, grouped) => {
 		const test = setup({ code: source.replace('; @group audio', directive) });
@@ -211,8 +211,8 @@ describe('grouping plugin', () => {
 		}
 	);
 
-	it('removes every group directive and preserves chained directives', () => {
-		const test = setup({ code: source.replace('; @group audio', '; @group audio @favorite\n; @group duplicate') });
+	it('removes every group directive and preserves unrelated directives', () => {
+		const test = setup({ code: source.replace('; @group audio', '; @group audio\n; @favorite\n; @group duplicate') });
 		const first = test.block('first');
 		test.events.dispatch('removeFromGroupDirective', { codeBlock: first });
 		expect(first.code).toContain('; @favorite');

@@ -281,7 +281,7 @@ it.each([
 ] as const)('lays out and renders cropped views with magnification %s', async (magnification, x, y) => {
 	const test = await setup({ config: '' });
 	test.editTextures(
-		`; @textureUpload &rgba mono 2 2 @texture &rgba ${magnification} 1 2 1 0 @texture &rgba ${magnification} 2 1 0 1`
+		`; @textureUpload &rgba mono 2 2\n; @texture &rgba ${magnification} 1 2 1 0\n; @texture &rgba ${magnification} 2 1 0 1`
 	);
 	test.frame();
 	const rectangles = test.gl.uniform4f.mock.calls
@@ -291,7 +291,7 @@ it.each([
 	expect(rectangles[0].slice(2)).toEqual([x, 2 * y]);
 	expect(rectangles[1]).toEqual([
 		rectangles[0][0],
-		Number(rectangles[0][1]) + Math.ceil((2 * y) / test.state.viewport.hGrid) * test.state.viewport.hGrid,
+		Number(rectangles[0][1]) + (Math.ceil((2 * y) / test.state.viewport.hGrid) + 1) * test.state.viewport.hGrid,
 		2 * x,
 		y,
 	]);
@@ -431,17 +431,17 @@ it('keeps a replacement compilation when an older instance completes later', asy
 	expect([...(test.gl.texSubImage2D.mock.calls.at(-1)!.at(-1) as Uint8Array)]).toEqual([34, 51, 68, 85]);
 });
 
-it('stacks chained texture directives without sharing or overwriting their GPU storage', async () => {
+it('stacks independent texture views without sharing or overwriting their GPU storage', async () => {
 	const test = await setup();
 	await test.settle();
 	test.editTextures(
-		'; @textureUpload &rgba rgba 1 1 @texture &rgba 32 1 1 @textureUpload &frames mono 1 1 @texture &frames 16 1 1'
+		'; @textureUpload &rgba rgba 1 1\n; @textureUpload &frames mono 1 1\n; @texture &rgba 32 1 1\n; @texture &frames 16 1 1'
 	);
 	test.frame();
 	expect(test.gl.createTexture).toHaveBeenCalledTimes(2);
 	const first = test.gl.uniform4f.mock.calls.filter(call => (call[0] as { name: string }).name === 'u_rectangle')[0];
 	const second = test.gl.uniform4f.mock.calls.filter(call => (call[0] as { name: string }).name === 'u_rectangle')[1];
-	expect(second.slice(1)).toEqual([first[1], Number(first[2]) + 32, 16, 16]);
+	expect(second.slice(1)).toEqual([first[1], Number(first[2]) + 32 + test.state.viewport.hGrid, 16, 16]);
 	expect(test.frameCount()).toBe(1);
 });
 

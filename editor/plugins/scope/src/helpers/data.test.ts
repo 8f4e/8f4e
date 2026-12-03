@@ -43,15 +43,15 @@ describe('scope directive data', () => {
 
 	it('reuses interpreted settings and diagnostics until the cached source directives change', () => {
 		const read = createScopeDirectiveReader();
-		const directives = parseBlockDirectives(['; @scope first 30 @scope second 500', '; @plot &buffer 4']);
+		const directives = parseBlockDirectives(['; @scope first 30', '; @scope second 500', '; @plot &buffer 4']);
 		const result = read(directives);
 		expect(result).toEqual({
 			scopes: [{ memoryId: 'first', lineNumber: 0, sampleRate: 30 }],
-			diagnostics: [{ lineNumber: 0, message: '@scope: sample rate must not exceed 250 Hz.' }],
+			diagnostics: [{ lineNumber: 1, message: '@scope: sample rate must not exceed 250 Hz.' }],
 		});
 		expect(read(directives)).toBe(result);
 
-		const edited = parseBlockDirectives(['; @scope first 30 @scope second 250']);
+		const edited = parseBlockDirectives(['; @scope first 30', '; @scope second 250']);
 		const next = read(edited);
 		expect(next).not.toBe(result);
 		expect(next.scopes.map(scope => scope.sampleRate)).toEqual([30, 250]);

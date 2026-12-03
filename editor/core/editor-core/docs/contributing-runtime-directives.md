@@ -57,7 +57,7 @@ Typical structure:
 directives/
   directiveRecords.ts
   parseBlockDirectives.ts
-  parseDirectiveLineRecords.ts
+  parseDirectiveLineRecord.ts
   block/
     positionDirective.ts
     positionDirective.test.ts
@@ -224,13 +224,12 @@ handles the common syntax:
 
 ```txt
 ; @directiveName argument1 argument2 ...
-; @directiveName argument1 @otherDirective
+; @otherDirective
 int value 0 ; @directiveName argument1
 ```
 
-Multiple directives may share one comment line. Shared syntax utilities parse
-one directive record per `@name` token, and source-editing helpers must preserve
-unrelated directives on the same line.
+Shared syntax utilities parse at most one directive record per source line. Every token after its name is an
+argument, even if it looks like another directive. Use separate source lines for additional directives.
 
 Standalone and trailing comments share the same syntax for every directive. Placement is never an opt-in rule.
 Plugins may use source context for feature-specific interpretation, such as inferring a watch target from a declaration.

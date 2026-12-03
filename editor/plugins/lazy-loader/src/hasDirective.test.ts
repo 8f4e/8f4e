@@ -15,8 +15,9 @@ describe('cached directive signals', () => {
 		expect(hasConfig(directives, 'missing')).toBe(false);
 	});
 
-	it('matches chained and trailing directives and ignores plain mentions or partial names', () => {
-		expect(hasDirective(parseBlockDirectives(['; @other @custom 4']), 'custom')).toBe(true);
+	it('matches trailing directives and ignores directive-like arguments, plain mentions or partial names', () => {
+		expect(hasDirective(parseBlockDirectives(['; @other @custom 4']), 'custom')).toBe(false);
+		expect(hasDirective(parseBlockDirectives(['; @other', '; @custom 4']), 'custom')).toBe(true);
 		expect(hasDirective(parseBlockDirectives(['int value 0 ; @custom']), 'custom')).toBe(true);
 		expect(hasDirective(parseBlockDirectives(['; documentation mentions @custom', '; @customExtra']), 'custom')).toBe(
 			false

@@ -117,23 +117,24 @@ describe('scope plugin', () => {
 		expect(onLayoutsChanged).not.toHaveBeenCalled();
 	});
 
-	it('supports independently sampled scopes sharing a source line', async () => {
+	it('supports independently sampled scopes in the same block', async () => {
 		const test = await setup([
 			'module audio',
 			'float left -1',
 			'float right 1',
-			'; @scope left 10 @scope right 20',
+			'; @scope left 10',
+			'; @scope right 20',
 			'moduleEnd',
 		]);
 		expect(test.block.gaps.map(gap => [gap.startGridRow, gap.heightInRows])).toEqual([
 			[4, 8],
-			[12, 8],
+			[13, 8],
 		]);
 		vi.advanceTimersByTime(100);
 		test.render();
 		expect(test.backgrounds()).toHaveLength(2);
 		const groups = vi.mocked(test.draw.startGroup).mock.calls;
-		expect(groups[1][1] - groups[0][1]).toBe(test.state.viewport.hGrid * 8);
+		expect(groups[1][1] - groups[0][1]).toBe(test.state.viewport.hGrid * 9);
 		expect(test.traces().map(([, y]) => y)).toEqual([test.state.viewport.hGrid * 8 - 1, 0, 0]);
 	});
 

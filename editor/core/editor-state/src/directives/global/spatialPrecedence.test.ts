@@ -96,7 +96,8 @@ entryEnd`);
 note right
 ; @pos 20 0
 ; @config export.fileName first
-; @config export.fileName second @config export.fileName last
+; @config export.fileName second
+; @config export.fileName last
 ; @config testSetting invalid
 noteEnd
 note left
@@ -107,7 +108,7 @@ noteEnd`);
 		expect(state.editorConfig.export?.fileName).toBe('last');
 		expect(state.editorConfig.testSetting).toBe('sample');
 		expect(state.codeErrors['runtime-directives']).toEqual([
-			expect.objectContaining({ lineNumber: 4, message: expect.stringContaining("invalid value 'invalid'") }),
+			expect.objectContaining({ lineNumber: 5, message: expect.stringContaining("invalid value 'invalid'") }),
 		]);
 	});
 

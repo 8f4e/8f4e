@@ -2,20 +2,19 @@ import { findInstructionCommentStart, parseFunctionDocumentationTagLine } from '
 
 type DirectiveLineRecord = { name: string; args: string[]; isTrailing: boolean };
 
-/** Parses directives and optionally collects the @ markers used to color comment text. */
-export function parseDirectiveLineRecords(
+/** Parses the single directive on a line and optionally collects markers used to color comment text. */
+export function parseDirectiveLineRecord(
 	line: string,
 	directiveMarkerPositions?: number[],
 	visitArgument?: (argument: string, column: number) => void
-): { commentStart: number; records: DirectiveLineRecord[] } {
+): { commentStart: number; record?: DirectiveLineRecord } {
 	const commentStart = findInstructionCommentStart(line);
-	const records: DirectiveLineRecord[] = [];
-	if (commentStart === -1) return { commentStart, records };
+	if (commentStart === -1) return { commentStart };
 
 	const isTrailing = !/^\s*;/.test(line);
 	// Function documentation is highlighted but never interpreted as a runtime directive.
-	let parseRecords = isTrailing || !parseFunctionDocumentationTagLine(line);
-	let current: DirectiveLineRecord | undefined;
+	let parseRecord = isTrailing || !parseFunctionDocumentationTagLine(line);
+	let record: DirectiveLineRecord | undefined;
 	for (const { 0: token, index } of line.slice(commentStart + 1).matchAll(/\S+/g)) {
 		if (directiveMarkerPositions) {
 			// Preserve highlighting for marker-like words in prose and documentation, not just parsed directives.
@@ -23,21 +22,19 @@ export function parseDirectiveLineRecords(
 				directiveMarkerPositions.push(commentStart + index + marker.index + marker[0].length);
 			}
 		}
-		if (!parseRecords) {
+		if (!parseRecord) {
 			if (!directiveMarkerPositions) break;
 			continue;
 		}
 
-		const name = /^@(\w+)$/.exec(token)?.[1];
-		if (name) {
-			current = { name, args: [], isTrailing };
-			records.push(current);
-		} else if (current) {
-			current.args.push(token);
+		if (record) {
+			record.args.push(token);
 			visitArgument?.(token, commentStart + 1 + index);
 		} else {
-			parseRecords = false;
+			const name = /^@(\w+)$/.exec(token)?.[1];
+			if (name) record = { name, args: [], isTrailing };
+			else parseRecord = false;
 		}
 	}
-	return { commentStart, records };
+	return { commentStart, record };
 }

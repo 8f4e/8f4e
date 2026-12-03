@@ -1,3 +1,4 @@
+import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
 import initView from '@8f4e/web-ui';
 import { Engine } from 'glugglugglug';
@@ -11,7 +12,7 @@ test('slider plugin draws minimum middle and maximum values', async ({ onTestFin
 	canvas.style.background = '#000';
 	document.body.append(canvas);
 	onTestFinished(() => canvas.remove());
-	const { store, events, renderRegistry, memoryViews, block, update } = await setupCompiledBlockTest(
+	const { store, events, renderRegistry, memoryViews, block } = await setupCompiledBlockTest(
 		`8f4e/v1
 entry main
 module audio
@@ -39,13 +40,27 @@ entryEnd`,
 	try {
 		renderer.renderFrame();
 		await expect(canvas).toMatchScreenshot();
-		update(
-			block.code
-				.filter(line => line !== '; @slider &middle 0 1 0.01')
-				.map(line => (line === '; @slider &minimum 0 1' ? `${line} @slider &middle 0 1 0.01` : line))
-		);
-		renderer.renderFrame();
-		await expect(canvas).toMatchScreenshot('chained-sliders');
+		const other = store.layout.createContribution({ order: -1 });
+		other.update(block, { gaps: [{ sourceLineIndex: block.code.indexOf('; @slider &minimum 0 1'), heightInRows: 1 }] });
+		const removeDrawer = renderRegistry.registerCodeBlockDrawer(({ draw, codeBlock, state }) => {
+			const gap = other.getGap(codeBlock, 0);
+			if (!gap) return;
+			const x = (codeBlock.lineNumberColumnWidth + 2) * state.viewport.vGrid;
+			draw.drawFill(
+				x,
+				gap.startGridRow * state.viewport.hGrid,
+				PALETTE_INDICES.secondaryBase,
+				codeBlock.width - x,
+				gap.heightInRows * state.viewport.hGrid
+			);
+		});
+		try {
+			renderer.renderFrame();
+			await expect(canvas).toMatchScreenshot('shared-source-line-gaps');
+		} finally {
+			removeDrawer();
+			other.dispose();
+		}
 	} finally {
 		renderer.destroy();
 	}

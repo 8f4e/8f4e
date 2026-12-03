@@ -1,11 +1,6 @@
 import type { ParsedDirectiveRecord, RuntimeDirectiveLinePresentation } from '@8f4e/editor-state-types';
 import { parseFunctionDocumentationTagLine } from '@8f4e/tokenizer';
-import { parseDirectiveLineRecords } from './parseDirectiveLineRecords';
-
-export interface DirectiveComment {
-	name: string;
-	args: string[];
-}
+import { parseDirectiveLineRecord } from './parseDirectiveLineRecord';
 
 function parseDirectiveContinuationArgs(
 	line: string,
@@ -33,7 +28,7 @@ export function isOrdinaryCommentLine(line: string): boolean {
 		/^\s*;/.test(line) &&
 		!parseFunctionDocumentationTagLine(line) &&
 		parseDirectiveContinuationArgs(line) === undefined &&
-		parseDirectiveLineRecords(line).records.length === 0
+		parseDirectiveLineRecord(line).record === undefined
 	);
 }
 
@@ -58,7 +53,7 @@ export function parseDirectiveRecords(
 		}
 
 		const directiveMarkerPositions: number[] | undefined = directiveLines ? [] : undefined;
-		const { commentStart, records: parsedLineRecords } = parseDirectiveLineRecords(
+		const { commentStart, record } = parseDirectiveLineRecord(
 			line,
 			directiveMarkerPositions,
 			continuationArgs ? undefined : visitLineArgument
@@ -68,20 +63,8 @@ export function parseDirectiveRecords(
 		}
 		if (continuationArgs) continue;
 
-		const lineRecords = parsedLineRecords.map(parsed => ({
-			name: parsed.name,
-			args: parsed.args,
-			sourceLineIndex,
-			isTrailing: parsed.isTrailing,
-		}));
-
-		if (lineRecords.length === 0) {
-			previousRecord = undefined;
-			continue;
-		}
-
-		records.push(...lineRecords);
-		previousRecord = lineRecords[lineRecords.length - 1];
+		previousRecord = record && { ...record, sourceLineIndex };
+		if (previousRecord) records.push(previousRecord);
 	}
 
 	return records;
@@ -114,14 +97,8 @@ export function prepareRuntimeDirectives(
 	return { records, directiveLines };
 }
 
-export function serializeDirectiveComments(directives: DirectiveComment[]): string | undefined {
-	if (directives.length === 0) {
-		return undefined;
-	}
-
-	return `; ${directives
-		.map(({ name, args }) => (args.length > 0 ? `@${name} ${args.join(' ')}` : `@${name}`))
-		.join(' ')}`;
+export function serializeDirectiveComment(name: string, args: readonly string[]): string {
+	return args.length > 0 ? `; @${name} ${args.join(' ')}` : `; @${name}`;
 }
 
 /**

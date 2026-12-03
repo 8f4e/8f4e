@@ -163,7 +163,7 @@ entryEnd`),
 		expect(block.hideAfterSourceLineIndex).toBeUndefined();
 		const initialDirectives = block.parsedDirectives;
 
-		const code = ['module sample', '; @watch @hide', '; hidden content', 'moduleEnd'];
+		const code = ['module sample', '; @hide', '; hidden content', 'moduleEnd'];
 		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code }]);
 		expect(block.parsedDirectives).not.toBe(initialDirectives);
 		const directives = block.parsedDirectives;
@@ -197,13 +197,7 @@ entryEnd`),
 		expect(block.parsedDirectives).toBe(directives);
 		expect(block.hideAfterSourceLineIndex).toBe(1);
 
-		const updatedCode = [
-			'module sample',
-			'; visible content',
-			'; @watch @hide',
-			'; edited hidden content',
-			'moduleEnd',
-		];
+		const updatedCode = ['module sample', '; visible content', '; @hide', '; edited hidden content', 'moduleEnd'];
 		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: updatedCode }]);
 		expect(block.parsedDirectives).not.toBe(directives);
 		expect(block.hideAfterSourceLineIndex).toBe(2);

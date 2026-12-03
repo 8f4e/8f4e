@@ -60,8 +60,7 @@ export interface CodeBlockSourcePreparation {
 /**
  * A single parsed directive record found in a code block's raw lines.
  * Covers runtime directives (`; @name`).
- * Multiple records may come from the same source line when directives are
- * chained in one comment.
+ * Each directive begins on its own source line; subsequent @ tokens are arguments.
  */
 export interface ParsedDirectiveRecord {
 	/** Directive name (the word immediately after @). */

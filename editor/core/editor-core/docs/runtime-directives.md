@@ -13,13 +13,14 @@ Runtime directives work in standalone comments and trailing comments on instruct
 int gate 0 ; @<directive> <args...>
 ```
 
-You can also chain multiple directives in one comment line:
+Each source line can contain one runtime directive. Use separate lines for additional directives:
 
 ```txt
-; @pos 1 2 @favorite
+; @pos 1 2
+; @favorite
 ```
 
-When directives are chained, parsing starts a new directive at the next `@name` token. Every directive supports
+All tokens after the directive name are arguments, including any subsequent `@name` tokens. Every directive supports
 both comment positions. Argument rules belong to each feature; declaration-based argument inference is described
 where supported, such as `@watch` and `@meter`.
 Semicolons inside quoted strings do not start a comment.
@@ -178,7 +179,7 @@ the same path in its applicable scope, the last one in spatial order wins:
 
 - Blocks are processed from left to right by their grid position, then top to bottom at the same horizontal position.
 - Blocks at the same grid position are processed in creation order, so the later-created block wins.
-- Directives within a block are processed from top to bottom, and left to right when chained on one line.
+- Directives within a block are processed from top to bottom.
 - A project-group block's own directives are processed before its children. Children use the same spatial order in
   their local coordinates, and the entire group subtree is processed before the next sibling block.
 - Invalid declarations produce diagnostics and do not replace an earlier valid value. Different paths combine.

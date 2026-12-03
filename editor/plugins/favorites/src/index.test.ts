@@ -42,7 +42,7 @@ describe('favorites plugin', () => {
 	});
 
 	it('removes every favorite directive while keeping other directives and source', () => {
-		const test = setup(['module target', '; @favorite @pos 2 3', '; @favorite', 'int value 1', 'moduleEnd']);
+		const test = setup(['module target', '; @favorite', '; @pos 2 3', '; @favorite', 'int value 1', 'moduleEnd']);
 		test.events.dispatch('toggleFavoriteDirective', { codeBlock: test.block });
 		expect(test.block.code).toEqual(['module target', '; @pos 2 3', 'int value 1', 'moduleEnd']);
 		test.events.dispatch('toggleFavoriteDirective', { codeBlock: test.block });
@@ -157,7 +157,8 @@ describe('favorites plugin', () => {
 	it('lists standalone and trailing favorites once per block in creation order', async () => {
 		const test = setup([
 			'module target',
-			'; @favorite @pos 50 20',
+			'; @favorite',
+			'; @pos 50 20',
 			'; @favorite',
 			'moduleEnd',
 			'module second',
@@ -184,7 +185,7 @@ describe('favorites plugin', () => {
 	});
 
 	it('offers navigation in view mode and jumps without changing project or compiler revisions', async () => {
-		const test = setup(['module target', '; @favorite @pos 40 20', 'moduleEnd'], true, 'view');
+		const test = setup(['module target', '; @favorite', '; @pos 40 20', 'moduleEnd'], true, 'view');
 		await test.dispatchAsync('contextmenu', { x: 600, y: 400 });
 		const index = test.state.contextMenu.items.findIndex(item => item.submenu?.menu === 'favoritesMenu');
 		expect(index).toBeGreaterThanOrEqual(0);
