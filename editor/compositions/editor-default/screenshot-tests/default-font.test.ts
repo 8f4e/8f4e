@@ -3,6 +3,7 @@ import { type Editor, type EventDispatcher, getEditorBlockId } from '@8f4e/edito
 import { mountDefaultEditor } from '@8f4e/editor-default';
 import { codeBlockBackgroundPlugin } from '@8f4e/editor-plugin-code-block-background';
 import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
+import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import { homePlugin } from '@8f4e/editor-plugin-home';
 import { createProjectUrlLoaderPlugin } from '@8f4e/editor-plugin-project-url-loader';
 import { centerViewportOnCodeBlock } from '@8f4e/editor-state';
@@ -35,6 +36,7 @@ test('uses PixelCode on coarse pointers and restores it after a project font ove
 			storage: {} as Storage,
 			initialProjectUrl,
 			plugins: [
+				configDirectivePlugin,
 				createProjectUrlLoaderPlugin({ fetch: globalThis.fetch, initialProjectUrl }),
 				codeBlockBackgroundPlugin,
 				codeRenderingPlugin,
@@ -86,6 +88,7 @@ test('positions home using the installed mobile grid on the first frame and the 
 			storage: {} as Storage,
 			initialProjectUrl,
 			plugins: [
+				configDirectivePlugin,
 				homePlugin,
 				createProjectUrlLoaderPlugin({ fetch: globalThis.fetch, initialProjectUrl }),
 				codeBlockBackgroundPlugin,

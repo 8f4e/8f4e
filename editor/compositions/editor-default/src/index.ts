@@ -2,6 +2,7 @@ import initEditor, { type Editor, type EditorOptions } from '@8f4e/editor-core';
 import { codeBlockBackgroundPlugin } from '@8f4e/editor-plugin-code-block-background';
 import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
 import { type CompilerDiagnostics, createCompilerPlugin } from '@8f4e/editor-plugin-compiler';
+import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import type { DialogButtonTargetResolver } from '@8f4e/editor-plugin-dialogs';
 import { dottedBackgroundPlugin } from '@8f4e/editor-plugin-dotted-background';
 import { homePlugin } from '@8f4e/editor-plugin-home';
@@ -42,6 +43,7 @@ export function createDefaultEditorPlugins(options: {
 	const motionPreference = options.canvas.ownerDocument.defaultView!.matchMedia('(prefers-reduced-motion: reduce)');
 	const prefersReducedMotion = () => motionPreference.matches;
 	return [
+		configDirectivePlugin,
 		undoRedoPlugin,
 		homePlugin,
 		createProjectUrlLoaderPlugin({

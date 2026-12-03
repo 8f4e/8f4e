@@ -1,5 +1,6 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
 import { createHeadlessEditorServices } from '@8f4e/editor-core/testing';
+import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import { projectCompilerResult, setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { GridSize, State } from '@8f4e/editor-state-types';
@@ -7,7 +8,7 @@ import type { GridSize, State } from '@8f4e/editor-state-types';
 /** Creates real plugin services without starting the editor frame loop or loading a project. */
 export function createPluginTestHarness(
 	callbacks: State['callbacks'] = {},
-	{ gridSize = TEST_GRID_SIZE }: { gridSize?: GridSize | null } = {}
+	{ gridSize = TEST_GRID_SIZE, configDirective = true }: { gridSize?: GridSize | null; configDirective?: boolean } = {}
 ) {
 	const { context, dispatchAsync, dispose: disposeServices } = createHeadlessEditorServices({ callbacks });
 	const { store, events, renderRegistry } = context;
@@ -53,5 +54,6 @@ export function createPluginTestHarness(
 		if (errors.length > 1) throw new AggregateError(errors, 'Plugin test teardown failed');
 	}
 
+	if (configDirective) install(configDirectivePlugin);
 	return { store, state, events, dispatchAsync, renderRegistry, install, publishCompileResult, dispose };
 }

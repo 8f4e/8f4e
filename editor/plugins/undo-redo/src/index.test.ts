@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import initState, {
 	applyCodeBlockSourceEdits,
 	deleteCodeBlocks,
@@ -26,6 +27,7 @@ function createHistoryEditor(project: ProjectObjectModel = EMPTY_DEFAULT_PROJECT
 	const emitter = new EventEmitter();
 	const events = { on: emitter.on.bind(emitter), off: emitter.off.bind(emitter), dispatch: emitter.emit.bind(emitter) };
 	const store = initState(events, { callbacks: {} });
+	configDirectivePlugin.setup({ store });
 	const disposeHistory = undoRedoPlugin.setup({
 		store,
 		events,

@@ -1,7 +1,8 @@
 import { EventEmitter } from 'node:events';
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { expect, it } from 'vitest';
-import initState, { projectCompilerResult, resolveSchemaConfigRoot, serializeToProject } from '~/index';
+import initState from '~/__tests__/helpers/configState';
+import { projectCompilerResult, resolveSchemaConfigRoot, serializeToProject } from '~/index';
 
 it('resolves memory-address config values in the group that owns them', async () => {
 	const settings = {

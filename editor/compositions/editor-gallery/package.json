@@ -36,6 +36,7 @@
     "@8f4e/editor-plugin-code-block-copy-paste": "*",
     "@8f4e/editor-plugin-code-rendering": "*",
     "@8f4e/editor-plugin-compiler": "*",
+    "@8f4e/editor-plugin-config-directive": "*",
     "@8f4e/editor-plugin-config-to-memory-binder": "*",
     "@8f4e/editor-plugin-connectors": "*",
     "@8f4e/editor-plugin-context-menu": "*",

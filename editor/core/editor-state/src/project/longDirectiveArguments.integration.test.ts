@@ -1,7 +1,8 @@
 import { EventEmitter } from 'node:events';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { expect, it, onTestFinished } from 'vitest';
-import initializeEditorState, {
+import initializeEditorState from '~/__tests__/helpers/configState';
+import {
 	matchRuntimeDirectives,
 	serializeCodeBlocks,
 	serializeProjectLevel,

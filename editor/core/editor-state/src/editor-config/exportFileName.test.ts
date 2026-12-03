@@ -5,7 +5,18 @@ import { resolveEditorConfigEntries } from './resolveConfigEntries';
 
 const resolve = (value: string) =>
 	resolveEditorConfigEntries(
-		[{ path: EXPORT_FILE_NAME_CONFIG_PATH, value, groupPath: '', sourceLineIndex: 1, codeBlockId: 0 }],
+		[
+			{
+				path: EXPORT_FILE_NAME_CONFIG_PATH,
+				value,
+				groupPath: '',
+				sourceLineIndex: 1,
+				codeBlockId: 0,
+				providerId: 'test',
+				writable: true,
+				diagnosticLabel: '@config',
+			},
+		],
 		{
 			export: exportFileNameSchemaContribution,
 		}
@@ -17,7 +28,15 @@ describe('export file name editor config', () => {
 			config: { export: { fileName: 'samplePlayer' } },
 			configByGroupPath: {},
 			sources: {
-				global: { 'export.fileName': { codeBlockId: 0, sourceLineIndex: 1, value: 'samplePlayer' } },
+				global: {
+					'export.fileName': {
+						providerId: 'test',
+						writable: true,
+						codeBlockId: 0,
+						sourceLineIndex: 1,
+						value: 'samplePlayer',
+					},
+				},
 				byGroupPath: {},
 			},
 			errors: [],

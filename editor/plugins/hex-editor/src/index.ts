@@ -142,19 +142,15 @@ export const hexEditorPlugin: EditorPlugin = {
 		});
 		refreshErrors();
 
-		const commitByte = (editor: HexEditorState, value: number) => {
+		const commitByte = (codeBlock: EditorCodeBlock, editor: HexEditorState, value: number) => {
 			if (editor.bytes[editor.selected] === value) return;
 			const bytes = editor.bytes.slice();
 			bytes[editor.selected] = value;
-			store.projectTransactions.setDirectiveArguments([
-				{
-					codeBlock: editor.source.codeBlock,
-					directive: editor.source.directive,
-					argumentIndex: 1,
-					value: encodeBytes(bytes),
-					preferReference: true,
-				},
-			]);
+			store.setConfigValue(
+				codeBlock.childLevel?.path ?? codeBlock.projectPath,
+				editor.directive.args[0],
+				encodeBytes(bytes)
+			);
 		};
 
 		let pendingEditor: { block: EditorCodeBlock; editor: HexEditorState } | undefined;
@@ -200,7 +196,7 @@ export const hexEditorPlugin: EditorPlugin = {
 					return;
 				}
 			}
-			if (state.editorMode !== 'edit' || editor.source.codeBlock.readOnly || !/^[0-9a-f]$/i.test(event.key)) return;
+			if (state.editorMode !== 'edit' || !editor.source.writable || !/^[0-9a-f]$/i.test(event.key)) return;
 			const digit = Number.parseInt(event.key, 16);
 			if (editor.pendingDigit === undefined) {
 				editor.pendingDigit = digit;
@@ -209,7 +205,7 @@ export const hexEditorPlugin: EditorPlugin = {
 				const value = (editor.pendingDigit << 4) | digit;
 				editor.pendingDigit = undefined;
 				pendingEditor = undefined;
-				commitByte(editor, value);
+				commitByte(event.codeBlock, editor, value);
 				selectByte(editor, selected + 1);
 			}
 		};

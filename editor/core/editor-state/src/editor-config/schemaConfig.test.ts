@@ -61,7 +61,17 @@ const state = createMockState({
 });
 
 function entry(path: string, value: string, moduleId?: string) {
-	return { path, value, moduleId, groupPath: '', sourceLineIndex: 1, codeBlockId: 0 };
+	return {
+		path,
+		value,
+		moduleId,
+		groupPath: '',
+		sourceLineIndex: 1,
+		codeBlockId: 0,
+		providerId: 'test',
+		writable: true,
+		diagnosticLabel: '@config',
+	};
 }
 
 describe('editor config schema contributions', () => {
@@ -77,8 +87,14 @@ describe('editor config schema contributions', () => {
 			configByGroupPath: {},
 			sources: {
 				global: {
-					'settings.scale': { codeBlockId: 0, sourceLineIndex: 1, value: 2 },
-					'settings.targetAddress': { codeBlockId: 0, sourceLineIndex: 1, value: expected },
+					'settings.scale': { providerId: 'test', writable: true, codeBlockId: 0, sourceLineIndex: 1, value: 2 },
+					'settings.targetAddress': {
+						providerId: 'test',
+						writable: true,
+						codeBlockId: 0,
+						sourceLineIndex: 1,
+						value: expected,
+					},
 				},
 				byGroupPath: {},
 			},

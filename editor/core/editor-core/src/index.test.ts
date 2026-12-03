@@ -1,3 +1,4 @@
+import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import { EMPTY_DEFAULT_PROJECT, jumpToCodeBlock, serializeToProject, setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -355,6 +356,7 @@ describe('editor init', () => {
 		const mounting = init({ width: 640, height: 480 } as HTMLCanvasElement, {
 			renderer,
 			plugins: [
+				configDirectivePlugin,
 				{
 					id: 'project-preparation',
 					setup: ({ store, events }) => {

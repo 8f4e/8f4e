@@ -1,7 +1,8 @@
 import { EventEmitter } from 'node:events';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import initState, { serializeToProject, setGridSize } from '~/index';
+import initState from '~/__tests__/helpers/configState';
+import { serializeToProject, setGridSize } from '~/index';
 
 const disposers: Array<() => void> = [];
 afterEach(() => {

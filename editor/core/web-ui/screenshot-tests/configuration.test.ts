@@ -1,4 +1,5 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
+import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import initState, { applyCodeBlockSourceEdits, EMPTY_DEFAULT_PROJECT } from '@8f4e/editor-state';
 import type { EventDispatcher } from '@8f4e/editor-state-types';
 import initializeWebUi, { createEditorRenderRegistry, registerWebUiConfig } from '@8f4e/web-ui';
@@ -25,6 +26,7 @@ test('applies project appearance settings and restores defaults after project re
 	canvas.width = 512;
 	canvas.height = 256;
 	const store = initState(events, { callbacks: {} });
+	configDirectivePlugin.setup({ store });
 	// Use the same registration order as editor-core, before renderer and project initialization.
 	registerWebUiConfig(store);
 	const renderRegistry = createEditorRenderRegistry();

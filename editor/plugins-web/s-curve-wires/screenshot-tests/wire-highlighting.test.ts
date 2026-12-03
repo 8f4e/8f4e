@@ -1,5 +1,6 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import initEditor, { type EditorPlugin, type EditorPluginContext } from '@8f4e/editor-core';
+import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import { Engine } from 'glugglugglug';
 import { expect, onTestFinished, test } from 'vitest';
 import { sCurveWiresPlugin } from '../src';
@@ -53,7 +54,7 @@ entryEnd`);
 	const editor = await initEditor(canvas, {
 		renderer,
 		initialProject: project,
-		plugins: [sCurveWiresPlugin, captureContext],
+		plugins: [configDirectivePlugin, sCurveWiresPlugin, captureContext],
 	});
 	onTestFinished(() => editor.dispose());
 	editor.pauseRendering();

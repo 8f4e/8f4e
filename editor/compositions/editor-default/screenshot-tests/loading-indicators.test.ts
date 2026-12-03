@@ -2,6 +2,7 @@ import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import initEditor, { type Editor, type EditorPlugin, type EditorPluginContext } from '@8f4e/editor-core';
 import { codeBlockBackgroundPlugin } from '@8f4e/editor-plugin-code-block-background';
 import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
+import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import { createDeferredPluginLoaderPlugin, createLazyPluginLoaderPlugin } from '@8f4e/editor-plugin-lazy-loader';
 import { createLoadingIndicatorsPlugin } from '@8f4e/editor-plugin-loading-indicators';
 import { createUrlAssetsPlugin } from '@8f4e/editor-plugin-url-assets';
@@ -61,6 +62,7 @@ entryEnd`);
 			renderer: createAsciiCanvasRenderer(canvas),
 			initialProject: project,
 			plugins: [
+				configDirectivePlugin,
 				codeBlockBackgroundPlugin,
 				codeRenderingPlugin,
 				loadingIndicatorsPlugin,
@@ -147,7 +149,11 @@ test('shows the initial deferred import through an eagerly installed loading dra
 	try {
 		editor = await initEditor(canvas, {
 			renderer: createAsciiCanvasRenderer(canvas),
-			plugins: [loadingIndicatorsPlugin, createDeferredPluginLoaderPlugin({ load: () => pending })],
+			plugins: [
+				configDirectivePlugin,
+				loadingIndicatorsPlugin,
+				createDeferredPluginLoaderPlugin({ load: () => pending }),
+			],
 		});
 		expect(editor.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toMatchObject([
 			{ id: 'editor-plugins', message: 'Loading editor plugins...', status: 'loading' },

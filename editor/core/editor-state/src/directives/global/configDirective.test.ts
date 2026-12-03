@@ -1,13 +1,29 @@
+import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
+import type { EditorConfigProvider } from '@8f4e/editor-state-types';
 import { describe, expect, it } from 'vitest';
 import getCodeBlockNameFromSource from '../../project/blocks/getCodeBlockNameFromSource';
 import getCodeBlockTypeFromSource from '../../project/blocks/getCodeBlockTypeFromSource';
 import { parseBlockDirectives } from '../parseBlockDirectives';
-import { collectProjectRuntimeDirectives } from './collectProjectRuntimeDirectives';
+import { collectProjectRuntimeDirectives, type RuntimeDirectiveSource } from './collectProjectRuntimeDirectives';
+
+const providers = new Map<string, EditorConfigProvider>();
+configDirectivePlugin.setup({
+	store: {
+		registerConfigProvider: (id, provider) => {
+			providers.set(id, provider);
+			return { refresh: () => {}, dispose: () => {} };
+		},
+		projectTransactions: { setDirectiveArguments: () => false },
+	},
+});
+const collect = (sources: RuntimeDirectiveSource[]) => collectProjectRuntimeDirectives(sources, providers);
+const providerFields = { providerId: 'config-directive', writable: true, diagnosticLabel: '@config' };
 
 function createParsedBlock(code: string[], name?: string, projectPath = '') {
 	return {
 		groupPath: projectPath,
 		block: {
+			readOnly: false,
 			projectPath,
 			creationIndex: 0,
 			parsedDirectives: parseBlockDirectives(code),
@@ -19,7 +35,7 @@ function createParsedBlock(code: string[], name?: string, projectPath = '') {
 
 describe('@config directive', () => {
 	it('records config entries for validation and resolution', () => {
-		const result = collectProjectRuntimeDirectives([
+		const result = collect([
 			createParsedBlock([
 				'module a',
 				'; @config testSetting sample',
@@ -30,20 +46,45 @@ describe('@config directive', () => {
 		]);
 
 		expect(result.configEntries).toEqual([
-			{ path: 'testSetting', value: 'sample', groupPath: '', sourceLineIndex: 1, codeBlockId: 0, moduleId: 'a' },
-			{ path: 'settings.first', value: '#112233', groupPath: '', sourceLineIndex: 2, codeBlockId: 0, moduleId: 'a' },
-			{ path: 'settings.second', value: '#010203', groupPath: '', sourceLineIndex: 3, codeBlockId: 0, moduleId: 'a' },
+			{
+				...providerFields,
+				path: 'testSetting',
+				value: 'sample',
+				groupPath: '',
+				sourceLineIndex: 1,
+				codeBlockId: 0,
+				moduleId: 'a',
+			},
+			{
+				...providerFields,
+				path: 'settings.first',
+				value: '#112233',
+				groupPath: '',
+				sourceLineIndex: 2,
+				codeBlockId: 0,
+				moduleId: 'a',
+			},
+			{
+				...providerFields,
+				path: 'settings.second',
+				value: '#010203',
+				groupPath: '',
+				sourceLineIndex: 3,
+				codeBlockId: 0,
+				moduleId: 'a',
+			},
 		]);
 		expect(result.errors).toEqual([]);
 	});
 
 	it('records config entries with dash continuation arguments', () => {
-		const result = collectProjectRuntimeDirectives([
+		const result = collect([
 			createParsedBlock(['module a', '; @config', '; - settings.target', '; - frame:buffer', 'moduleEnd']),
 		]);
 
 		expect(result.configEntries).toEqual([
 			{
+				...providerFields,
 				path: 'settings.target',
 				value: 'frame:buffer',
 				groupPath: '',
@@ -56,12 +97,13 @@ describe('@config directive', () => {
 	});
 
 	it('records the current module for config entries', () => {
-		const result = collectProjectRuntimeDirectives([
+		const result = collect([
 			createParsedBlock(['module example', '; @config custom.target buffer', 'moduleEnd'], 'example', 'outer'),
 		]);
 
 		expect(result.configEntries).toEqual([
 			{
+				...providerFields,
 				path: 'custom.target',
 				value: 'buffer',
 				groupPath: 'outer',
@@ -74,7 +116,7 @@ describe('@config directive', () => {
 	});
 
 	it('lets validators handle path-specific meaning', () => {
-		const result = collectProjectRuntimeDirectives([
+		const result = collect([
 			createParsedBlock([
 				'module a',
 				'; @config testSetting tiny',
@@ -85,15 +127,39 @@ describe('@config directive', () => {
 		]);
 
 		expect(result.configEntries).toEqual([
-			{ path: 'testSetting', value: 'tiny', groupPath: '', sourceLineIndex: 1, codeBlockId: 0, moduleId: 'a' },
-			{ path: 'blockScale', value: '4', groupPath: '', sourceLineIndex: 2, codeBlockId: 0, moduleId: 'a' },
-			{ path: 'settings.first', value: '???', groupPath: '', sourceLineIndex: 3, codeBlockId: 0, moduleId: 'a' },
+			{
+				...providerFields,
+				path: 'testSetting',
+				value: 'tiny',
+				groupPath: '',
+				sourceLineIndex: 1,
+				codeBlockId: 0,
+				moduleId: 'a',
+			},
+			{
+				...providerFields,
+				path: 'blockScale',
+				value: '4',
+				groupPath: '',
+				sourceLineIndex: 2,
+				codeBlockId: 0,
+				moduleId: 'a',
+			},
+			{
+				...providerFields,
+				path: 'settings.first',
+				value: '???',
+				groupPath: '',
+				sourceLineIndex: 3,
+				codeBlockId: 0,
+				moduleId: 'a',
+			},
 		]);
 		expect(result.errors).toEqual([]);
 	});
 
 	it('requires exactly a path and value', () => {
-		const result = collectProjectRuntimeDirectives([
+		const result = collect([
 			createParsedBlock([
 				'module a',
 				'; @config',

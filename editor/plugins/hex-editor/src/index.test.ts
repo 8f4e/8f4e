@@ -2,13 +2,55 @@ import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
 import { claimGapFocus, dispatchFocusedGapKeyDown, serializeToProject } from '@8f4e/editor-state';
-import { expect, it, onTestFinished } from 'vitest';
+import type { EditorConfigProvider } from '@8f4e/editor-state-types';
+import { expect, it, onTestFinished, vi } from 'vitest';
 import { hexEditorPlugin } from './index';
 import { decodeBytes, encodeBytes } from './model';
 
 const sample = Uint8Array.from({ length: 64 }, (_, index) => index + 32);
 const original = encodeBytes(sample);
 const glyphText = (glyphs: readonly number[]) => String.fromCharCode(...glyphs);
+
+it.each([true, false])('uses a non-@config provider without knowing its source syntax (writable: %s)', writable => {
+	const harness = createPluginTestHarness({}, { configDirective: false });
+	onTestFinished(harness.dispose);
+	const { store, state, events, renderRegistry } = harness;
+	store.registerConfigSchemas({ data: { root: 'data', schema: { type: 'string' } } });
+	let value = 'AQIDBA==';
+	const write = vi.fn<NonNullable<EditorConfigProvider['write']>>((_block, _source, updated) => {
+		value = String(updated);
+		provider.refresh();
+		return true;
+	});
+	const provider = store.registerConfigProvider('test-provider', {
+		diagnosticLabel: '@test',
+		collect: ({ directives }) => ({
+			entries: directives
+				.filter(d => d.name === 'test')
+				.map(d => ({ path: 'data', value, sourceLineIndex: d.sourceLineIndex })),
+		}),
+		...(writable ? { write } : {}),
+	});
+	const {
+		insertedBlocks: [block],
+	} = store.projectTransactions.apply({
+		inserts: [
+			{ targetLevel: state.project.rootLevel, source: { code: ['note data', '; @test', '; @hex data', 'noteEnd'] } },
+		],
+	});
+	harness.install(hexEditorPlugin);
+	store.set('editorMode', 'edit');
+	claimGapFocus(store, block, block.gaps[0].focusTarget!);
+	const sourceCode = [...block.code];
+	for (const key of ['F', 'F'])
+		dispatchFocusedGapKeyDown(store, events, { key, ctrlKey: false, altKey: false, metaKey: false, shiftKey: false });
+	const draw = createDrawContextMock();
+	renderRegistry.drawCodeBlock({ draw, state, codeBlock: block, memoryViews: createTestMemoryViews() });
+	expect(draw.drawGlyphs.mock.calls.some(([, , glyphs]) => glyphText(glyphs) === (writable ? 'FF' : '01'))).toBe(true);
+	expect(write).toHaveBeenCalledTimes(writable ? 1 : 0);
+	expect(decodeBytes(value)?.[0]).toBe(writable ? 255 : 1);
+	expect(block.code).toEqual(sourceCode);
+});
 
 function setup(encoded = original, reference = true) {
 	const harness = createPluginTestHarness();

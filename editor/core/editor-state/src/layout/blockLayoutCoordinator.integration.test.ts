@@ -3,7 +3,8 @@ import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { CodeBlockLayoutsChangedEvent, State } from '@8f4e/editor-state-types';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { afterEach, expect, it, vi } from 'vitest';
-import initState, { applyCodeBlockSourceEdits, deleteCodeBlocks, insertCodeBlocks, setGridSize } from '../index';
+import initState from '~/__tests__/helpers/configState';
+import { applyCodeBlockSourceEdits, deleteCodeBlocks, insertCodeBlocks, setGridSize } from '../index';
 import updateViewport from '../viewport/updateViewport';
 
 const cleanups: Array<() => void> = [];

@@ -3,7 +3,8 @@ import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { ProjectObjectModel } from '@8f4e/language-spec';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { afterEach, describe, expect, it } from 'vitest';
-import initState, { applyCodeBlockSourceEdits, serializeToProject, setGridSize } from '../../index';
+import initState from '~/__tests__/helpers/configState';
+import { applyCodeBlockSourceEdits, serializeToProject, setGridSize } from '../../index';
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {

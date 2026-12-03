@@ -22,6 +22,7 @@
   },
   "devDependencies": {
     "@8f4e/config": "*",
+    "@8f4e/editor-plugin-config-directive": "*",
     "@8f4e/editor-state-testing": "*",
     "@8f4e/language-spec": "*",
     "@8f4e/web-ui": "*",

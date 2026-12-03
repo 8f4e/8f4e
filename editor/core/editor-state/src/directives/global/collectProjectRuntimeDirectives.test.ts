@@ -3,25 +3,29 @@ import { collectProjectRuntimeDirectives } from './collectProjectRuntimeDirectiv
 
 describe('project runtime directives', () => {
 	it('ignores unrelated block directives', () => {
-		const result = collectProjectRuntimeDirectives([
-			{
-				groupPath: '',
-				block: {
-					projectPath: '',
-					creationIndex: 0,
-					name: 'test',
-					blockType: 'note',
-					parsedDirectives: [
-						{
-							name: 'unknown',
-							args: ['x'],
-							sourceLineIndex: 0,
-							isTrailing: false,
-						},
-					],
+		const result = collectProjectRuntimeDirectives(
+			[
+				{
+					groupPath: '',
+					block: {
+						readOnly: false,
+						projectPath: '',
+						creationIndex: 0,
+						name: 'test',
+						blockType: 'note',
+						parsedDirectives: [
+							{
+								name: 'unknown',
+								args: ['x'],
+								sourceLineIndex: 0,
+								isTrailing: false,
+							},
+						],
+					},
 				},
-			},
-		]);
+			],
+			new Map()
+		);
 
 		expect(result.configEntries).toEqual([]);
 		expect(result.initialMode).toBeUndefined();

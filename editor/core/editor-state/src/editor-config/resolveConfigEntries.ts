@@ -11,6 +11,7 @@ import type {
 	JSONSchemaLike,
 } from '@8f4e/editor-state-types';
 import type { ProjectGroupPath } from '@8f4e/language-spec';
+import type { ProvidedConfigEntry } from './configProviders';
 import { isUnderConfigRoot } from './registerConfigSchemas';
 import { readConfigPath } from './resolveConfigValue';
 import {
@@ -51,13 +52,15 @@ function getKnownPaths(contributions: EditorConfigSchemaContribution[]): string[
 	return [...new Set(contributions.flatMap(({ root, schema }) => collectSchemaConfigPaths(root, schema)))];
 }
 
-function unknownPath(path: string, knownPaths: string[]): Resolution {
-	return { message: `@config: unknown config path '${path}'${formatDidYouMeanSuffix(path, knownPaths)}` };
+function unknownPath(entry: EditorConfigEntry, knownPaths: string[]): Resolution {
+	return {
+		message: `${entry.diagnosticLabel}: unknown config path '${entry.path}'${formatDidYouMeanSuffix(entry.path, knownPaths)}`,
+	};
 }
 
 /** Resolve valid entries in source order and report invalid entries from the same pass. */
 export function resolveEditorConfigEntries(
-	entries: EditorConfigEntry[],
+	entries: ProvidedConfigEntry[],
 	registry: EditorConfigSchemaContributionRegistry
 ): {
 	config: EditorConfig;
@@ -80,7 +83,7 @@ export function resolveEditorConfigEntries(
 	): Resolution => {
 		if (!contribution) {
 			allPaths ??= getKnownPaths(contributions);
-			return unknownPath(entry.path, allPaths);
+			return unknownPath(entry, allPaths);
 		}
 
 		const { root, schema } = contribution;
@@ -89,7 +92,7 @@ export function resolveEditorConfigEntries(
 		if (schema.type === 'object' && !schema.properties && schema.additionalProperties !== false) {
 			return { value: entry.value };
 		}
-		return unknownPath(entry.path, collectSchemaConfigPaths(root, schema));
+		return unknownPath(entry, collectSchemaConfigPaths(root, schema));
 	};
 
 	for (const entry of entries) {
@@ -103,6 +106,8 @@ export function resolveEditorConfigEntries(
 		const scope = scopes.get(key) ?? createScope();
 		setEditorConfigPath(scope.config, entry.path, resolved.value);
 		scope.sources.set(entry.path, {
+			providerId: entry.providerId,
+			writable: entry.writable,
 			codeBlockId: entry.codeBlockId,
 			sourceLineIndex: entry.sourceLineIndex,
 			value: resolved.value,

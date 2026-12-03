@@ -129,7 +129,8 @@ Notes:
 
 ### `@config`
 
-Set editor configuration values.
+Set editor configuration values. Provided by `@8f4e/editor-plugin-config-directive`, installed in the standard
+editor compositions before loading the project.
 
 ```txt
 ; @config <path> <value>
@@ -456,7 +457,7 @@ inside nested groups. The public exposure lines remain unchanged.
 
 ### `@hex`
 
-View and edit the decoded base64 bytes of an authored string-valued config path. Provided by
+View and, for writable values, edit the decoded base64 bytes of a string-valued config path. Provided by
 `@8f4e/editor-plugin-hex-editor`. The independent bin-config plugin registers the group-local `bin` namespace
 for storing source-embedded strings, but the hex editor accepts any string-valued config path.
 
@@ -467,8 +468,8 @@ for storing source-embedded strings, but the hex editor accepts any string-value
 
 The editor displays four bytes per row and eight visible rows below the directive, with hexadecimal offsets,
 an ASCII preview, and a scrollbar. Focus a byte, navigate with the arrow keys, and in edit mode type two
-hexadecimal digits to overwrite the byte and advance. Escape returns focus to source. Edits preserve the data
-when saving the project. Multiple hex editors can reference the same config value and maintain independent selection
+hexadecimal digits to overwrite the byte and advance. Escape returns focus to source. The config provider controls
+how edits are persisted; the `@config` provider writes them back to project source. Multiple hex editors can reference the same config value and maintain independent selection
 and scrolling. Neither directive associates the data with runtime memory.
 
 ### `@bind`

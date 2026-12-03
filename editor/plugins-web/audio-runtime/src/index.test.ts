@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
+import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import initState, { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
 import { createEditorRenderRegistry } from '@8f4e/web-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -82,6 +83,7 @@ describe('AudioWorklet context lifetime', () => {
 			dispatch: vi.fn(emitter.emit.bind(emitter)),
 		};
 		const store = initState(events, { callbacks: {} });
+		configDirectivePlugin.setup({ store });
 		const memory = new WebAssembly.Memory({ initial: 1 });
 		const dispose = createAudioRuntimePlugin({
 			getCodeBuffer: () => new Uint8Array(),

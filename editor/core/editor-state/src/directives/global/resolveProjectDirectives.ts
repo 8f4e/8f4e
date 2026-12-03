@@ -1,4 +1,10 @@
-import type { EditorConfigSchemaContributionRegistry, EditorMode, ProjectLevel, State } from '@8f4e/editor-state-types';
+import type {
+	EditorConfigProvider,
+	EditorConfigSchemaContributionRegistry,
+	EditorMode,
+	ProjectLevel,
+	State,
+} from '@8f4e/editor-state-types';
 import type { StateManager } from '@8f4e/state-manager';
 import { resolveEditorConfigEntries } from '../../editor-config/resolveConfigEntries';
 import compareCodeBlocksByPosition from '../../project/blocks/compareCodeBlocksByPosition';
@@ -27,13 +33,14 @@ function collectDirectiveSources(level: ProjectLevel): RuntimeDirectiveSource[] 
  */
 export default function resolveProjectDirectives(
 	store: Pick<StateManager<State>, 'getState' | 'set'>,
-	schemas: EditorConfigSchemaContributionRegistry
+	schemas: EditorConfigSchemaContributionRegistry,
+	providers: ReadonlyMap<string, EditorConfigProvider>
 ): EditorMode | undefined {
 	const state = store.getState();
 	const root = state.project.rootLevel;
 	// The generated environment depends on resolved configuration, never the reverse.
 	const directiveSources = collectDirectiveSources(root);
-	const { initialMode, configEntries, errors } = collectProjectRuntimeDirectives(directiveSources);
+	const { initialMode, configEntries, errors } = collectProjectRuntimeDirectives(directiveSources, providers);
 	const {
 		config: nextEditorConfig,
 		configByGroupPath,

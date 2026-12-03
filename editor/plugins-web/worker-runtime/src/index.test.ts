@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { parseProjectSource } from '@8f4e/compiler';
+import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import initState, { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
 import type { WebWorkerRuntimeMessage } from '@8f4e/runtime-web-worker/messages';
 import { createEditorRenderRegistry } from '@8f4e/web-ui';
@@ -34,6 +35,7 @@ function setup(config = ['enabled true'], ready = true) {
 		dispatch: vi.fn(emitter.emit.bind(emitter)),
 	};
 	const store = initState(events, { callbacks: {} });
+	configDirectivePlugin.setup({ store });
 	let memory = ready ? new WebAssembly.Memory({ initial: 1 }) : null;
 	const getCodeBuffer = vi.fn(() => new Uint8Array([1, 2, 3]));
 	const dispose = createWorkerRuntimePlugin({ getMemory: () => memory, getCodeBuffer }).setup({

@@ -186,9 +186,9 @@ export interface State {
 	featureFlags: FeatureFlags;
 	editorMode: EditorMode;
 	editorConfig: EditorConfig;
-	/** Authored configuration from group-scoped schemas, keyed by canonical project group path. */
+	/** Resolved configuration from group-scoped schemas, keyed by canonical project group path. */
 	editorConfigByGroupPath: EditorConfigByGroupPath;
-	/** Effective authored configuration origins, including group-local paths. */
+	/** Effective configuration provider origins, including group-local paths. */
 	editorConfigSources: EditorConfigSources;
 	/** Transient renderer settings, separate from the project's resolved configuration. */
 	appearance: { fontOverride?: string };

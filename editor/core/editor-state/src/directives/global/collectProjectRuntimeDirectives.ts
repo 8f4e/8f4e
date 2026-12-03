@@ -1,48 +1,52 @@
-import type { CodeError, EditorCodeBlock, EditorConfigEntry, EditorMode } from '@8f4e/editor-state-types';
-import { createProjectModuleId, type ProjectGroupPath } from '@8f4e/language-spec';
+import type {
+	CodeError,
+	EditorCodeBlock,
+	EditorConfigProvider,
+	EditorMode,
+	ParsedDirectiveRecord,
+} from '@8f4e/editor-state-types';
+import type { ProjectGroupPath } from '@8f4e/language-spec';
+import { collectProviderEntries, type ProvidedConfigEntry } from '../../editor-config/configProviders';
 import { isLongDirectiveArgumentReference } from '../longDirectiveArguments';
 
 export interface RuntimeDirectiveSource {
-	block: Pick<EditorCodeBlock, 'parsedDirectives' | 'projectPath' | 'creationIndex' | 'name' | 'blockType'>;
+	block: Pick<
+		EditorCodeBlock,
+		'parsedDirectives' | 'projectPath' | 'creationIndex' | 'name' | 'blockType' | 'readOnly'
+	>;
 	groupPath: ProjectGroupPath;
 }
 
-/** Collect core-owned project directives in the caller's source and spatial order. */
-export function collectProjectRuntimeDirectives(sources: RuntimeDirectiveSource[]) {
-	const configEntries: EditorConfigEntry[] = [];
+/** Collect core-owned project directives and provider values in spatial order. */
+export function collectProjectRuntimeDirectives(
+	sources: RuntimeDirectiveSource[],
+	providers: ReadonlyMap<string, EditorConfigProvider>
+) {
+	const configEntries: ProvidedConfigEntry[] = [];
 	const errors: CodeError[] = [];
 	let initialMode: EditorMode | undefined;
 	let seenMode = false;
 
 	for (const { block, groupPath } of sources) {
-		for (const { name, args, sourceLineIndex } of block.parsedDirectives) {
+		const directives: ParsedDirectiveRecord[] = [];
+		const blockErrors: CodeError[] = [];
+		for (const directive of block.parsedDirectives) {
+			const { name, args, sourceLineIndex } = directive;
 			const codeBlockId = block.creationIndex;
 			const missingReference = args.find(isLongDirectiveArgumentReference);
 			if (missingReference !== undefined) {
-				errors.push({
+				blockErrors.push({
 					lineNumber: sourceLineIndex,
 					message: `Unknown directive argument ${missingReference}`,
 					codeBlockId,
 				});
 				continue;
 			}
-			if (name === 'config') {
-				if (args.length !== 2) {
-					errors.push({
-						lineNumber: sourceLineIndex,
-						message: '@config requires exactly 2 arguments: <path> <value>',
-						codeBlockId,
-					});
-					continue;
-				}
-				const [path, value] = args;
-				const moduleId =
-					block.blockType === 'module' && block.name ? createProjectModuleId(block.projectPath, block.name) : undefined;
-				configEntries.push({ path, value, groupPath, sourceLineIndex, codeBlockId, ...(moduleId ? { moduleId } : {}) });
-			} else if (name === 'mode') {
+			directives.push(directive);
+			if (name === 'mode') {
 				if (seenMode) {
 					initialMode = undefined;
-					errors.push({
+					blockErrors.push({
 						lineNumber: sourceLineIndex,
 						message: '@mode may be declared only once per project',
 						codeBlockId,
@@ -52,7 +56,7 @@ export function collectProjectRuntimeDirectives(sources: RuntimeDirectiveSource[
 				seenMode = true;
 				const [mode] = args;
 				if (args.length !== 1 || (mode !== 'edit' && mode !== 'view')) {
-					errors.push({
+					blockErrors.push({
 						lineNumber: sourceLineIndex,
 						message: '@mode requires exactly 1 argument: edit or view',
 						codeBlockId,
@@ -62,6 +66,10 @@ export function collectProjectRuntimeDirectives(sources: RuntimeDirectiveSource[
 				initialMode = mode;
 			}
 		}
+		const collected = collectProviderEntries({ block, groupPath, directives }, providers);
+		configEntries.push(...collected.entries);
+		blockErrors.push(...collected.errors);
+		errors.push(...blockErrors.sort((first, second) => first.lineNumber! - second.lineNumber!));
 	}
 
 	return { initialMode, configEntries, errors };

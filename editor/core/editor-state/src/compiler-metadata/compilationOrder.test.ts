@@ -3,7 +3,8 @@ import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { EditorCodeBlock, EditorConfigSchemaContributionRegistry } from '@8f4e/editor-state-types';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import initState, { serializeProjectLevel, setGridSize } from '../index';
+import initState from '~/__tests__/helpers/configState';
+import { serializeProjectLevel, setGridSize } from '../index';
 import type { ResolveCodeBlockDragTargetsEvent } from '../input/blockDragging';
 
 const cleanups: Array<() => void> = [];

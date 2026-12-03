@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@8f4e/config": "*",
+    "@8f4e/editor-plugin-config-directive": "*",
     "@8f4e/compiler": "*",
     "@8f4e/editor-state-testing": "*",
     "vitest": "4.1.12",

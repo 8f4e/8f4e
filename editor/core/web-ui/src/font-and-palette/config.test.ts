@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { BASE_COLORS, resolvePalette } from '@8f4e/editor-palette';
+import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import initState, { applyCodeBlockSourceEdits, EMPTY_DEFAULT_PROJECT } from '@8f4e/editor-state';
 import type { EventDispatcher } from '@8f4e/editor-state-types';
 import { DEFAULT_FONT, FONT_NAMES } from '@8f4e/sprite-generator';
@@ -13,6 +14,7 @@ describe('web-ui configuration', () => {
 		const emitter = new EventEmitter();
 		events = { on: emitter.on.bind(emitter), off: emitter.off.bind(emitter), dispatch: emitter.emit.bind(emitter) };
 		store = initState(events, { callbacks: {} });
+		configDirectivePlugin.setup({ store });
 		registerWebUiConfig(store);
 	});
 	afterEach(() => store.dispose());
