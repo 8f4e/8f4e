@@ -1,6 +1,6 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import { displayRowToGridRow, findCodeErrorBlock, updateViewport, walkProjectBlocks } from '@8f4e/editor-state';
+import { displayRowToGridRow, findCodeErrorLocation, updateViewport, walkProjectBlocks } from '@8f4e/editor-state';
 import type { InternalPointerEvent, State } from '@8f4e/editor-state-types';
 import { textToGlyphIds } from '@8f4e/web-ui';
 
@@ -9,14 +9,8 @@ const LABEL = textToGlyphIds('Jump to error');
 function findTarget(state: State) {
 	const errors = Object.values(state.codeErrors).flat();
 	for (const error of errors) {
-		const codeBlock = findCodeErrorBlock(state.project.rootLevel, error);
-		if (
-			codeBlock &&
-			error.lineNumber !== undefined &&
-			error.lineNumber >= 0 &&
-			error.lineNumber < codeBlock.code.length
-		)
-			return { error: { ...error, lineNumber: error.lineNumber }, codeBlock };
+		const location = findCodeErrorLocation(state.project.rootLevel, error);
+		if (location) return location;
 	}
 }
 
@@ -65,7 +59,7 @@ export function createJumpToErrorPlugin({ layer }: { layer: number }): EditorPlu
 				if (!target) return;
 				event.stopPropagation = true;
 				pressed = true;
-				const { codeBlock, error } = target;
+				const { codeBlock, lineNumber } = target;
 				const { rootLevel, activeLevel } = state.project;
 				if (!activeLevel.blocks.includes(codeBlock)) {
 					const parent = [...walkProjectBlocks(rootLevel)].find(block => block.childLevel?.blocks.includes(codeBlock));
@@ -74,7 +68,7 @@ export function createJumpToErrorPlugin({ layer }: { layer: number }): EditorPlu
 				}
 				store.set('project.activeLevel.selectedBlock', codeBlock);
 				// Selection reveals folded source before resolving its displayed row.
-				const row = codeBlock.displayModel.sourceLineIndexToDisplayRow[error.lineNumber];
+				const row = codeBlock.displayModel.sourceLineIndexToDisplayRow[lineNumber];
 				if (row === undefined) return;
 				const lineY = codeBlock.y + (displayRowToGridRow(row, codeBlock.gaps) + 0.5) * state.viewport.hGrid;
 				updateViewport(

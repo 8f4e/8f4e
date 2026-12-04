@@ -10,10 +10,14 @@ export default function getCodeBlockErrors(state: State, codeBlock: EditorCodeBl
 		);
 }
 
-/** Find the current source block of a diagnostic by identity. */
-export function findCodeErrorBlock(project: ProjectLevel, error: CodeError): EditorCodeBlock | undefined {
-	if (error.codeBlockId === undefined) return;
+/** Find a diagnostic's current source block and valid source line. */
+export function findCodeErrorLocation(
+	project: ProjectLevel,
+	{ codeBlockId, lineNumber }: CodeError
+): { codeBlock: EditorCodeBlock; lineNumber: number } | undefined {
+	if (codeBlockId === undefined || lineNumber === undefined) return;
 	for (const block of walkProjectBlocks(project)) {
-		if (block.creationIndex === error.codeBlockId) return block;
+		if (block.creationIndex === codeBlockId && lineNumber >= 0 && lineNumber < block.code.length)
+			return { codeBlock: block, lineNumber };
 	}
 }

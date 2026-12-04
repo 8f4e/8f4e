@@ -326,7 +326,7 @@ unlayered handlers separately when each phase begins.
 
 Raw diagnostics remain in `state.codeErrors`. `getCodeBlockErrors(state, block)` from `@8f4e/editor-state` matches
 contributor errors to blocks by identity, independently of any presentation or navigation plugin.
-`findCodeErrorBlock(rootLevel, error)` finds an error's source block in the current project tree.
+`findCodeErrorLocation(rootLevel, error)` finds an error's current source block and line, if both exist.
 
 Core dispatches `resolveCodeBlockDragTargets` with `{ codeBlock, altKey, targets: [codeBlock] }` before a drag.
 Plugins may synchronously replace `targets`; core then moves and snaps those blocks and publishes one position edit.

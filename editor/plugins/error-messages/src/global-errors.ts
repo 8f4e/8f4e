@@ -1,6 +1,6 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import { findCodeErrorBlock, wrapText } from '@8f4e/editor-state';
+import { findCodeErrorLocation, wrapText } from '@8f4e/editor-state';
 import { type GlyphIds, textToGlyphIds } from '@8f4e/web-ui';
 
 /** Keep errors without navigable source visible for as long as their contributor reports them. */
@@ -15,9 +15,7 @@ export function installGlobalErrors({
 		lines = Object.values(state.codeErrors)
 			.flat()
 			.flatMap(error => {
-				const block = findCodeErrorBlock(state.project.rootLevel, error);
-				if (block && error.lineNumber !== undefined && error.lineNumber >= 0 && error.lineNumber < block.code.length)
-					return [];
+				if (findCodeErrorLocation(state.project.rootLevel, error)) return [];
 				return wrapText(`Error: ${error.message}`, width).map(textToGlyphIds);
 			});
 	};

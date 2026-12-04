@@ -9,7 +9,7 @@ export {
 export { getStackOperandProducerRows } from './compiler-metadata/getStackOperandProducerRows';
 export { projectCompilerResult } from './compiler-metadata/projectCompilerResult';
 export { createCodeErrorContribution } from './diagnostics/createCodeErrorContribution';
-export { default as getCodeBlockErrors, findCodeErrorBlock } from './diagnostics/getCodeBlockErrors';
+export { default as getCodeBlockErrors, findCodeErrorLocation } from './diagnostics/getCodeBlockErrors';
 export { error as logError, log as logMessage } from './diagnostics/logging';
 export { matchRuntimeDirectives } from './directives/directiveRecords';
 export {
