@@ -44,6 +44,7 @@ export function prepareHexPresentation(editor: HexEditorState, width: number, { 
 		});
 		return { y, underlineY: y + hGrid - 1, offset: hexGlyphs(offset, columns.offsetWidth), cells };
 	});
+	const scrollbarWidth = vGrid * 2;
 	return {
 		columns,
 		rows,
@@ -51,7 +52,8 @@ export function prepareHexPresentation(editor: HexEditorState, width: number, { 
 		cellWidth: vGrid,
 		hexWidth: vGrid * 2,
 		rowHeight: hGrid,
-		scrollbarX: width - vGrid,
+		scrollbarX: width - scrollbarWidth,
+		scrollbarWidth,
 		scrollbar: prepareScrollbar(editor, hGrid),
 	};
 }

@@ -1,10 +1,32 @@
 import { EventEmitter } from 'node:events';
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
+import { parseProjectSource } from '@8f4e/project-preparser';
 import { expect, it } from 'vitest';
 import initState from '~/__tests__/helpers/configState';
-import { projectCompilerResult, resolveConfigValue, resolveSchemaConfigRoot, serializeToProject } from '~/index';
+import { resolveConfigSource, resolveConfigValue, resolveSchemaConfigRoot } from '~/index';
 
-it('resolves memory-address config values in the group that owns them', async () => {
+it('reads authored dotted schema roots with the same path semantics as resolution', () => {
+	const preview = {
+		root: 'preview.render',
+		defaults: { width: 160, height: 90 },
+		schema: { type: 'object', properties: { width: { type: 'integer' }, height: { type: 'integer' } } },
+	} as const;
+	const emitter = new EventEmitter();
+	const events = { on: emitter.on.bind(emitter), off: emitter.off.bind(emitter), dispatch: emitter.emit.bind(emitter) };
+	const store = initState(events, { callbacks: {}, editorConfigSchemaContributions: { preview } });
+	try {
+		store.projectTransactions.load(
+			parseProjectSource('8f4e/v1\nnote settings\n; @config preview.render.width 320\nnoteEnd')
+		);
+		const state = store.getState();
+		expect(state.editorConfig).toEqual({ preview: { render: { width: 320 } } });
+		expect(resolveSchemaConfigRoot(preview, state.editorConfig)).toEqual({ width: 320, height: 90 });
+		expect(state.codeErrors['runtime-directives']).toEqual([]);
+	} finally {
+		store.dispose();
+	}
+});
+
+it('retains normalized memory-address config leaves and their owning group sources', () => {
 	const settings = {
 		root: 'settings',
 		scope: 'group',
@@ -45,27 +67,32 @@ groupEnd
 entryEnd`),
 		});
 		const state = store.getState();
-		const result = await compileProject(serializeToProject(state));
-		store.set(
-			'compiler.result',
-			projectCompilerResult({ ...result, memoryGeneration: 1 }, state.compilerInputRevision)
-		);
-		const rootAddress = result.memoryPlan.modules.player.memory.buffer.allocationUnitAddress;
-		const groupAddress = result.memoryPlan.modules['patch/player'].memory.buffer.allocationUnitAddress;
-		expect(groupAddress).not.toBe(rootAddress);
+		const rootPlayer = state.project.rootLevel.blocks.find(block => block.name === 'player')!;
+		const patch = state.project.rootLevel.blocks.find(block => block.name === 'patch')!.childLevel!;
+		const nestedPlayer = patch.blocks.find(block => block.name === 'player')!;
 		expect(state.codeErrors['runtime-directives']).toEqual([]);
-		expect(resolveSchemaConfigRoot(settings, undefined, state)).toEqual({
-			addresses: { explicit: rootAddress },
+		expect(resolveConfigValue(state, '', 'settings.addresses.explicit')).toBe('player:buffer');
+		expect(resolveConfigValue(state, 'patch', 'settings.addresses.explicit')).toBe('player:buffer');
+		expect(resolveConfigValue(state, 'patch', 'settings.addresses.implicit')).toBe('patch/player:buffer');
+		expect(resolveConfigValue(state, 'patch', 'settings.addresses.numeric')).toBe(123);
+		expect(resolveConfigSource(state, '', 'settings.addresses.explicit')).toMatchObject({
+			providerId: 'config-directive',
+			codeBlockId: rootPlayer.creationIndex,
+			sourceLineIndex: 2,
+			value: 'player:buffer',
 		});
-		expect(resolveSchemaConfigRoot(settings, undefined, state, 'patch')).toEqual({
-			addresses: { explicit: groupAddress, implicit: groupAddress, numeric: 123 },
+		expect(resolveConfigSource(state, 'patch', 'settings.addresses.explicit')).toMatchObject({
+			providerId: 'config-directive',
+			codeBlockId: nestedPlayer.creationIndex,
+			sourceLineIndex: 2,
+			value: 'player:buffer',
 		});
 	} finally {
 		store.dispose();
 	}
 });
 
-it('uses schema defaults for groups without authored configuration', () => {
+it('leaves group config leaves absent when no value is authored in that group', () => {
 	const settings = {
 		root: 'settings',
 		scope: 'group',
@@ -95,10 +122,8 @@ entryEnd`),
 		expect(resolveConfigValue(state, '', 'settings.value')).toBe(99);
 		expect(resolveConfigValue(state, 'patch', 'settings.value')).toBeUndefined();
 		expect(resolveConfigValue(state, '', 'settings')).toBeUndefined();
-		expect(resolveSchemaConfigRoot(settings, undefined, state)).toEqual({ value: 99 });
-		expect(resolveSchemaConfigRoot(settings, undefined, state, 'patch')).toEqual({
-			value: 42,
-		});
+		expect(state.editorConfigSources.byGroupPath.patch).toBeUndefined();
+		expect(resolveConfigSource(state, 'patch', 'settings.value')).toBeUndefined();
 	} finally {
 		store.dispose();
 	}

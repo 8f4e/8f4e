@@ -213,15 +213,16 @@ helpers under `directives/block/`.
 If you are adding project-level settings owned by an extension or runtime, prefer a schema-backed `@config` root
 registered through `store.registerConfigSchemas({ id: { root, schema } })` instead of adding a new `~` directive.
 The first registration owns its root and descendants. Duplicate IDs and overlapping roots are rejected.
+Root names can be dotted paths; reads and authored values use the same path segments. Object schemas must declare
+their supported descendant properties, or supply a typed `additionalProperties` schema for open maps. Undeclared
+paths are reported as unknown rather than stored as unvalidated strings.
 Register a plugin's schemas during setup and use the returned function to release them on disposal.
 The editor registers built-in schemas during setup before host and plugin contributions, using the same rule.
 Editor-state keeps the schema registry private; consumers read global resolved values in `state.editorConfig`.
 A schema can opt into owner-local configuration with `scope: 'group'`. Its effective values and source records are
 stored in `state.editorConfigSources.byGroupPath` for each canonical project group path (including the empty root path).
-The map is sparse: a group with no overrides has no entry. Read leaf values using `resolveConfigValue`.
-If the owning feature needs a schema root with defaults and formatted values, call
-`resolveSchemaConfigRoot(contribution, undefined, state, groupPath)` to construct that view on demand; missing overrides
-use the schema defaults without inheriting overrides from other groups.
+The map is sparse: a group with no overrides has no entry. Read leaf values using `resolveConfigValue` or their source
+records using `resolveConfigSource`. Missing group leaves stay absent; the owning feature can supply its own defaults.
 Group declaration directives belong to that group. Consumers should resolve group-local memory targets using
 their owning scope.
 
@@ -235,9 +236,9 @@ method makes its values editable; a provider without one is read-only. The regis
 data that changes independently of source, while `dispose` removes the provider. Neither the core nor a config
 consumer needs to understand a provider's directive syntax or persistence rules.
 
-Schema fields with `format: 'memory-address'` resolve numeric addresses and memory references to compiled word addresses
-when read through `resolveSchemaConfigRoot`. Pass the global config object for global schemas and the state plus owning
-group path for group schemas; the path defaults to the root. When a config directive
+For global schemas, `resolveSchemaConfigRoot(contribution, state.editorConfig, state)` merges defaults and resolves
+fields with `format: 'memory-address'` to compiled word addresses. Group-scoped leaves retain their normalized values
+for consumers to interpret in the owning scope. When a config directive
 appears in a module block, memory-formatted values can use a local memory name; the config parser normalizes it to
 `module:memory` before consumers receive the resolved configuration.
 

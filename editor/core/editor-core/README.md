@@ -232,8 +232,10 @@ these decorations during screenshot capture. `@8f4e/editor-plugin-offscreen-bloc
 Use the drawing surface's text/fill primitives and shared numeric palette indices. `@8f4e/web-ui` exports drawing
 types. Plugins own their prepared data and disposal; core stores no widget presentation fields.
 
-Raw source errors live in `state.codeErrors: Record<string, CodeError[]>`. Contributors replace their own lists through
-`store.set('codeErrors.my-plugin', errors)` and clear or remove them on disposal. `CodeError` carries a zero-based
+Raw source errors live in `state.codeErrors: Record<string, CodeError[]>`. Each producer creates an owner-scoped
+publisher with `createCodeErrorContribution(store, 'my-plugin')` from `@8f4e/editor-state`. Use `update(errors)` to
+replace its ordered list, and `dispose()` to remove its contribution without affecting other owners. Equal diagnostics
+do not notify observers again. `CodeError` carries a zero-based
 source line, a message, and the target block identity, including for group declarations. Compiler and directive errors use
 `compiler` and `runtime-directives`; test-runtime publishes failed source assertions under `test-runtime`.
 `@8f4e/editor-plugin-error-messages` owns wrapping, reserved rows, colors, and drawing coordinates through the existing

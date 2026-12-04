@@ -1,5 +1,6 @@
 import type { CodeError, EditorPlugin } from '@8f4e/editor-core';
 import {
+	createCodeErrorContribution,
 	getDirectiveGroupPath,
 	isMemoryTarget,
 	matchRuntimeDirectives,
@@ -37,6 +38,7 @@ export function createConfigToMemoryBinderPlugin({
 		id: 'config-to-memory-binder',
 		setup: ({ store, events }) => {
 			const state = store.getState();
+			const diagnostics = createCodeErrorContribution(store, 'config-to-memory-binder');
 			let waitingForProjectCompile = state.compiler.result.inputRevision !== state.compilerInputRevision;
 			let bindings = new Map<string, Binding>();
 			let targets = new Map<string, Target>();
@@ -100,9 +102,7 @@ export function createConfigToMemoryBinderPlugin({
 						if (!resolvedLayout.destinations.get(targetKey)) errors.push(error);
 					}
 				}
-				if (JSON.stringify(state.codeErrors['config-to-memory-binder'] ?? []) !== JSON.stringify(errors)) {
-					store.set('codeErrors.config-to-memory-binder', errors);
-				}
+				diagnostics.update(errors);
 			}
 
 			function syncBindings() {
@@ -178,11 +178,7 @@ export function createConfigToMemoryBinderPlugin({
 				bindings.clear();
 				targets.clear();
 				resolvedLayout = undefined;
-				if (state.codeErrors['config-to-memory-binder'] !== undefined) {
-					const errors = { ...state.codeErrors };
-					delete errors['config-to-memory-binder'];
-					store.set('codeErrors', errors);
-				}
+				diagnostics.dispose();
 			};
 		},
 	};

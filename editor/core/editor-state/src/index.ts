@@ -8,6 +8,7 @@ export {
 } from './compiler-metadata/getCurrentCompiledLineForCodeBlock';
 export { getStackOperandProducerRows } from './compiler-metadata/getStackOperandProducerRows';
 export { projectCompilerResult } from './compiler-metadata/projectCompilerResult';
+export { createCodeErrorContribution } from './diagnostics/createCodeErrorContribution';
 export { createCodeErrorBlockLookup, default as getCodeBlockErrors } from './diagnostics/getCodeBlockErrors';
 export { error as logError, log as logMessage } from './diagnostics/logging';
 export { matchRuntimeDirectives } from './directives/directiveRecords';

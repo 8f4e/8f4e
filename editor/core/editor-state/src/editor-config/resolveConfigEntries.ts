@@ -5,10 +5,9 @@ import type {
 	EditorConfigSchemaContributionRegistry,
 	EditorConfigSource,
 	EditorConfigSources,
-	EditorConfigValue,
 } from '@8f4e/editor-state-types';
 import type { ProjectGroupPath } from '@8f4e/language-spec';
-import isPlainObject from '../utils/isPlainObject';
+import { readConfigPath, setEditorConfigPath } from './configPath';
 import type { ProvidedConfigEntry } from './configProviders';
 import { isUnderConfigRoot } from './registerConfigSchemas';
 import {
@@ -18,17 +17,7 @@ import {
 	resolveSchemaConfigValue,
 	type SchemaConfigValueResolution,
 } from './schemaValidator';
-import { setEditorConfigPath } from './setConfigPath';
 import { formatDidYouMeanSuffix } from './suggestions';
-
-function readConfigPath(config: EditorConfig, path: string): EditorConfigValue | undefined {
-	let current: EditorConfigValue | undefined = config;
-	for (const part of path.split('.')) {
-		if ((!isPlainObject(current) && !Array.isArray(current)) || !Object.hasOwn(current, part)) return undefined;
-		current = (current as Record<string, EditorConfigValue>)[part];
-	}
-	return current;
-}
 
 /** Only keep origins that still supply the final value after spatial last-write-wins resolution. */
 function effectiveSources(config: EditorConfig, sources: Map<string, EditorConfigSource>) {
@@ -96,9 +85,6 @@ export function createEditorConfigResolver() {
 			if (entrySchema) {
 				const message = contribution.validateValue?.(entry, entrySchema);
 				return message ? { message } : resolveSchemaConfigValue(entry, entrySchema, decodeBinary);
-			}
-			if (schema.type === 'object' && !schema.properties && schema.additionalProperties !== false) {
-				return { value: entry.value };
 			}
 			return unknownPath(entry, collectSchemaConfigPaths(root, schema));
 		};

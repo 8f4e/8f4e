@@ -46,5 +46,5 @@ export function getColumns(editor: HexEditorState) {
 	const offsetWidth = Math.max(4, formatHex(Math.max(0, editor.bytes.length - 1), 0).length);
 	const hex = offsetWidth + 2;
 	const ascii = hex + COLUMNS * 3 + 1;
-	return { offsetWidth, hex, ascii, width: ascii + COLUMNS + 2 };
+	return { offsetWidth, hex, ascii, width: ascii + COLUMNS + 3 };
 }

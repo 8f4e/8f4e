@@ -1,6 +1,7 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
 import {
 	centerViewportOnCodeBlock,
+	createCodeErrorContribution,
 	matchRuntimeDirectives,
 	updateViewport,
 	walkProjectLevels,
@@ -57,21 +58,8 @@ export const homePlugin: EditorPlugin = {
 	id: 'home',
 	setup: ({ store, events, menus }) => {
 		const state = store.getState();
-		const refreshErrors = () => {
-			const errors = findDuplicateHomeErrors(state.project.rootLevel);
-			const previous = state.codeErrors.home ?? [];
-			if (
-				errors.length !== previous.length ||
-				errors.some(
-					(error, index) =>
-						error.codeBlockId !== previous[index].codeBlockId ||
-						error.lineNumber !== previous[index].lineNumber ||
-						error.message !== previous[index].message
-				)
-			) {
-				store.set('codeErrors.home', errors);
-			}
-		};
+		const diagnostics = createCodeErrorContribution(store, 'home');
+		const refreshErrors = () => diagnostics.update(findDuplicateHomeErrors(state.project.rootLevel));
 		const onResolveInitialProjectViewport = (event: EditorLifecycleEvents['resolveInitialProjectViewport']) => {
 			const home = findHome(event.level);
 			if (home) {
@@ -102,11 +90,7 @@ export const homePlugin: EditorPlugin = {
 			events.off('resolveInitialProjectViewport', onResolveInitialProjectViewport);
 			events.off('goHome', onGoHome);
 			store.unsubscribe('projectChange', refreshErrors);
-			if (state.codeErrors.home !== undefined) {
-				const errors = { ...state.codeErrors };
-				delete errors.home;
-				store.set('codeErrors', errors);
-			}
+			diagnostics.dispose();
 		};
 	},
 };
