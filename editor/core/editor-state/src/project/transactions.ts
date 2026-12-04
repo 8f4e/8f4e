@@ -69,7 +69,7 @@ export function createProjectTransactionService(
 	let configPending = false;
 	let sourcePending = false;
 	let environmentPending = false;
-	const resolveProjectDirectives = createProjectDirectiveResolver();
+	const resolveProjectDirectives = createProjectDirectiveResolver(store);
 
 	const materializeEnvironment = (mutation: Mutation) => {
 		if (!projectLoaded) return;
@@ -125,7 +125,7 @@ export function createProjectTransactionService(
 			let configChanged = false;
 			do {
 				configPending = false;
-				const resolved = resolveProjectDirectives(store, getConfigSchemas(), configProviders);
+				const resolved = resolveProjectDirectives(getConfigSchemas(), configProviders);
 				initialMode = resolved.initialMode;
 				configChanged ||= resolved.configChanged;
 			} while (configPending);

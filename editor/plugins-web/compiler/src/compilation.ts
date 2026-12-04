@@ -1,6 +1,11 @@
 import { serializeDiagnostic } from '@8f4e/compiler-diagnostics';
 import type { EditorPluginContext, LoadingIndicatorHandle } from '@8f4e/editor-core';
-import { logMessage, projectCompilerResult, serializeProjectLevel } from '@8f4e/editor-state';
+import {
+	createCodeErrorContribution,
+	logMessage,
+	projectCompilerResult,
+	serializeProjectLevel,
+} from '@8f4e/editor-state';
 import type { CompilerDiagnostic } from '@8f4e/language-spec';
 import { WASM_MEMORY_PAGE_SIZE } from '@8f4e/language-spec';
 import { hasTestEntry } from '@8f4e/test-runner';
@@ -39,7 +44,8 @@ export default function installCompilation(
 		compilerDebounce: recompileDebounceSchemaContribution,
 	});
 	const state = store.getState();
-	store.set('codeErrors.compiler', []);
+	const diagnostics = createCodeErrorContribution(store, 'compiler');
+	diagnostics.update([]);
 	let disposed = false;
 	let compiling = false;
 	let compileQueued = false;
@@ -62,7 +68,7 @@ export default function installCompilation(
 		const indicator = loading.add({ id: 'compiler', message: 'Compiling...' });
 		compilationLoading = indicator;
 
-		store.set('codeErrors.compiler', []);
+		diagnostics.update([]);
 		compilationErrors = [];
 
 		const revision = state.compilerInputRevision;
@@ -106,7 +112,7 @@ export default function installCompilation(
 				astCacheMisses: result.astCacheStats.misses,
 				memoryReinitialized,
 			});
-			store.set('codeErrors.compiler', []);
+			diagnostics.update([]);
 			completedRevision = revision;
 
 			if (memoryReinitialized) {
@@ -128,7 +134,7 @@ export default function installCompilation(
 			store.set('compiler.isCompiling', false);
 			const diagnostic = serializeDiagnostic(error, 'compilation');
 			compilationErrors = [diagnostic];
-			store.set('codeErrors.compiler', [diagnosticToCodeError(diagnostic)]);
+			diagnostics.update([diagnosticToCodeError(diagnostic)]);
 			completedRevision = revision;
 		} finally {
 			indicator.cancel();
@@ -159,9 +165,7 @@ export default function installCompilation(
 		store.unsubscribe('compilerInputRevision', onInputChanged);
 		store.set('info.compiler', undefined);
 		unregisterConfigSchemas();
-		const errors = { ...state.codeErrors };
-		delete errors.compiler;
-		store.set('codeErrors', errors);
+		diagnostics.dispose();
 	};
 	const getDiagnostics = (): CompilerDiagnostics => ({
 		inputRevision: state.compilerInputRevision,

@@ -1,6 +1,7 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
 import {
 	claimGapFocus,
+	createCodeErrorContribution,
 	getDirectiveGroupPath,
 	matchRuntimeDirectives,
 	resolveConfigSource,
@@ -26,6 +27,7 @@ export const hexEditorPlugin: EditorPlugin = {
 	id: 'hex-editor',
 	setup: ({ store, events, layout, renderRegistry }) => {
 		const state = store.getState();
+		const diagnostics = createCodeErrorContribution(store, 'hex-editor');
 		const editorsByBlock = new WeakMap<EditorCodeBlock, HexEditorState[]>();
 		const widgetsByBlock = new WeakMap<EditorCodeBlock, HexWidget[]>();
 		const contribution = layout.createContribution();
@@ -54,8 +56,7 @@ export const hexEditorPlugin: EditorPlugin = {
 						});
 				}
 			}
-			if (JSON.stringify(state.codeErrors['hex-editor'] ?? []) !== JSON.stringify(errors))
-				store.set('codeErrors.hex-editor', errors);
+			diagnostics.update(errors);
 		};
 		const prepareBlock = (codeBlock: EditorCodeBlock) => {
 			const previous = [...(editorsByBlock.get(codeBlock) ?? [])];
@@ -275,11 +276,7 @@ export const hexEditorPlugin: EditorPlugin = {
 			unregisterDrawer();
 			unsubscribe();
 			contribution.dispose();
-			if (state.codeErrors['hex-editor'] !== undefined) {
-				const errors = { ...state.codeErrors };
-				delete errors['hex-editor'];
-				store.set('codeErrors', errors);
-			}
+			diagnostics.dispose();
 		};
 	},
 };
