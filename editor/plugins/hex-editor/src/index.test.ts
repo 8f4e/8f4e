@@ -217,13 +217,13 @@ it('pins the scrollbar to the block edge and highlights the thumb when focused',
 			},
 		],
 	});
-	const barX = block.width - (block.lineNumberColumnWidth + 3) * vGrid;
+	const barX = block.width - (block.lineNumberColumnWidth + 4) * vGrid;
 	test.render();
-	expect(draw.drawFill).toHaveBeenCalledWith(barX, 0, PALETTE_INDICES.surfaceRaised3, vGrid, 8 * hGrid);
-	expect(draw.drawFill).toHaveBeenCalledWith(barX, 0, PALETTE_INDICES.mutedSoft, vGrid, 4 * hGrid);
+	expect(draw.drawFill).toHaveBeenCalledWith(barX, 0, PALETTE_INDICES.surfaceRaised3, 2 * vGrid, 8 * hGrid);
+	expect(draw.drawFill).toHaveBeenCalledWith(barX, 0, PALETTE_INDICES.mutedSoft, 2 * vGrid, 4 * hGrid);
 	test.focus();
 	test.render();
-	expect(draw.drawFill).toHaveBeenCalledWith(barX, 0, PALETTE_INDICES.selectionSurface, vGrid, 4 * hGrid);
+	expect(draw.drawFill).toHaveBeenCalledWith(barX, 0, PALETTE_INDICES.selectionSurface, 2 * vGrid, 4 * hGrid);
 });
 
 it('commits complete bytes to the bucket without changing source or compiler input, then advances the selection', () => {
@@ -436,6 +436,8 @@ it('uses pointer clicks to focus and select cells and to scroll through the data
 	test.key('A');
 	test.key('B');
 	expect(test.bytes()?.[5]).toBe(0xab);
+	click(block.width / vGrid - block.lineNumberColumnWidth - 4, 7);
+	expect(test.render()[0]).toBe('0020');
 	click(block.width / vGrid - block.lineNumberColumnWidth - 3, 7);
 	expect(test.render()[0]).toBe('0020');
 });
