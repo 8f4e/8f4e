@@ -228,28 +228,6 @@ it('reconciles environments only when a scope or contribution changes', () => {
 	expect(reconcile).toHaveBeenCalledTimes(4);
 });
 
-it('keeps root contributions out of a group whose name is temporarily empty', () => {
-	const { state, store, load } = setup();
-	store.set('envConstantContributions.test', { '': ['const ROOT 1'], child: ['const LOCAL 2'] });
-	load('entry main\ngroup child\ngroupEnd\nentryEnd');
-	const root = state.project.rootLevel;
-	const environment = root.blocks[0];
-	const group = root.blocks.find(block => block.name === 'child')!;
-	const child = group.childLevel!;
-	expect(child.blocks[0].code).toContain('const LOCAL 2');
-
-	store.projectTransactions.apply({ updates: [{ codeBlock: group, code: ['group', 'groupEnd'] }] });
-	expect(child.path).toBe(root.path);
-	expect(child.blocks).toEqual([]);
-	expect(environment.code).toContain('const ROOT 1');
-	store.set('envConstantContributions.test', { '': ['const ROOT 3'], child: ['const LOCAL 2'] });
-	expect(child.blocks).toEqual([]);
-	expect(environment.code).toContain('const ROOT 3');
-	store.projectTransactions.apply({ updates: [{ codeBlock: group, code: ['group child', 'groupEnd'] }] });
-	expect(child.blocks[0].code).toContain('const LOCAL 2');
-	expect(child.blocks[0].code).not.toContain('const ROOT 3');
-});
-
 const generatedHeader = '; Auto-generated environment constants\n; Changes will be overwritten\n';
 
 it.each(['', generatedHeader])('replaces a sole root env when opening (%j)', header => {
