@@ -30,9 +30,9 @@ export {
 	EditorEditingError,
 	getEditorBlockId,
 	getSchemaForConfigPath,
-	parseSchemaConfigValue,
 	resolveSchemaConfigRoot,
-	validateSchemaConfigValue,
+	resolveSchemaConfigValue,
+	type SchemaConfigValueResolution,
 } from '@8f4e/editor-state';
 // Re-export types that consumers might need
 export type {

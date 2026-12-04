@@ -13,7 +13,6 @@ export const configSizePlugin: EditorPlugin = {
 	id: 'config-size',
 	setup: ({ store }) => {
 		const state = store.getState();
-		let constantsSignature = '{}';
 
 		function sync() {
 			const contributions: Record<ProjectGroupPath, string[]> = {};
@@ -41,9 +40,7 @@ export const configSizePlugin: EditorPlugin = {
 					(contributions[groupPath] ??= ['; Config byte sizes']).push(`const ${name} ${value.byteLength}`);
 				}
 			}
-			const signature = JSON.stringify(contributions);
-			if (constantsSignature !== signature) {
-				constantsSignature = signature;
+			if (JSON.stringify(state.envConstantContributions.configSize ?? {}) !== JSON.stringify(contributions)) {
 				store.set('envConstantContributions.configSize', contributions);
 			}
 			if (JSON.stringify(state.codeErrors['config-size'] ?? []) !== JSON.stringify(errors)) {

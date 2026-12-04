@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { EXPORT_FILE_NAME_CONFIG_PATH, exportFileNameSchemaContribution } from './exportFileName';
-import { resolveEditorConfigEntries } from './resolveConfigEntries';
+import { createEditorConfigResolver } from './resolveConfigEntries';
+
+const resolveEditorConfigEntries = createEditorConfigResolver();
 
 const resolve = (value: string) =>
 	resolveEditorConfigEntries(

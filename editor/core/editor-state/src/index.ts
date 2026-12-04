@@ -32,9 +32,9 @@ export { resolveConfigValue } from './editor-config/resolveConfigValue';
 export {
 	collectSchemaConfigPaths,
 	getSchemaForConfigPath,
-	parseSchemaConfigValue,
 	resolveSchemaConfigRoot,
-	validateSchemaConfigValue,
+	resolveSchemaConfigValue,
+	type SchemaConfigValueResolution,
 } from './editor-config/schemaValidator';
 export type { EditorStateStore } from './initializeEditorState';
 export { default } from './initializeEditorState';

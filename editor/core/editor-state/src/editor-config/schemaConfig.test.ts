@@ -1,7 +1,9 @@
 import { createMockMemoryDeclarationSource, createMockState } from '@8f4e/editor-state-testing';
-import { describe, expect, it } from 'vitest';
-import { resolveEditorConfigEntries } from './resolveConfigEntries';
-import { collectSchemaConfigPaths, resolveSchemaConfigRoot } from './schemaValidator';
+import { describe, expect, it, vi } from 'vitest';
+import { createEditorConfigResolver } from './resolveConfigEntries';
+import { collectSchemaConfigPaths, resolveSchemaConfigRoot, resolveSchemaConfigValue } from './schemaValidator';
+
+const resolveEditorConfigEntries = createEditorConfigResolver();
 
 const settings = {
 	root: 'settings',
@@ -227,5 +229,29 @@ describe('editor config schema contributions', () => {
 			'@config assets.label: invalid binary value',
 			'@config assets.onlyBytes: invalid base64 value',
 		]);
+	});
+
+	it('resolves a matching schema alternative once, including binary normalization', () => {
+		const bytes = Uint8Array.of(1, 2, 3);
+		const decode = vi.fn(() => bytes);
+		const result = resolveSchemaConfigValue(
+			entry('assets.payload', 'AQID'),
+			{ oneOf: [{ type: 'integer' }, { type: 'binary' }] },
+			decode
+		);
+		expect(result).toEqual({ value: bytes });
+		expect(decode).toHaveBeenCalledExactlyOnceWith('AQID');
+		if ('value' in result) expect(result.value).toBe(bytes);
+	});
+
+	it('keeps decoded values separate between resolver installations', () => {
+		const first = createEditorConfigResolver();
+		const second = createEditorConfigResolver();
+		const entries = [entry('data', 'AQID')];
+		const schemas = { data: { root: 'data', schema: { type: 'binary' } } } as const;
+		const value = first(entries, schemas).config.data;
+		expect(first(entries, schemas).config.data).toBe(value);
+		expect(second(entries, schemas).config.data).toEqual(value);
+		expect(second(entries, schemas).config.data).not.toBe(value);
 	});
 });
