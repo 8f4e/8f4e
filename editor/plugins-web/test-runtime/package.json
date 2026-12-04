@@ -27,7 +27,7 @@
     "@8f4e/editor-state-testing": "*",
     "vitest": "4.1.12",
     "@8f4e/state-manager": "*",
-    "vite": "7.3.8",
+    "vite": "8.1.6",
     "@types/node": "24.13.2"
   },
   "nx": {

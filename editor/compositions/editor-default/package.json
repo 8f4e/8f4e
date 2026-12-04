@@ -108,7 +108,7 @@
     "@8f4e/config": "*",
     "@8f4e/vite-plugin-sources": "*",
     "@types/node": "24.13.2",
-    "vite": "7.3.8",
+    "vite": "8.1.6",
     "vitest": "4.1.12",
     "@8f4e/editor-state": "*",
     "@8f4e/sprite-generator": "*",
