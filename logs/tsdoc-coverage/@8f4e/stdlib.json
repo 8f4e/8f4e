@@ -1438,5 +1438,15 @@
 			"percentage": 100,
 			"byKind": {}
 		}
+	},
+	{
+		"commit": "8bb5e7cc0ebf9666f916e450c38feadc1f799b9b",
+		"recordedAt": "2026-12-04T15:50:19.902Z",
+		"coverage": {
+			"documented": 0,
+			"total": 0,
+			"percentage": 100,
+			"byKind": {}
+		}
 	}
 ]
