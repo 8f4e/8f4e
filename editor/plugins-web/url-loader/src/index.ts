@@ -1,5 +1,6 @@
 import type { EditorPlugin, LoadingIndicatorHandle } from '@8f4e/editor-core';
 import {
+	getDirectiveGroupPath,
 	isLongDirectiveArgumentReference,
 	matchRuntimeDirectives,
 	resolveConfigValue,
@@ -25,7 +26,7 @@ export const urlLoaderPlugin: EditorPlugin = {
 				scope: 'group',
 				schema: {
 					type: 'object',
-					properties: { baseUrl: { type: 'string', pattern: '^\\S+$' } },
+					properties: { baseUrl: { type: 'string' } },
 					additionalProperties: false,
 				},
 			},
@@ -69,9 +70,9 @@ export const urlLoaderPlugin: EditorPlugin = {
 			const indicator = loading.add({ id: `load:${url}`, message });
 			downloads.set(url, { status: 'pending', controller, indicator });
 			try {
-				const data = await fetchUrlData(url, controller.signal);
+				const bytes = await fetchUrlData(url, controller.signal);
 				if (controller.signal.aborted) return;
-				downloads.set(url, { status: 'done', bytes: new Uint8Array(data) });
+				downloads.set(url, { status: 'done', bytes });
 				indicator.done();
 			} catch (error) {
 				if (controller.signal.aborted) return;
@@ -92,7 +93,7 @@ export const urlLoaderPlugin: EditorPlugin = {
 		function syncRequests() {
 			const requested = new Map<string, string>();
 			for (const block of walkProjectBlocks(state.project.rootLevel)) {
-				const groupPath = block.childLevel?.path ?? block.projectPath;
+				const groupPath = getDirectiveGroupPath(block);
 				for (const { args } of matchRuntimeDirectives(block.parsedDirectives, [{ name: 'load' }])) {
 					if (args.length !== 2 || args.some(isLongDirectiveArgumentReference)) continue;
 					const [path, rawUrl] = args;

@@ -11,7 +11,7 @@ describe('URL asset fetching and caching', () => {
 		vi.stubGlobal('fetch', fetchMock);
 		vi.stubGlobal('caches', { open: vi.fn().mockResolvedValue({ match, put }) });
 		const asset = await fetchUrlData('https://example.com/sample.pcm');
-		expect([...new Uint8Array(asset)]).toEqual([1, 2]);
+		expect(asset).toEqual(Uint8Array.of(1, 2));
 		expect(fetchMock).not.toHaveBeenCalled();
 		expect(put).not.toHaveBeenCalled();
 	});
@@ -21,16 +21,15 @@ describe('URL asset fetching and caching', () => {
 		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(new Uint8Array([3, 4]))));
 		vi.stubGlobal('caches', { open: vi.fn().mockResolvedValue({ match: vi.fn().mockResolvedValue(undefined), put }) });
 		const asset = await fetchUrlData('https://example.com/sample.pcm');
-		expect([...new Uint8Array(asset)]).toEqual([3, 4]);
+		expect(asset).toEqual(Uint8Array.of(3, 4));
 		expect(put).toHaveBeenCalledWith('https://example.com/sample.pcm', expect.any(Response));
 		expect([...new Uint8Array(await put.mock.calls[0][1].arrayBuffer())]).toEqual([3, 4]);
 	});
 
-	it('fetches directly when CacheStorage is unavailable including relative URLs', async () => {
+	it('fetches directly when CacheStorage is unavailable', async () => {
 		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(new Uint8Array([5]))));
 		vi.stubGlobal('caches', undefined);
-		vi.stubGlobal('location', { href: 'https://example.com/editor/' });
-		expect([...new Uint8Array(await fetchUrlData('../sounds/kick.pcm?version=1'))]).toEqual([5]);
+		expect(await fetchUrlData('https://example.com/sounds/kick.pcm?version=1')).toEqual(Uint8Array.of(5));
 	});
 
 	it.each(['opening', 'matching', 'reading', 'writing'])('loads network bytes when %s the cache fails', async stage => {
@@ -47,7 +46,7 @@ describe('URL asset fetching and caching', () => {
 		vi.stubGlobal('caches', { open });
 		vi.stubGlobal('fetch', fetchMock);
 		const asset = await fetchUrlData('https://example.com/sample.pcm');
-		expect([...new Uint8Array(asset)]).toEqual([3, 4]);
+		expect(asset).toEqual(Uint8Array.of(3, 4));
 		expect(fetchMock).toHaveBeenCalledOnce();
 	});
 

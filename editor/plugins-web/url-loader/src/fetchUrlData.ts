@@ -1,6 +1,6 @@
 const CACHE_NAME = '8f4e-url-assets';
 
-export default async function fetchUrlData(url: string, signal?: AbortSignal): Promise<ArrayBuffer> {
+export default async function fetchUrlData(url: string, signal?: AbortSignal): Promise<Uint8Array> {
 	signal?.throwIfAborted();
 	let cache: Cache | undefined;
 	let data: ArrayBuffer | undefined;
@@ -28,5 +28,5 @@ export default async function fetchUrlData(url: string, signal?: AbortSignal): P
 	}
 	signal?.throwIfAborted();
 
-	return data;
+	return new Uint8Array(data);
 }

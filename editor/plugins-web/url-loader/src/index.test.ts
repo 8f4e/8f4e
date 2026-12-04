@@ -1,12 +1,13 @@
 import { parseProjectSource } from '@8f4e/compiler';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { resolveConfigSource, resolveConfigValue, serializeToProject } from '@8f4e/editor-state';
-import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { urlLoaderPlugin } from './index';
 
 const URL = 'https://example.com/kick.pcm';
 const OTHER = 'https://example.com/snare.pcm';
 
+beforeEach(() => vi.stubGlobal('document', { baseURI: 'https://editor.example/editor/index.html' }));
 afterEach(() => vi.unstubAllGlobals());
 
 function setup(text: string, registerSchema = true) {
@@ -197,7 +198,6 @@ it('uses resolved URLs for request sharing, cache lookup and source serializatio
 
 it('resolves group-local bases independently and uses the browser page when a group has none', async () => {
 	const network = deferredFetch();
-	vi.stubGlobal('location', { href: 'https://editor.example/editor/index.html' });
 	const root = 'https://assets.example/root/kick.pcm';
 	const child = 'https://assets.example/child/kick.pcm';
 	const page = 'https://editor.example/editor/kick.pcm';
@@ -227,7 +227,6 @@ entryEnd`
 
 it('updates relative loads when the base changes, cancels stale requests and retains absolute loads', async () => {
 	const network = deferredFetch();
-	vi.stubGlobal('location', { href: 'https://editor.example/editor/index.html' });
 	const first = 'https://assets.example/old/kick.pcm';
 	const second = 'https://assets.example/new/kick.pcm';
 	const absolute = 'https://other.example/other.pcm';
@@ -265,7 +264,6 @@ it('updates relative loads when the base changes, cancels stale requests and ret
 
 it('refreshes completed values when a base is removed and reports unresolvable relative URLs', async () => {
 	const network = deferredFetch();
-	vi.stubGlobal('location', { href: 'https://editor.example/editor/index.html' });
 	const first = 'https://assets.example/kick.pcm';
 	const page = 'https://editor.example/editor/kick.pcm';
 	const test = setup(note('; @config load.baseUrl https://assets.example/', '; @load data.kick kick.pcm'));

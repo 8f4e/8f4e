@@ -20,6 +20,11 @@ export function* walkProjectBlocks(project: ProjectLevel): Generator<EditorCodeB
 	for (const level of walkProjectLevels(project)) yield* level.blocks;
 }
 
+/** Directives on a group declaration belong to that group, not its parent. */
+export function getDirectiveGroupPath(block: Pick<EditorCodeBlock, 'childLevel' | 'projectPath'>): ProjectGroupPath {
+	return block.childLevel?.path ?? block.projectPath;
+}
+
 /** Refresh ownership paths after renaming a project group. */
 export function updateProjectLevelPath(project: ProjectLevel, path: ProjectGroupPath): void {
 	project.path = path;

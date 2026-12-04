@@ -155,6 +155,8 @@ policy and argument interpretation; pass all edits in one batch for a single set
 
 For a resolved config value, `resolveConfigSource(state, groupPath, path)` returns its value, provider ID, source
 location and `writable` capability. It follows the same scope and last-valid-entry precedence as config resolution.
+Determine the effective group of a block's directives with `getDirectiveGroupPath(block)`: directives on a group
+declaration belong to that group, while all other blocks use their owning group.
 Observe `state.editorConfigSources` for source or value changes, including changes to the winning provider when values agree.
 Read a config value without its provider metadata using `resolveConfigValue(state, groupPath, path)`.
 

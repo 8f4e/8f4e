@@ -1,7 +1,8 @@
-import { expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import resolveLoadUrl from './resolveLoadUrl';
 
-const page = 'https://editor.example/editor/index.html';
+beforeEach(() => vi.stubGlobal('document', { baseURI: 'https://editor.example/editor/index.html' }));
+afterEach(() => vi.unstubAllGlobals());
 
 it.each([
 	['kick.pcm', undefined, 'https://editor.example/editor/kick.pcm'],
@@ -16,5 +17,5 @@ it.each([
 	['https://other.example/kick.pcm', 'http://[', 'https://other.example/kick.pcm'],
 	['kick.pcm', 'http://[', undefined],
 ])('resolves %s against %s', (url, base, expected) => {
-	expect(resolveLoadUrl(url, base, page)).toBe(expected);
+	expect(resolveLoadUrl(url, base)).toBe(expected);
 });

@@ -1,5 +1,11 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
-import { claimGapFocus, matchRuntimeDirectives, resolveConfigSource, walkProjectBlocks } from '@8f4e/editor-state';
+import {
+	claimGapFocus,
+	getDirectiveGroupPath,
+	matchRuntimeDirectives,
+	resolveConfigSource,
+	walkProjectBlocks,
+} from '@8f4e/editor-state';
 import type {
 	CodeBlockPointerDownEvent,
 	CodeError,
@@ -29,7 +35,7 @@ export const hexEditorPlugin: EditorPlugin = {
 		const readEditor = (codeBlock: EditorCodeBlock, directive: ParsedDirectiveRecord): ResolvedHexEditor => {
 			const [path] = directive.args;
 			if (directive.args.length !== 1) return { error: '@hex requires a config path.' };
-			const source = resolveConfigSource(state, codeBlock.childLevel?.path ?? codeBlock.projectPath, path);
+			const source = resolveConfigSource(state, getDirectiveGroupPath(codeBlock), path);
 			if (!source) return { error: `@hex: unknown config path '${path}'.` };
 			if (!(source.value instanceof Uint8Array)) return { error: `@hex: config '${path}' must be binary data.` };
 			return { writable: source.writable, bytes: source.value };
@@ -125,7 +131,7 @@ export const hexEditorPlugin: EditorPlugin = {
 			if (editor.bytes[editor.selected] === value) return;
 			const bytes = editor.bytes.slice();
 			bytes[editor.selected] = value;
-			store.setConfigValue(codeBlock.childLevel?.path ?? codeBlock.projectPath, editor.directive.args[0], bytes);
+			store.setConfigValue(getDirectiveGroupPath(codeBlock), editor.directive.args[0], bytes);
 		};
 
 		let pendingEditor: { block: EditorCodeBlock; editor: HexEditorState } | undefined;

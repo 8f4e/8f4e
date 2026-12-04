@@ -1,7 +1,7 @@
 import type { ProjectLevel } from '@8f4e/editor-state-types';
 import { describe, expect, it } from 'vitest';
 import { createMockCodeBlock } from '../__tests__/helpers/mockEditorState';
-import { findParentProjectLevel, updateProjectLevelPath } from './tree';
+import { findParentProjectLevel, getDirectiveGroupPath, updateProjectLevelPath } from './tree';
 
 function fixture() {
 	const child: ProjectLevel = { entries: [], path: 'Audio/Voices', blocks: [createMockCodeBlock({ name: 'voice' })] };
@@ -19,6 +19,14 @@ function fixture() {
 }
 
 describe('project tree', () => {
+	it('uses a group declaration as the directive scope, otherwise the owning project level', () => {
+		const { root, audio, child } = fixture();
+		expect(getDirectiveGroupPath(root.blocks[0])).toBe(audio.path);
+		expect(getDirectiveGroupPath(audio.blocks[0])).toBe(child.path);
+		expect(getDirectiveGroupPath(createMockCodeBlock({ projectPath: child.path }))).toBe(child.path);
+		expect(getDirectiveGroupPath(createMockCodeBlock({ projectPath: '' }))).toBe('');
+	});
+
 	it('finds immediate parents, including empty groups', () => {
 		const { root, audio, child } = fixture();
 		child.blocks.length = 0;
