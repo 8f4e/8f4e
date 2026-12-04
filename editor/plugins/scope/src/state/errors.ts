@@ -1,5 +1,5 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
-import { walkProjectBlocks } from '@8f4e/editor-state';
+import { createCodeErrorContribution, walkProjectBlocks } from '@8f4e/editor-state';
 import type { CodeError } from '@8f4e/editor-state-types';
 import type { ScopeDirectiveReader } from '../helpers/data';
 
@@ -9,6 +9,7 @@ export function registerScopeErrors(
 	readScopeDirectives: ScopeDirectiveReader
 ): () => void {
 	const state = store.getState();
+	const diagnostics = createCodeErrorContribution(store, 'scope');
 	const refresh = () => {
 		const errors: CodeError[] = [];
 		for (const block of walkProjectBlocks(state.project.rootLevel)) {
@@ -19,26 +20,13 @@ export function registerScopeErrors(
 				});
 			}
 		}
-		const previous = state.codeErrors.scope ?? [];
-		if (
-			errors.length !== previous.length ||
-			errors.some(
-				(error, index) =>
-					error.codeBlockId !== previous[index].codeBlockId ||
-					error.lineNumber !== previous[index].lineNumber ||
-					error.message !== previous[index].message
-			)
-		)
-			store.set('codeErrors.scope', errors);
+		diagnostics.update(errors);
 	};
 	store.subscribe('projectChange', refresh);
 	refresh();
 
 	return () => {
 		store.unsubscribe('projectChange', refresh);
-		if (state.codeErrors.scope === undefined) return;
-		const errors = { ...state.codeErrors };
-		delete errors.scope;
-		store.set('codeErrors', errors);
+		diagnostics.dispose();
 	};
 }

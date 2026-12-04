@@ -1,5 +1,6 @@
 import type { CodeError, EditorPlugin } from '@8f4e/editor-core';
 import {
+	createCodeErrorContribution,
 	getDirectiveGroupPath,
 	matchRuntimeDirectives,
 	resolveConfigValue,
@@ -13,6 +14,7 @@ export const configSizePlugin: EditorPlugin = {
 	id: 'config-size',
 	setup: ({ store, events }) => {
 		const state = store.getState();
+		const diagnostics = createCodeErrorContribution(store, 'config-size');
 
 		function sync() {
 			const contributions: Record<ProjectGroupPath, string[]> = {};
@@ -42,9 +44,7 @@ export const configSizePlugin: EditorPlugin = {
 			if (JSON.stringify(state.envConstantContributions.configSize ?? {}) !== JSON.stringify(contributions)) {
 				store.set('envConstantContributions.configSize', contributions);
 			}
-			if (JSON.stringify(state.codeErrors['config-size'] ?? []) !== JSON.stringify(errors)) {
-				store.set('codeErrors.config-size', errors);
-			}
+			diagnostics.update(errors);
 		}
 
 		events.on('projectDirectivesChanged', sync);
@@ -54,9 +54,7 @@ export const configSizePlugin: EditorPlugin = {
 			const constants = { ...state.envConstantContributions };
 			delete constants.configSize;
 			store.set('envConstantContributions', constants);
-			const errors = { ...state.codeErrors };
-			delete errors['config-size'];
-			store.set('codeErrors', errors);
+			diagnostics.dispose();
 		};
 	},
 };

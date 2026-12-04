@@ -6,6 +6,7 @@ import type {
 	State,
 } from '@8f4e/editor-state-types';
 import type { StateManager } from '@8f4e/state-manager';
+import { createCodeErrorContribution } from '../../diagnostics/createCodeErrorContribution';
 import { createEditorConfigResolver } from '../../editor-config/resolveConfigEntries';
 import compareCodeBlocksByPosition from '../../project/blocks/compareCodeBlocksByPosition';
 import { isGeneratedEnvironmentBlock } from '../../project/generatedEnvironment';
@@ -23,8 +24,9 @@ function collectDirectiveSources(level: ProjectLevel): RuntimeDirectiveSource[] 
 		});
 }
 
-export default function createProjectDirectiveResolver() {
+export default function createProjectDirectiveResolver(store: Pick<StateManager<State>, 'getState' | 'set'>) {
 	const resolveEditorConfigEntries = createEditorConfigResolver();
+	const diagnostics = createCodeErrorContribution(store, 'runtime-directives');
 	/**
 	 * Resolve project configuration and mode after source metadata has been refreshed.
 	 *
@@ -36,7 +38,6 @@ export default function createProjectDirectiveResolver() {
 	 * Reports whether resolved config or provider provenance changed.
 	 */
 	return function resolveProjectDirectives(
-		store: Pick<StateManager<State>, 'getState' | 'set'>,
 		schemas: EditorConfigSchemaContributionRegistry,
 		providers: ReadonlyMap<string, EditorConfigProvider>
 	): { initialMode: EditorMode | undefined; configChanged: boolean } {
@@ -67,9 +68,7 @@ export default function createProjectDirectiveResolver() {
 			configChanged = true;
 		}
 
-		if (!deepEqual(nextErrors, state.codeErrors['runtime-directives'])) {
-			store.set('codeErrors.runtime-directives', nextErrors);
-		}
+		diagnostics.update(nextErrors);
 		return { initialMode, configChanged };
 	};
 }

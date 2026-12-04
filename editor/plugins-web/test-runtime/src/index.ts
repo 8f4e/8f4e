@@ -1,4 +1,5 @@
 import type { EditorPlugin, LoadingIndicatorHandle } from '@8f4e/editor-core';
+import { createCodeErrorContribution } from '@8f4e/editor-state';
 import type { AssertionSite } from '@8f4e/language-spec';
 import type { TestRunResult } from '@8f4e/runtime-test-runner/types';
 import WorkerConstructor from '@8f4e/runtime-test-runner?worker';
@@ -18,6 +19,7 @@ export function createTestRuntimePlugin({
 		id: 'test-runtime',
 		setup: ({ store, loading }) => {
 			const state = store.getState();
+			const diagnostics = createCodeErrorContribution(store, 'test-runtime');
 			let worker: Worker | undefined;
 			let runLoading: LoadingIndicatorHandle | undefined;
 			function publish(result: TestRunResult | { status: 'idle' | 'running' }) {
@@ -37,7 +39,7 @@ export function createTestRuntimePlugin({
 					'assertionResults',
 					assertions.map(({ site, passed }) => ({ site, passed }))
 				);
-				store.set('codeErrors.test-runtime', assertionErrors(assertions));
+				diagnostics.update(assertionErrors(assertions));
 			}
 
 			function stopWorker() {
@@ -107,9 +109,7 @@ export function createTestRuntimePlugin({
 				store.unsubscribe('editorConfig.testRuntime', syncCompilation);
 				stopWorker();
 				publish({ status: 'idle' });
-				const errors = { ...state.codeErrors };
-				delete errors['test-runtime'];
-				store.set('codeErrors', errors);
+				diagnostics.dispose();
 				unregisterSchema();
 			};
 		},
