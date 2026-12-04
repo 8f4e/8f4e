@@ -22,8 +22,8 @@ scope for plot, scope, wave, meter, bars, watch, stack, switch, button, piano, s
 live memory writer to control factories and live memory getter to the scope factory after their implementations load.
 Keyboard-to-memory input, MIDI input, URL loading, config size, config-to-memory binding, and
 audio/worker/test/texture runtime plugins use `project` scope. The texture runtime matches both `@texture` and its config root.
-Schema-driven features such as keyboard-to-memory input match raw `@config` or `@load` declarations
-before their schemas are installed.
+Schema-driven features such as keyboard-to-memory input match raw declarations before their schemas are installed.
+The composing host selects the applicable producer directive names.
 Watch matches `@watch`/`@w`; stack matches `@stack`/`@s`.
 
 Each `LazyEditorPlugin` entry contains `id`, required `scope: 'view' | 'project'`, `matches(directives)`, and
@@ -36,9 +36,10 @@ cached `codeBlock.parsedDirectives` records without serializing the project or p
   MIDI, and asset behavior can therefore start without navigating to its configuration.
 
 `hasDirective(directives, name)` matches an exact directive name without requiring its implementation to be installed.
-`hasConfig(directives, root)` matches raw `@config` paths equal to the root or beginning with `${root}.`, allowing
-configuration to trigger loading before its schema exists. Presence triggers loading; the loaded plugin owns argument
-validation. These helpers consume parsed records directly, including standalone and trailing runtime directives.
+`hasDirectivePath(directives, directiveNames, root)` matches the first argument of caller-selected directives when it
+equals the root or begins with `${root}.`, allowing configuration to trigger loading before its schema exists. The
+loader has no knowledge of the producer syntax. Presence triggers loading; the loaded plugin owns argument validation.
+These helpers consume parsed records directly, including standalone and trailing runtime directives.
 
 The loader scans during setup and automatically after completed project changes, including typing, paste, module
 insertion, API edits, undo/redo, file opens, URL loads, and session restoration. It also watches changes to the current

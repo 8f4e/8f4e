@@ -36,7 +36,7 @@ export const urlLoaderPlugin: EditorPlugin = {
 		});
 		function readBaseUrls() {
 			const urls = new Map<string, string>();
-			for (const groupPath of Object.keys(state.editorConfigByGroupPath)) {
+			for (const groupPath of Object.keys(state.editorConfigSources.byGroupPath)) {
 				const value = resolveConfigValue(state, groupPath, 'load.baseUrl');
 				if (typeof value === 'string') urls.set(groupPath, value);
 			}

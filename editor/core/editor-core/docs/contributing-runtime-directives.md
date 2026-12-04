@@ -160,7 +160,9 @@ location and `writable` capability. It follows the same scope and last-valid-ent
 Determine the effective group of a block's directives with `getDirectiveGroupPath(block)`: directives on a group
 declaration belong to that group, while all other blocks use their owning group.
 Observe `state.editorConfigSources` for source or value changes, including changes to the winning provider when values agree.
-Read a config value without its provider metadata using `resolveConfigValue(state, groupPath, path)`.
+Read a config value without its provider metadata using `resolveConfigValue(state, groupPath, path)`. Both helpers
+look up an exact leaf path (such as `bin.kick`), not an entire object or subtree. They resolve the owning group or
+the global path without inheriting parent-group values.
 
 Plugins depending on both project directives and resolved configuration should subscribe to
 `events.on('projectDirectivesChanged', handler)` instead of separately observing project and config changes.
@@ -214,10 +216,12 @@ The first registration owns its root and descendants. Duplicate IDs and overlapp
 Register a plugin's schemas during setup and use the returned function to release them on disposal.
 The editor registers built-in schemas during setup before host and plugin contributions, using the same rule.
 Editor-state keeps the schema registry private; consumers read global resolved values in `state.editorConfig`.
-A schema can opt into owner-local configuration with `scope: 'group'`. Its settings resolve independently in
-`state.editorConfigByGroupPath` for each canonical project group path (including the empty root path).
-The map is sparse: a group with no overrides has no entry. Pass that missing entry to `resolveSchemaConfigRoot`
-to use the schema defaults without inheriting overrides from other groups.
+A schema can opt into owner-local configuration with `scope: 'group'`. Its effective values and source records are
+stored in `state.editorConfigSources.byGroupPath` for each canonical project group path (including the empty root path).
+The map is sparse: a group with no overrides has no entry. Read leaf values using `resolveConfigValue`.
+If the owning feature needs a schema root with defaults and formatted values, call
+`resolveSchemaConfigRoot(contribution, undefined, state, groupPath)` to construct that view on demand; missing overrides
+use the schema defaults without inheriting overrides from other groups.
 Group declaration directives belong to that group. Consumers should resolve group-local memory targets using
 their owning scope.
 
@@ -232,8 +236,8 @@ data that changes independently of source, while `dispose` removes the provider.
 consumer needs to understand a provider's directive syntax or persistence rules.
 
 Schema fields with `format: 'memory-address'` resolve numeric addresses and memory references to compiled word addresses
-when read through `resolveSchemaConfigRoot(contribution, config, state, groupPath)`. Pass the owning group path when
-reading group-scoped configuration; the path defaults to the root for global configuration. When a config directive
+when read through `resolveSchemaConfigRoot`. Pass the global config object for global schemas and the state plus owning
+group path for group schemas; the path defaults to the root. When a config directive
 appears in a module block, memory-formatted values can use a local memory name; the config parser normalizes it to
 `module:memory` before consumers receive the resolved configuration.
 

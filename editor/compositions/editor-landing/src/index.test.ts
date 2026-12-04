@@ -77,6 +77,10 @@ it('starts without storage and waits for core initialization before resolving th
 		'slider',
 		'worker-runtime',
 	]);
+	const worker = entries.find(entry => entry.id === 'worker-runtime')!;
+	const setting = { args: ['workerRuntime.enabled', 'true'], sourceLineIndex: 0, isTrailing: false };
+	expect(worker.matches([{ ...setting, name: 'config' }])).toBe(true);
+	expect(worker.matches([{ ...setting, name: 'load' }])).toBe(false);
 	expect(createViewportMouseInputPlugin).toHaveBeenCalledExactlyOnceWith({ inputTarget: canvas, captureWheel: false });
 	expect(deferredPlugins.map(plugin => plugin.id)).toEqual([
 		'lazy-loader',

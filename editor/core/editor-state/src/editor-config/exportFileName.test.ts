@@ -28,7 +28,6 @@ describe('export file name editor config', () => {
 	it('validates export file name config path', () => {
 		expect(resolve('samplePlayer')).toEqual({
 			config: { export: { fileName: 'samplePlayer' } },
-			configByGroupPath: {},
 			sources: {
 				global: {
 					'export.fileName': {

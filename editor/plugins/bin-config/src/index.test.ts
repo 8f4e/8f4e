@@ -15,10 +15,12 @@ it('resolves group-local binary values without installing a viewer or changing t
 		],
 	});
 	const remove = harness.install(binConfigPlugin);
-	expect(state.editorConfigByGroupPath['']?.bin).toEqual({ kick: Uint8Array.of(72, 101, 108, 108, 111, 33) });
+	expect(state.editorConfigSources.byGroupPath['']?.['bin.kick']?.value).toEqual(
+		Uint8Array.of(72, 101, 108, 108, 111, 33)
+	);
 	expect(state.editorConfig.bin).toBeUndefined();
 	expect(insertedBlocks[0].gaps).toEqual([]);
 	remove();
-	expect(state.editorConfigByGroupPath['']?.bin).toBeUndefined();
+	expect(state.editorConfigSources.byGroupPath['']?.['bin.kick']).toBeUndefined();
 	expect(insertedBlocks[0].code[1]).toBe('; @config bin.kick SGVsbG8h');
 });

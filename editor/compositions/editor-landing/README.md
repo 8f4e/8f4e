@@ -42,7 +42,7 @@ The compiler, config directive provider, undo/redo history, URL loader, home nav
 viewport's origin and cell dimensions, plus the active palette.
 Core's `ready` event
 gates all optional imports through `src/deferred-plugins.ts`. `src/lazy-plugins.ts` matches visual/control plugins
-in the current view and the worker runtime throughout the project. Font payloads remain lazy.
+in the current view and the worker runtime's `@config workerRuntime.*` signals throughout the project. Font payloads remain lazy.
 Connector sprites and the `@8f4e/editor-plugin-s-curve-wires` renderer load independently after the first frame.
 The wires use pixel-aligned S-curves with horizontal tangents at the connectors.
 Keyboard input follows pointer capabilities; the host owns scrolling, visibility, loading UI, and canvas layout.

@@ -4,7 +4,7 @@ import { resolvePalette } from '@8f4e/editor-palette';
 import { createCompilerPlugin } from '@8f4e/editor-plugin-compiler';
 import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import { createDialogsPlugin } from '@8f4e/editor-plugin-dialogs';
-import { createLazyPluginLoaderPlugin, hasConfig, hasDirective } from '@8f4e/editor-plugin-lazy-loader';
+import { createLazyPluginLoaderPlugin, hasDirective, hasDirectivePath } from '@8f4e/editor-plugin-lazy-loader';
 import { displayRowToGridRow } from '@8f4e/editor-state';
 import { Engine } from 'glugglugglug';
 import { expect, onTestFinished, test, vi } from 'vitest';
@@ -70,7 +70,7 @@ test.each([false, true])('renders multiple block-bound textures with entry execu
 						id: 'texture-runtime',
 						scope: 'project',
 						matches: directives =>
-							hasConfig(directives, 'textureRuntime') ||
+							hasDirectivePath(directives, ['config'], 'textureRuntime') ||
 							hasDirective(directives, 'textureUpload') ||
 							hasDirective(directives, 'texture'),
 						load,

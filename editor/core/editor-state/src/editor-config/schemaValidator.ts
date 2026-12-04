@@ -4,6 +4,7 @@ import type {
 	EditorConfigLeafValue,
 	EditorConfigObject,
 	EditorConfigSchemaContribution,
+	EditorConfigSource,
 	JSONSchemaLike,
 	State,
 } from '@8f4e/editor-state-types';
@@ -11,6 +12,7 @@ import { type ProjectGroupPath, ROOT_PROJECT_GROUP_PATH } from '@8f4e/language-s
 import { isMemoryId } from '../directives/runtimeDirectiveArgumentTypes';
 import resolveMemoryIdentifier from '../memory/resolveMemoryIdentifier';
 import isPlainObject from '../utils/isPlainObject';
+import { setPathValue } from './setConfigPath';
 import { formatDidYouMeanSuffix } from './suggestions';
 
 function deepMergeConfigRoot(
@@ -44,6 +46,16 @@ function getEditorConfigRoot(config: EditorConfig | undefined, root: string): Ed
 	const value = config?.[root];
 
 	return isPlainObject(value) ? (value as EditorConfigObject) : undefined;
+}
+
+/** Build a requested group-local schema view from effective leaves, without retaining a second config tree. */
+function getGroupConfigRoot(sources: Record<string, EditorConfigSource> | undefined, root: string): EditorConfigObject {
+	const overrides: EditorConfigObject = {};
+	const prefix = `${root}.`;
+	for (const [path, { value }] of Object.entries(sources ?? {})) {
+		if (path.startsWith(prefix)) setPathValue(overrides, path.slice(prefix.length), value);
+	}
+	return overrides;
 }
 
 function getSchemaOptions(schema: JSONSchemaLike): JSONSchemaLike[] {
@@ -120,14 +132,18 @@ function resolveFormattedConfigValues(
 	return resolved;
 }
 
-/** Merge defaults and resolve formatted values, evaluating memory references in the supplied owning group. */
+/** Merge defaults and resolve formatted values. Group-scoped contributions read their overrides from state. */
 export function resolveSchemaConfigRoot(
 	contribution: EditorConfigSchemaContribution,
 	editorConfig: EditorConfig | undefined,
 	state?: State,
 	groupPath: ProjectGroupPath = ROOT_PROJECT_GROUP_PATH
 ): Record<string, unknown> {
-	const config = deepMergeConfigRoot(contribution.defaults ?? {}, getEditorConfigRoot(editorConfig, contribution.root));
+	const overrides =
+		contribution.scope === 'group'
+			? getGroupConfigRoot(state?.editorConfigSources.byGroupPath[groupPath], contribution.root)
+			: getEditorConfigRoot(editorConfig, contribution.root);
+	const config = deepMergeConfigRoot(contribution.defaults ?? {}, overrides);
 	return resolveFormattedConfigValues(config, contribution.schema, state, groupPath) as Record<string, unknown>;
 }
 

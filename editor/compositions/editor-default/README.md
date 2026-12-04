@@ -162,8 +162,8 @@ Plot, scope, wave, meter, bars, watch, stack, switch, button, piano, slider, hex
 `@8f4e/editor-plugin-lazy-loader`. The per-editor registry in `src/lazy-plugins.ts` matches cached parsed directives
 and dynamically imports their implementations. Wave matches `@wave`, `@wave2`, and `@wave4`;
 watch matches `@watch` and `@w`, and stack matches `@stack` and `@s`.
-MIDI input and binary configuration schemas load when raw `@config` or `@load` declarations for their respective
-namespaces appear, before their schemas are registered. The URL loader activates for `@load` or `@config load.*` and the config size
+The registry chooses `@config` and `@load` as config-producing signals for schema-owning plugins, before their schemas
+are registered. The URL loader activates for `@load` or `@config load.*` and the config size
 plugin activates for `@size`. The registry supplies the canvas's navigator and live compiler getters to MIDI,
 and the compiler's live memory writer to control factories after importing them.
 The loader scans automatically after project changes, including typing, paste, undo/redo, URL and session loads.

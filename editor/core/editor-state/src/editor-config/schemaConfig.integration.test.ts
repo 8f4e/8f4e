@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { expect, it } from 'vitest';
 import initState from '~/__tests__/helpers/configState';
-import { projectCompilerResult, resolveSchemaConfigRoot, serializeToProject } from '~/index';
+import { projectCompilerResult, resolveConfigValue, resolveSchemaConfigRoot, serializeToProject } from '~/index';
 
 it('resolves memory-address config values in the group that owns them', async () => {
 	const settings = {
@@ -54,10 +54,10 @@ entryEnd`),
 		const groupAddress = result.memoryPlan.modules['patch/player'].memory.buffer.allocationUnitAddress;
 		expect(groupAddress).not.toBe(rootAddress);
 		expect(state.codeErrors['runtime-directives']).toEqual([]);
-		expect(resolveSchemaConfigRoot(settings, state.editorConfigByGroupPath[''], state)).toEqual({
+		expect(resolveSchemaConfigRoot(settings, undefined, state)).toEqual({
 			addresses: { explicit: rootAddress },
 		});
-		expect(resolveSchemaConfigRoot(settings, state.editorConfigByGroupPath.patch, state, 'patch')).toEqual({
+		expect(resolveSchemaConfigRoot(settings, undefined, state, 'patch')).toEqual({
 			addresses: { explicit: groupAddress, implicit: groupAddress, numeric: 123 },
 		});
 	} finally {
@@ -92,9 +92,11 @@ groupEnd
 entryEnd`),
 		});
 		const state = store.getState();
-		expect(state.editorConfigByGroupPath).toEqual({ '': { settings: { value: 99 } } });
-		expect(resolveSchemaConfigRoot(settings, state.editorConfigByGroupPath[''], state)).toEqual({ value: 99 });
-		expect(resolveSchemaConfigRoot(settings, state.editorConfigByGroupPath.patch, state, 'patch')).toEqual({
+		expect(resolveConfigValue(state, '', 'settings.value')).toBe(99);
+		expect(resolveConfigValue(state, 'patch', 'settings.value')).toBeUndefined();
+		expect(resolveConfigValue(state, '', 'settings')).toBeUndefined();
+		expect(resolveSchemaConfigRoot(settings, undefined, state)).toEqual({ value: 99 });
+		expect(resolveSchemaConfigRoot(settings, undefined, state, 'patch')).toEqual({
 			value: 42,
 		});
 	} finally {

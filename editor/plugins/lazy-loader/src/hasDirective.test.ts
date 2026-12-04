@@ -1,20 +1,26 @@
 import { parseBlockDirectives } from '@8f4e/editor-state';
 import { describe, expect, it } from 'vitest';
-import { hasConfig, hasDirective } from './hasDirective';
+import { hasDirective, hasDirectivePath } from './hasDirective';
 
 describe('cached directive signals', () => {
-	it('matches config roots before plugin schemas are installed', () => {
+	it('matches dotted first-argument paths only for the selected directive names', () => {
 		const directives = parseBlockDirectives([
-			'; @config customSettings.enabled false',
-			'; @config customSettingsExtra.enabled true',
-			'; @config otherRoot',
-			'; @load bin.kick https://example.com/kick.pcm',
+			'; @settings customSettings.enabled false',
+			'; @settings customSettingsExtra.enabled true',
+			'; @settings otherRoot',
+			'; @remote assets.kick source',
+			'; @unrelated ignored.path value',
+			'; @settings field secondArgument.path',
 		]);
-		expect(hasConfig(directives, 'customSettings')).toBe(true);
-		expect(hasConfig(directives, 'otherRoot')).toBe(true);
-		expect(hasConfig(directives, 'bin')).toBe(true);
-		expect(hasConfig(directives, 'custom')).toBe(false);
-		expect(hasConfig(directives, 'missing')).toBe(false);
+		const names = ['settings', 'remote'];
+		expect(hasDirectivePath(directives, names, 'customSettings')).toBe(true);
+		expect(hasDirectivePath(directives, names, 'otherRoot')).toBe(true);
+		expect(hasDirectivePath(directives, names, 'assets')).toBe(true);
+		expect(hasDirectivePath(directives, ['settings'], 'assets')).toBe(false);
+		expect(hasDirectivePath(directives, names, 'custom')).toBe(false);
+		expect(hasDirectivePath(directives, names, 'ignored')).toBe(false);
+		expect(hasDirectivePath(directives, names, 'secondArgument')).toBe(false);
+		expect(hasDirectivePath(directives, names, 'missing')).toBe(false);
 	});
 
 	it('matches trailing directives and ignores directive-like arguments, plain mentions or partial names', () => {

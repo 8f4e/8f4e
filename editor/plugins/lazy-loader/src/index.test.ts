@@ -8,7 +8,7 @@ import {
 } from '@8f4e/editor-state';
 import { describe, expect, it, vi } from 'vitest';
 import { emptySource, matchingSource, setup } from './__tests__/editor';
-import { hasConfig, hasDirective, type LazyEditorPlugin } from './index';
+import { hasDirective, hasDirectivePath, type LazyEditorPlugin } from './index';
 
 function deferred<T>() {
 	let resolve!: (value: T) => void;
@@ -171,7 +171,7 @@ entryEnd`
 
 	it('loads project plugins from cached configuration in unopened groups', async () => {
 		const { registration, plugin } = entry('project');
-		registration.matches = directives => hasConfig(directives, 'customSettings');
+		registration.matches = directives => hasDirectivePath(directives, ['settings'], 'customSettings');
 		const editor = setup(
 			[registration],
 			`8f4e/v1
@@ -180,7 +180,7 @@ group outer
 entry main
 group inner
 note settings
-; @config customSettings.enabled false
+; @settings customSettings.enabled false
 noteEnd
 entry main
 entryEnd

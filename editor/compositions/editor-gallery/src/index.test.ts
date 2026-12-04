@@ -71,6 +71,16 @@ it('starts without storage and waits for core initialization before resolving th
 	expect(createLazyPluginLoaderPlugin).not.toHaveBeenCalled();
 	expect(createElasticViewportPlugin).not.toHaveBeenCalled();
 	const deferredPlugins = await loadDeferredPlugins();
+	const bin = vi
+		.mocked(createLazyPluginLoaderPlugin)
+		.mock.calls.at(-1)![0]
+		.find(entry => entry.id === 'bin-config')!;
+	for (const name of ['config', 'load']) {
+		expect(bin.matches([{ name, args: ['bin.sound', 'value'], sourceLineIndex: 0, isTrailing: false }])).toBe(true);
+	}
+	expect(bin.matches([{ name: 'other', args: ['bin.sound', 'value'], sourceLineIndex: 0, isTrailing: false }])).toBe(
+		false
+	);
 	expect(browserWindow.matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
 	expect(
 		browserWindow.matchMedia.mock.calls.filter(([query]) => query === '(prefers-reduced-motion: reduce)')

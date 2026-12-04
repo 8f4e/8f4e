@@ -1,16 +1,16 @@
 import type {
 	CodeError,
 	EditorConfig,
-	EditorConfigByGroupPath,
 	EditorConfigSchemaContribution,
 	EditorConfigSchemaContributionRegistry,
 	EditorConfigSource,
 	EditorConfigSources,
+	EditorConfigValue,
 } from '@8f4e/editor-state-types';
 import type { ProjectGroupPath } from '@8f4e/language-spec';
+import isPlainObject from '../utils/isPlainObject';
 import type { ProvidedConfigEntry } from './configProviders';
 import { isUnderConfigRoot } from './registerConfigSchemas';
-import { readConfigPath } from './resolveConfigValue';
 import {
 	collectSchemaConfigPaths,
 	decodeBinaryConfig,
@@ -21,12 +21,22 @@ import {
 import { setEditorConfigPath } from './setConfigPath';
 import { formatDidYouMeanSuffix } from './suggestions';
 
+function readConfigPath(config: EditorConfig, path: string): EditorConfigValue | undefined {
+	let current: EditorConfigValue | undefined = config;
+	for (const part of path.split('.')) {
+		if ((!isPlainObject(current) && !Array.isArray(current)) || !Object.hasOwn(current, part)) return undefined;
+		current = (current as Record<string, EditorConfigValue>)[part];
+	}
+	return current;
+}
+
 /** Only keep origins that still supply the final value after spatial last-write-wins resolution. */
 function effectiveSources(config: EditorConfig, sources: Map<string, EditorConfigSource>) {
 	return Object.fromEntries([...sources].filter(([path, source]) => readConfigPath(config, path) === source.value));
 }
 
 interface ConfigScope {
+	/** Temporary nested values establish precedence when a leaf overlaps a descendant path. */
 	config: EditorConfig;
 	sources: Map<string, EditorConfigSource>;
 }
@@ -54,7 +64,6 @@ export function createEditorConfigResolver() {
 		registry: EditorConfigSchemaContributionRegistry
 	): {
 		config: EditorConfig;
-		configByGroupPath: EditorConfigByGroupPath;
 		sources: EditorConfigSources;
 		errors: CodeError[];
 	} {
@@ -120,7 +129,6 @@ export function createEditorConfigResolver() {
 
 		return {
 			config: global.config,
-			configByGroupPath: Object.fromEntries(groups.map(([path, scope]) => [path, scope.config])),
 			sources: {
 				global: effectiveSources(global.config, global.sources),
 				byGroupPath: Object.fromEntries(

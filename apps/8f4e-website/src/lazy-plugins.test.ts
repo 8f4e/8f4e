@@ -199,10 +199,10 @@ entryEnd`,
 			1, 2, 3, 4, 5, 6,
 		]);
 		const groupPath = nested ? 'sampler' : '';
-		expect(editor.state.editorConfigByGroupPath[groupPath]?.bin).toEqual({ sound: Uint8Array.of(1, 2, 3, 4, 5, 6) });
 		expect(editor.state.editorConfigSources.byGroupPath[groupPath]?.['bin.sound']).toMatchObject({
 			providerId: 'url-loader',
 			writable: false,
+			value: Uint8Array.of(1, 2, 3, 4, 5, 6),
 		});
 		if (!nested) {
 			const settings = editor.state.project.rootLevel.blocks.find(block => block.name === 'settings')!;

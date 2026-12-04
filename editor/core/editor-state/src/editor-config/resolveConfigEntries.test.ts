@@ -86,7 +86,6 @@ describe('editor config schema resolution', () => {
 					label: 'example',
 				},
 			},
-			configByGroupPath: {},
 			sources: {
 				global: {
 					language: { providerId: 'test', writable: true, codeBlockId: 0, sourceLineIndex: 1, value: 'sample' },
@@ -157,7 +156,6 @@ describe('editor config schema resolution', () => {
 		const invalidEntry = entry('settings.count', 'invalid');
 		expect(resolveEditorConfigEntries([validEntry, invalidEntry], typedRegistry)).toEqual({
 			config: { settings: { count: 120 } },
-			configByGroupPath: {},
 			sources: {
 				global: {
 					'settings.count': { providerId: 'test', writable: true, codeBlockId: 0, sourceLineIndex: 1, value: 120 },
@@ -194,7 +192,6 @@ describe('editor config schema resolution', () => {
 			})
 		).toEqual({
 			config: { plugin: { nested: { option: 'true' } } },
-			configByGroupPath: {},
 			sources: {
 				global: {
 					'plugin.nested.option': {
@@ -219,6 +216,9 @@ describe('editor config schema resolution', () => {
 				{ ...entry('assets.kick', 'root'), codeBlockId: 4 },
 				{ ...entry('assets.kick', 'other'), groupPath: 'nested', codeBlockId: 5 },
 				{ ...entry('assets.kick', 'other'), groupPath: 'nested', codeBlockId: 6 },
+				{ ...entry('groupSettings.path.child', 'shadowed'), groupPath: 'nested', codeBlockId: 7 },
+				{ ...entry('groupSettings.path', 'shadowed parent'), groupPath: 'nested', codeBlockId: 8 },
+				{ ...entry('groupSettings.path.other', 'final'), groupPath: 'nested', codeBlockId: 9 },
 			],
 			{
 				plugin: { root: 'plugin', schema: { type: 'object' } },
@@ -227,6 +227,7 @@ describe('editor config schema resolution', () => {
 					scope: 'group',
 					schema: { type: 'object', additionalProperties: { type: 'string' } },
 				},
+				groupSettings: { root: 'groupSettings', scope: 'group', schema: { type: 'object' } },
 			}
 		);
 		expect(sources).toEqual({
@@ -239,6 +240,13 @@ describe('editor config schema resolution', () => {
 				},
 				nested: {
 					'assets.kick': { providerId: 'test', writable: true, codeBlockId: 6, sourceLineIndex: 1, value: 'other' },
+					'groupSettings.path.other': {
+						providerId: 'test',
+						writable: true,
+						codeBlockId: 9,
+						sourceLineIndex: 1,
+						value: 'final',
+					},
 				},
 			},
 		});

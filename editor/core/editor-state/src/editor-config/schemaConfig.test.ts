@@ -86,7 +86,6 @@ describe('editor config schema contributions', () => {
 	])('resolves numeric and symbolic authored addresses ($value)', ({ value, moduleId, expected }) => {
 		expect(resolve([entry('settings.scale', '2'), entry('settings.targetAddress', value, moduleId)])).toEqual({
 			config: { settings: { scale: 2, targetAddress: expected } },
-			configByGroupPath: {},
 			sources: {
 				global: {
 					'settings.scale': { providerId: 'test', writable: true, codeBlockId: 0, sourceLineIndex: 1, value: 2 },

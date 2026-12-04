@@ -519,9 +519,10 @@ it if they want project source to supply configuration.
 - Consumers read values independently of the provider and write editable values through `store.setConfigValue`.
   The provider owns its source or other persistence mechanism. The textual `@config` provider encodes edited
   binary values back into base64.
-- Resolved `editorConfig` contains global settings supplied by providers. Schemas declaring `scope: 'group'` instead resolve
-  their roots independently into `state.editorConfigByGroupPath` (the empty path is the root). Levels without group-scoped
-  overrides have no entry. Temporary font selections belong to
+- Resolved `editorConfig` contains global settings supplied by providers. Schemas declaring `scope: 'group'` instead store
+  their effective values and provider origins in `state.editorConfigSources.byGroupPath` (the empty path is the root).
+  Levels without group-scoped overrides have no entry. Read individual resolved values with `resolveConfigValue` or their
+  origin with `resolveConfigSource`. Temporary font selections belong to
   `state.appearance.fontOverride`; web-ui selects the override without changing or re-resolving project configuration.
 - Runtime plugins own their independent `audioRuntime.enabled`, `workerRuntime.enabled`, `testRuntime.enabled`, and `textureRuntime.enabled` settings.
 - Extensions can contribute schema-backed config roots; runtime packages use this for paths like `; @config audioRuntime.sampleRate 48000` and `; @config audioRuntime.audioOutBufferLAddress audioout:buffer`.

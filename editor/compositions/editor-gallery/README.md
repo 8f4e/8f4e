@@ -58,8 +58,8 @@ composition, omitted here.
 Plot, scope, wave, meter, bars, watch, stack, switch, button, piano, slider, hex editor, crossfade, and audio/worker/test/texture runtimes load through the
 project-signal registry in `src/lazy-plugins.ts`. Watch matches `@watch`/`@w`, and stack matches `@stack`/`@s`.
 Both receive a live reduced-motion preference. Block drawers run in registration order, including later lazy installations.
-MIDI input and binary configuration schemas also load through that registry when raw `@config` or `@load`
-declarations for their namespaces appear. The URL loader activates for `@load` or `@config load.*` and config-size for `@size`,
+The registry chooses `@config` and `@load` as config-producing signals for schema-owning plugins. The URL loader
+activates for `@load` or `@config load.*` and config-size for `@size`,
 independently. Control factories receive the current editor's live memory writer; MIDI receives its browser
 navigator and live compiler getters, and runtime factories receive compiler artifacts and an optional shared `AudioContext`.
 The config-to-memory-binder plugin activates for `@bind` anywhere in the project and receives a live memory getter.

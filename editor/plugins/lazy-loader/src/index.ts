@@ -2,7 +2,7 @@ import type { EditorCodeBlock, EditorPlugin, LoadingIndicatorHandle, ParsedDirec
 import { logError } from '@8f4e/editor-state';
 
 export { createDeferredPluginLoaderPlugin } from './deferred';
-export { hasConfig, hasDirective } from './hasDirective';
+export { hasDirective, hasDirectivePath } from './hasDirective';
 
 export interface LazyEditorPlugin {
 	id: string;
