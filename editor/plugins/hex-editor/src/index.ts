@@ -10,6 +10,7 @@ import type {
 	CodeBlockPointerDownEvent,
 	CodeError,
 	EditorCodeBlock,
+	EditorLifecycleEvents,
 	FocusedGapKeyDownEvent,
 	InternalPointerEvent,
 	ParsedDirectiveRecord,
@@ -90,12 +91,11 @@ export const hexEditorPlugin: EditorPlugin = {
 					: undefined,
 			});
 		};
-		const refreshConfig = () => {
-			for (const codeBlock of state.project.activeLevel.blocks) prepareBlock(codeBlock);
+		const syncDirectives = ({ configChanged }: EditorLifecycleEvents['projectDirectivesChanged']) => {
+			if (configChanged) for (const codeBlock of state.project.activeLevel.blocks) prepareBlock(codeBlock);
 			refreshErrors();
 		};
-		store.subscribe('editorConfigSources', refreshConfig);
-		store.subscribe('projectChange', refreshErrors);
+		events.on('projectDirectivesChanged', syncDirectives);
 		const unsubscribe = layout.subscribe({
 			request: ({ codeBlock }) => prepareBlock(codeBlock),
 			settled: ({ codeBlock }) => {
@@ -266,8 +266,7 @@ export const hexEditorPlugin: EditorPlugin = {
 		events.on('codeBlockPointerMove', onPointerMove, { capture: true, layer: INPUT_LAYERS.codeBlock });
 		events.on('codeBlockPointerUp', onPointerUp, { layer: INPUT_LAYERS.codeBlock });
 		return () => {
-			store.unsubscribe('editorConfigSources', refreshConfig);
-			store.unsubscribe('projectChange', refreshErrors);
+			events.off('projectDirectivesChanged', syncDirectives);
 			store.unsubscribe('project.activeLevel.selectedBlock.focus', onFocusChanged);
 			events.off('focusedGapKeyDown', onKey);
 			events.off('codeBlockPointerDown', onPointerDown);

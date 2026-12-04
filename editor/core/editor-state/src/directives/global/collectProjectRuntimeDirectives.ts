@@ -7,7 +7,7 @@ import type {
 } from '@8f4e/editor-state-types';
 import type { ProjectGroupPath } from '@8f4e/language-spec';
 import { collectProviderEntries, type ProvidedConfigEntry } from '../../editor-config/configProviders';
-import { isLongDirectiveArgumentReference } from '../longDirectiveArguments';
+import { isLongDirectiveArgumentReference } from '../directiveRecords';
 
 export interface RuntimeDirectiveSource {
 	block: Pick<

@@ -1,7 +1,6 @@
 import type { CodeError, EditorPlugin } from '@8f4e/editor-core';
 import {
 	getDirectiveGroupPath,
-	isLongDirectiveArgumentReference,
 	matchRuntimeDirectives,
 	resolveConfigValue,
 	walkProjectBlocks,
@@ -12,7 +11,7 @@ import { isConstantName } from '@8f4e/tokenizer';
 /** Publishes the byte size of a binary config value as a group-local compiler constant. */
 export const configSizePlugin: EditorPlugin = {
 	id: 'config-size',
-	setup: ({ store }) => {
+	setup: ({ store, events }) => {
 		const state = store.getState();
 
 		function sync() {
@@ -22,7 +21,6 @@ export const configSizePlugin: EditorPlugin = {
 				const groupPath = getDirectiveGroupPath(block);
 				for (const { args, sourceLineIndex } of matchRuntimeDirectives(block.parsedDirectives, [{ name: 'size' }])) {
 					const [path, name] = args;
-					if (args.some(isLongDirectiveArgumentReference)) continue;
 					const report = (message: string) =>
 						errors.push({ codeBlockId: block.creationIndex, lineNumber: sourceLineIndex, message });
 					if (args.length !== 2 || !isConstantName(name)) {
@@ -49,12 +47,10 @@ export const configSizePlugin: EditorPlugin = {
 			}
 		}
 
-		store.subscribe('editorConfigSources', sync);
-		store.subscribe('projectChange', sync);
+		events.on('projectDirectivesChanged', sync);
 		sync();
 		return () => {
-			store.unsubscribe('editorConfigSources', sync);
-			store.unsubscribe('projectChange', sync);
+			events.off('projectDirectivesChanged', sync);
 			const constants = { ...state.envConstantContributions };
 			delete constants.configSize;
 			store.set('envConstantContributions', constants);

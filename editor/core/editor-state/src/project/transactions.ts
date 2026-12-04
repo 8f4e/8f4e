@@ -67,6 +67,7 @@ export function createProjectTransactionService(
 	let projectLoaded = false;
 	let active = false;
 	let configPending = false;
+	let sourcePending = false;
 	let environmentPending = false;
 	const resolveProjectDirectives = createProjectDirectiveResolver();
 
@@ -118,11 +119,19 @@ export function createProjectTransactionService(
 
 	const settlePending = (mutation: Mutation) => {
 		let initialMode: EditorMode | undefined;
-		// A schema may be registered synchronously while resolving configuration. Only
-		// schema changes repeat that phase; generated source cannot feed it back.
+		// Settle config changes requested by config subscribers before notifying directive
+		// consumers. Consumers may request another resolution (e.g. a provider's inputs changed).
 		while (configPending) {
-			configPending = false;
-			initialMode = resolveProjectDirectives(store, getConfigSchemas(), configProviders);
+			let configChanged = false;
+			do {
+				configPending = false;
+				const resolved = resolveProjectDirectives(store, getConfigSchemas(), configProviders);
+				initialMode = resolved.initialMode;
+				configChanged ||= resolved.configChanged;
+			} while (configPending);
+			const sourceChanged = sourcePending;
+			sourcePending = false;
+			if (sourceChanged || configChanged) events.dispatch('projectDirectivesChanged', { sourceChanged, configChanged });
 		}
 		if (environmentPending) {
 			environmentPending = false;
@@ -165,9 +174,7 @@ export function createProjectTransactionService(
 			// Contributions from completion observers belong to a follow-up operation,
 			// never a nested publication that can interrupt history or persistence.
 			while (configPending || environmentPending) {
-				const followUp = settle(() => {
-					if (configPending) coordinator.refreshProject(projectState.activeLevel);
-				});
+				const followUp = settle(() => {});
 				publish(followUp, generatedChange);
 			}
 			return { changed, insertedBlocks: mutation.insertedBlocks };
@@ -177,6 +184,7 @@ export function createProjectTransactionService(
 		} finally {
 			active = false;
 			configPending = false;
+			sourcePending = false;
 			environmentPending = false;
 		}
 	};
@@ -195,6 +203,7 @@ export function createProjectTransactionService(
 		);
 		for (const block of affected) refreshBlockSourceMetadata(block, projectState.longDirectiveArguments);
 		configPending = true;
+		sourcePending = true;
 		coordinator.refreshBlocks(affected);
 	};
 
@@ -223,6 +232,7 @@ export function createProjectTransactionService(
 					longArguments
 				);
 				configPending = true;
+				sourcePending = true;
 				// Group insertion, deletion and renaming can change which scope owns a contribution.
 				if (groupScopesChanged) environmentPending = true;
 				coordinator.refreshBlocks(editedBlocks);
@@ -268,6 +278,7 @@ export function createProjectTransactionService(
 				store.set('project.rootLevel', rootLevel);
 				store.set('project.activeLevel', activeLevel);
 				configPending = true;
+				sourcePending = true;
 				environmentPending = true;
 				const initialMode = settlePending(mutation);
 				if (kind === 'replace') store.set('editorMode', initialMode ?? 'view');
@@ -290,7 +301,6 @@ export function createProjectTransactionService(
 		}
 		finishMutation(() => {
 			configPending = true;
-			coordinator.refreshProject(projectState.activeLevel);
 		}, generatedChange);
 	};
 

@@ -1,12 +1,7 @@
 import type { ParsedDirectiveRecord } from '@8f4e/editor-state-types';
-import { parseDirectiveRecords } from './directiveRecords';
+import { isLongDirectiveArgumentReference, parseDirectiveRecords } from './directiveRecords';
 
 const MAX_INLINE_ARGUMENT_LENGTH = 64;
-const REFERENCE_PATTERN = /^\[long:\d+\]$/;
-
-export function isLongDirectiveArgumentReference(argument: string): boolean {
-	return REFERENCE_PATTERN.test(argument);
-}
 
 /** Replace actual directive argument tokens without changing surrounding source or whitespace. */
 function mapDirectiveArguments(code: readonly string[], transform: (argument: string) => string): string[] {

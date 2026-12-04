@@ -1,12 +1,15 @@
 import type { EditorPlugin, LoadingIndicatorHandle } from '@8f4e/editor-core';
 import {
 	getDirectiveGroupPath,
-	isLongDirectiveArgumentReference,
 	matchRuntimeDirectives,
 	resolveConfigValue,
 	walkProjectBlocks,
 } from '@8f4e/editor-state';
-import type { EditorConfigProviderDiagnostic, EditorConfigProviderEntry } from '@8f4e/editor-state-types';
+import type {
+	EditorConfigProviderDiagnostic,
+	EditorConfigProviderEntry,
+	EditorLifecycleEvents,
+} from '@8f4e/editor-state-types';
 import fetchUrlData from './fetchUrlData';
 import resolveLoadUrl from './resolveLoadUrl';
 
@@ -18,7 +21,7 @@ type Download =
 /** Provides read-only binary config values downloaded from URLs declared with @load. */
 export const urlLoaderPlugin: EditorPlugin = {
 	id: 'url-loader',
-	setup: ({ store, loading }) => {
+	setup: ({ store, events, loading }) => {
 		const state = store.getState();
 		const unregisterSchema = store.registerConfigSchemas({
 			load: {
@@ -95,7 +98,7 @@ export const urlLoaderPlugin: EditorPlugin = {
 			for (const block of walkProjectBlocks(state.project.rootLevel)) {
 				const groupPath = getDirectiveGroupPath(block);
 				for (const { args } of matchRuntimeDirectives(block.parsedDirectives, [{ name: 'load' }])) {
-					if (args.length !== 2 || args.some(isLongDirectiveArgumentReference)) continue;
+					if (args.length !== 2) continue;
 					const [path, rawUrl] = args;
 					const url = resolveLoadUrl(rawUrl, baseUrls.get(groupPath));
 					if (url !== undefined && !requested.has(url))
@@ -110,20 +113,24 @@ export const urlLoaderPlugin: EditorPlugin = {
 			}
 		}
 
-		function syncBaseUrls() {
+		function updateBaseUrls() {
 			const next = readBaseUrls();
-			if (next.size === baseUrls.size && [...next].every(([groupPath, url]) => baseUrls.get(groupPath) === url)) return;
+			if (next.size === baseUrls.size && [...next].every(([groupPath, url]) => baseUrls.get(groupPath) === url))
+				return false;
 			baseUrls = next;
-			syncRequests();
-			registration.refresh();
+			return true;
 		}
 
-		store.subscribe('projectChange', syncRequests);
-		store.subscribe('editorConfigSources', syncBaseUrls);
+		function syncDirectives({ sourceChanged, configChanged }: EditorLifecycleEvents['projectDirectivesChanged']) {
+			const baseChanged = configChanged && updateBaseUrls();
+			if (sourceChanged || baseChanged) syncRequests();
+			if (baseChanged) registration.refresh();
+		}
+
+		events.on('projectDirectivesChanged', syncDirectives);
 		syncRequests();
 		return () => {
-			store.unsubscribe('projectChange', syncRequests);
-			store.unsubscribe('editorConfigSources', syncBaseUrls);
+			events.off('projectDirectivesChanged', syncDirectives);
 			for (const [url, pending] of downloads) removeDownload(url, pending);
 			registration.dispose();
 			unregisterSchema();

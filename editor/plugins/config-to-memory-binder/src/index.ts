@@ -166,14 +166,14 @@ export function createConfigToMemoryBinderPlugin({
 			}
 
 			events.on('projectWillReplace', onProjectWillReplace);
-			store.subscribe('projectChange', syncBindings);
-			store.subscribe('editorConfigSources', syncBindings);
+			events.on('projectDirectivesChanged', syncBindings);
+			store.subscribe('compilerInputRevision', publishErrors);
 			store.subscribe('compiler.result', onCompilerResult);
 			syncBindings();
 			return () => {
 				events.off('projectWillReplace', onProjectWillReplace);
-				store.unsubscribe('projectChange', syncBindings);
-				store.unsubscribe('editorConfigSources', syncBindings);
+				events.off('projectDirectivesChanged', syncBindings);
+				store.unsubscribe('compilerInputRevision', publishErrors);
 				store.unsubscribe('compiler.result', onCompilerResult);
 				bindings.clear();
 				targets.clear();

@@ -1,5 +1,6 @@
 import { parseProjectSource } from '@8f4e/compiler';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import * as editorState from '@8f4e/editor-state';
 import { resolveConfigSource, resolveConfigValue, serializeToProject } from '@8f4e/editor-state';
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { urlLoaderPlugin } from './index';
@@ -175,6 +176,19 @@ it('reports failed or malformed loads without supplying a value', async () => {
 	expect(network.fetch).toHaveBeenCalledOnce();
 });
 
+it('ignores unresolved long references and leaves their diagnostic to core', async () => {
+	const network = deferredFetch();
+	const test = setup(note('; @load data.missing [long:91]', `; @load [long:92] ${OTHER}`, `; @load data.kick ${URL}`));
+	await network.wait(URL);
+	expect(network.fetch).toHaveBeenCalledOnce();
+	expect(test.state.codeErrors['runtime-directives'].map(error => error.message)).toEqual([
+		'Unknown directive argument [long:91]',
+		'Unknown directive argument [long:92]',
+	]);
+	network.finish(URL, Uint8Array.of(1));
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(1)));
+});
+
 it('uses resolved URLs for request sharing, cache lookup and source serialization', async () => {
 	const network = deferredFetch();
 	const match = vi.fn().mockResolvedValue(undefined);
@@ -241,11 +255,14 @@ it('updates relative loads when the base changes, cancels stale requests and ret
 	network.finish(absolute, Uint8Array.of(9));
 	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.other')).toEqual(Uint8Array.of(9)));
 	const retained = resolveConfigValue(test.state, '', 'data.other');
+	const walk = vi.spyOn(editorState, 'walkProjectBlocks');
+	onTestFinished(() => walk.mockRestore());
 	test.edit(
 		'; @config load.baseUrl https://assets.example/new',
 		'; @load data.kick kick.pcm',
 		`; @load data.other ${absolute}`
 	);
+	expect(walk).toHaveBeenCalledOnce();
 	await network.wait(second);
 	expect(network.pending.get(first)?.signal.aborted).toBe(true);
 	network.finish(first, Uint8Array.of(1));

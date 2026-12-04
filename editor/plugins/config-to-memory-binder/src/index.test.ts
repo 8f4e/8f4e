@@ -1,6 +1,7 @@
 import { parseProjectSource } from '@8f4e/compiler';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
+import * as editorState from '@8f4e/editor-state';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { createConfigToMemoryBinderPlugin } from './index';
 
@@ -210,6 +211,8 @@ it('copies global and group-scoped config updates together after config resoluti
 	expect(test.read('player')).toEqual([1, 2, 3, 4]);
 	expect(test.read('preview')).toEqual([9, 8, 7, 0]);
 	test.getMemoryBytes.mockClear();
+	const walk = vi.spyOn(editorState, 'walkProjectBlocks');
+	onTestFinished(() => walk.mockRestore());
 
 	const config = test.block('config');
 	test.store.projectTransactions.apply({
@@ -223,6 +226,7 @@ it('copies global and group-scoped config updates together after config resoluti
 	expect(test.read('player')).toEqual([4, 5, 6, 7]);
 	expect(test.read('preview')).toEqual([7, 8, 9, 10]);
 	expect(test.getMemoryBytes).toHaveBeenCalledOnce();
+	expect(walk).toHaveBeenCalledOnce();
 });
 
 it('binds native bytes directly and recopies only on replacement or memory layout changes', async () => {
@@ -294,6 +298,13 @@ it('reports invalid config values and checks destination diagnostics against acc
 	expect(
 		test.state.codeErrors['config-to-memory-binder']?.every(error => error.codeBlockId === preview.creationIndex)
 	).toBe(true);
+	const spare = test.block('spare');
+	test.store.projectTransactions.apply({
+		updates: [{ codeBlock: spare, code: ['module spare', 'int8[] buffer 4', 'push 1', 'drop', 'moduleEnd'] }],
+	});
+	expect(messages()).toEqual(["@bind: unknown config path 'data.missing'.", "@bind: unknown config path 'data.bad'."]);
+	await test.publish();
+	expect(messages()).toContain("@bind: memory target '&missing' not found.");
 	test.store.projectTransactions.apply({
 		updates: [
 			{ codeBlock: preview, code: ['module preview', 'int8[] buffer 4', '; @bind data.other &buffer', 'moduleEnd'] },

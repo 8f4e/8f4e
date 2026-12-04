@@ -83,8 +83,10 @@ The matcher selects names, normalizes aliases, and preserves source order, dupli
 (`sourceLineIndex` and `isTrailing`). It does not scan source or interpret feature arguments.
 
 Live records resolve long argument references automatically, so plugins receive the current values even when the
-editable `code` contains only a `[long:n]` reference. Use `projectTransactions.setDirectiveArguments` when editing
-an argument; it resolves the storage representation internally. The bucket remains available until project replacement.
+editable `code` contains only a `[long:n]` reference. The matcher excludes records containing unresolved references;
+core reports those errors while keeping the original source and cached records editable. Use
+`projectTransactions.setDirectiveArguments` when editing an argument; it resolves the storage representation internally.
+The bucket remains available until project replacement.
 Manual source editing does not automatically allocate new references.
 
 Use `parseBlockDirectives(code)` for source that has not entered the editor, such as incoming modules, clipboard
@@ -159,6 +161,15 @@ Determine the effective group of a block's directives with `getDirectiveGroupPat
 declaration belong to that group, while all other blocks use their owning group.
 Observe `state.editorConfigSources` for source or value changes, including changes to the winning provider when values agree.
 Read a config value without its provider metadata using `resolveConfigValue(state, groupPath, path)`.
+
+Plugins depending on both project directives and resolved configuration should subscribe to
+`events.on('projectDirectivesChanged', handler)` instead of separately observing project and config changes.
+The handler receives `{ sourceChanged, configChanged }` after authored source metadata and configuration are current.
+It also runs for effective provider-only changes, without any authored edit. Synchronous contributions such as
+environment constants settle before `state.projectChange` and compiler input publication. A consumer that requests a
+further config resolution can cause another notification if the effective configuration changes again.
+Configuration changes do not invalidate layout by themselves; features whose layout depends on config update their
+own layout contributions in response.
 
 Consumers that edit config call `store.setConfigValue(groupPath, path, value)`. The configuration service routes the
 write to the winning provider. It returns false for a missing, read-only or unchanged value. Consumers do not edit the

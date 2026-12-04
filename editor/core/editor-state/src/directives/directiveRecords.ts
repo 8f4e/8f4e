@@ -2,6 +2,12 @@ import type { ParsedDirectiveRecord, RuntimeDirectiveLinePresentation } from '@8
 import { parseFunctionDocumentationTagLine } from '@8f4e/tokenizer';
 import { parseDirectiveLineRecord } from './parseDirectiveLineRecord';
 
+const LONG_ARGUMENT_REFERENCE_PATTERN = /^\[long:\d+\]$/;
+
+export function isLongDirectiveArgumentReference(argument: string): boolean {
+	return LONG_ARGUMENT_REFERENCE_PATTERN.test(argument);
+}
+
 export function parseDirectiveContinuationArgs(
 	line: string,
 	visitArgument?: (argument: string, column: number) => void
@@ -102,7 +108,7 @@ export function serializeDirectiveComment(name: string, args: readonly string[])
 }
 
 /**
- * Selects matching records and resolves aliases to canonical directive names.
+ * Selects matching records with fully resolved arguments and resolves aliases to canonical directive names.
  * Preserves source order, duplicates, and source context without reparsing source.
  */
 export function matchRuntimeDirectives(
@@ -116,7 +122,7 @@ export function matchRuntimeDirectives(
 
 	return records.flatMap(record => {
 		const definition = definitionsByName.get(record.name);
-		if (!definition) {
+		if (!definition || record.args.some(isLongDirectiveArgumentReference)) {
 			return [];
 		}
 

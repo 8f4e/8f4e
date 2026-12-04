@@ -93,6 +93,8 @@ completion notification.
 ### Key Events
 
 - `resolveCodeBlockDragTargets({ codeBlock, altKey, targets })`: synchronously replace the blocks core will drag
+- `projectDirectivesChanged({ sourceChanged, configChanged })`: authored project metadata or resolved configuration
+  changed; both are current, but generated environment source and compiler/project completion are not yet published
 - `state.projectChange`: reports completed project mutations after metadata, configuration, generated source and
   available layout settle
 - `codeBlockLayoutContributionsChanged({ codeBlock? })`: internal invalidation; rederives a changed block in its owning
