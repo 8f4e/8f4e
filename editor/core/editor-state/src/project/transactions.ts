@@ -14,7 +14,7 @@ import type {
 	ProjectTransactions,
 	State,
 } from '@8f4e/editor-state-types';
-import { type ProjectObjectModel, ROOT_PROJECT_GROUP_PATH } from '@8f4e/language-spec';
+import type { ProjectObjectModel } from '@8f4e/language-spec';
 import type { StateManager } from '@8f4e/state-manager';
 import { planDirectiveArgumentEdits } from '../directives/editing/planDirectiveArgumentEdits';
 import createProjectDirectiveResolver from '../directives/global/resolveProjectDirectives';
@@ -79,9 +79,7 @@ export function createProjectTransactionService(
 		const changedBlocks: EditorCodeBlock[] = [];
 		for (const level of walkProjectLevels(root)) {
 			const environment = level.blocks.find(isGeneratedEnvironmentBlock);
-			// A group with an incomplete name can temporarily have the root path.
-			const scoped =
-				level !== root && level.path === ROOT_PROJECT_GROUP_PATH ? [] : (contributions.get(level.path) ?? []);
+			const scoped = contributions.get(level.path) ?? [];
 			if (level !== root && scoped.length === 0) {
 				if (!environment) continue;
 				level.blocks.splice(level.blocks.indexOf(environment), 1);
