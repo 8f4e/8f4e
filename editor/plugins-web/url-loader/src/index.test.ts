@@ -176,6 +176,19 @@ it('reports failed or malformed loads without supplying a value', async () => {
 	expect(network.fetch).toHaveBeenCalledOnce();
 });
 
+it('ignores unresolved long references and leaves their diagnostic to core', async () => {
+	const network = deferredFetch();
+	const test = setup(note('; @load data.missing [long:91]', `; @load [long:92] ${OTHER}`, `; @load data.kick ${URL}`));
+	await network.wait(URL);
+	expect(network.fetch).toHaveBeenCalledOnce();
+	expect(test.state.codeErrors['runtime-directives'].map(error => error.message)).toEqual([
+		'Unknown directive argument [long:91]',
+		'Unknown directive argument [long:92]',
+	]);
+	network.finish(URL, Uint8Array.of(1));
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(1)));
+});
+
 it('uses resolved URLs for request sharing, cache lookup and source serialization', async () => {
 	const network = deferredFetch();
 	const match = vi.fn().mockResolvedValue(undefined);

@@ -3,7 +3,7 @@ import { parseProjectSource } from '@8f4e/project-preparser';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import initializeEditorState from '~/__tests__/helpers/configState';
 import { createFifoEventDispatcher } from '~/__tests__/helpers/fifoEventDispatcher';
-import { resolveConfigSource, resolveConfigValue } from '../index';
+import { resolveConfigSource, resolveConfigValue, setGridSize } from '../index';
 
 type Change = EditorLifecycleEvents['projectDirectivesChanged'];
 
@@ -126,6 +126,42 @@ it('notifies independent schema/provider changes and equal-value provenance chan
 		{ global: 'config-directive', late: 10 },
 		{ global: 'config-directive', late: undefined },
 	]);
+});
+
+it('does not refresh the active layout solely because configuration is resolved', () => {
+	const { store, state, events, load, block } = setup();
+	setGridSize(state, events, { vGrid: 6, hGrid: 12 });
+	load('note settings\n; @remote global\nnoteEnd\nnote other\nnoteEnd');
+	const layoutsChanged = vi.fn();
+	events.on('codeBlockLayoutsChanged', layoutsChanged);
+	let value = '1';
+	const provider = store.registerConfigProvider('remote', {
+		diagnosticLabel: '@remote',
+		collect: ({ directives }) => ({
+			entries: directives
+				.filter(directive => directive.name === 'remote')
+				.map(directive => ({
+					path: directive.args[0],
+					value,
+					sourceLineIndex: directive.sourceLineIndex,
+				})),
+		}),
+	});
+	expect(resolveConfigValue(state, '', 'global')).toBe(1);
+	provider.refresh();
+	value = '2';
+	provider.refresh();
+	expect(resolveConfigValue(state, '', 'global')).toBe(2);
+	expect(layoutsChanged).not.toHaveBeenCalled();
+	store.subscribe('projectChange', provider.refresh);
+	const other = block('other');
+	store.projectTransactions.apply({ updates: [{ codeBlock: other, code: ['note other', '; comment', 'noteEnd'] }] });
+	expect(layoutsChanged).toHaveBeenCalledExactlyOnceWith({ level: state.project.activeLevel, codeBlocks: [other] });
+	store.unsubscribe('projectChange', provider.refresh);
+	layoutsChanged.mockClear();
+	provider.dispose();
+	expect(resolveConfigValue(state, '', 'global')).toBeUndefined();
+	expect(layoutsChanged).not.toHaveBeenCalled();
 });
 
 it('settles synchronous subscriber schema registration before notification and a subsequent provider refresh before project completion', () => {

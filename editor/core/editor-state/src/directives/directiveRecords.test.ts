@@ -151,4 +151,21 @@ describe('matchRuntimeDirectives', () => {
 		expect(matchRuntimeDirectives(records, [{ name: 'future' }])).toEqual([records[0]]);
 		expect(records).toHaveLength(2);
 	});
+
+	it('skips unresolved long arguments while retaining raw records and matching resolved values', () => {
+		const { records } = prepareRuntimeDirectives(
+			['; @w [long:1]', '; @plot buffer', '; - [long:2]', '; @w [long:3]', '; @w inline'],
+			new Map([['[long:3]', 'resolved']])
+		);
+		expect(matchRuntimeDirectives(records, definitions)).toEqual([
+			{ ...records[2], name: 'watch' },
+			{ ...records[3], name: 'watch' },
+		]);
+		expect(records.map(record => record.args)).toEqual([
+			['[long:1]'],
+			['buffer', '[long:2]'],
+			['resolved'],
+			['inline'],
+		]);
+	});
 });

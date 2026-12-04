@@ -1,7 +1,6 @@
 import type { EditorPlugin, LoadingIndicatorHandle } from '@8f4e/editor-core';
 import {
 	getDirectiveGroupPath,
-	isLongDirectiveArgumentReference,
 	matchRuntimeDirectives,
 	resolveConfigValue,
 	walkProjectBlocks,
@@ -99,7 +98,7 @@ export const urlLoaderPlugin: EditorPlugin = {
 			for (const block of walkProjectBlocks(state.project.rootLevel)) {
 				const groupPath = getDirectiveGroupPath(block);
 				for (const { args } of matchRuntimeDirectives(block.parsedDirectives, [{ name: 'load' }])) {
-					if (args.length !== 2 || args.some(isLongDirectiveArgumentReference)) continue;
+					if (args.length !== 2) continue;
 					const [path, rawUrl] = args;
 					const url = resolveLoadUrl(rawUrl, baseUrls.get(groupPath));
 					if (url !== undefined && !requested.has(url))

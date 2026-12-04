@@ -168,6 +168,23 @@ it('scans diagnostics once when config and a widget directive change in one edit
 	expect(walk).toHaveBeenCalledOnce();
 });
 
+it('leaves unresolved argument diagnostics to core without displaying a widget', () => {
+	const test = setup('AQIDBA==');
+	test.store.projectTransactions.apply({
+		updates: [
+			{
+				codeBlock: test.block,
+				code: test.block.code.map(line => line.replace('@hex testData.other', '@hex [long:91]')),
+			},
+		],
+	});
+	expect(test.block.gaps).toHaveLength(1);
+	expect(test.state.codeErrors['hex-editor'] ?? []).toEqual([]);
+	expect(test.state.codeErrors['runtime-directives'].map(error => error.message)).toEqual([
+		'Unknown directive argument [long:91]',
+	]);
+});
+
 it('reuses prepared glyphs between frames and refreshes them on input', () => {
 	const test = setup();
 	test.focus();

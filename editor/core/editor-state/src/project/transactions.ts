@@ -174,9 +174,7 @@ export function createProjectTransactionService(
 			// Contributions from completion observers belong to a follow-up operation,
 			// never a nested publication that can interrupt history or persistence.
 			while (configPending || environmentPending) {
-				const followUp = settle(() => {
-					if (configPending) coordinator.refreshProject(projectState.activeLevel);
-				});
+				const followUp = settle(() => {});
 				publish(followUp, generatedChange);
 			}
 			return { changed, insertedBlocks: mutation.insertedBlocks };
@@ -303,7 +301,6 @@ export function createProjectTransactionService(
 		}
 		finishMutation(() => {
 			configPending = true;
-			coordinator.refreshProject(projectState.activeLevel);
 		}, generatedChange);
 	};
 
