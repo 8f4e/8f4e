@@ -1,5 +1,10 @@
 # Repository Guidelines
 
+## Engineering Principles
+
+- Performance optimizations that add code or complexity must be justified by benchmarks demonstrating a meaningful
+  real-world benefit. Simplifications that also improve performance are always welcome.
+
 ## Project Map
 
 - [Compiler](compiler/AGENTS.md) owns language parsing, analysis and WebAssembly compilation.
