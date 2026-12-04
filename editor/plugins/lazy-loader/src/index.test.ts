@@ -169,14 +169,21 @@ entryEnd`
 		expect(inner.cleanup).not.toHaveBeenCalled();
 	});
 
-	it('loads project plugins from cached configuration in unopened groups', async () => {
+	it('loads project plugins from cached directives in the root and unopened groups', async () => {
 		const { registration, plugin } = entry('project');
-		registration.matches = directives => hasDirectivePath(directives, ['settings'], 'customSettings');
+		registration.matches = directives =>
+			hasDirective(directives, 'rootSignal') &&
+			hasDirective(directives, 'groupSignal') &&
+			hasDirectivePath(directives, ['settings'], 'customSettings');
 		const editor = setup(
 			[registration],
 			`8f4e/v1
+note rootSettings
+; @rootSignal
+noteEnd
 entry main
 group outer
+; @groupSignal
 entry main
 group inner
 note settings

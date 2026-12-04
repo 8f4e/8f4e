@@ -35,6 +35,8 @@ cached `codeBlock.parsedDirectives` records without serializing the project or p
 - `project` passes directives from every block in the recursive project tree, including unopened groups. Runtime,
   MIDI, and asset behavior can therefore start without navigating to its configuration.
 
+Matchers should test for directive presence rather than rely on traversal order.
+
 `hasDirective(directives, name)` matches an exact directive name without requiring its implementation to be installed.
 `hasDirectivePath(directives, directiveNames, root)` matches the first argument of caller-selected directives when it
 equals the root or begins with `${root}.`, allowing configuration to trigger loading before its schema exists. The

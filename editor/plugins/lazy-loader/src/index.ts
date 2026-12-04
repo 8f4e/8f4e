@@ -1,5 +1,5 @@
-import type { EditorCodeBlock, EditorPlugin, LoadingIndicatorHandle, ParsedDirectiveRecord } from '@8f4e/editor-core';
-import { logError } from '@8f4e/editor-state';
+import type { EditorPlugin, LoadingIndicatorHandle, ParsedDirectiveRecord } from '@8f4e/editor-core';
+import { logError, walkProjectBlocks } from '@8f4e/editor-state';
 
 export { createDeferredPluginLoaderPlugin } from './deferred';
 export { hasDirective, hasDirectivePath } from './hasDirective';
@@ -9,13 +9,6 @@ export interface LazyEditorPlugin {
 	scope: 'view' | 'project';
 	matches: (directives: readonly ParsedDirectiveRecord[]) => boolean;
 	load: () => Promise<EditorPlugin>;
-}
-
-function collectProjectDirectives(blocks: readonly EditorCodeBlock[]): ParsedDirectiveRecord[] {
-	return blocks.flatMap(block => [
-		...block.parsedDirectives,
-		...collectProjectDirectives(block.childLevel?.blocks ?? []),
-	]);
 }
 
 /** Loading is asynchronous; each loaded plugin still uses the ordinary synchronous setup contract. */
@@ -56,7 +49,7 @@ export function createLazyPluginLoaderPlugin(plugins: readonly LazyEditorPlugin[
 				const { activeLevel, rootLevel } = store.getState().project;
 				const directives = {
 					view: activeLevel.blocks.flatMap(block => block.parsedDirectives),
-					project: collectProjectDirectives(rootLevel.blocks),
+					project: [...walkProjectBlocks(rootLevel)].flatMap(block => block.parsedDirectives),
 				};
 				for (const entry of plugins) {
 					if (
