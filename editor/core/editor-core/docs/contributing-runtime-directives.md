@@ -211,6 +211,9 @@ helpers under `directives/block/`.
 If you are adding project-level settings owned by an extension or runtime, prefer a schema-backed `@config` root
 registered through `store.registerConfigSchemas({ id: { root, schema } })` instead of adding a new `~` directive.
 The first registration owns its root and descendants. Duplicate IDs and overlapping roots are rejected.
+Root names can be dotted paths; reads and authored values use the same path segments. Object schemas must declare
+their supported descendant properties, or supply a typed `additionalProperties` schema for open maps. Undeclared
+paths are reported as unknown rather than stored as unvalidated strings.
 Register a plugin's schemas during setup and use the returned function to release them on disposal.
 The editor registers built-in schemas during setup before host and plugin contributions, using the same rule.
 Editor-state keeps the schema registry private; consumers read global resolved values in `state.editorConfig`.

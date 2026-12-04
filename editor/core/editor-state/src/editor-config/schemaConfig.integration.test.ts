@@ -4,6 +4,28 @@ import { expect, it } from 'vitest';
 import initState from '~/__tests__/helpers/configState';
 import { projectCompilerResult, resolveSchemaConfigRoot, serializeToProject } from '~/index';
 
+it('reads authored dotted schema roots with the same path semantics as resolution', () => {
+	const preview = {
+		root: 'preview.render',
+		defaults: { width: 160, height: 90 },
+		schema: { type: 'object', properties: { width: { type: 'integer' }, height: { type: 'integer' } } },
+	} as const;
+	const emitter = new EventEmitter();
+	const events = { on: emitter.on.bind(emitter), off: emitter.off.bind(emitter), dispatch: emitter.emit.bind(emitter) };
+	const store = initState(events, { callbacks: {}, editorConfigSchemaContributions: { preview } });
+	try {
+		store.projectTransactions.load(
+			parseProjectSource('8f4e/v1\nnote settings\n; @config preview.render.width 320\nnoteEnd')
+		);
+		const state = store.getState();
+		expect(state.editorConfig).toEqual({ preview: { render: { width: 320 } } });
+		expect(resolveSchemaConfigRoot(preview, state.editorConfig)).toEqual({ width: 320, height: 90 });
+		expect(state.codeErrors['runtime-directives']).toEqual([]);
+	} finally {
+		store.dispose();
+	}
+});
+
 it('resolves memory-address config values in the group that owns them', async () => {
 	const settings = {
 		root: 'settings',

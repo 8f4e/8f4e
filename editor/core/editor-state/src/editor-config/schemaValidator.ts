@@ -11,6 +11,7 @@ import { type ProjectGroupPath, ROOT_PROJECT_GROUP_PATH } from '@8f4e/language-s
 import { isMemoryId } from '../directives/runtimeDirectiveArgumentTypes';
 import resolveMemoryIdentifier from '../memory/resolveMemoryIdentifier';
 import isPlainObject from '../utils/isPlainObject';
+import { readConfigPath } from './configPath';
 import { formatDidYouMeanSuffix } from './suggestions';
 
 function deepMergeConfigRoot(
@@ -41,7 +42,7 @@ function deepMergeConfigRoot(
 }
 
 function getEditorConfigRoot(config: EditorConfig | undefined, root: string): EditorConfigObject | undefined {
-	const value = config?.[root];
+	const value = readConfigPath(config, root);
 
 	return isPlainObject(value) ? (value as EditorConfigObject) : undefined;
 }
