@@ -9,6 +9,7 @@ import initState, {
 	serializeToProject,
 } from '~/index';
 import { getProjectGroupMemoryExposures } from './projectGroupMemoryExposures';
+import resolveMemoryTarget from './resolveMemoryTarget';
 
 const source = `8f4e/v1
 entry main
@@ -56,6 +57,8 @@ it('shares current source exposure metadata while leaving accepted targets in pl
 		test.state.compiler.result = { ...test.state.compiler.result, ...compiled };
 		const accepted = compiled.projectMemoryExposuresByGroupPath.patch[0];
 		expect(getProjectGroupMemoryExposures(test.group(), test.state)[0]).toBe(accepted);
+		const resolveOutput = () => resolveMemoryTarget(test.state, { kind: 'project', groupPath: 'patch' }, 'output');
+		expect(resolveOutput()?.memory).toBe(accepted.targetMemory);
 
 		const code = ['group patch', '; changed position and target', 'expose output &source:second', 'groupEnd'];
 		applyCodeBlockSourceEdits(test.store, [{ codeBlock: test.group(), code }]);
@@ -63,14 +66,17 @@ it('shares current source exposure metadata while leaving accepted targets in pl
 			lineNumber: 2,
 			targetMemory: accepted.targetMemory,
 		});
+		expect(resolveOutput()?.memory).toBe(accepted.targetMemory);
 		const serialized = test.serialize();
 		const exposures = getProjectGroups(serialized)[0].exposures;
 		expect(exposures).toEqual([
 			{ name: 'output', targetModuleName: 'source', targetMemoryName: 'second', lineNumber: 2 },
 		]);
-		expect((await compileProject(serialized)).projectMemoryExposuresByGroupPath.patch[0].targetMemory.name).toBe(
-			'second'
-		);
+		const recompiled = await compileProject(serialized);
+		test.state.compiler.result = { ...test.state.compiler.result, ...recompiled };
+		const recompiledTarget = recompiled.projectMemoryExposuresByGroupPath.patch[0].targetMemory;
+		expect(recompiledTarget.name).toBe('second');
+		expect(resolveOutput()?.memory).toBe(recompiledTarget);
 		exposures[0].targetMemoryName = 'detached';
 		expect(getProjectGroups(test.serialize())[0].exposures[0].targetMemoryName).toBe('second');
 

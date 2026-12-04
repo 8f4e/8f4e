@@ -326,7 +326,7 @@ removed; dispatch traverses those snapshots without sorting or filtering registr
 
 Raw diagnostics remain in `state.codeErrors`. `getCodeBlockErrors(state, block)` from `@8f4e/editor-state` matches
 contributor errors to blocks by identity, independently of any presentation or navigation plugin.
-`createCodeErrorBlockLookup(rootLevel)` indexes block identities once for a batch of errors. Rebuild the lookup after project changes.
+`findCodeErrorBlock(rootLevel, error)` finds an error's source block in the current project tree.
 
 Core dispatches `resolveCodeBlockDragTargets` with `{ codeBlock, altKey, targets: [codeBlock] }` before a drag.
 Plugins may synchronously replace `targets`; core then moves and snaps those blocks and publishes one position edit.

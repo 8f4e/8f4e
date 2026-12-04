@@ -17,10 +17,10 @@ run in reverse registration order. Claimed movement and release are consumed to 
 release snapping. A project replacement clears any claimed press before the new project tree is published.
 Clearing the errors hides the button; stale locations are skipped.
 
-Target bookkeeping stays private and refreshes on error or project changes. Each refresh indexes the project tree
-once and scans errors in contributor/list order. Rendering reads the cached target. Disposal removes the drawer,
-subscriptions, and input handlers; raw errors remain unchanged. Navigation does not change source, compiler input
-revisions, project revisions, or history.
+Target bookkeeping stays private and refreshes on error or project changes. Each refresh scans errors in
+contributor/list order and finds their source blocks in the project tree. Rendering reads the cached target.
+Disposal removes the drawer, subscriptions, and input handlers; raw errors remain unchanged. Navigation does not
+change source, compiler input revisions, project revisions, or history.
 
 Verify with `npx nx run @8f4e/editor-plugin-jump-to-error:build|test|typecheck|test:screenshot`.
 The browser suite uses core services and local plain-source fixtures without sibling plugins.
