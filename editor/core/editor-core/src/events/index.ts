@@ -21,64 +21,30 @@ interface DisposableEventDispatcher extends EventDispatcher {
 	dispose: () => void;
 }
 
-type Handler = EventHandler<unknown>;
-type Subscription = { handler: Handler; layer?: number };
 type Phase = 'capture' | 'normal';
-type PhaseHandlers = Record<Phase, Handler[]>;
-type LayerHandlers = PhaseHandlers & { layer: number };
-type Subscriptions = Record<Phase, Subscription[]> & {
-	layers: LayerHandlers[];
-	ordinary: PhaseHandlers;
-};
+type Subscription = { handler: EventHandler<unknown>; phase: Phase; layer?: number };
 const PHASES = ['capture', 'normal'] as const;
 
-/** Rebuild snapshots only when registrations change; event delivery just traverses these groups. */
-function prepareHandlers(subscriptions: Subscriptions): void {
-	const ordinary: PhaseHandlers = { capture: [], normal: [] };
-	const layers = new Map<number, LayerHandlers>();
-	for (const phase of PHASES) {
-		for (const { handler, layer } of subscriptions[phase]) {
-			if (layer === undefined) {
-				ordinary[phase].push(handler);
-				continue;
-			}
-			let group = layers.get(layer);
-			if (!group) {
-				group = { layer, capture: [], normal: [] };
-				layers.set(layer, group);
-			}
-			group[phase].push(handler);
-		}
-	}
-	subscriptions.layers = [...layers.values()].sort((a, b) => b.layer - a.layer);
-	subscriptions.ordinary = ordinary;
-}
-
 export default function events(): DisposableEventDispatcher {
-	const subscriptions: Record<string, Subscriptions> = {};
+	const subscriptions: Record<string, Subscription[]> = {};
 
 	function on<T>(eventName: string, callback: EventHandler<T>, options: EventSubscriptionOptions = {}): void {
-		if (!subscriptions[eventName]) {
-			subscriptions[eventName] = { capture: [], normal: [], layers: [], ordinary: { capture: [], normal: [] } };
-		}
-		const listeners = subscriptions[eventName][options.capture ? 'capture' : 'normal'];
-		listeners.push({ handler: callback as Handler, layer: options.layer });
-		prepareHandlers(subscriptions[eventName]);
+		(subscriptions[eventName] ??= []).push({
+			handler: callback as EventHandler<unknown>,
+			phase: options.capture ? 'capture' : 'normal',
+			layer: options.layer,
+		});
 	}
 
 	function off<T>(eventName: string, callback: EventHandler<T>): void {
 		const listeners = subscriptions[eventName];
 		if (!listeners) return;
-		let changed = false;
 		for (const phase of PHASES) {
-			const handlers = listeners[phase];
-			const index = handlers.findIndex(subscription => subscription.handler === callback);
-			if (index !== -1) {
-				handlers.splice(index, 1);
-				changed = true;
-			}
+			const index = listeners.findIndex(
+				subscription => subscription.phase === phase && subscription.handler === callback
+			);
+			if (index !== -1) listeners.splice(index, 1);
 		}
-		if (changed) prepareHandlers(listeners);
 	}
 
 	function dispatch(
@@ -87,30 +53,28 @@ export default function events(): DisposableEventDispatcher {
 		options: EventDispatchOptions = {},
 		pending?: Array<void | Promise<void>>
 	): void {
-		if (!subscriptions[type]) {
-			return;
-		}
 		const listeners = subscriptions[type];
-		// UI groups are immutable snapshots; registration changes take effect on the next event.
-		for (const group of listeners.layers) {
-			for (const phase of PHASES) {
-				if (options.phase && options.phase !== phase) continue;
-				const handlers = group[phase];
-				for (let index = handlers.length - 1; index >= 0; index--) {
-					if (eventObject && (eventObject as EventObject).stopPropagation) return;
-					const result = handlers[index](eventObject);
-					pending?.push(result);
-				}
-			}
-		}
-		// Read each ordinary phase when reached, preserving listeners added by the capture phase.
-		for (const phase of PHASES) {
-			if (options.phase && options.phase !== phase) continue;
-			for (const handler of listeners.ordinary[phase]) {
-				if (eventObject && (eventObject as EventObject).stopPropagation) return;
+		if (!listeners) return;
+
+		const deliver = (snapshot: Subscription[]): boolean => {
+			for (const { handler } of snapshot) {
+				if (eventObject && (eventObject as EventObject).stopPropagation) return false;
 				const result = handler(eventObject);
 				pending?.push(result);
 			}
+			return true;
+		};
+		// Snapshot UI registrations together. Stable sorting preserves reverse registration order within a layer and phase.
+		const layered = listeners
+			.filter(listener => listener.layer !== undefined && (!options.phase || listener.phase === options.phase))
+			.reverse()
+			.sort((a, b) => b.layer! - a.layer! || Number(a.phase === 'normal') - Number(b.phase === 'normal'));
+		if (!deliver(layered)) return;
+
+		// Read each ordinary phase when reached, preserving listeners added by the capture phase.
+		for (const phase of PHASES) {
+			if (options.phase && options.phase !== phase) continue;
+			if (!deliver(listeners.filter(listener => listener.layer === undefined && listener.phase === phase))) return;
 		}
 	}
 
@@ -121,11 +85,7 @@ export default function events(): DisposableEventDispatcher {
 	};
 
 	function dispose(): void {
-		for (const listeners of Object.values(subscriptions)) {
-			listeners.capture.length = 0;
-			listeners.normal.length = 0;
-			prepareHandlers(listeners);
-		}
+		for (const listeners of Object.values(subscriptions)) listeners.length = 0;
 	}
 
 	return { on, off, dispatch, dispatchAsync, dispose };
