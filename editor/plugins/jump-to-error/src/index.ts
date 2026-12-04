@@ -1,6 +1,6 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import { createCodeErrorBlockLookup, displayRowToGridRow, updateViewport, walkProjectBlocks } from '@8f4e/editor-state';
+import { displayRowToGridRow, findCodeErrorBlock, updateViewport, walkProjectBlocks } from '@8f4e/editor-state';
 import type { InternalPointerEvent, State } from '@8f4e/editor-state-types';
 import { textToGlyphIds } from '@8f4e/web-ui';
 
@@ -8,10 +8,8 @@ const LABEL = textToGlyphIds('Jump to error');
 
 function findTarget(state: State) {
 	const errors = Object.values(state.codeErrors).flat();
-	if (!errors.length) return;
-	const findBlock = createCodeErrorBlockLookup(state.project.rootLevel);
 	for (const error of errors) {
-		const codeBlock = findBlock(error);
+		const codeBlock = findCodeErrorBlock(state.project.rootLevel, error);
 		if (
 			codeBlock &&
 			error.lineNumber !== undefined &&

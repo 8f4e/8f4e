@@ -24,9 +24,6 @@ export interface ResolvedMemoryTarget {
 	reference?: ResolvedReferenceSlot;
 }
 
-// Compilation replaces exposure arrays; weak keys release indexes from previous compilations and projects.
-const exposureIndexes = new WeakMap<ResolvedProjectMemoryExposure[], Map<string, ResolvedProjectMemoryExposure>>();
-
 /** Resolves a plain memory reference once for widgets, connectors, and environment bindings. */
 export default function resolveMemoryTarget(
 	state: Pick<State, 'compiler'>,
@@ -67,14 +64,9 @@ export default function resolveMemoryTarget(
 	}
 	if (separator === -1 && scope.kind === 'module') return directTarget;
 
-	const exposures = state.compiler.result.projectMemoryExposuresByGroupPath[publicModuleId];
-	if (!exposures) return directTarget;
-	let byName = exposureIndexes.get(exposures);
-	if (!byName) {
-		byName = new Map(exposures.map(exposure => [exposure.name, exposure]));
-		exposureIndexes.set(exposures, byName);
-	}
-	const exposure = byName.get(publicName);
+	const exposure = state.compiler.result.projectMemoryExposuresByGroupPath[publicModuleId]?.find(
+		exposure => exposure.name === publicName
+	);
 	if (!exposure) return directTarget;
 
 	return { publicModuleId, publicName, moduleId: exposure.targetModuleId, memory: exposure.targetMemory, exposure };

@@ -10,9 +10,10 @@ export default function getCodeBlockErrors(state: State, codeBlock: EditorCodeBl
 		);
 }
 
-/** Index the current tree once by code block identity. */
-export function createCodeErrorBlockLookup(project: ProjectLevel) {
-	const blocksById = new Map([...walkProjectBlocks(project)].map(block => [block.creationIndex, block]));
-	return (error: CodeError): EditorCodeBlock | undefined =>
-		error.codeBlockId === undefined ? undefined : blocksById.get(error.codeBlockId);
+/** Find the current source block of a diagnostic by identity. */
+export function findCodeErrorBlock(project: ProjectLevel, error: CodeError): EditorCodeBlock | undefined {
+	if (error.codeBlockId === undefined) return;
+	for (const block of walkProjectBlocks(project)) {
+		if (block.creationIndex === error.codeBlockId) return block;
+	}
 }
