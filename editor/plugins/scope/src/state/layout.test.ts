@@ -2,7 +2,6 @@ import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import type { EditorCodeBlock } from '@8f4e/editor-state-types';
 import { expect, it } from 'vitest';
 import { setup } from '../__tests__/setup';
-import { createScopeDirectiveReader } from '../helpers/data';
 import type { Scope } from '../types';
 import { registerScopePreparation } from './layout';
 
@@ -10,7 +9,7 @@ it('retains no scope layout data for blocks without scopes, including after remo
 	const source = ['module audio', 'float level 0', 'moduleEnd'];
 	const test = await setup(source, { installed: false });
 	const scopesByBlock = new WeakMap<EditorCodeBlock, Scope[]>();
-	const preparation = registerScopePreparation(test.store.layout, scopesByBlock, createScopeDirectiveReader());
+	const preparation = registerScopePreparation(test.store.layout, scopesByBlock);
 
 	try {
 		expect(scopesByBlock.has(test.block)).toBe(false);

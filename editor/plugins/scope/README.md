@@ -28,7 +28,7 @@ Scopes at the same rate share one timer per editor and sample together, each ret
 Sampling stops during recompilation, when a directive is removed or its project level is closed, and on disposal.
 Unresolvable or non-finite values are not appended. History is neither allocated in nor loaded from WASM memory.
 
-Layout and diagnostics share one interpretation of each block's cached directive records, refreshed when the source changes.
+Layout and diagnostics interpret each block's current parsed directive records using the same helper.
 Accepted compiler metadata refreshes the memory bindings and sampling state independently of geometry.
 The default, gallery, and landing editor compositions load the plugin on demand when a scope directive appears in
 the current project level. Removing the plugin releases its subscriptions, sampling timers, layout contribution, and drawer.

@@ -26,8 +26,6 @@ interface ScopeDirectives {
 	diagnostics: readonly ScopeDirectiveDiagnostic[];
 }
 
-export type ScopeDirectiveReader = (directives: readonly ParsedDirectiveRecord[]) => ScopeDirectives;
-
 /** Rates are in Hz. Keep intervals within the representable range of browser timers. */
 export function interpretScopeDirective(args: readonly string[], lineNumber: number): ScopeDirectiveResult | undefined {
 	const sampleRate = parseFiniteNumber(args[1]);
@@ -72,21 +70,14 @@ export function interpretScopeDirective(args: readonly string[], lineNumber: num
 	};
 }
 
-/** Core replaces its cached directive records when source changes; geometry refreshes retain their identity. */
-export function createScopeDirectiveReader(): ScopeDirectiveReader {
-	const cache = new WeakMap<readonly ParsedDirectiveRecord[], ScopeDirectives>();
-	return directives => {
-		const previous = cache.get(directives);
-		if (previous) return previous;
-		const scopes: ScopeDirectiveData[] = [];
-		const diagnostics: ScopeDirectiveDiagnostic[] = [];
-		for (const directive of matchRuntimeDirectives(directives, [{ name: 'scope' }])) {
-			const result = interpretScopeDirective(directive.args, directive.sourceLineIndex);
-			if (result?.kind === 'scope') scopes.push(result.data);
-			else if (result?.kind === 'error') diagnostics.push(result.diagnostic);
-		}
-		const result = { scopes, diagnostics };
-		cache.set(directives, result);
-		return result;
-	};
+/** Interpret the scope settings and diagnostics from the block's parsed directives. */
+export function readScopeDirectives(directives: readonly ParsedDirectiveRecord[]): ScopeDirectives {
+	const scopes: ScopeDirectiveData[] = [];
+	const diagnostics: ScopeDirectiveDiagnostic[] = [];
+	for (const directive of matchRuntimeDirectives(directives, [{ name: 'scope' }])) {
+		const result = interpretScopeDirective(directive.args, directive.sourceLineIndex);
+		if (result?.kind === 'scope') scopes.push(result.data);
+		else if (result?.kind === 'error') diagnostics.push(result.diagnostic);
+	}
+	return { scopes, diagnostics };
 }

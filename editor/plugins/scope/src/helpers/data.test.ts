@@ -1,6 +1,6 @@
 import { parseBlockDirectives } from '@8f4e/editor-state';
 import { describe, expect, it } from 'vitest';
-import { createScopeDirectiveReader, interpretScopeDirective } from './data';
+import { interpretScopeDirective, readScopeDirectives } from './data';
 
 describe('scope directive data', () => {
 	it.each([
@@ -41,21 +41,17 @@ describe('scope directive data', () => {
 		});
 	});
 
-	it('reuses interpreted settings and diagnostics until the cached source directives change', () => {
-		const read = createScopeDirectiveReader();
+	it('interprets settings and diagnostics from the current source directives', () => {
 		const directives = parseBlockDirectives(['; @scope first 30', '; @scope second 500', '; @plot &buffer 4']);
-		const result = read(directives);
+		const result = readScopeDirectives(directives);
 		expect(result).toEqual({
 			scopes: [{ memoryId: 'first', lineNumber: 0, sampleRate: 30 }],
 			diagnostics: [{ lineNumber: 1, message: '@scope: sample rate must not exceed 250 Hz.' }],
 		});
-		expect(read(directives)).toBe(result);
 
 		const edited = parseBlockDirectives(['; @scope first 30', '; @scope second 250']);
-		const next = read(edited);
-		expect(next).not.toBe(result);
+		const next = readScopeDirectives(edited);
 		expect(next.scopes.map(scope => scope.sampleRate)).toEqual([30, 250]);
 		expect(next.diagnostics).toEqual([]);
-		expect(read(edited)).toBe(next);
 	});
 });
