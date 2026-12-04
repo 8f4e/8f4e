@@ -1,6 +1,7 @@
 import { parseProjectSource } from '@8f4e/compiler';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
-import { expect, it, onTestFinished } from 'vitest';
+import * as editorState from '@8f4e/editor-state';
+import { expect, it, onTestFinished, vi } from 'vitest';
 import { configSizePlugin } from './index';
 
 function setup(source: string) {
@@ -41,6 +42,25 @@ entryEnd`);
 	expect(test.state.project.rootLevel.blocks.find(block => block.name === 'env')?.code).toContain('const KICK_SIZE 4');
 	test.uninstall();
 	expect(test.state.envConstantContributions.configSize).toBeUndefined();
+});
+
+it('scans once when a source edit changes the size directive and its config, settling generated constants with it', () => {
+	const test = setup('note assets\n; @config data.kick AQ==\n; @size data.kick FIRST\nnoteEnd');
+	const walk = vi.spyOn(editorState, 'walkProjectBlocks');
+	onTestFinished(() => walk.mockRestore());
+	const revision = test.state.compilerInputRevision;
+	test.store.projectTransactions.apply({
+		updates: [
+			{
+				codeBlock: test.block(),
+				code: ['note assets', '; @config data.kick AQIDBA==', '; @size data.kick SECOND', 'noteEnd'],
+			},
+		],
+	});
+	expect(test.sizes()).toEqual(['; Config byte sizes', 'const SECOND 4']);
+	expect(test.state.project.rootLevel.blocks.find(block => block.name === 'env')?.code).toContain('const SECOND 4');
+	expect(test.state.compilerInputRevision).toBe(revision + 1);
+	expect(walk).toHaveBeenCalledOnce();
 });
 
 it.each([false, true])(

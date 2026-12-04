@@ -1,5 +1,6 @@
 import { parseProjectSource } from '@8f4e/compiler';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import * as editorState from '@8f4e/editor-state';
 import { resolveConfigSource, resolveConfigValue, serializeToProject } from '@8f4e/editor-state';
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { urlLoaderPlugin } from './index';
@@ -241,11 +242,14 @@ it('updates relative loads when the base changes, cancels stale requests and ret
 	network.finish(absolute, Uint8Array.of(9));
 	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.other')).toEqual(Uint8Array.of(9)));
 	const retained = resolveConfigValue(test.state, '', 'data.other');
+	const walk = vi.spyOn(editorState, 'walkProjectBlocks');
+	onTestFinished(() => walk.mockRestore());
 	test.edit(
 		'; @config load.baseUrl https://assets.example/new',
 		'; @load data.kick kick.pcm',
 		`; @load data.other ${absolute}`
 	);
+	expect(walk).toHaveBeenCalledOnce();
 	await network.wait(second);
 	expect(network.pending.get(first)?.signal.aborted).toBe(true);
 	network.finish(first, Uint8Array.of(1));

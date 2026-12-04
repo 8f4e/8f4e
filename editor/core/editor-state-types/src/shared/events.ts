@@ -13,6 +13,8 @@ export interface EditorLifecycleEvents {
 	beforeProjectEdit: void;
 	/** Start of replacement; the outgoing tree and derived configuration are current. Synchronous contributions settle with the replacement. */
 	projectWillReplace: void;
+	/** Parsed project source and resolved config are current. Synchronous contributions settle before generated source and project completion. */
+	projectDirectivesChanged: { sourceChanged: boolean; configChanged: boolean };
 	compilationSucceeded: ProgramArtifacts;
 	codeBlockLayoutContributionsChanged: { codeBlock?: EditorCodeBlock };
 	codeBlockLayoutsChanged: CodeBlockLayoutsChangedEvent;

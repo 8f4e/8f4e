@@ -160,6 +160,13 @@ declaration belong to that group, while all other blocks use their owning group.
 Observe `state.editorConfigSources` for source or value changes, including changes to the winning provider when values agree.
 Read a config value without its provider metadata using `resolveConfigValue(state, groupPath, path)`.
 
+Plugins depending on both project directives and resolved configuration should subscribe to
+`events.on('projectDirectivesChanged', handler)` instead of separately observing project and config changes.
+The handler receives `{ sourceChanged, configChanged }` after authored source metadata and configuration are current.
+It also runs for effective provider-only changes, without any authored edit. Synchronous contributions such as
+environment constants settle before `state.projectChange` and compiler input publication. A consumer that requests a
+further config resolution can cause another notification if the effective configuration changes again.
+
 Consumers that edit config call `store.setConfigValue(groupPath, path, value)`. The configuration service routes the
 write to the winning provider. It returns false for a missing, read-only or unchanged value. Consumers do not edit the
 provider's source directly: the `@config` plugin implements its own write-back through `setDirectiveArguments`.

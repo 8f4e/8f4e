@@ -33,12 +33,13 @@ export default function createProjectDirectiveResolver() {
 	 * is intentionally ignored so navigating into a project group cannot change global configuration.
 	 *
 	 * Conflicting directive values are written to `state.codeErrors['runtime-directives']`.
+	 * Reports whether resolved config or provider provenance changed.
 	 */
 	return function resolveProjectDirectives(
 		store: Pick<StateManager<State>, 'getState' | 'set'>,
 		schemas: EditorConfigSchemaContributionRegistry,
 		providers: ReadonlyMap<string, EditorConfigProvider>
-	): EditorMode | undefined {
+	): { initialMode: EditorMode | undefined; configChanged: boolean } {
 		const state = store.getState();
 		const root = state.project.rootLevel;
 		// The generated environment depends on resolved configuration, never the reverse.
@@ -52,19 +53,23 @@ export default function createProjectDirectiveResolver() {
 		} = resolveEditorConfigEntries(configEntries, schemas);
 		const nextErrors = [...errors, ...configErrors];
 
+		let configChanged = false;
 		if (!deepEqual(nextEditorConfig, state.editorConfig)) {
 			store.set('editorConfig', nextEditorConfig);
+			configChanged = true;
 		}
 		if (!deepEqual(configByGroupPath, state.editorConfigByGroupPath)) {
 			store.set('editorConfigByGroupPath', configByGroupPath);
+			configChanged = true;
 		}
 		if (!deepEqual(sources, state.editorConfigSources)) {
 			store.set('editorConfigSources', sources);
+			configChanged = true;
 		}
 
 		if (!deepEqual(nextErrors, state.codeErrors['runtime-directives'])) {
 			store.set('codeErrors.runtime-directives', nextErrors);
 		}
-		return initialMode;
+		return { initialMode, configChanged };
 	};
 }

@@ -1,6 +1,7 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
+import * as editorState from '@8f4e/editor-state';
 import { claimGapFocus, dispatchFocusedGapKeyDown, serializeToProject } from '@8f4e/editor-state';
 import type { EditorConfigProvider } from '@8f4e/editor-state-types';
 import { expect, it, onTestFinished, vi } from 'vitest';
@@ -137,6 +138,34 @@ it('draws a fixed eight-row widget with four hex bytes, offsets, ASCII and a scr
 	expect(test.draw.drawFill.mock.calls.length).toBeGreaterThanOrEqual(6);
 	test.uninstall();
 	expect(test.block.gaps).toEqual([]);
+});
+
+it('scans diagnostics once when config and a widget directive change in one edit', () => {
+	const test = setup('AQIDBA==');
+	const walk = vi.spyOn(editorState, 'walkProjectBlocks');
+	onTestFinished(() => walk.mockRestore());
+	test.store.projectTransactions.apply({
+		updates: [
+			{
+				codeBlock: test.sourceBlock,
+				code: test.sourceBlock.code.map(line => line.replace('testData.kick AQIDBA==', 'testData.kick BwgJCg==')),
+			},
+			{
+				codeBlock: test.block,
+				code: test.block.code.map(line => line.replace('@hex testData.other', '@hex testData.missing')),
+			},
+		],
+	});
+	expect(test.block.gaps).toHaveLength(1);
+	expect(test.state.codeErrors['hex-editor']).toEqual([
+		expect.objectContaining({
+			codeBlockId: test.block.creationIndex,
+			message: "@hex: unknown config path 'testData.missing'.",
+		}),
+	]);
+	test.render(test.mirror);
+	expect(test.hasGlyphText('07')).toBe(true);
+	expect(walk).toHaveBeenCalledOnce();
 });
 
 it('reuses prepared glyphs between frames and refreshes them on input', () => {
