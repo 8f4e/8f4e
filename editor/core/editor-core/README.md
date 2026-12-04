@@ -509,13 +509,14 @@ it if they want project source to supply configuration.
 
 - Web-ui contributes the schemas and validation for `font` and color overrides. Editor-state resolves values
   contributed by registered config providers against the same generic configuration schema registry.
-- Providers can contribute authored strings or native `Uint8Array` values. A schema accepts native bytes
-  with `type: 'binary'`, or can use `oneOf` to accept binary and string representations. Native values are opaque
+- Providers can contribute authored strings or native `Uint8Array` values. A schema with `type: 'binary'`
+  resolves a base64 string into a byte array or accepts an existing array unchanged. Resolved binary values are opaque
   leaves: providers and consumers must not mutate published arrays. Publish a new array to signal a change;
-  config resolution compares arrays by reference without reading the bytes. Provider data is not serialized
-  as project source.
+  config resolution compares arrays by reference without reading the bytes, and caches decoded strings while
+  their declarations remain active. Provider data is not serialized as project source.
 - Consumers read values independently of the provider and write editable values through `store.setConfigValue`.
-  The provider owns its source or other persistence mechanism.
+  The provider owns its source or other persistence mechanism. The textual `@config` provider encodes edited
+  binary values back into base64.
 - Resolved `editorConfig` contains global settings supplied by providers. Schemas declaring `scope: 'group'` instead resolve
   their roots independently into `state.editorConfigByGroupPath` (the empty path is the root). Levels without group-scoped
   overrides have no entry. Temporary font selections belong to

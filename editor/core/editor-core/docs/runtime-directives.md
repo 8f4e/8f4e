@@ -453,9 +453,9 @@ inside nested groups. The public exposure lines remain unchanged.
 
 ### `@hex`
 
-View and, for writable values, edit the bytes of a binary config value or a base64 string. Provided by
+View and, for writable values, edit the bytes of a binary config value. Provided by
 `@8f4e/editor-plugin-hex-editor`. The independent bin-config plugin registers the group-local `bin` namespace,
-but the hex editor accepts binary values or base64 strings from any config path.
+but the hex editor accepts any binary-typed config path. Its schema converts authored base64 into bytes.
 
 ```txt
 ; @config bin.kick SGVsbG8h
@@ -470,7 +470,7 @@ and scrolling. Neither directive associates the data with runtime memory.
 
 ### `@bind`
 
-Copy native bytes or the decoded bytes of a base64 config string into an allocated runtime memory range. Provided by
+Copy a resolved binary config value into an allocated runtime memory range. Provided by
 `@8f4e/editor-plugin-config-to-memory-binder`, independently of the schema that defines the config path or any hex editor.
 
 ```txt
@@ -651,8 +651,8 @@ No memory binding or size constant is created implicitly.
 
 ### `@size`
 
-`@8f4e/editor-plugin-config-size` generates a compiler constant from the byte length of native binary data
-or a decoded base64 string, independently of its source or any memory destination.
+`@8f4e/editor-plugin-config-size` generates a compiler constant from the byte length of resolved binary data,
+independently of its source or any memory destination.
 
 ```txt
 ; @size <configPath> <constantName>

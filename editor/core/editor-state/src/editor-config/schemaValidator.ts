@@ -218,12 +218,25 @@ function parseBoolean(value: string): boolean | undefined {
 	return undefined;
 }
 
+export function decodeBinaryConfig(value: string): Uint8Array | undefined {
+	try {
+		const decoded = atob(value);
+		const bytes = new Uint8Array(decoded.length);
+		for (let index = 0; index < bytes.length; index++) bytes[index] = decoded.charCodeAt(index);
+		return bytes;
+	} catch {
+		return undefined;
+	}
+}
+
 export function parseSchemaConfigValue(
 	value: EditorConfigEntry['value'],
 	schema: JSONSchemaLike,
-	entry?: EditorConfigEntry
+	entry?: EditorConfigEntry,
+	decodeBinary = decodeBinaryConfig
 ): EditorConfigLeafValue {
 	if (typeof value !== 'string') return value;
+	if (schema.type === 'binary') return decodeBinary(value) ?? value;
 	if (!schema.type && schema.format === 'memory-address') {
 		const numericAddress = Number(value);
 		if (!Number.isInteger(numericAddress) || numericAddress < 0) {
@@ -245,11 +258,17 @@ export function parseSchemaConfigValue(
 						codeBlockId: -1,
 						moduleId: entry?.moduleId,
 					},
-					{ ...option, format: option.format ?? schema.format }
+					{ ...option, format: option.format ?? schema.format },
+					decodeBinary
 				) === undefined
 		);
 		return matchingOption
-			? parseSchemaConfigValue(value, { ...matchingOption, format: matchingOption.format ?? schema.format }, entry)
+			? parseSchemaConfigValue(
+					value,
+					{ ...matchingOption, format: matchingOption.format ?? schema.format },
+					entry,
+					decodeBinary
+				)
 			: value;
 	}
 
@@ -280,12 +299,18 @@ function validateModuleMemoryIdentifier(entry: EditorConfigEntry, value: string)
 	return undefined;
 }
 
-export function validateSchemaConfigValue(entry: EditorConfigEntry, schema: JSONSchemaLike): string | undefined {
+export function validateSchemaConfigValue(
+	entry: EditorConfigEntry,
+	schema: JSONSchemaLike,
+	decodeBinary = decodeBinaryConfig
+): string | undefined {
 	const options = [...(schema.oneOf ?? []), ...(schema.anyOf ?? [])];
 	if (!schema.type && options.length > 0) {
 		if (
 			options.some(
-				option => validateSchemaConfigValue(entry, { ...option, format: option.format ?? schema.format }) === undefined
+				option =>
+					validateSchemaConfigValue(entry, { ...option, format: option.format ?? schema.format }, decodeBinary) ===
+					undefined
 			)
 		) {
 			return undefined;
@@ -296,9 +321,9 @@ export function validateSchemaConfigValue(entry: EditorConfigEntry, schema: JSON
 	}
 
 	if (schema.type === 'binary') {
-		return entry.value instanceof Uint8Array
+		return entry.value instanceof Uint8Array || decodeBinary(entry.value) !== undefined
 			? undefined
-			: `${entry.diagnosticLabel} ${entry.path}: expected binary data`;
+			: `${entry.diagnosticLabel} ${entry.path}: invalid base64 value`;
 	}
 	if (typeof entry.value !== 'string') return `${entry.diagnosticLabel} ${entry.path}: invalid binary value`;
 

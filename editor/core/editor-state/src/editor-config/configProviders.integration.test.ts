@@ -182,3 +182,36 @@ it('retains native values by reference, publishes replacements and leaves serial
 	store.unsubscribe('editorConfigSources', changed);
 	provider.dispose();
 });
+
+it('decodes shared authored binary strings once and retains their identity across config resolutions', () => {
+	const { store, state, load } = setup();
+	store.registerConfigSchemas({
+		assets: { root: 'assets', schema: { type: 'object', additionalProperties: { type: 'binary' } } },
+	});
+	const provider = registerLocalProvider(store);
+	const decode = vi.spyOn(globalThis, 'atob');
+	onTestFinished(() => decode.mockRestore());
+	load('note authored\n; @local AQID assets.kick\n; @local AQID assets.snare\nnoteEnd');
+	const first = resolveConfigValue(state, '', 'assets.kick');
+	expect(first).toEqual(Uint8Array.of(1, 2, 3));
+	expect(resolveConfigValue(state, '', 'assets.snare')).toBe(first);
+	expect(resolveConfigSource(state, '', 'assets.kick')?.value).toBe(first);
+	expect(decode).toHaveBeenCalledOnce();
+	const changes = vi.fn();
+	store.subscribe('editorConfigSources', changes);
+	provider.refresh();
+	const block = state.project.rootLevel.blocks.find(block => block.name === 'authored')!;
+	const code = [...block.code];
+	store.projectTransactions.apply({
+		updates: [{ codeBlock: block, code: [...code.slice(0, -1), '; comment', 'noteEnd'] }],
+	});
+	expect(decode).toHaveBeenCalledOnce();
+	expect(changes).not.toHaveBeenCalled();
+	expect(resolveConfigValue(state, '', 'assets.kick')).toBe(first);
+	store.projectTransactions.apply({ updates: [{ codeBlock: block, code: ['note authored', 'noteEnd'] }] });
+	store.projectTransactions.apply({ updates: [{ codeBlock: block, code }] });
+	expect(decode).toHaveBeenCalledTimes(2);
+	expect(resolveConfigValue(state, '', 'assets.kick')).not.toBe(first);
+	store.unsubscribe('editorConfigSources', changes);
+	provider.dispose();
+});

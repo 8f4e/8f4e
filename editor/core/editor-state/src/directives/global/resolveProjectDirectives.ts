@@ -31,10 +31,11 @@ function collectDirectiveSources(level: ProjectLevel): RuntimeDirectiveSource[] 
  *
  * Conflicting directive values are written to `state.codeErrors['runtime-directives']`.
  */
-export default function resolveProjectDirectives(
+function resolveProjectDirectives(
 	store: Pick<StateManager<State>, 'getState' | 'set'>,
 	schemas: EditorConfigSchemaContributionRegistry,
-	providers: ReadonlyMap<string, EditorConfigProvider>
+	providers: ReadonlyMap<string, EditorConfigProvider>,
+	binaryCache: Map<string, Uint8Array | undefined>
 ): EditorMode | undefined {
 	const state = store.getState();
 	const root = state.project.rootLevel;
@@ -46,7 +47,7 @@ export default function resolveProjectDirectives(
 		configByGroupPath,
 		sources,
 		errors: configErrors,
-	} = resolveEditorConfigEntries(configEntries, schemas);
+	} = resolveEditorConfigEntries(configEntries, schemas, binaryCache);
 	const nextErrors = [...errors, ...configErrors];
 
 	if (!deepEqual(nextEditorConfig, state.editorConfig)) {
@@ -63,4 +64,14 @@ export default function resolveProjectDirectives(
 		store.set('codeErrors.runtime-directives', nextErrors);
 	}
 	return initialMode;
+}
+
+/** Keeps config resolution caches private to one editor installation. */
+export default function createProjectDirectiveResolver() {
+	const binaryCache = new Map<string, Uint8Array | undefined>();
+	return (
+		store: Pick<StateManager<State>, 'getState' | 'set'>,
+		schemas: EditorConfigSchemaContributionRegistry,
+		providers: ReadonlyMap<string, EditorConfigProvider>
+	) => resolveProjectDirectives(store, schemas, providers, binaryCache);
 }

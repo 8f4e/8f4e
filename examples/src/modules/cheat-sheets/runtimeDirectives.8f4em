@@ -14,7 +14,7 @@ constants runtimeDirectives
 ; @ config font <font>	Change the editor font.
 ; @ config export.fileName <fileName>	Set the export file name for the project.
 ; @ load <configPath> <url>	Load URL bytes as a binary config value.
-; @ size <configPath> <constantName>	Generate a decoded byte size constant.
+; @ size <configPath> <constantName>	Generate a binary byte size constant.
 ; @ bind <configPath> <memoryId>	Copy binary config into memory.
 ; @ config keyboard.keyCodeMemory <memoryId>	Store keyboard key codes in a module memory.
 ; @ config keyboard.keyPressedMemory <memoryId>	Store pressed-key state in a module memory.

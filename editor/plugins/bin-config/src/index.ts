@@ -11,7 +11,7 @@ export const binConfigPlugin: EditorPlugin = {
 				schema: {
 					type: 'object',
 					properties: {},
-					additionalProperties: { oneOf: [{ type: 'string' }, { type: 'binary' }] },
+					additionalProperties: { type: 'binary' },
 				},
 			},
 		}),

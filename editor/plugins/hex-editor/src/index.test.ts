@@ -5,7 +5,9 @@ import { claimGapFocus, dispatchFocusedGapKeyDown, serializeToProject } from '@8
 import type { EditorConfigProvider } from '@8f4e/editor-state-types';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { hexEditorPlugin } from './index';
-import { decodeBytes, encodeBytes } from './model';
+
+const encodeBytes = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+const decodeBytes = (value: string) => Uint8Array.from(atob(value), character => character.charCodeAt(0));
 
 const sample = Uint8Array.from({ length: 64 }, (_, index) => index + 32);
 const original = encodeBytes(sample);
@@ -20,7 +22,7 @@ it.each([
 	const harness = createPluginTestHarness({}, { configDirective: false });
 	onTestFinished(harness.dispose);
 	const { store, state, events, renderRegistry } = harness;
-	store.registerConfigSchemas({ data: { root: 'data', schema: { type: binary ? 'binary' : 'string' } } });
+	store.registerConfigSchemas({ data: { root: 'data', schema: { type: 'binary' } } });
 	let value: string | Uint8Array = binary ? Uint8Array.of(1, 2, 3, 4) : 'AQIDBA==';
 	const initial = value;
 	const write = vi.fn<NonNullable<EditorConfigProvider['write']>>((_block, _source, updated) => {
@@ -54,6 +56,7 @@ it.each([
 	renderRegistry.drawCodeBlock({ draw, state, codeBlock: block, memoryViews: createTestMemoryViews() });
 	expect(draw.drawGlyphs.mock.calls.some(([, , glyphs]) => glyphText(glyphs) === (writable ? 'FF' : '01'))).toBe(true);
 	expect(write).toHaveBeenCalledTimes(writable ? 1 : 0);
+	if (writable) expect(value).toEqual(Uint8Array.of(255, 2, 3, 4));
 	expect((typeof value === 'string' ? decodeBytes(value) : value)?.[0]).toBe(writable ? 255 : 1);
 	if (binary) {
 		expect(initial).toEqual(Uint8Array.of(1, 2, 3, 4));
@@ -71,7 +74,7 @@ function setup(encoded = original) {
 		testData: {
 			root: 'testData',
 			scope: 'group',
-			schema: { type: 'object', additionalProperties: { type: 'string' } },
+			schema: { type: 'object', additionalProperties: { type: 'binary' } },
 		},
 	});
 	const { insertedBlocks } = store.projectTransactions.apply({
@@ -264,7 +267,7 @@ it('refreshes a widget when its config is registered later or the winning source
 	harness.install(hexEditorPlugin);
 	expect(viewer.gaps).toEqual([]);
 	store.registerConfigSchemas({
-		data: { root: 'data', schema: { type: 'object', additionalProperties: { type: 'string' } } },
+		data: { root: 'data', schema: { type: 'object', additionalProperties: { type: 'binary' } } },
 	});
 	expect(viewer.gaps).toHaveLength(1);
 	store.set('editorMode', 'edit');
@@ -324,11 +327,14 @@ it('reports missing and invalid config values and clears diagnostics when correc
 	test.store.projectTransactions.apply({
 		updates: [{ codeBlock: block, code: [...originalCode.slice(0, -1), '; @hex testData.missing', 'noteEnd'] }],
 	});
+	expect(test.state.codeErrors['runtime-directives'].map(error => error.message)).toContain(
+		'@config testData.other: invalid base64 value'
+	);
 	expect(test.state.codeErrors['hex-editor']).toEqual([
 		{
 			codeBlockId: block.creationIndex,
 			lineNumber: 2,
-			message: "@hex: config 'testData.other' is not valid base64.",
+			message: "@hex: unknown config path 'testData.other'.",
 		},
 		{ codeBlockId: block.creationIndex, lineNumber: 3, message: "@hex: unknown config path 'testData.missing'." },
 	]);
@@ -344,6 +350,28 @@ it('reports missing and invalid config values and clears diagnostics when correc
 	expect(test.state.codeErrors['hex-editor']).toEqual([]);
 	test.uninstall();
 	expect(test.state.codeErrors['hex-editor']).toBeUndefined();
+});
+
+it('requires a binary config value rather than interpreting ordinary strings', () => {
+	const harness = createPluginTestHarness();
+	onTestFinished(harness.dispose);
+	const { store, state } = harness;
+	store.registerConfigSchemas({ text: { root: 'text', schema: { type: 'string' } } });
+	const {
+		insertedBlocks: [block],
+	} = store.projectTransactions.apply({
+		inserts: [
+			{
+				targetLevel: state.project.rootLevel,
+				source: { code: ['note text', '; @config text AQID', '; @hex text', 'noteEnd'] },
+			},
+		],
+	});
+	harness.install(hexEditorPlugin);
+	expect(block.gaps).toEqual([]);
+	expect(state.codeErrors['hex-editor']).toEqual([
+		{ codeBlockId: block.creationIndex, lineNumber: 2, message: "@hex: config 'text' must be binary data." },
+	]);
 });
 
 it('uses pointer clicks to focus and select cells and to scroll through the data', () => {

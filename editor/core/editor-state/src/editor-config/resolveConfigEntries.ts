@@ -16,6 +16,7 @@ import { isUnderConfigRoot } from './registerConfigSchemas';
 import { readConfigPath } from './resolveConfigValue';
 import {
 	collectSchemaConfigPaths,
+	decodeBinaryConfig,
 	getSchemaForConfigPath,
 	parseSchemaConfigValue,
 	validateSchemaConfigValue,
@@ -42,10 +43,11 @@ function createScope(): ConfigScope {
 function resolveValue(
 	entry: EditorConfigEntry,
 	contribution: EditorConfigSchemaContribution,
-	schema: JSONSchemaLike
+	schema: JSONSchemaLike,
+	decodeBinary: typeof decodeBinaryConfig
 ): Resolution {
-	const message = contribution.validateValue?.(entry, schema) || validateSchemaConfigValue(entry, schema);
-	return message ? { message } : { value: parseSchemaConfigValue(entry.value, schema, entry) };
+	const message = contribution.validateValue?.(entry, schema) || validateSchemaConfigValue(entry, schema, decodeBinary);
+	return message ? { message } : { value: parseSchemaConfigValue(entry.value, schema, entry, decodeBinary) };
 }
 
 function getKnownPaths(contributions: EditorConfigSchemaContribution[]): string[] {
@@ -61,7 +63,8 @@ function unknownPath(entry: EditorConfigEntry, knownPaths: string[]): Resolution
 /** Resolve valid entries in source order and report invalid entries from the same pass. */
 export function resolveEditorConfigEntries(
 	entries: ProvidedConfigEntry[],
-	registry: EditorConfigSchemaContributionRegistry
+	registry: EditorConfigSchemaContributionRegistry,
+	binaryCache = new Map<string, Uint8Array | undefined>()
 ): {
 	config: EditorConfig;
 	configByGroupPath: EditorConfigByGroupPath;
@@ -76,6 +79,12 @@ export function resolveEditorConfigEntries(
 		(contribution): contribution is EditorConfigSchemaContribution => contribution !== undefined
 	);
 	let allPaths: string[] | undefined;
+	const activeBinaryValues = new Set<string>();
+	const decodeBinary = (value: string) => {
+		activeBinaryValues.add(value);
+		if (!binaryCache.has(value)) binaryCache.set(value, decodeBinaryConfig(value));
+		return binaryCache.get(value);
+	};
 
 	const resolveEntry = (
 		entry: EditorConfigEntry,
@@ -88,7 +97,7 @@ export function resolveEditorConfigEntries(
 
 		const { root, schema } = contribution;
 		const entrySchema = getSchemaForConfigPath(root, schema, entry.path);
-		if (entrySchema) return resolveValue(entry, contribution, entrySchema);
+		if (entrySchema) return resolveValue(entry, contribution, entrySchema, decodeBinary);
 		if (schema.type === 'object' && !schema.properties && schema.additionalProperties !== false) {
 			return { value: entry.value };
 		}
@@ -115,6 +124,9 @@ export function resolveEditorConfigEntries(
 		scopes.set(key, scope);
 	}
 	const groups = [...scopes].filter((entry): entry is [ProjectGroupPath, ConfigScope] => entry[0] !== undefined);
+	for (const value of binaryCache.keys()) {
+		if (!activeBinaryValues.has(value)) binaryCache.delete(value);
+	}
 
 	return {
 		config: global.config,

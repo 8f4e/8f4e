@@ -1,6 +1,6 @@
 # Config Size
 
-`configSizePlugin` contributes the byte length of a native binary value or decoded base64 config string
+`configSizePlugin` contributes the byte length of a resolved binary config value
 to the generated constants in the owning project group.
 
 ```

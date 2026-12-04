@@ -18,7 +18,7 @@ function setup(text: string, registerSchema = true) {
 			data: {
 				root: 'data',
 				scope: 'group',
-				schema: { type: 'object', additionalProperties: { oneOf: [{ type: 'string' }, { type: 'binary' }] } },
+				schema: { type: 'object', additionalProperties: { type: 'binary' } },
 			},
 		});
 	if (registerSchema) schema();
@@ -142,12 +142,12 @@ it('uses the normal source precedence with inline config, including a URL behind
 	const network = deferredFetch();
 	const longUrl = `${URL}?version=${'1'.repeat(100)}`;
 	const test = setup(note('; @config data.kick AQ==', `; @load data.kick ${longUrl}`));
-	expect(resolveConfigValue(test.state, '', 'data.kick')).toBe('AQ==');
+	expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(1));
 	await network.wait(longUrl);
 	network.finish(longUrl, new Uint8Array([2]));
 	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(2)));
 	test.edit(`; @load data.kick ${longUrl}`, '; @config data.kick Aw==');
-	expect(resolveConfigValue(test.state, '', 'data.kick')).toBe('Aw==');
+	expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(3));
 	expect(resolveConfigSource(test.state, '', 'data.kick')).toMatchObject({
 		providerId: 'config-directive',
 		writable: true,

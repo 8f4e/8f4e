@@ -195,7 +195,7 @@ describe('editor config schema contributions', () => {
 		]);
 	});
 
-	it('validates binary leaves without coercing them and preserves byte arrays in resolved config roots', () => {
+	it('normalizes binary leaves and preserves native arrays in resolved config roots', () => {
 		const assets = {
 			root: 'assets',
 			schema: {
@@ -215,15 +215,17 @@ describe('editor config schema contributions', () => {
 				{ ...entry('assets.payload', ''), value: bytes },
 				{ ...entry('assets.label', ''), value: bytes },
 				entry('assets.onlyBytes', 'AQID'),
+				entry('assets.onlyBytes', 'not-base64!'),
 			],
 			{ assets }
 		);
-		expect(result.config.assets).toEqual({ payload: bytes });
+		expect(result.config.assets).toEqual({ payload: bytes, onlyBytes: bytes });
 		expect(result.sources.global['assets.payload'].value).toBe(bytes);
 		expect(resolveSchemaConfigRoot(assets, result.config).payload).toBe(bytes);
+		expect(result.sources.global['assets.onlyBytes'].value).toEqual(bytes);
 		expect(result.errors.map(error => error.message)).toEqual([
 			'@config assets.label: invalid binary value',
-			'@config assets.onlyBytes: expected binary data',
+			'@config assets.onlyBytes: invalid base64 value',
 		]);
 	});
 });

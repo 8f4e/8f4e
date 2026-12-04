@@ -2,7 +2,7 @@ import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { expect, it, onTestFinished } from 'vitest';
 import { binConfigPlugin } from './index';
 
-it('resolves group-local strings without installing a viewer or changing their source', () => {
+it('resolves group-local binary values without installing a viewer or changing their source', () => {
 	const harness = createPluginTestHarness();
 	onTestFinished(harness.dispose);
 	const { store, state } = harness;
@@ -15,7 +15,7 @@ it('resolves group-local strings without installing a viewer or changing their s
 		],
 	});
 	const remove = harness.install(binConfigPlugin);
-	expect(state.editorConfigByGroupPath['']?.bin).toEqual({ kick: 'SGVsbG8h' });
+	expect(state.editorConfigByGroupPath['']?.bin).toEqual({ kick: Uint8Array.of(72, 101, 108, 108, 111, 33) });
 	expect(state.editorConfig.bin).toBeUndefined();
 	expect(insertedBlocks[0].gaps).toEqual([]);
 	remove();

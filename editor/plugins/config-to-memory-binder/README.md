@@ -7,7 +7,7 @@
 ; @bind bin.kick &player:buffer
 ```
 
-Native `Uint8Array` values are copied directly; source strings are interpreted as base64. The binding resolves group-local config in the owning scope or global
+Resolved binary `Uint8Array` values are copied directly. The binding resolves group-local config in the owning scope or global
 config regardless of namespace. Within a module, `&buffer` refers to its own declaration; qualified memory names
 and group aliases resolve relative to the owning group. Bare memory identifiers also work.
 

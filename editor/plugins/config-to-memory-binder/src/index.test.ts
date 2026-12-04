@@ -34,7 +34,7 @@ async function setup({ source = SOURCE, compile = true, schema = true } = {}) {
 			data: {
 				root: 'data',
 				scope: 'group',
-				schema: { type: 'object', additionalProperties: { oneOf: [{ type: 'string' }, { type: 'binary' }] } },
+				schema: { type: 'object', additionalProperties: { type: 'binary' } },
 			},
 		});
 	if (schema) registerSchema();
@@ -53,7 +53,7 @@ async function setup({ source = SOURCE, compile = true, schema = true } = {}) {
 		const { byteAddress, allocatedByteLength } = target(moduleId);
 		return [...bytes.slice(byteAddress, byteAddress + allocatedByteLength)];
 	};
-	const setConfig = (path: string, value: string) => store.setConfigValue('', path, value);
+	const setConfig = (path: string, value: string | Uint8Array) => store.setConfigValue('', path, value);
 	return {
 		...harness,
 		memory,
@@ -85,12 +85,12 @@ it.each([false, true])(
 		const test = await setup({ source });
 		test.memory[test.target('preview').byteAddress] = 42;
 		test.getMemoryBytes.mockClear();
-		test.setConfig('data.primary', 'EA8ODQ==');
+		test.setConfig('data.primary', Uint8Array.of(16, 15, 14, 13));
 		expect(test.read('player')).toEqual([16, 15, 14, 13]);
 		expect(test.read('preview')).toEqual([42, 8, 7, 0]);
 		expect(test.getMemoryBytes).toHaveBeenCalledOnce();
 		const revision = test.state.compilerInputRevision;
-		test.setConfig('data.primary', 'KComJQ==');
+		test.setConfig('data.primary', Uint8Array.of(40, 42, 38, 37));
 		expect(test.state.compilerInputRevision).toBe(referenced ? revision : revision + 1);
 		expect(test.read('player')).toEqual([40, 42, 38, 37]);
 		test.memory[test.target('player').byteAddress] = 99;
@@ -194,7 +194,7 @@ groupEnd`
 	);
 	const test = await setup({ source, schema: false });
 	test.store.registerConfigSchemas({
-		data: { root: 'data', schema: { type: 'object', additionalProperties: { type: 'string' } } },
+		data: { root: 'data', schema: { type: 'object', additionalProperties: { type: 'binary' } } },
 	});
 	expect(test.read('player')).toEqual([1, 2, 3, 4]);
 	expect(test.read('nested/player')).toEqual([1, 2, 3, 4]);
@@ -205,7 +205,7 @@ it('copies global and group-scoped config updates together after config resoluti
 		source: SOURCE.replaceAll('data.other', 'shared.other'),
 	});
 	test.store.registerConfigSchemas({
-		shared: { root: 'shared', schema: { type: 'object', additionalProperties: { type: 'string' } } },
+		shared: { root: 'shared', schema: { type: 'object', additionalProperties: { type: 'binary' } } },
 	});
 	expect(test.read('player')).toEqual([1, 2, 3, 4]);
 	expect(test.read('preview')).toEqual([9, 8, 7, 0]);
@@ -280,15 +280,15 @@ it('reports invalid config values and checks destination diagnostics against acc
 	);
 	const test = await setup({ source, compile: false });
 	const preview = test.block('preview');
+	expect(test.state.codeErrors['runtime-directives'].map(error => error.message)).toContain(
+		'@config data.bad: invalid base64 value'
+	);
 	const messages = () => test.state.codeErrors['config-to-memory-binder']?.map(error => error.message);
-	expect(messages()).toEqual([
-		"@bind: unknown config path 'data.missing'.",
-		"@bind: config 'data.bad' is not valid base64.",
-	]);
+	expect(messages()).toEqual(["@bind: unknown config path 'data.missing'.", "@bind: unknown config path 'data.bad'."]);
 	await test.publish();
 	expect(messages()).toEqual([
 		"@bind: unknown config path 'data.missing'.",
-		"@bind: config 'data.bad' is not valid base64.",
+		"@bind: unknown config path 'data.bad'.",
 		"@bind: memory target '&missing' not found.",
 	]);
 	expect(

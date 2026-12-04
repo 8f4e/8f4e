@@ -8,6 +8,16 @@ import type {
 
 type DirectiveArgumentWriter = Pick<ProjectTransactions, 'setDirectiveArguments'>;
 
+function encodeBase64(bytes: Uint8Array): string {
+	// Complete chunks must end on a base64 quantum to avoid padding before the final chunk.
+	const chunks: string[] = [];
+	const chunkSize = 12_288;
+	for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+		chunks.push(btoa(String.fromCharCode(...bytes.subarray(offset, offset + chunkSize))));
+	}
+	return chunks.join('');
+}
+
 function createConfigDirectiveProvider(projectTransactions: DirectiveArgumentWriter): EditorConfigProvider {
 	return {
 		diagnosticLabel: '@config',
@@ -29,14 +39,13 @@ function createConfigDirectiveProvider(projectTransactions: DirectiveArgumentWri
 			return { entries, errors };
 		},
 		write: (block, source, value) => {
-			if (value instanceof Uint8Array) return false;
 			const directive = block.parsedDirectives.find(record => record.sourceLineIndex === source.sourceLineIndex)!;
 			return projectTransactions.setDirectiveArguments([
 				{
 					codeBlock: block,
 					directive,
 					argumentIndex: 1,
-					value: String(value),
+					value: value instanceof Uint8Array ? encodeBase64(value) : String(value),
 				},
 			]);
 		},

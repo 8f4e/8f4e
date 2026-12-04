@@ -14,7 +14,7 @@ function setup(source: string) {
 			schema: {
 				type: 'object',
 				properties: { count: { type: 'number' } },
-				additionalProperties: { oneOf: [{ type: 'string' }, { type: 'binary' }] },
+				additionalProperties: { type: 'binary' },
 			},
 		},
 	});
@@ -100,9 +100,12 @@ noteEnd`);
 			],
 		});
 		expect(test.sizes()).toEqual(['; Config byte sizes', 'const EMPTY_SIZE 0']);
+		expect(test.state.codeErrors['runtime-directives'].map(error => error.message)).toContain(
+			'@config data.bad: invalid base64 value'
+		);
 		expect(test.state.codeErrors['config-size'].map(error => error.message)).toEqual([
-			expect.stringContaining('not valid base64'),
-			expect.stringContaining('must be a base64 string or binary data'),
+			"@size: unknown config path 'data.bad'.",
+			expect.stringContaining('must be binary data'),
 			expect.stringContaining('unknown config path'),
 			expect.stringContaining('requires a config path'),
 		]);
