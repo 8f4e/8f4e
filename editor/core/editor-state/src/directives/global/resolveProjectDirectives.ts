@@ -9,6 +9,7 @@ import type { StateManager } from '@8f4e/state-manager';
 import { createEditorConfigResolver } from '../../editor-config/resolveConfigEntries';
 import compareCodeBlocksByPosition from '../../project/blocks/compareCodeBlocksByPosition';
 import { isGeneratedEnvironmentBlock } from '../../project/generatedEnvironment';
+import { getDirectiveGroupPath } from '../../project/tree';
 import deepEqual from '../../utils/deepEqual';
 import { collectProjectRuntimeDirectives, type RuntimeDirectiveSource } from './collectProjectRuntimeDirectives';
 
@@ -17,8 +18,8 @@ function collectDirectiveSources(level: ProjectLevel): RuntimeDirectiveSource[] 
 		.filter(block => !isGeneratedEnvironmentBlock(block))
 		.sort(compareCodeBlocksByPosition)
 		.flatMap(block => {
-			if (!block.childLevel) return [{ block, groupPath: level.path }];
-			return [{ block, groupPath: block.childLevel.path }, ...collectDirectiveSources(block.childLevel)];
+			const source = { block, groupPath: getDirectiveGroupPath(block) };
+			return block.childLevel ? [source, ...collectDirectiveSources(block.childLevel)] : [source];
 		});
 }
 

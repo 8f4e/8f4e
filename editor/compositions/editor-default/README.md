@@ -163,7 +163,7 @@ Plot, scope, wave, meter, bars, watch, stack, switch, button, piano, slider, hex
 and dynamically imports their implementations. Wave matches `@wave`, `@wave2`, and `@wave4`;
 watch matches `@watch` and `@w`, and stack matches `@stack` and `@s`.
 MIDI input and binary configuration schemas load when raw `@config` or `@load` declarations for their respective
-namespaces appear, before their schemas are registered. The URL loader activates for `@load` and the config size
+namespaces appear, before their schemas are registered. The URL loader activates for `@load` or `@config load.*` and the config size
 plugin activates for `@size`. The registry supplies the canvas's navigator and live compiler getters to MIDI,
 and the compiler's live memory writer to control factories after importing them.
 The loader scans automatically after project changes, including typing, paste, undo/redo, URL and session loads.
@@ -175,7 +175,7 @@ Imports finish in the background; mounting and initial-project notifications do 
 The `plugins` option replaces the default feature set: pass `[]` to omit feature plugins, or a custom array to select and extend it. The compiler remains installed first. Use `initEditor` from editor-core for a composition without a compiler or with a different compiler plugin.
 Each editor installs and disposes its own plugin effects. See the [plugin contract](../../core/editor-core/README.md#plugins).
 
-`@8f4e/editor-plugin-url-loader` owns fetching, caching, loading-indicator lifecycle, and its read-only config provider.
+`@8f4e/editor-plugin-url-loader` owns the group-local base URL schema, fetching, caching, loading-indicator lifecycle, and its read-only config provider.
 `@8f4e/editor-plugin-config-size` contributes byte-size constants; the independent binder owns memory copies
 and receives a getter for live compiler memory bytes.
 

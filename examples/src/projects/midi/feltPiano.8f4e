@@ -1009,17 +1009,18 @@ module sampleBuffers
 use env
 int16[] piano ASSET_PIANO_SIZE/2
 ; @wave2 &piano count(piano)
-; @load bin.piano https://static.8f4e.com/assets/samples/piano/piano-48khz-16s.pcm
+; @config load.baseUrl https://static.8f4e.com/assets/samples/piano/
+; @load bin.piano piano-48khz-16s.pcm
 ; @size bin.piano ASSET_PIANO_SIZE
 ; @bind bin.piano &piano
 int16[] mezzo ASSET_MEZZO_SIZE/2
 ; @wave2 &mezzo count(mezzo)
-; @load bin.mezzo https://static.8f4e.com/assets/samples/piano/mezzo-48khz-16s.pcm
+; @load bin.mezzo mezzo-48khz-16s.pcm
 ; @size bin.mezzo ASSET_MEZZO_SIZE
 ; @bind bin.mezzo &mezzo
 int16[] forte ASSET_FORTE_SIZE/2
 ; @wave2 &forte count(forte)
-; @load bin.forte https://static.8f4e.com/assets/samples/piano/forte-48khz-16s.pcm
+; @load bin.forte forte-48khz-16s.pcm
 ; @size bin.forte ASSET_FORTE_SIZE
 ; @bind bin.forte &forte
 moduleEnd

@@ -1,5 +1,11 @@
 import type { CodeError, EditorPlugin } from '@8f4e/editor-core';
-import { isMemoryTarget, matchRuntimeDirectives, resolveConfigValue, walkProjectBlocks } from '@8f4e/editor-state';
+import {
+	getDirectiveGroupPath,
+	isMemoryTarget,
+	matchRuntimeDirectives,
+	resolveConfigValue,
+	walkProjectBlocks,
+} from '@8f4e/editor-state';
 import { getCodeBlockMemoryScope, type MemoryScope, resolveMemoryTarget } from '@8f4e/editor-state/memory';
 
 interface Target {
@@ -106,7 +112,7 @@ export function createConfigToMemoryBinderPlugin({
 				sourceErrors = [];
 				targetErrors = [];
 				for (const block of walkProjectBlocks(state.project.rootLevel)) {
-					const groupPath = block.childLevel?.path ?? block.projectPath;
+					const groupPath = getDirectiveGroupPath(block);
 					const scope: MemoryScope =
 						block.blockType === 'module' ? getCodeBlockMemoryScope(block) : { kind: 'project', groupPath };
 					for (const directive of matchRuntimeDirectives(block.parsedDirectives, [{ name: 'bind' }])) {

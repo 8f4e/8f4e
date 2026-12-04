@@ -222,6 +222,18 @@ it.each([false, true])(
 	}
 );
 
+it('registers URL loader configuration in an unopened group even before it contains a load', async () => {
+	const fetch = vi.fn();
+	vi.stubGlobal('fetch', fetch);
+	const { state, entries } = restoreSession('config load.baseUrl https://example.com/samples', true);
+	await vi.waitFor(() =>
+		expect(state.editorConfigByGroupPath['outer/inner']?.load).toEqual({ baseUrl: 'https://example.com/samples' })
+	);
+	expect(state.codeErrors['runtime-directives']).toEqual([]);
+	expect(entries.filter(entry => entry.load.mock.calls.length).map(entry => entry.id)).toEqual(['url-loader']);
+	expect(fetch).not.toHaveBeenCalled();
+});
+
 it.each([
 	['raw configuration', 'config textureRuntime.enabled true', { enabled: true }],
 	['a texture directive', 'texture &points 2 2 2', undefined],

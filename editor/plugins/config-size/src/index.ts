@@ -1,5 +1,6 @@
 import type { CodeError, EditorPlugin } from '@8f4e/editor-core';
 import {
+	getDirectiveGroupPath,
 	isLongDirectiveArgumentReference,
 	matchRuntimeDirectives,
 	resolveConfigValue,
@@ -18,7 +19,7 @@ export const configSizePlugin: EditorPlugin = {
 			const contributions: Record<ProjectGroupPath, string[]> = {};
 			const errors: CodeError[] = [];
 			for (const block of walkProjectBlocks(state.project.rootLevel)) {
-				const groupPath = block.childLevel?.path ?? block.projectPath;
+				const groupPath = getDirectiveGroupPath(block);
 				for (const { args, sourceLineIndex } of matchRuntimeDirectives(block.parsedDirectives, [{ name: 'size' }])) {
 					const [path, name] = args;
 					if (args.some(isLongDirectiveArgumentReference)) continue;

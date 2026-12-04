@@ -1,12 +1,13 @@
 import { parseProjectSource } from '@8f4e/compiler';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { resolveConfigSource, resolveConfigValue, serializeToProject } from '@8f4e/editor-state';
-import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { urlLoaderPlugin } from './index';
 
 const URL = 'https://example.com/kick.pcm';
 const OTHER = 'https://example.com/snare.pcm';
 
+beforeEach(() => vi.stubGlobal('document', { baseURI: 'https://editor.example/editor/index.html' }));
 afterEach(() => vi.unstubAllGlobals());
 
 function setup(text: string, registerSchema = true) {
@@ -172,4 +173,112 @@ it('reports failed or malformed loads without supplying a value', async () => {
 	);
 	expect(resolveConfigValue(test.state, '', 'data.missing')).toBeUndefined();
 	expect(network.fetch).toHaveBeenCalledOnce();
+});
+
+it('uses resolved URLs for request sharing, cache lookup and source serialization', async () => {
+	const network = deferredFetch();
+	const match = vi.fn().mockResolvedValue(undefined);
+	const put = vi.fn().mockResolvedValue(undefined);
+	vi.stubGlobal('caches', { open: vi.fn().mockResolvedValue({ match, put }) });
+	const base = 'https://example.com/samples';
+	const url = `${base}/kick.pcm`;
+	const test = setup(note(`; @config load.baseUrl ${base}`, '; @load data.kick kick.pcm', `; @load data.other ${url}`));
+	await network.wait(url);
+	expect(network.fetch).toHaveBeenCalledOnce();
+	expect(match).toHaveBeenCalledExactlyOnceWith(url);
+	network.finish(url, Uint8Array.of(1, 2));
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(1, 2)));
+	expect(resolveConfigValue(test.state, '', 'data.other')).toBe(resolveConfigValue(test.state, '', 'data.kick'));
+	expect(put).toHaveBeenCalledWith(url, expect.any(Response));
+	expect(serializeToProject(test.state).notes.find(block => block.code[0] === 'note assets')?.code).toContain(
+		'; @load data.kick kick.pcm'
+	);
+	expect(test.state.codeErrors['runtime-directives']).toEqual([]);
+});
+
+it('resolves group-local bases independently and uses the browser page when a group has none', async () => {
+	const network = deferredFetch();
+	const root = 'https://assets.example/root/kick.pcm';
+	const child = 'https://assets.example/child/kick.pcm';
+	const page = 'https://editor.example/editor/kick.pcm';
+	const test = setup(
+		`${note('; @config load.baseUrl https://assets.example/root/', '; @load data.kick kick.pcm')}
+entry main
+group nested
+; @config load.baseUrl https://assets.example/child
+; @load data.kick kick.pcm
+groupEnd
+group sibling
+; @load data.kick kick.pcm
+groupEnd
+entryEnd`
+	);
+	await Promise.all([network.wait(root), network.wait(child), network.wait(page)]);
+	expect(network.fetch).toHaveBeenCalledTimes(3);
+	network.finish(root, Uint8Array.of(1));
+	network.finish(child, Uint8Array.of(2));
+	network.finish(page, Uint8Array.of(3));
+	await vi.waitFor(() => {
+		expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(1));
+		expect(resolveConfigValue(test.state, 'nested', 'data.kick')).toEqual(Uint8Array.of(2));
+		expect(resolveConfigValue(test.state, 'sibling', 'data.kick')).toEqual(Uint8Array.of(3));
+	});
+});
+
+it('updates relative loads when the base changes, cancels stale requests and retains absolute loads', async () => {
+	const network = deferredFetch();
+	const first = 'https://assets.example/old/kick.pcm';
+	const second = 'https://assets.example/new/kick.pcm';
+	const absolute = 'https://other.example/other.pcm';
+	const test = setup(
+		note(
+			'; @config load.baseUrl https://assets.example/old',
+			'; @load data.kick kick.pcm',
+			`; @load data.other ${absolute}`
+		)
+	);
+	await Promise.all([network.wait(first), network.wait(absolute)]);
+	network.finish(absolute, Uint8Array.of(9));
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.other')).toEqual(Uint8Array.of(9)));
+	const retained = resolveConfigValue(test.state, '', 'data.other');
+	test.edit(
+		'; @config load.baseUrl https://assets.example/new',
+		'; @load data.kick kick.pcm',
+		`; @load data.other ${absolute}`
+	);
+	await network.wait(second);
+	expect(network.pending.get(first)?.signal.aborted).toBe(true);
+	network.finish(first, Uint8Array.of(1));
+	network.finish(second, Uint8Array.of(2));
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(2)));
+	const loaded = resolveConfigValue(test.state, '', 'data.kick');
+	test.edit(
+		'; @config load.baseUrl https://assets.example/new/',
+		'; @load data.kick ./kick.pcm',
+		`; @load data.other ${absolute}`
+	);
+	expect(resolveConfigValue(test.state, '', 'data.kick')).toBe(loaded);
+	expect(resolveConfigValue(test.state, '', 'data.other')).toBe(retained);
+	expect(network.fetch).toHaveBeenCalledTimes(3);
+});
+
+it('refreshes completed values when a base is removed and reports unresolvable relative URLs', async () => {
+	const network = deferredFetch();
+	const first = 'https://assets.example/kick.pcm';
+	const page = 'https://editor.example/editor/kick.pcm';
+	const test = setup(note('; @config load.baseUrl https://assets.example/', '; @load data.kick kick.pcm'));
+	await network.wait(first);
+	network.finish(first, Uint8Array.of(1));
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(1)));
+	test.edit('; @load data.kick kick.pcm');
+	expect(resolveConfigValue(test.state, '', 'data.kick')).toBeUndefined();
+	await network.wait(page);
+	network.finish(page, Uint8Array.of(2));
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(2)));
+	test.edit('; @config load.baseUrl http://[', '; @load data.kick kick.pcm');
+	expect(resolveConfigValue(test.state, '', 'data.kick')).toBeUndefined();
+	expect(test.state.codeErrors['runtime-directives'].map(error => error.message)).toContain(
+		"@load: cannot resolve URL 'kick.pcm'"
+	);
+	expect(network.fetch).toHaveBeenCalledTimes(2);
 });
