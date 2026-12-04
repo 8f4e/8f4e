@@ -1,4 +1,5 @@
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { EMPTY_DEFAULT_PROJECT } from '@8f4e/editor-state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createScreenshotPlugin } from './index';
 
@@ -81,7 +82,12 @@ describe('screenshot plugin', () => {
 		{ name: 'demo.wasm', expected: 'demo.png' },
 	])('uses the configured export name $name', async ({ name, expected }) => {
 		const test = setup();
-		test.state.editorConfig.export = { fileName: name };
+		if (name !== undefined) {
+			test.store.projectTransactions.load({
+				...EMPTY_DEFAULT_PROJECT,
+				notes: [{ id: 0, code: ['note settings', `; @config export.fileName ${name}`, 'noteEnd'] }],
+			});
+		}
 		test.takeScreenshot();
 		expect(test.showSaveFilePicker).toHaveBeenCalledWith({
 			suggestedName: expected,

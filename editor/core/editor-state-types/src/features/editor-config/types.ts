@@ -1,33 +1,35 @@
 import type { ProjectGroupPath } from '@8f4e/language-spec';
 import type { EditorCodeBlock, ParsedDirectiveRecord } from '../code-blocks/types';
 
-export interface JSONSchemaLike {
-	type?: 'object' | 'array' | 'string' | 'number' | 'integer' | 'boolean' | 'null' | 'binary';
-	format?: string;
+interface EditorConfigObjectSchema {
+	type: 'object';
 	properties?: Record<string, JSONSchemaLike>;
-	required?: readonly string[];
-	items?: JSONSchemaLike;
 	additionalProperties?: boolean | JSONSchemaLike;
+}
+
+interface EditorConfigScalarSchema {
+	type: 'string' | 'number' | 'integer' | 'boolean' | 'binary';
+	format?: string;
 	enum?: readonly unknown[];
-	oneOf?: readonly JSONSchemaLike[];
-	anyOf?: readonly JSONSchemaLike[];
 	minimum?: number;
 	pattern?: string;
 }
 
-export type EditorConfigPrimitiveValue = string | number | boolean;
-/** Native binary values are immutable by contract. Providers publish a new array when bytes change. */
-export type EditorConfigLeafValue = EditorConfigPrimitiveValue | Uint8Array;
-export type EditorConfigValue = EditorConfigLeafValue | EditorConfigObject | EditorConfigValue[];
-
-export interface EditorConfigObject {
-	[key: string]: EditorConfigValue | undefined;
+interface EditorConfigUnionSchema {
+	type?: undefined;
+	format?: string;
+	anyOf: readonly EditorConfigScalarSchema[];
 }
 
-export interface EditorConfig extends EditorConfigObject {
-	export?: EditorConfigObject & {
-		fileName?: string;
-	};
+/** A config path is either an object namespace or a leaf; alternatives describe only leaf values. */
+export type JSONSchemaLike = EditorConfigObjectSchema | EditorConfigScalarSchema | EditorConfigUnionSchema;
+
+/** Native binary values are immutable by contract. Providers publish a new array when bytes change. */
+export type EditorConfigLeafValue = string | number | boolean | Uint8Array;
+export type EditorConfigValue = EditorConfigLeafValue | EditorConfig;
+
+export interface EditorConfig {
+	[key: string]: EditorConfigValue | undefined;
 }
 
 /** The provider and source location supplying an effective, resolved config value. */

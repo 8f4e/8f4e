@@ -29,13 +29,7 @@ export {
 export { default as getExportBaseName } from './editor-config/getExportBaseName';
 export { resolveConfigSource } from './editor-config/resolveConfigSource';
 export { resolveConfigValue } from './editor-config/resolveConfigValue';
-export {
-	collectSchemaConfigPaths,
-	getSchemaForConfigPath,
-	resolveSchemaConfigRoot,
-	resolveSchemaConfigValue,
-	type SchemaConfigValueResolution,
-} from './editor-config/schemaValidator';
+export { resolveSchemaConfigRoot } from './editor-config/schemaValidator';
 export type { EditorStateStore } from './initializeEditorState';
 export { default } from './initializeEditorState';
 export type { ResolveCodeBlockDragTargetsEvent } from './input/blockDragging';

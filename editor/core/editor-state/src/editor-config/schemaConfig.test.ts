@@ -204,7 +204,7 @@ describe('editor config schema contributions', () => {
 				properties: {
 					label: { type: 'string' },
 					onlyBytes: { type: 'binary' },
-					payload: { oneOf: [{ type: 'string' }, { type: 'binary' }] },
+					payload: { anyOf: [{ type: 'string' }, { type: 'binary' }] },
 				},
 			},
 			defaults: { payload: Uint8Array.of(0) },
@@ -235,7 +235,7 @@ describe('editor config schema contributions', () => {
 		const decode = vi.fn(() => bytes);
 		const result = resolveSchemaConfigValue(
 			entry('assets.payload', 'AQID'),
-			{ oneOf: [{ type: 'integer' }, { type: 'binary' }] },
+			{ anyOf: [{ type: 'integer' }, { type: 'binary' }] },
 			decode
 		);
 		expect(result).toEqual({ value: bytes });

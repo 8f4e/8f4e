@@ -216,6 +216,7 @@ The first registration owns its root and descendants. Duplicate IDs and overlapp
 Root names can be dotted paths; reads and authored values use the same path segments. Object schemas must declare
 their supported descendant properties, or supply a typed `additionalProperties` schema for open maps. Undeclared
 paths are reported as unknown rather than stored as unvalidated strings.
+Each path is either an object namespace or a leaf; `anyOf` describes alternative leaf types such as number or string.
 Register a plugin's schemas during setup and use the returned function to release them on disposal.
 The editor registers built-in schemas during setup before host and plugin contributions, using the same rule.
 Editor-state keeps the schema registry private; consumers read global resolved values in `state.editorConfig`.

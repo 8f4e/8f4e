@@ -511,8 +511,8 @@ it if they want project source to supply configuration.
 
 - Web-ui contributes the schemas and validation for `font` and color overrides. Editor-state resolves values
   contributed by registered config providers against the same generic configuration schema registry.
-  `resolveSchemaConfigValue(entry, schema)` validates and normalizes a provider value in a single pass,
-  returning either `{ value }` or `{ message }` for a diagnostic.
+  Each schema path is either an object namespace or a leaf; alternative leaf types can be described with `anyOf`.
+  Invalid provider values produce diagnostics.
 - Providers can contribute authored strings or native `Uint8Array` values. A schema with `type: 'binary'`
   resolves a base64 string into a byte array or accepts an existing array unchanged. Resolved binary values are opaque
   leaves: providers and consumers must not mutate published arrays. Publish a new array to signal a change;
