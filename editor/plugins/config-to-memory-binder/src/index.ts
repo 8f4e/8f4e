@@ -14,7 +14,7 @@ interface Target {
 	memoryId: string;
 }
 
-interface Binding {
+interface Binding extends Target {
 	targetKey: string;
 	data?: Uint8Array;
 }
@@ -41,18 +41,16 @@ export function createConfigToMemoryBinderPlugin({
 			const diagnostics = createCodeErrorContribution(store, 'config-to-memory-binder');
 			let waitingForProjectCompile = state.compiler.result.inputRevision !== state.compilerInputRevision;
 			let bindings = new Map<string, Binding>();
-			let targets = new Map<string, Target>();
-			let resolvedLayout: ReturnType<typeof resolveMemoryLayout>;
 			let appliedLayoutSignature: string | undefined;
 			let sourceErrors: CodeError[] = [];
-			let targetErrors: { targetKey: string; error: CodeError }[] = [];
+			let targetErrors: { target: Target; error: CodeError }[] = [];
 
 			function resolveMemoryLayout() {
 				const { memoryGeneration } = state.compiler.result;
 				if (memoryGeneration === null) return;
 				const destinations = new Map<string, Destination | undefined>();
-				for (const [key, { scope, memoryId }] of targets) {
-					destinations.set(key, resolveMemoryTarget(state, scope, memoryId)?.memory);
+				for (const { targetKey, scope, memoryId } of bindings.values()) {
+					destinations.set(targetKey, resolveMemoryTarget(state, scope, memoryId)?.memory);
 				}
 				const signature = JSON.stringify([
 					memoryGeneration,
@@ -66,7 +64,7 @@ export function createConfigToMemoryBinderPlugin({
 
 			function syncMemory(changed?: readonly Binding[]) {
 				if (waitingForProjectCompile) return;
-				const layout = (resolvedLayout ??= resolveMemoryLayout());
+				const layout = resolveMemoryLayout();
 				if (!layout) {
 					appliedLayoutSignature = undefined;
 					return;
@@ -96,10 +94,10 @@ export function createConfigToMemoryBinderPlugin({
 				if (
 					!waitingForProjectCompile &&
 					state.compiler.result.inputRevision === state.compilerInputRevision &&
-					resolvedLayout
+					state.compiler.result.memoryGeneration !== null
 				) {
-					for (const { targetKey, error } of targetErrors) {
-						if (!resolvedLayout.destinations.get(targetKey)) errors.push(error);
+					for (const { target, error } of targetErrors) {
+						if (!resolveMemoryTarget(state, target.scope, target.memoryId)) errors.push(error);
 					}
 				}
 				diagnostics.update(errors);
@@ -107,7 +105,6 @@ export function createConfigToMemoryBinderPlugin({
 
 			function syncBindings() {
 				const next = new Map<string, Binding>();
-				const nextTargets = new Map<string, Target>();
 				const changed: Binding[] = [];
 				sourceErrors = [];
 				targetErrors = [];
@@ -134,18 +131,13 @@ export function createConfigToMemoryBinderPlugin({
 						const data = value instanceof Uint8Array ? value : undefined;
 						if (value === undefined) sourceErrors.push(error(`@bind: unknown config path '${path}'.`));
 						else if (!data) sourceErrors.push(error(`@bind: config '${path}' must be binary data.`));
-						else targetErrors.push({ targetKey: id, error: error(`@bind: memory target '${address}' not found.`) });
+						else targetErrors.push({ target, error: error(`@bind: memory target '${address}' not found.`) });
 						if (next.has(key)) continue;
 						const previous = bindings.get(key);
-						const binding = previous && previous.data === data ? previous : { targetKey: id, data };
+						const binding = { ...target, targetKey: id, data };
 						next.set(key, binding);
-						nextTargets.set(id, target);
-						if (binding !== previous) changed.push(binding);
+						if (!previous || previous.data !== data) changed.push(binding);
 					}
-				}
-				if (nextTargets.size !== targets.size || [...nextTargets.keys()].some(key => !targets.has(key))) {
-					targets = nextTargets;
-					resolvedLayout = undefined;
 				}
 				bindings = next;
 				syncMemory(changed);
@@ -154,13 +146,11 @@ export function createConfigToMemoryBinderPlugin({
 
 			function onProjectWillReplace() {
 				waitingForProjectCompile = true;
-				resolvedLayout = undefined;
 				appliedLayoutSignature = undefined;
 			}
 
 			function onCompilerResult() {
 				waitingForProjectCompile = false;
-				resolvedLayout = undefined;
 				syncMemory();
 				publishErrors();
 			}
@@ -176,8 +166,6 @@ export function createConfigToMemoryBinderPlugin({
 				store.unsubscribe('compilerInputRevision', publishErrors);
 				store.unsubscribe('compiler.result', onCompilerResult);
 				bindings.clear();
-				targets.clear();
-				resolvedLayout = undefined;
 				diagnostics.dispose();
 			};
 		},
