@@ -1192,5 +1192,11 @@
 		"version": "15.1.0",
 		"benchmark": "hymnToAurora.8f4e",
 		"emittedBytes": 6048
+	},
+	{
+		"commit": "22216d40191d6511012a897a375d3cd5d2131438",
+		"version": "15.1.1",
+		"benchmark": "hymnToAurora.8f4e",
+		"emittedBytes": 6048
 	}
 ]
