@@ -115,13 +115,10 @@ export function matchRuntimeDirectives(
 	records: readonly ParsedDirectiveRecord[],
 	definitions: readonly { name: string; aliases?: readonly string[] }[]
 ): ParsedDirectiveRecord[] {
-	const definitionEntries = definitions.flatMap(definition =>
-		[definition.name, ...(definition.aliases ?? [])].map(name => [name, definition] as const)
-	);
-	const definitionsByName = new Map(definitionEntries);
-
 	return records.flatMap(record => {
-		const definition = definitionsByName.get(record.name);
+		const definition = definitions.findLast(
+			definition => definition.name === record.name || definition.aliases?.includes(record.name)
+		);
 		if (!definition || record.args.some(isLongDirectiveArgumentReference)) {
 			return [];
 		}

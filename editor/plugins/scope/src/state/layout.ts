@@ -5,7 +5,7 @@ import {
 	prepareNumericRead,
 } from '@8f4e/editor-state/memory';
 import type { CodeBlockLayoutContext, EditorCodeBlock, EditorLayoutRegistry, State } from '@8f4e/editor-state-types';
-import type { ScopeDirectiveReader } from '../helpers/data';
+import { readScopeDirectives } from '../helpers/data';
 import type { Scope } from '../types';
 import { createScopeHistory, resizeScopeHistory } from './history';
 
@@ -13,8 +13,7 @@ const HEIGHT_IN_ROWS = 8;
 
 export function registerScopePreparation(
 	layout: EditorLayoutRegistry,
-	scopesByBlock: WeakMap<EditorCodeBlock, Scope[]>,
-	readScopeDirectives: ScopeDirectiveReader
+	scopesByBlock: WeakMap<EditorCodeBlock, Scope[]>
 ) {
 	const contribution = layout.createContribution();
 	const request = ({ codeBlock }: CodeBlockLayoutContext) => {

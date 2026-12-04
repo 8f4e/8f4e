@@ -127,6 +127,13 @@ describe('matchRuntimeDirectives', () => {
 		expect(records[0].isTrailing).toBe(true);
 	});
 
+	it('uses the last matching definition when definitions overlap', () => {
+		const records = parseDirectiveRecords(['; @w value']);
+		expect(matchRuntimeDirectives(records, [...definitions, { name: 'other', aliases: ['w'] }])).toEqual([
+			{ ...records[0], name: 'other' },
+		]);
+	});
+
 	it.each(['; @plot buffer 4', 'push 1 ; @plot buffer 4'])(
 		'accepts standalone and trailing directives uniformly: %s',
 		line => {

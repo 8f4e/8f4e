@@ -1,13 +1,10 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
 import { createCodeErrorContribution, walkProjectBlocks } from '@8f4e/editor-state';
 import type { CodeError } from '@8f4e/editor-state-types';
-import type { ScopeDirectiveReader } from '../helpers/data';
+import { readScopeDirectives } from '../helpers/data';
 
 /** Report unsupported rates from source, independently of compiler readiness and widget layout. */
-export function registerScopeErrors(
-	store: EditorPluginContext['store'],
-	readScopeDirectives: ScopeDirectiveReader
-): () => void {
+export function registerScopeErrors(store: EditorPluginContext['store']): () => void {
 	const state = store.getState();
 	const diagnostics = createCodeErrorContribution(store, 'scope');
 	const refresh = () => {
