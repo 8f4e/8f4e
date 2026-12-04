@@ -144,7 +144,7 @@ export function createLazyPluginRegistry({
 		{
 			id: 'url-loader',
 			scope: 'project',
-			matches: directives => hasDirective(directives, 'load'),
+			matches: directives => hasDirective(directives, 'load') || hasConfig(directives, 'load'),
 			load: () => import('@8f4e/editor-plugin-url-loader').then(module => module.urlLoaderPlugin),
 		},
 		{

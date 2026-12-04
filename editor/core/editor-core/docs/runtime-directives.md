@@ -149,6 +149,7 @@ Supported paths:
 - `color.<path>` - editor base palette color. See [Color Paths](./color-paths.md) for the full list of color paths.
 - `export.fileName` - base file name used by editor export actions.
 - `bin.<id>` - group-local binary data, embedded as base64 in source or supplied as native bytes by `@load`.
+- `load.baseUrl` - optional group-local base directory for relative URLs in `@load`.
 - `keyboard.keyCodeMemory` / `keyboard.keyPressedMemory` - memory ids for browser keyboard state.
 - `midi.inputs.<id>.port` / `midi.inputs.<id>.callback` - browser MIDI input bindings.
 - `textureRuntime.enabled` / `textureRuntime.entry` - opt-in execution once per editor frame, independent of texture display.
@@ -644,8 +645,24 @@ contents as a read-only native byte array. The destination path must be accepted
 ; @load bin.kick https://example.com/samples/drums/kick.pcm
 ```
 
-The loader downloads every active declaration, sharing requests for identical URLs and using CacheStorage
-when available. Relative URLs are resolved by the browser. The downloaded data is not embedded in serialized
+Several loads can share a directory declared with the loader's configuration schema:
+
+```txt
+; @config load.baseUrl https://example.com/samples
+; @load bin.kick drums/kick.pcm
+; @load bin.snare drums/snare.pcm
+```
+
+The base directory is local to the root or group that declares it; nested groups do not inherit it.
+Both `https://example.com/samples` and `https://example.com/samples/` resolve the kick URL to
+`https://example.com/samples/drums/kick.pcm`. Relative base directories resolve against the browser page's
+base URL. With no configured base, relative loads also resolve against the browser page. Root-relative
+paths begin at the configured base's origin (or the page's origin without a base). Absolute URLs are independent
+of the configured base. Standard URL resolution applies to dot segments such as `../`.
+
+The loader downloads every active declaration, sharing requests and CacheStorage lookups by the resolved URL.
+Changing the base updates relative loads and cancels requests no longer referenced; unchanged URLs retain their downloads.
+The downloaded data is not embedded in serialized
 project source. Normal config scope and precedence apply; a `@hex` widget can view the value but not edit it.
 No memory binding or size constant is created implicitly.
 
