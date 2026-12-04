@@ -7,30 +7,10 @@ export interface HexEditorState {
 	focusTarget: GapFocusHandle;
 	directive: ParsedDirectiveRecord;
 	writable: boolean;
-	encoded: string;
 	bytes: Uint8Array;
 	selected: number;
 	firstRow: number;
 	pendingDigit?: number;
-}
-
-export function decodeBytes(encoded: string): Uint8Array | undefined {
-	try {
-		const decoded = atob(encoded);
-		const bytes = new Uint8Array(decoded.length);
-		for (let index = 0; index < bytes.length; index++) bytes[index] = decoded.charCodeAt(index);
-		return bytes;
-	} catch {
-		return undefined;
-	}
-}
-
-export function encodeBytes(bytes: Uint8Array): string {
-	const parts: string[] = [];
-	for (let offset = 0; offset < bytes.length; offset += 8192) {
-		parts.push(String.fromCharCode(...bytes.subarray(offset, offset + 8192)));
-	}
-	return btoa(parts.join(''));
 }
 
 export function totalRows(editor: HexEditorState): number {

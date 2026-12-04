@@ -1,4 +1,5 @@
 import type { EditorConfig, EditorConfigValue } from '@8f4e/editor-state-types';
+import isPlainObject from '../utils/isPlainObject';
 
 export function setPathValue(target: Record<string, unknown>, path: string, value: EditorConfigValue): void {
 	const segments = path.split('.');
@@ -9,14 +10,14 @@ export function setPathValue(target: Record<string, unknown>, path: string, valu
 		const segment = segments[i];
 		const existing = current[segment];
 
-		if (!existing || typeof existing !== 'object' || Array.isArray(existing)) {
+		if (!isPlainObject(existing)) {
 			const next: Record<string, unknown> = {};
 			current[segment] = next;
 			current = next;
 			continue;
 		}
 
-		current = existing as Record<string, unknown>;
+		current = existing;
 	}
 
 	current[leafSegment] = value;

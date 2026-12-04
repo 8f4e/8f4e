@@ -1,7 +1,7 @@
 # Config Size
 
-`configSizePlugin` interprets a resolved string config value as base64 and contributes its decoded
-byte length to the generated constants in the owning project group.
+`configSizePlugin` contributes the byte length of a resolved binary config value
+to the generated constants in the owning project group.
 
 ```
 ; @size bin.kick KICK_SIZE

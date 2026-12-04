@@ -1,6 +1,6 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
 
-/** Registers the group-local namespace for binary config strings. */
+/** Registers the group-local namespace for binary config values. */
 export const binConfigPlugin: EditorPlugin = {
 	id: 'bin-config',
 	setup: ({ store }) =>
@@ -8,7 +8,11 @@ export const binConfigPlugin: EditorPlugin = {
 			bin: {
 				root: 'bin',
 				scope: 'group',
-				schema: { type: 'object', properties: {}, additionalProperties: { type: 'string' } },
+				schema: {
+					type: 'object',
+					properties: {},
+					additionalProperties: { type: 'binary' },
+				},
 			},
 		}),
 };

@@ -141,3 +141,77 @@ it('reports provider-specific validation diagnostics and exposes read-only value
 	registration.dispose();
 	expect(state.codeErrors['runtime-directives']).toEqual([]);
 });
+
+it('retains native values by reference, publishes replacements and leaves serialized source unchanged', () => {
+	const { store, state, load } = setup();
+	store.registerConfigSchemas({ binary: { root: 'binary', schema: { type: 'binary' } } });
+	let bytes = Uint8Array.of(10, 20, 30);
+	const provider = store.registerConfigProvider('binary-provider', {
+		diagnosticLabel: '@binary',
+		collect: ({ directives }) => ({
+			entries: directives
+				.filter(d => d.name === 'binary')
+				.map(d => ({ path: d.args[0], value: bytes, sourceLineIndex: d.sourceLineIndex })),
+		}),
+		write: (_block, _source, value) => {
+			bytes = value as Uint8Array;
+			provider.refresh();
+			return true;
+		},
+	});
+	load('note native\n; @binary binary\nnoteEnd');
+	const original = serializeToProject(state);
+	const revision = state.compilerInputRevision;
+	const projectRevision = state.projectChange.revision;
+	expect(resolveConfigValue(state, '', 'binary')).toBe(bytes);
+	expect(resolveConfigSource(state, '', 'binary')?.value).toBe(bytes);
+	expect(resolveConfigValue(state, '', 'binary.0')).toBeUndefined();
+	const changed = vi.fn();
+	store.subscribe('editorConfigSources', changed);
+	provider.refresh();
+	expect(changed).not.toHaveBeenCalled();
+	const replacement = bytes.slice();
+	expect(store.setConfigValue('', 'binary', replacement)).toBe(true);
+	expect(changed).toHaveBeenCalledOnce();
+	expect(resolveConfigValue(state, '', 'binary')).toBe(replacement);
+	expect(resolveConfigSource(state, '', 'binary')?.value).toBe(replacement);
+	expect(store.setConfigValue('', 'binary', replacement)).toBe(false);
+	expect(serializeToProject(state)).toEqual(original);
+	expect(state.compilerInputRevision).toBe(revision);
+	expect(state.projectChange.revision).toBe(projectRevision);
+	store.unsubscribe('editorConfigSources', changed);
+	provider.dispose();
+});
+
+it('decodes shared authored binary strings once and retains their identity across config resolutions', () => {
+	const { store, state, load } = setup();
+	store.registerConfigSchemas({
+		assets: { root: 'assets', schema: { type: 'object', additionalProperties: { type: 'binary' } } },
+	});
+	const provider = registerLocalProvider(store);
+	const decode = vi.spyOn(globalThis, 'atob');
+	onTestFinished(() => decode.mockRestore());
+	load('note authored\n; @local AQID assets.kick\n; @local AQID assets.snare\nnoteEnd');
+	const first = resolveConfigValue(state, '', 'assets.kick');
+	expect(first).toEqual(Uint8Array.of(1, 2, 3));
+	expect(resolveConfigValue(state, '', 'assets.snare')).toBe(first);
+	expect(resolveConfigSource(state, '', 'assets.kick')?.value).toBe(first);
+	expect(decode).toHaveBeenCalledOnce();
+	const changes = vi.fn();
+	store.subscribe('editorConfigSources', changes);
+	provider.refresh();
+	const block = state.project.rootLevel.blocks.find(block => block.name === 'authored')!;
+	const code = [...block.code];
+	store.projectTransactions.apply({
+		updates: [{ codeBlock: block, code: [...code.slice(0, -1), '; comment', 'noteEnd'] }],
+	});
+	expect(decode).toHaveBeenCalledOnce();
+	expect(changes).not.toHaveBeenCalled();
+	expect(resolveConfigValue(state, '', 'assets.kick')).toBe(first);
+	store.projectTransactions.apply({ updates: [{ codeBlock: block, code: ['note authored', 'noteEnd'] }] });
+	store.projectTransactions.apply({ updates: [{ codeBlock: block, code }] });
+	expect(decode).toHaveBeenCalledTimes(2);
+	expect(resolveConfigValue(state, '', 'assets.kick')).not.toBe(first);
+	store.unsubscribe('editorConfigSources', changes);
+	provider.dispose();
+});

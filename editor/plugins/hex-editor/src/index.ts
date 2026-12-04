@@ -10,20 +10,10 @@ import type {
 } from '@8f4e/editor-state-types';
 import { INPUT_LAYERS } from '@8f4e/editor-state-types';
 import { drawHexEditor } from './draw';
-import {
-	COLUMNS,
-	decodeBytes,
-	encodeBytes,
-	getColumns,
-	type HexEditorState,
-	maxFirstRow,
-	ROWS,
-	scrollToRow,
-	selectByte,
-} from './model';
+import { COLUMNS, getColumns, type HexEditorState, maxFirstRow, ROWS, scrollToRow, selectByte } from './model';
 import { type HexWidget, prepareHexPresentation } from './presentation';
 
-type ResolvedHexEditor = { writable: boolean; encoded: string; bytes: Uint8Array } | { error: string };
+type ResolvedHexEditor = { writable: boolean; bytes: Uint8Array } | { error: string };
 
 export const hexEditorPlugin: EditorPlugin = {
 	id: 'hex-editor',
@@ -32,27 +22,17 @@ export const hexEditorPlugin: EditorPlugin = {
 		const editorsByBlock = new WeakMap<EditorCodeBlock, HexEditorState[]>();
 		const widgetsByBlock = new WeakMap<EditorCodeBlock, HexWidget[]>();
 		const contribution = layout.createContribution();
-		const decoded = new Map<string, Uint8Array | undefined>();
 		const refreshPresentation = (block: EditorCodeBlock, editor: HexEditorState) => {
 			const widget = widgetsByBlock.get(block)?.find(widget => widget.editor === editor);
 			if (widget) widget.presentation = prepareHexPresentation(editor, widget.presentation.width, state.viewport);
 		};
-		const readEditor = (
-			codeBlock: EditorCodeBlock,
-			directive: ParsedDirectiveRecord,
-			retained?: HexEditorState
-		): ResolvedHexEditor => {
+		const readEditor = (codeBlock: EditorCodeBlock, directive: ParsedDirectiveRecord): ResolvedHexEditor => {
 			const [path] = directive.args;
 			if (directive.args.length !== 1) return { error: '@hex requires a config path.' };
 			const source = resolveConfigSource(state, codeBlock.childLevel?.path ?? codeBlock.projectPath, path);
 			if (!source) return { error: `@hex: unknown config path '${path}'.` };
-			if (typeof source.value !== 'string') return { error: `@hex: config '${path}' must be a string.` };
-			const encoded = source.value;
-			if (!decoded.has(encoded))
-				decoded.set(encoded, retained?.encoded === encoded ? retained.bytes : decodeBytes(encoded));
-			const bytes = decoded.get(encoded);
-			if (!bytes) return { error: `@hex: config '${path}' is not valid base64.` };
-			return { writable: source.writable, encoded, bytes };
+			if (!(source.value instanceof Uint8Array)) return { error: `@hex: config '${path}' must be binary data.` };
+			return { writable: source.writable, bytes: source.value };
 		};
 		const refreshErrors = () => {
 			const errors: CodeError[] = [];
@@ -77,12 +57,12 @@ export const hexEditorPlugin: EditorPlugin = {
 				const [path] = directive.args;
 				const index = previous.findIndex(editor => editor.directive.args[0] === path);
 				const retained = index === -1 ? undefined : previous.splice(index, 1)[0];
-				const result = readEditor(codeBlock, directive, retained);
+				const result = readEditor(codeBlock, directive);
 				if ('error' in result || !result.bytes.length) continue;
-				const { writable, encoded, bytes } = result;
-				const changed = retained?.encoded !== encoded;
+				const { writable, bytes } = result;
+				const changed = retained?.bytes !== bytes;
 				const editor = retained ?? { focusTarget: Symbol('hex'), selected: 0, firstRow: 0 };
-				const updated: HexEditorState = Object.assign(editor, { directive, writable, bytes, encoded });
+				const updated: HexEditorState = Object.assign(editor, { directive, writable, bytes });
 				if (changed) {
 					selectByte(updated, updated.selected);
 					refreshPresentation(codeBlock, updated);
@@ -105,7 +85,6 @@ export const hexEditorPlugin: EditorPlugin = {
 			});
 		};
 		const refreshConfig = () => {
-			decoded.clear();
 			for (const codeBlock of state.project.activeLevel.blocks) prepareBlock(codeBlock);
 			refreshErrors();
 		};
@@ -146,11 +125,7 @@ export const hexEditorPlugin: EditorPlugin = {
 			if (editor.bytes[editor.selected] === value) return;
 			const bytes = editor.bytes.slice();
 			bytes[editor.selected] = value;
-			store.setConfigValue(
-				codeBlock.childLevel?.path ?? codeBlock.projectPath,
-				editor.directive.args[0],
-				encodeBytes(bytes)
-			);
+			store.setConfigValue(codeBlock.childLevel?.path ?? codeBlock.projectPath, editor.directive.args[0], bytes);
 		};
 
 		let pendingEditor: { block: EditorCodeBlock; editor: HexEditorState } | undefined;

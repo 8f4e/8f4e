@@ -17,7 +17,7 @@ import type {
 import { type ProjectObjectModel, ROOT_PROJECT_GROUP_PATH } from '@8f4e/language-spec';
 import type { StateManager } from '@8f4e/state-manager';
 import { planDirectiveArgumentEdits } from '../directives/editing/planDirectiveArgumentEdits';
-import resolveProjectDirectives from '../directives/global/resolveProjectDirectives';
+import createProjectDirectiveResolver from '../directives/global/resolveProjectDirectives';
 import { LongDirectiveArguments } from '../directives/longDirectiveArguments';
 import type { LayoutCoordinator } from '../layout/blockLayoutCoordinator';
 import {
@@ -68,6 +68,7 @@ export function createProjectTransactionService(
 	let active = false;
 	let configPending = false;
 	let environmentPending = false;
+	const resolveProjectDirectives = createProjectDirectiveResolver();
 
 	const materializeEnvironment = (mutation: Mutation) => {
 		if (!projectLoaded) return;

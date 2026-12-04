@@ -5,7 +5,9 @@ import type {
 } from '@8f4e/editor-state-types';
 import { describe, expect, it, vi } from 'vitest';
 import type { ProvidedConfigEntry } from './configProviders';
-import { resolveEditorConfigEntries } from './resolveConfigEntries';
+import { createEditorConfigResolver } from './resolveConfigEntries';
+
+const resolveEditorConfigEntries = createEditorConfigResolver();
 
 function entry(path: string, value: string): ProvidedConfigEntry {
 	return {

@@ -106,7 +106,9 @@ it('loads embedded data independently and defers the hex editor until its group 
 	);
 	const storage = entries.find(entry => entry.id === 'bin-config')!;
 	const hex = entries.find(entry => entry.id === 'hex-editor')!;
-	await vi.waitFor(() => expect(state.editorConfigByGroupPath['outer/inner']?.bin).toEqual({ kick: 'AQIDBA==' }));
+	await vi.waitFor(() =>
+		expect(state.editorConfigByGroupPath['outer/inner']?.bin).toEqual({ kick: Uint8Array.of(1, 2, 3, 4) })
+	);
 	expect(storage.load).toHaveBeenCalledOnce();
 	expect(hex.load).not.toHaveBeenCalled();
 	events.dispatch('openProjectGroup', { codeBlock: outer });
@@ -126,7 +128,9 @@ it('loads a visible hex editor and its config schema regardless of load order', 
 
 it('loads config-to-memory-binder bindings in unopened groups independently of the hex editor', async () => {
 	const { entries, state } = restoreSession('config bin.kick AQIDBA==\n; @bind bin.kick &points', true);
-	await vi.waitFor(() => expect(state.editorConfigByGroupPath['outer/inner']?.bin).toEqual({ kick: 'AQIDBA==' }));
+	await vi.waitFor(() =>
+		expect(state.editorConfigByGroupPath['outer/inner']?.bin).toEqual({ kick: Uint8Array.of(1, 2, 3, 4) })
+	);
 	await vi.waitFor(() =>
 		expect(entries.find(entry => entry.id === 'config-to-memory-binder')!.load).toHaveBeenCalledOnce()
 	);

@@ -9,7 +9,6 @@ interface Target {
 
 interface Binding {
 	targetKey: string;
-	encoded?: string;
 	data?: Uint8Array;
 }
 
@@ -18,22 +17,11 @@ interface Destination {
 	allocatedByteLength: number;
 }
 
-function decodeBase64(value: string): Uint8Array | undefined {
-	try {
-		const decoded = atob(value);
-		const bytes = new Uint8Array(decoded.length);
-		for (let index = 0; index < bytes.length; index++) bytes[index] = decoded.charCodeAt(index);
-		return bytes;
-	} catch {
-		return undefined;
-	}
-}
-
 function targetKey({ scope, memoryId }: Target): string {
 	return JSON.stringify([scope.kind, scope.kind === 'module' ? scope.moduleId : scope.groupPath, memoryId]);
 }
 
-/** Copy resolved binary config strings into declared runtime memory ranges. */
+/** Copy resolved binary config values into declared runtime memory ranges. */
 export function createConfigToMemoryBinderPlugin({
 	getMemoryBytes,
 }: {
@@ -115,12 +103,8 @@ export function createConfigToMemoryBinderPlugin({
 				const next = new Map<string, Binding>();
 				const nextTargets = new Map<string, Target>();
 				const changed: Binding[] = [];
-				const decoded = new Map<string, Uint8Array | undefined>();
 				sourceErrors = [];
 				targetErrors = [];
-				for (const binding of bindings.values()) {
-					if (binding.encoded !== undefined) decoded.set(binding.encoded, binding.data);
-				}
 				for (const block of walkProjectBlocks(state.project.rootLevel)) {
 					const groupPath = block.childLevel?.path ?? block.projectPath;
 					const scope: MemoryScope =
@@ -141,16 +125,13 @@ export function createConfigToMemoryBinderPlugin({
 						const id = targetKey(target);
 						const key = JSON.stringify([id, groupPath, path]);
 						const value = resolveConfigValue(state, groupPath, path);
-						const encoded = typeof value === 'string' ? value : undefined;
-						if (encoded !== undefined && !decoded.has(encoded)) decoded.set(encoded, decodeBase64(encoded));
-						const data = encoded === undefined ? undefined : decoded.get(encoded);
+						const data = value instanceof Uint8Array ? value : undefined;
 						if (value === undefined) sourceErrors.push(error(`@bind: unknown config path '${path}'.`));
-						else if (encoded === undefined) sourceErrors.push(error(`@bind: config '${path}' must be a string.`));
-						else if (!data) sourceErrors.push(error(`@bind: config '${path}' is not valid base64.`));
+						else if (!data) sourceErrors.push(error(`@bind: config '${path}' must be binary data.`));
 						else targetErrors.push({ targetKey: id, error: error(`@bind: memory target '${address}' not found.`) });
 						if (next.has(key)) continue;
 						const previous = bindings.get(key);
-						const binding = previous && previous.encoded === encoded ? previous : { targetKey: id, encoded, data };
+						const binding = previous && previous.data === data ? previous : { targetKey: id, data };
 						next.set(key, binding);
 						nextTargets.set(id, target);
 						if (binding !== previous) changed.push(binding);

@@ -1,8 +1,8 @@
 import type {
 	EditorConfig,
 	EditorConfigEntry,
+	EditorConfigLeafValue,
 	EditorConfigObject,
-	EditorConfigPrimitiveValue,
 	EditorConfigSchemaContribution,
 	JSONSchemaLike,
 	State,
@@ -10,11 +10,8 @@ import type {
 import { type ProjectGroupPath, ROOT_PROJECT_GROUP_PATH } from '@8f4e/language-spec';
 import { isMemoryId } from '../directives/runtimeDirectiveArgumentTypes';
 import resolveMemoryIdentifier from '../memory/resolveMemoryIdentifier';
+import isPlainObject from '../utils/isPlainObject';
 import { formatDidYouMeanSuffix } from './suggestions';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-}
 
 function deepMergeConfigRoot(
 	defaults: Record<string, unknown>,
@@ -32,7 +29,7 @@ function deepMergeConfigRoot(
 		}
 
 		const defaultValue = merged[key];
-		if (isRecord(defaultValue) && isRecord(value)) {
+		if (isPlainObject(defaultValue) && isPlainObject(value)) {
 			merged[key] = deepMergeConfigRoot(defaultValue, value);
 			continue;
 		}
@@ -46,7 +43,7 @@ function deepMergeConfigRoot(
 function getEditorConfigRoot(config: EditorConfig | undefined, root: string): EditorConfigObject | undefined {
 	const value = config?.[root];
 
-	return isRecord(value) ? (value as EditorConfigObject) : undefined;
+	return isPlainObject(value) ? (value as EditorConfigObject) : undefined;
 }
 
 function getSchemaOptions(schema: JSONSchemaLike): JSONSchemaLike[] {
@@ -99,7 +96,7 @@ function resolveFormattedConfigValues(
 		);
 	}
 
-	if (!isRecord(value)) {
+	if (!isPlainObject(value)) {
 		return value;
 	}
 
@@ -221,128 +218,105 @@ function parseBoolean(value: string): boolean | undefined {
 	return undefined;
 }
 
-export function parseSchemaConfigValue(
-	value: string,
+export function decodeBinaryConfig(value: string): Uint8Array | undefined {
+	try {
+		const decoded = atob(value);
+		const bytes = new Uint8Array(decoded.length);
+		for (let index = 0; index < bytes.length; index++) bytes[index] = decoded.charCodeAt(index);
+		return bytes;
+	} catch {
+		return undefined;
+	}
+}
+
+export type SchemaConfigValueResolution = { value: EditorConfigLeafValue } | { message: string };
+
+/** Validate and normalize a provider value in a single pass. */
+export function resolveSchemaConfigValue(
+	entry: EditorConfigEntry,
 	schema: JSONSchemaLike,
-	entry?: EditorConfigEntry
-): EditorConfigPrimitiveValue {
-	if (!schema.type && schema.format === 'memory-address') {
-		const numericAddress = Number(value);
-		if (!Number.isInteger(numericAddress) || numericAddress < 0) {
-			return qualifyMemoryIdentifier(value, entry?.moduleId) ?? value;
-		}
-	}
+	decodeBinary = decodeBinaryConfig
+): SchemaConfigValueResolution {
+	const { value } = entry;
+	const invalid = (message: string): SchemaConfigValueResolution => ({
+		message: `${entry.diagnosticLabel} ${entry.path}: ${message}`,
+	});
 
 	const options = [...(schema.oneOf ?? []), ...(schema.anyOf ?? [])];
 	if (!schema.type && options.length > 0) {
-		const matchingOption = options.find(
-			option =>
-				validateSchemaConfigValue(
-					{
-						diagnosticLabel: entry?.diagnosticLabel ?? 'config',
-						path: '',
-						value,
-						groupPath: entry?.groupPath ?? ROOT_PROJECT_GROUP_PATH,
-						sourceLineIndex: 0,
-						codeBlockId: -1,
-						moduleId: entry?.moduleId,
-					},
-					{ ...option, format: option.format ?? schema.format }
-				) === undefined
-		);
-		return matchingOption
-			? parseSchemaConfigValue(value, { ...matchingOption, format: matchingOption.format ?? schema.format }, entry)
-			: value;
-	}
-
-	if (schema.type === 'integer' || schema.type === 'number') {
-		return Number(value);
-	}
-
-	if (schema.type === 'boolean') {
-		return parseBoolean(value) ?? value;
-	}
-
-	if ((schema.format === 'memory-address' || schema.format === 'module-memory-id') && schema.type === 'string') {
-		return qualifyMemoryIdentifier(value, entry?.moduleId) ?? value;
-	}
-
-	return value;
-}
-
-function validateModuleMemoryIdentifier(entry: EditorConfigEntry): string | undefined {
-	if (!isMemoryId(entry.value)) {
-		return `${entry.diagnosticLabel} ${entry.path}: invalid string value '${entry.value}'`;
-	}
-
-	if (!entry.value.includes(':') && !entry.moduleId) {
-		return `${entry.diagnosticLabel} ${entry.path}: memory value '${entry.value}' must include a module id outside module blocks`;
-	}
-
-	return undefined;
-}
-
-export function validateSchemaConfigValue(entry: EditorConfigEntry, schema: JSONSchemaLike): string | undefined {
-	const options = [...(schema.oneOf ?? []), ...(schema.anyOf ?? [])];
-	if (!schema.type && options.length > 0) {
-		const optionErrors = options.map(option =>
-			validateSchemaConfigValue(entry, { ...option, format: option.format ?? schema.format })
-		);
-		if (optionErrors.some(error => error === undefined)) {
-			return undefined;
+		for (const option of options) {
+			const resolved = resolveSchemaConfigValue(
+				entry,
+				{ ...option, format: option.format ?? schema.format },
+				decodeBinary
+			);
+			if ('value' in resolved) return resolved;
 		}
-
-		return `${entry.diagnosticLabel} ${entry.path}: invalid value '${entry.value}'`;
+		return invalid(typeof value === 'string' ? `invalid value '${value}'` : 'invalid binary value');
 	}
 
-	const parsedValue = parseSchemaConfigValue(entry.value, schema);
+	if (schema.type === 'binary') {
+		const bytes = typeof value === 'string' ? decodeBinary(value) : value;
+		return bytes === undefined ? invalid('invalid base64 value') : { value: bytes };
+	}
+	if (typeof value !== 'string') return invalid('invalid binary value');
+
+	const parsedValue =
+		schema.type === 'integer' || schema.type === 'number'
+			? Number(value)
+			: schema.type === 'boolean'
+				? (parseBoolean(value) ?? value)
+				: value;
 
 	if (schema.enum && !schema.enum.includes(parsedValue)) {
 		const suggestion =
 			typeof parsedValue === 'string'
 				? formatDidYouMeanSuffix(
-						entry.value,
+						value,
 						schema.enum.filter((value): value is string => typeof value === 'string')
 					)
 				: '';
-		return `${entry.diagnosticLabel} ${entry.path}: invalid value '${entry.value}'${suggestion}`;
+		return invalid(`invalid value '${value}'${suggestion}`);
 	}
 
-	if (schema.type === 'integer') {
-		if (!Number.isInteger(parsedValue)) {
-			return `${entry.diagnosticLabel} ${entry.path}: invalid integer value '${entry.value}'`;
-		}
+	if (schema.type === 'integer' && !Number.isInteger(parsedValue)) {
+		return invalid(`invalid integer value '${value}'`);
 	}
 
-	if (schema.type === 'number') {
-		if (typeof parsedValue !== 'number' || !Number.isFinite(parsedValue)) {
-			return `${entry.diagnosticLabel} ${entry.path}: invalid number value '${entry.value}'`;
-		}
+	if (schema.type === 'number' && !Number.isFinite(parsedValue)) {
+		return invalid(`invalid number value '${value}'`);
 	}
 
 	if (schema.type === 'boolean' && typeof parsedValue !== 'boolean') {
-		return `${entry.diagnosticLabel} ${entry.path}: invalid boolean value '${entry.value}'`;
-	}
-
-	if (schema.type === 'string' && typeof parsedValue !== 'string') {
-		return `${entry.diagnosticLabel} ${entry.path}: invalid string value '${entry.value}'`;
+		return invalid(`invalid boolean value '${value}'`);
 	}
 
 	if (schema.type === 'string' && (schema.format === 'memory-address' || schema.format === 'module-memory-id')) {
-		return validateModuleMemoryIdentifier(entry);
+		if (!isMemoryId(value)) return invalid(`invalid string value '${value}'`);
+		const qualified = qualifyMemoryIdentifier(value, entry.moduleId);
+		return qualified === undefined
+			? invalid(`memory value '${value}' must include a module id outside module blocks`)
+			: { value: qualified };
 	}
 
-	if (schema.type === 'string' && schema.pattern && !new RegExp(schema.pattern).test(String(parsedValue))) {
-		return `${entry.diagnosticLabel} ${entry.path}: invalid string value '${entry.value}'`;
+	if (schema.type === 'string' && schema.pattern && !new RegExp(schema.pattern).test(value)) {
+		return invalid(`invalid string value '${value}'`);
 	}
 
 	if (typeof parsedValue === 'number' && schema.minimum !== undefined && parsedValue < schema.minimum) {
-		return `${entry.diagnosticLabel} ${entry.path}: value ${entry.value} must be at least ${schema.minimum}`;
+		return invalid(`value ${value} must be at least ${schema.minimum}`);
 	}
 
-	if (schema.type === 'object' && !isRecord(parsedValue)) {
-		return `${entry.diagnosticLabel} ${entry.path}: expected nested config values`;
+	if (schema.type === 'object') {
+		return invalid('expected nested config values');
 	}
 
-	return undefined;
+	if (!schema.type && schema.format === 'memory-address') {
+		const numericAddress = Number(value);
+		if (!Number.isInteger(numericAddress) || numericAddress < 0) {
+			return { value: qualifyMemoryIdentifier(value, entry.moduleId) ?? value };
+		}
+	}
+
+	return { value: parsedValue };
 }

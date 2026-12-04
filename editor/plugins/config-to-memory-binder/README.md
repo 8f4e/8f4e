@@ -1,13 +1,13 @@
 # Config-to-Memory Binder Plugin
 
-`@8f4e/editor-plugin-config-to-memory-binder` binds a resolved string-valued config path to a runtime memory buffer:
+`@8f4e/editor-plugin-config-to-memory-binder` binds a resolved binary config value to a runtime memory buffer:
 
 ```text
 ; @config bin.kick SGVsbG8h
 ; @bind bin.kick &player:buffer
 ```
 
-The source string is interpreted as base64. The binding resolves group-local config in the owning scope or global
+Resolved binary `Uint8Array` values are copied directly. The binding resolves group-local config in the owning scope or global
 config regardless of namespace. Within a module, `&buffer` refers to its own declaration; qualified memory names
 and group aliases resolve relative to the owning group. Bare memory identifiers also work.
 

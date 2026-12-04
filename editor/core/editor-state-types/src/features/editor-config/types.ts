@@ -2,7 +2,7 @@ import type { ProjectGroupPath } from '@8f4e/language-spec';
 import type { EditorCodeBlock, ParsedDirectiveRecord } from '../code-blocks/types';
 
 export interface JSONSchemaLike {
-	type?: 'object' | 'array' | 'string' | 'number' | 'integer' | 'boolean' | 'null';
+	type?: 'object' | 'array' | 'string' | 'number' | 'integer' | 'boolean' | 'null' | 'binary';
 	format?: string;
 	properties?: Record<string, JSONSchemaLike>;
 	required?: readonly string[];
@@ -16,7 +16,9 @@ export interface JSONSchemaLike {
 }
 
 export type EditorConfigPrimitiveValue = string | number | boolean;
-export type EditorConfigValue = EditorConfigPrimitiveValue | EditorConfigObject | EditorConfigValue[];
+/** Native binary values are immutable by contract. Providers publish a new array when bytes change. */
+export type EditorConfigLeafValue = EditorConfigPrimitiveValue | Uint8Array;
+export type EditorConfigValue = EditorConfigLeafValue | EditorConfigObject | EditorConfigValue[];
 
 export interface EditorConfigObject {
 	[key: string]: EditorConfigValue | undefined;
@@ -37,7 +39,7 @@ export interface EditorConfigSource {
 	writable: boolean;
 	codeBlockId: number;
 	sourceLineIndex: number;
-	value: EditorConfigPrimitiveValue;
+	value: EditorConfigLeafValue;
 }
 
 export interface EditorConfigSources {
@@ -66,7 +68,8 @@ export interface EditorConfigEntry {
 	/** The provider's user-facing label for validation diagnostics. */
 	diagnosticLabel: string;
 	path: string;
-	value: string;
+	/** Authored text to be parsed by the schema, or native bytes to be used as-is. */
+	value: string | Uint8Array;
 	/** Canonical owning group path (empty for the root project). */
 	groupPath: ProjectGroupPath;
 	sourceLineIndex: number;
@@ -98,7 +101,7 @@ export interface EditorConfigProvider {
 		errors?: readonly EditorConfigProviderDiagnostic[];
 	};
 	/** Optionally write back a resolved value to this provider's owning source. */
-	write?(block: EditorCodeBlock, source: EditorConfigSource, value: EditorConfigPrimitiveValue): boolean;
+	write?(block: EditorCodeBlock, source: EditorConfigSource, value: EditorConfigLeafValue): boolean;
 }
 
 export interface EditorConfigProviderRegistration {
@@ -112,8 +115,4 @@ export type RegisterEditorConfigProvider = (
 	provider: EditorConfigProvider
 ) => EditorConfigProviderRegistration;
 
-export type SetEditorConfigValue = (
-	groupPath: ProjectGroupPath,
-	path: string,
-	value: EditorConfigPrimitiveValue
-) => boolean;
+export type SetEditorConfigValue = (groupPath: ProjectGroupPath, path: string, value: EditorConfigLeafValue) => boolean;
