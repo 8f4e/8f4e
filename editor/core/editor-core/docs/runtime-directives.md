@@ -148,7 +148,7 @@ Supported paths:
 - `compiler.memoryGuards.enabled` - [Memory access guards](../../../plugins-web/compiler/README.md#wasm-optimization).
 - `color.<path>` - editor base palette color. See [Color Paths](./color-paths.md) for the full list of color paths.
 - `export.fileName` - base file name used by editor export actions.
-- `bin.<id>` - group-local string for binary data, conventionally base64, embedded in source or supplied by `@load`.
+- `bin.<id>` - group-local binary data, embedded as base64 in source or supplied as native bytes by `@load`.
 - `keyboard.keyCodeMemory` / `keyboard.keyPressedMemory` - memory ids for browser keyboard state.
 - `midi.inputs.<id>.port` / `midi.inputs.<id>.callback` - browser MIDI input bindings.
 - `textureRuntime.enabled` / `textureRuntime.entry` - opt-in execution once per editor frame, independent of texture display.
@@ -453,9 +453,9 @@ inside nested groups. The public exposure lines remain unchanged.
 
 ### `@hex`
 
-View and, for writable values, edit the decoded base64 bytes of a string-valued config path. Provided by
-`@8f4e/editor-plugin-hex-editor`. The independent bin-config plugin registers the group-local `bin` namespace
-for storing source-embedded strings, but the hex editor accepts any string-valued config path.
+View and, for writable values, edit the bytes of a binary config value or a base64 string. Provided by
+`@8f4e/editor-plugin-hex-editor`. The independent bin-config plugin registers the group-local `bin` namespace,
+but the hex editor accepts binary values or base64 strings from any config path.
 
 ```txt
 ; @config bin.kick SGVsbG8h
@@ -470,7 +470,7 @@ and scrolling. Neither directive associates the data with runtime memory.
 
 ### `@bind`
 
-Copy the decoded base64 bytes of a resolved config string into an allocated runtime memory range. Provided by
+Copy native bytes or the decoded bytes of a base64 config string into an allocated runtime memory range. Provided by
 `@8f4e/editor-plugin-config-to-memory-binder`, independently of the schema that defines the config path or any hex editor.
 
 ```txt
@@ -637,7 +637,7 @@ moduleEnd
 ### `@load`
 
 `@8f4e/editor-plugin-url-loader`, included by the default and gallery editors, downloads a URL and provides its
-contents as a read-only base64 config string. The destination path must be accepted by an installed config schema.
+contents as a read-only native byte array. The destination path must be accepted by an installed binary config schema.
 
 ```txt
 ; @load <configPath> <url>
@@ -651,8 +651,8 @@ No memory binding or size constant is created implicitly.
 
 ### `@size`
 
-`@8f4e/editor-plugin-config-size` generates a compiler constant from the decoded base64 byte count of a config string,
-independently of its source or any memory destination.
+`@8f4e/editor-plugin-config-size` generates a compiler constant from the byte length of native binary data
+or a decoded base64 string, independently of its source or any memory destination.
 
 ```txt
 ; @size <configPath> <constantName>

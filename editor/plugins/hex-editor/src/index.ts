@@ -23,7 +23,7 @@ import {
 } from './model';
 import { type HexWidget, prepareHexPresentation } from './presentation';
 
-type ResolvedHexEditor = { writable: boolean; encoded: string; bytes: Uint8Array } | { error: string };
+type ResolvedHexEditor = { writable: boolean; sourceValue: string | Uint8Array; bytes: Uint8Array } | { error: string };
 
 export const hexEditorPlugin: EditorPlugin = {
 	id: 'hex-editor',
@@ -46,13 +46,15 @@ export const hexEditorPlugin: EditorPlugin = {
 			if (directive.args.length !== 1) return { error: '@hex requires a config path.' };
 			const source = resolveConfigSource(state, codeBlock.childLevel?.path ?? codeBlock.projectPath, path);
 			if (!source) return { error: `@hex: unknown config path '${path}'.` };
-			if (typeof source.value !== 'string') return { error: `@hex: config '${path}' must be a string.` };
-			const encoded = source.value;
-			if (!decoded.has(encoded))
-				decoded.set(encoded, retained?.encoded === encoded ? retained.bytes : decodeBytes(encoded));
-			const bytes = decoded.get(encoded);
+			const sourceValue = source.value;
+			if (sourceValue instanceof Uint8Array) return { writable: source.writable, sourceValue, bytes: sourceValue };
+			if (typeof sourceValue !== 'string')
+				return { error: `@hex: config '${path}' must be a base64 string or binary data.` };
+			if (!decoded.has(sourceValue))
+				decoded.set(sourceValue, retained?.sourceValue === sourceValue ? retained.bytes : decodeBytes(sourceValue));
+			const bytes = decoded.get(sourceValue);
 			if (!bytes) return { error: `@hex: config '${path}' is not valid base64.` };
-			return { writable: source.writable, encoded, bytes };
+			return { writable: source.writable, sourceValue, bytes };
 		};
 		const refreshErrors = () => {
 			const errors: CodeError[] = [];
@@ -79,10 +81,10 @@ export const hexEditorPlugin: EditorPlugin = {
 				const retained = index === -1 ? undefined : previous.splice(index, 1)[0];
 				const result = readEditor(codeBlock, directive, retained);
 				if ('error' in result || !result.bytes.length) continue;
-				const { writable, encoded, bytes } = result;
-				const changed = retained?.encoded !== encoded;
+				const { writable, sourceValue, bytes } = result;
+				const changed = retained?.sourceValue !== sourceValue;
 				const editor = retained ?? { focusTarget: Symbol('hex'), selected: 0, firstRow: 0 };
-				const updated: HexEditorState = Object.assign(editor, { directive, writable, bytes, encoded });
+				const updated: HexEditorState = Object.assign(editor, { directive, writable, bytes, sourceValue });
 				if (changed) {
 					selectByte(updated, updated.selected);
 					refreshPresentation(codeBlock, updated);
@@ -149,7 +151,7 @@ export const hexEditorPlugin: EditorPlugin = {
 			store.setConfigValue(
 				codeBlock.childLevel?.path ?? codeBlock.projectPath,
 				editor.directive.args[0],
-				encodeBytes(bytes)
+				typeof editor.sourceValue === 'string' ? encodeBytes(bytes) : bytes
 			);
 		};
 

@@ -1,8 +1,8 @@
 import type {
 	EditorConfig,
 	EditorConfigEntry,
+	EditorConfigLeafValue,
 	EditorConfigObject,
-	EditorConfigPrimitiveValue,
 	EditorConfigSchemaContribution,
 	JSONSchemaLike,
 	State,
@@ -10,11 +10,8 @@ import type {
 import { type ProjectGroupPath, ROOT_PROJECT_GROUP_PATH } from '@8f4e/language-spec';
 import { isMemoryId } from '../directives/runtimeDirectiveArgumentTypes';
 import resolveMemoryIdentifier from '../memory/resolveMemoryIdentifier';
+import isPlainObject from '../utils/isPlainObject';
 import { formatDidYouMeanSuffix } from './suggestions';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-}
 
 function deepMergeConfigRoot(
 	defaults: Record<string, unknown>,
@@ -32,7 +29,7 @@ function deepMergeConfigRoot(
 		}
 
 		const defaultValue = merged[key];
-		if (isRecord(defaultValue) && isRecord(value)) {
+		if (isPlainObject(defaultValue) && isPlainObject(value)) {
 			merged[key] = deepMergeConfigRoot(defaultValue, value);
 			continue;
 		}
@@ -46,7 +43,7 @@ function deepMergeConfigRoot(
 function getEditorConfigRoot(config: EditorConfig | undefined, root: string): EditorConfigObject | undefined {
 	const value = config?.[root];
 
-	return isRecord(value) ? (value as EditorConfigObject) : undefined;
+	return isPlainObject(value) ? (value as EditorConfigObject) : undefined;
 }
 
 function getSchemaOptions(schema: JSONSchemaLike): JSONSchemaLike[] {
@@ -99,7 +96,7 @@ function resolveFormattedConfigValues(
 		);
 	}
 
-	if (!isRecord(value)) {
+	if (!isPlainObject(value)) {
 		return value;
 	}
 
@@ -222,10 +219,11 @@ function parseBoolean(value: string): boolean | undefined {
 }
 
 export function parseSchemaConfigValue(
-	value: string,
+	value: EditorConfigEntry['value'],
 	schema: JSONSchemaLike,
 	entry?: EditorConfigEntry
-): EditorConfigPrimitiveValue {
+): EditorConfigLeafValue {
+	if (typeof value !== 'string') return value;
 	if (!schema.type && schema.format === 'memory-address') {
 		const numericAddress = Number(value);
 		if (!Number.isInteger(numericAddress) || numericAddress < 0) {
@@ -270,13 +268,13 @@ export function parseSchemaConfigValue(
 	return value;
 }
 
-function validateModuleMemoryIdentifier(entry: EditorConfigEntry): string | undefined {
-	if (!isMemoryId(entry.value)) {
-		return `${entry.diagnosticLabel} ${entry.path}: invalid string value '${entry.value}'`;
+function validateModuleMemoryIdentifier(entry: EditorConfigEntry, value: string): string | undefined {
+	if (!isMemoryId(value)) {
+		return `${entry.diagnosticLabel} ${entry.path}: invalid string value '${value}'`;
 	}
 
-	if (!entry.value.includes(':') && !entry.moduleId) {
-		return `${entry.diagnosticLabel} ${entry.path}: memory value '${entry.value}' must include a module id outside module blocks`;
+	if (!value.includes(':') && !entry.moduleId) {
+		return `${entry.diagnosticLabel} ${entry.path}: memory value '${value}' must include a module id outside module blocks`;
 	}
 
 	return undefined;
@@ -285,15 +283,24 @@ function validateModuleMemoryIdentifier(entry: EditorConfigEntry): string | unde
 export function validateSchemaConfigValue(entry: EditorConfigEntry, schema: JSONSchemaLike): string | undefined {
 	const options = [...(schema.oneOf ?? []), ...(schema.anyOf ?? [])];
 	if (!schema.type && options.length > 0) {
-		const optionErrors = options.map(option =>
-			validateSchemaConfigValue(entry, { ...option, format: option.format ?? schema.format })
-		);
-		if (optionErrors.some(error => error === undefined)) {
+		if (
+			options.some(
+				option => validateSchemaConfigValue(entry, { ...option, format: option.format ?? schema.format }) === undefined
+			)
+		) {
 			return undefined;
 		}
-
-		return `${entry.diagnosticLabel} ${entry.path}: invalid value '${entry.value}'`;
+		return typeof entry.value === 'string'
+			? `${entry.diagnosticLabel} ${entry.path}: invalid value '${entry.value}'`
+			: `${entry.diagnosticLabel} ${entry.path}: invalid binary value`;
 	}
+
+	if (schema.type === 'binary') {
+		return entry.value instanceof Uint8Array
+			? undefined
+			: `${entry.diagnosticLabel} ${entry.path}: expected binary data`;
+	}
+	if (typeof entry.value !== 'string') return `${entry.diagnosticLabel} ${entry.path}: invalid binary value`;
 
 	const parsedValue = parseSchemaConfigValue(entry.value, schema);
 
@@ -329,7 +336,7 @@ export function validateSchemaConfigValue(entry: EditorConfigEntry, schema: JSON
 	}
 
 	if (schema.type === 'string' && (schema.format === 'memory-address' || schema.format === 'module-memory-id')) {
-		return validateModuleMemoryIdentifier(entry);
+		return validateModuleMemoryIdentifier(entry, entry.value);
 	}
 
 	if (schema.type === 'string' && schema.pattern && !new RegExp(schema.pattern).test(String(parsedValue))) {
@@ -340,7 +347,7 @@ export function validateSchemaConfigValue(entry: EditorConfigEntry, schema: JSON
 		return `${entry.diagnosticLabel} ${entry.path}: value ${entry.value} must be at least ${schema.minimum}`;
 	}
 
-	if (schema.type === 'object' && !isRecord(parsedValue)) {
+	if (schema.type === 'object' && !isPlainObject(parsedValue)) {
 		return `${entry.diagnosticLabel} ${entry.path}: expected nested config values`;
 	}
 

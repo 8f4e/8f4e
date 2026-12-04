@@ -27,4 +27,11 @@ describe('deepEqual', () => {
 		expect(deepEqual({ a: { b: 1 } }, { a: { b: 1 } })).toBe(true);
 		expect(deepEqual({ a: 1 }, { a: 2 })).toBe(false);
 	});
+
+	it('compares binary leaves by identity rather than traversing bytes', () => {
+		const bytes = Uint8Array.of(1, 2, 3);
+		expect(deepEqual({ bytes }, { bytes })).toBe(true);
+		expect(deepEqual({ bytes }, { bytes: bytes.slice() })).toBe(false);
+		expect(deepEqual(new Uint8Array(0), {})).toBe(false);
+	});
 });

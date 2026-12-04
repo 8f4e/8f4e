@@ -155,7 +155,8 @@ test.each([false, true])(
 		const assetUrl = `https://example.com/lazy-sized-${nested ? 'group' : 'root'}.pcm`;
 		const config = `; @load bin.sound ${assetUrl}
 ; @size bin.sound ASSET_SOUND_SIZE
-; @bind bin.sound &player:buffer`;
+; @bind bin.sound &player:buffer
+; @hex bin.sound`;
 		const moduleId = nested ? 'sampler/player' : 'player';
 		const label = nested ? 'sampler/bin.sound' : 'bin.sound';
 		let finish!: (response: Response) => void;
@@ -196,6 +197,17 @@ entryEnd`,
 		expect([...editor.getMemoryViews().uint8.slice(memory.byteAddress, memory.byteAddress + 6)]).toEqual([
 			1, 2, 3, 4, 5, 6,
 		]);
+		const groupPath = nested ? 'sampler' : '';
+		expect(editor.state.editorConfigByGroupPath[groupPath]?.bin).toEqual({ sound: Uint8Array.of(1, 2, 3, 4, 5, 6) });
+		expect(editor.state.editorConfigSources.byGroupPath[groupPath]?.['bin.sound']).toMatchObject({
+			providerId: 'url-loader',
+			writable: false,
+		});
+		if (!nested) {
+			const settings = editor.state.project.rootLevel.blocks.find(block => block.name === 'settings')!;
+			await vi.waitFor(() => expect(settings.gaps.map(gap => gap.heightInRows)).toContain(8));
+			expect(editor.state.codeErrors['hex-editor']).toEqual([]);
+		}
 		expect(editor.state.codeErrors['runtime-directives']).toEqual([]);
 		expect(editor.state.codeErrors.compiler).toEqual([]);
 		expect(editor.state.loadingIndicators).toContainEqual(

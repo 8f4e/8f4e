@@ -5,21 +5,10 @@ import fetchUrlData from './fetchUrlData';
 
 type Download =
 	| { status: 'pending'; controller: AbortController; indicator: LoadingIndicatorHandle }
-	| { status: 'done'; encoded: string }
+	| { status: 'done'; bytes: Uint8Array }
 	| { status: 'failed'; message: string };
 
-function encodeBase64(data: ArrayBuffer): string {
-	const bytes = new Uint8Array(data);
-	// Each complete chunk ends on a base64 quantum, so only the last chunk can contain padding.
-	const chunkSize = 12_288;
-	const chunks: string[] = [];
-	for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-		chunks.push(btoa(String.fromCharCode(...bytes.subarray(offset, offset + chunkSize))));
-	}
-	return chunks.join('');
-}
-
-/** Provides read-only base64 config values downloaded from URLs declared with @load. */
+/** Provides read-only binary config values downloaded from URLs declared with @load. */
 export const urlLoaderPlugin: EditorPlugin = {
 	id: 'url-loader',
 	setup: ({ store, loading }) => {
@@ -37,7 +26,7 @@ export const urlLoaderPlugin: EditorPlugin = {
 					}
 					const [path, url] = args;
 					const download = downloads.get(url);
-					if (download?.status === 'done') entries.push({ path, value: download.encoded, sourceLineIndex });
+					if (download?.status === 'done') entries.push({ path, value: download.bytes, sourceLineIndex });
 					else if (download?.status === 'failed') errors.push({ sourceLineIndex, message: download.message });
 				}
 				return { entries, errors };
@@ -51,7 +40,7 @@ export const urlLoaderPlugin: EditorPlugin = {
 			try {
 				const data = await fetchUrlData(url, controller.signal);
 				if (controller.signal.aborted) return;
-				downloads.set(url, { status: 'done', encoded: encodeBase64(data) });
+				downloads.set(url, { status: 'done', bytes: new Uint8Array(data) });
 				indicator.done();
 			} catch (error) {
 				if (controller.signal.aborted) return;

@@ -3,7 +3,7 @@ import type {
 	EditorConfig,
 	EditorConfigByGroupPath,
 	EditorConfigEntry,
-	EditorConfigPrimitiveValue,
+	EditorConfigLeafValue,
 	EditorConfigSchemaContribution,
 	EditorConfigSchemaContributionRegistry,
 	EditorConfigSource,
@@ -23,7 +23,7 @@ import {
 import { setEditorConfigPath } from './setConfigPath';
 import { formatDidYouMeanSuffix } from './suggestions';
 
-type Resolution = { value: EditorConfigPrimitiveValue } | { message: string };
+type Resolution = { value: EditorConfigLeafValue } | { message: string };
 
 /** Only keep origins that still supply the final value after spatial last-write-wins resolution. */
 function effectiveSources(config: EditorConfig, sources: Map<string, EditorConfigSource>) {

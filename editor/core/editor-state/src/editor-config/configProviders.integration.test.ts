@@ -141,3 +141,44 @@ it('reports provider-specific validation diagnostics and exposes read-only value
 	registration.dispose();
 	expect(state.codeErrors['runtime-directives']).toEqual([]);
 });
+
+it('retains native values by reference, publishes replacements and leaves serialized source unchanged', () => {
+	const { store, state, load } = setup();
+	store.registerConfigSchemas({ binary: { root: 'binary', schema: { type: 'binary' } } });
+	let bytes = Uint8Array.of(10, 20, 30);
+	const provider = store.registerConfigProvider('binary-provider', {
+		diagnosticLabel: '@binary',
+		collect: ({ directives }) => ({
+			entries: directives
+				.filter(d => d.name === 'binary')
+				.map(d => ({ path: d.args[0], value: bytes, sourceLineIndex: d.sourceLineIndex })),
+		}),
+		write: (_block, _source, value) => {
+			bytes = value as Uint8Array;
+			provider.refresh();
+			return true;
+		},
+	});
+	load('note native\n; @binary binary\nnoteEnd');
+	const original = serializeToProject(state);
+	const revision = state.compilerInputRevision;
+	const projectRevision = state.projectChange.revision;
+	expect(resolveConfigValue(state, '', 'binary')).toBe(bytes);
+	expect(resolveConfigSource(state, '', 'binary')?.value).toBe(bytes);
+	expect(resolveConfigValue(state, '', 'binary.0')).toBeUndefined();
+	const changed = vi.fn();
+	store.subscribe('editorConfigSources', changed);
+	provider.refresh();
+	expect(changed).not.toHaveBeenCalled();
+	const replacement = bytes.slice();
+	expect(store.setConfigValue('', 'binary', replacement)).toBe(true);
+	expect(changed).toHaveBeenCalledOnce();
+	expect(resolveConfigValue(state, '', 'binary')).toBe(replacement);
+	expect(resolveConfigSource(state, '', 'binary')?.value).toBe(replacement);
+	expect(store.setConfigValue('', 'binary', replacement)).toBe(false);
+	expect(serializeToProject(state)).toEqual(original);
+	expect(state.compilerInputRevision).toBe(revision);
+	expect(state.projectChange.revision).toBe(projectRevision);
+	store.unsubscribe('editorConfigSources', changed);
+	provider.dispose();
+});

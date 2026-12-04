@@ -194,4 +194,36 @@ describe('editor config schema contributions', () => {
 			"@config targets.memory: invalid string value '&value'",
 		]);
 	});
+
+	it('validates binary leaves without coercing them and preserves byte arrays in resolved config roots', () => {
+		const assets = {
+			root: 'assets',
+			schema: {
+				type: 'object',
+				properties: {
+					label: { type: 'string' },
+					onlyBytes: { type: 'binary' },
+					payload: { oneOf: [{ type: 'string' }, { type: 'binary' }] },
+				},
+			},
+			defaults: { payload: Uint8Array.of(0) },
+		} as const;
+		const bytes = Uint8Array.of(1, 2, 3);
+		const result = resolveEditorConfigEntries(
+			[
+				entry('assets.payload', 'AQID'),
+				{ ...entry('assets.payload', ''), value: bytes },
+				{ ...entry('assets.label', ''), value: bytes },
+				entry('assets.onlyBytes', 'AQID'),
+			],
+			{ assets }
+		);
+		expect(result.config.assets).toEqual({ payload: bytes });
+		expect(result.sources.global['assets.payload'].value).toBe(bytes);
+		expect(resolveSchemaConfigRoot(assets, result.config).payload).toBe(bytes);
+		expect(result.errors.map(error => error.message)).toEqual([
+			'@config assets.label: invalid binary value',
+			'@config assets.onlyBytes: expected binary data',
+		]);
+	});
 });

@@ -11,14 +11,20 @@ const sample = Uint8Array.from({ length: 64 }, (_, index) => index + 32);
 const original = encodeBytes(sample);
 const glyphText = (glyphs: readonly number[]) => String.fromCharCode(...glyphs);
 
-it.each([true, false])('uses a non-@config provider without knowing its source syntax (writable: %s)', writable => {
+it.each([
+	[true, false],
+	[false, false],
+	[true, true],
+	[false, true],
+])('uses a non-@config provider without knowing its syntax (writable: %s, binary: %s)', (writable, binary) => {
 	const harness = createPluginTestHarness({}, { configDirective: false });
 	onTestFinished(harness.dispose);
 	const { store, state, events, renderRegistry } = harness;
-	store.registerConfigSchemas({ data: { root: 'data', schema: { type: 'string' } } });
-	let value = 'AQIDBA==';
+	store.registerConfigSchemas({ data: { root: 'data', schema: { type: binary ? 'binary' : 'string' } } });
+	let value: string | Uint8Array = binary ? Uint8Array.of(1, 2, 3, 4) : 'AQIDBA==';
+	const initial = value;
 	const write = vi.fn<NonNullable<EditorConfigProvider['write']>>((_block, _source, updated) => {
-		value = String(updated);
+		value = updated as string | Uint8Array;
 		provider.refresh();
 		return true;
 	});
@@ -48,7 +54,12 @@ it.each([true, false])('uses a non-@config provider without knowing its source s
 	renderRegistry.drawCodeBlock({ draw, state, codeBlock: block, memoryViews: createTestMemoryViews() });
 	expect(draw.drawGlyphs.mock.calls.some(([, , glyphs]) => glyphText(glyphs) === (writable ? 'FF' : '01'))).toBe(true);
 	expect(write).toHaveBeenCalledTimes(writable ? 1 : 0);
-	expect(decodeBytes(value)?.[0]).toBe(writable ? 255 : 1);
+	expect((typeof value === 'string' ? decodeBytes(value) : value)?.[0]).toBe(writable ? 255 : 1);
+	if (binary) {
+		expect(initial).toEqual(Uint8Array.of(1, 2, 3, 4));
+		if (writable) expect(value).not.toBe(initial);
+		else expect(value).toBe(initial);
+	}
 	expect(block.code).toEqual(sourceCode);
 });
 

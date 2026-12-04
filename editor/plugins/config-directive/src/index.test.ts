@@ -97,6 +97,14 @@ it('registers the directive provider and writes its value argument through proje
 	expect(setDirectiveArguments).toHaveBeenCalledWith([
 		{ codeBlock: owner, directive: config, argumentIndex: 1, value: 'AgIDBA==' },
 	]);
+	expect(
+		provider.write!(
+			owner,
+			{ providerId: 'config-directive', writable: true, codeBlockId: 7, sourceLineIndex: 2, value: 'AgIDBA==' },
+			Uint8Array.of(1, 2)
+		)
+	).toBe(false);
+	expect(setDirectiveArguments).toHaveBeenCalledOnce();
 	uninstall();
 	expect(dispose).toHaveBeenCalledOnce();
 });

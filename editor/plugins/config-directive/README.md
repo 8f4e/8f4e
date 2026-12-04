@@ -7,6 +7,7 @@
 ```
 
 Schemas still determine whether the path is global or group-scoped and how the string is validated and resolved.
+This textual provider only supplies and writes authored values, not native byte arrays.
 The provider also implements write-back through the project transaction service. The service keeps short arguments
 inline, compacts arguments longer than 64 characters, and updates existing references in place independently of
 source history. The directive syntax and argument position are private to this plugin.

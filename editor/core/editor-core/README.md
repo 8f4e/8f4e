@@ -376,7 +376,7 @@ owns its configuration schema and cleanup. MIDI also owns its WASM instance and 
 environment-plugin manager in core.
 
 The URL loader owns browser fetching and caching, download-indicator lifecycle and its read-only config provider.
-The independent bin-config plugin registers the group-local binary string namespace, config-size generates byte
+The independent bin-config plugin registers the group-local binary config namespace, config-size generates byte
 size constants, and the config-to-memory-binder plugin receives current runtime memory bytes through an injected getter.
 The shared plugin context carries no browser resources or binary asset fields.
 
@@ -509,6 +509,11 @@ it if they want project source to supply configuration.
 
 - Web-ui contributes the schemas and validation for `font` and color overrides. Editor-state resolves values
   contributed by registered config providers against the same generic configuration schema registry.
+- Providers can contribute authored strings or native `Uint8Array` values. A schema accepts native bytes
+  with `type: 'binary'`, or can use `oneOf` to accept binary and string representations. Native values are opaque
+  leaves: providers and consumers must not mutate published arrays. Publish a new array to signal a change;
+  config resolution compares arrays by reference without reading the bytes. Provider data is not serialized
+  as project source.
 - Consumers read values independently of the provider and write editable values through `store.setConfigValue`.
   The provider owns its source or other persistence mechanism.
 - Resolved `editorConfig` contains global settings supplied by providers. Schemas declaring `scope: 'group'` instead resolve

@@ -15,7 +15,11 @@ function setup(text: string, registerSchema = true) {
 	const { state, store, events } = harness;
 	const schema = () =>
 		store.registerConfigSchemas({
-			data: { root: 'data', scope: 'group', schema: { type: 'object', additionalProperties: { type: 'string' } } },
+			data: {
+				root: 'data',
+				scope: 'group',
+				schema: { type: 'object', additionalProperties: { oneOf: [{ type: 'string' }, { type: 'binary' }] } },
+			},
 		});
 	if (registerSchema) schema();
 	const uninstall = harness.install(urlLoaderPlugin);
@@ -61,9 +65,9 @@ it('provides read-only config with the original URL in serialized source and no 
 	);
 	await network.wait(URL);
 	network.finish(URL, new Uint8Array([0, 1, 255]));
-	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toBe('AAH/'));
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(0, 1, 255)));
 	expect(resolveConfigSource(test.state, '', 'data.kick')).toMatchObject({ providerId: 'url-loader', writable: false });
-	expect(test.store.setConfigValue('', 'data.kick', 'AAAA')).toBe(false);
+	expect(test.store.setConfigValue('', 'data.kick', Uint8Array.of(0, 0, 0))).toBe(false);
 	expect(test.state.compilerInputRevision).toBe(revision);
 	expect(test.state.loadingIndicators).toContainEqual(expect.objectContaining({ id: `load:${URL}`, status: 'done' }));
 	expect(serializeToProject(test.state).notes.find(block => block.code[0] === 'note assets')?.code).toEqual([
@@ -91,10 +95,10 @@ entryEnd`,
 		expect(test.state.loadingIndicators).toContainEqual(expect.objectContaining({ status: 'done' }))
 	);
 	test.schema();
-	const expected = btoa(String.fromCharCode(...bytes));
-	expect(resolveConfigValue(test.state, '', 'data.kick')).toBe(expected);
-	expect(resolveConfigValue(test.state, '', 'data.other')).toBe(expected);
-	expect(resolveConfigValue(test.state, 'nested', 'data.kick')).toBe(expected);
+	const loaded = resolveConfigValue(test.state, '', 'data.kick');
+	expect(loaded).toEqual(bytes);
+	expect(resolveConfigValue(test.state, '', 'data.other')).toBe(loaded);
+	expect(resolveConfigValue(test.state, 'nested', 'data.kick')).toBe(loaded);
 	expect(network.fetch).toHaveBeenCalledOnce();
 });
 
@@ -107,7 +111,7 @@ it('cancels URLs no longer in use and ignores their late responses', async () =>
 	expect(network.pending.get(URL)?.signal.aborted).toBe(true);
 	network.finish(URL, new Uint8Array([1]));
 	network.finish(OTHER, new Uint8Array([2]));
-	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toBe('Ag=='));
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(2)));
 	expect(test.state.loadingIndicators).toContainEqual(
 		expect.objectContaining({ id: `load:${URL}`, status: 'cancelled' })
 	);
@@ -124,10 +128,11 @@ it('reuses completed downloads while they are referenced, including project repl
 	const test = setup(note(`; @load data.kick ${URL}`));
 	await network.wait(URL);
 	network.finish(URL, new Uint8Array([7]));
-	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toBe('Bw=='));
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(7)));
+	const loaded = resolveConfigValue(test.state, '', 'data.kick');
 	test.load(note(`; @load data.snare ${URL}`));
 	expect(resolveConfigValue(test.state, '', 'data.kick')).toBeUndefined();
-	expect(resolveConfigValue(test.state, '', 'data.snare')).toBe('Bw==');
+	expect(resolveConfigValue(test.state, '', 'data.snare')).toBe(loaded);
 	expect(network.fetch).toHaveBeenCalledOnce();
 	test.uninstall();
 	expect(resolveConfigValue(test.state, '', 'data.snare')).toBeUndefined();
@@ -140,7 +145,7 @@ it('uses the normal source precedence with inline config, including a URL behind
 	expect(resolveConfigValue(test.state, '', 'data.kick')).toBe('AQ==');
 	await network.wait(longUrl);
 	network.finish(longUrl, new Uint8Array([2]));
-	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toBe('Ag=='));
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(2)));
 	test.edit(`; @load data.kick ${longUrl}`, '; @config data.kick Aw==');
 	expect(resolveConfigValue(test.state, '', 'data.kick')).toBe('Aw==');
 	expect(resolveConfigSource(test.state, '', 'data.kick')).toMatchObject({

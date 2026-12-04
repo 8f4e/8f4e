@@ -7,7 +7,7 @@ export interface HexEditorState {
 	focusTarget: GapFocusHandle;
 	directive: ParsedDirectiveRecord;
 	writable: boolean;
-	encoded: string;
+	sourceValue: string | Uint8Array;
 	bytes: Uint8Array;
 	selected: number;
 	firstRow: number;

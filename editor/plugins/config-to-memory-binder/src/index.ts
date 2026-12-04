@@ -9,7 +9,7 @@ interface Target {
 
 interface Binding {
 	targetKey: string;
-	encoded?: string;
+	value?: string | Uint8Array;
 	data?: Uint8Array;
 }
 
@@ -33,7 +33,7 @@ function targetKey({ scope, memoryId }: Target): string {
 	return JSON.stringify([scope.kind, scope.kind === 'module' ? scope.moduleId : scope.groupPath, memoryId]);
 }
 
-/** Copy resolved binary config strings into declared runtime memory ranges. */
+/** Copy resolved binary config values into declared runtime memory ranges. */
 export function createConfigToMemoryBinderPlugin({
 	getMemoryBytes,
 }: {
@@ -119,7 +119,7 @@ export function createConfigToMemoryBinderPlugin({
 				sourceErrors = [];
 				targetErrors = [];
 				for (const binding of bindings.values()) {
-					if (binding.encoded !== undefined) decoded.set(binding.encoded, binding.data);
+					if (typeof binding.value === 'string') decoded.set(binding.value, binding.data);
 				}
 				for (const block of walkProjectBlocks(state.project.rootLevel)) {
 					const groupPath = block.childLevel?.path ?? block.projectPath;
@@ -141,16 +141,17 @@ export function createConfigToMemoryBinderPlugin({
 						const id = targetKey(target);
 						const key = JSON.stringify([id, groupPath, path]);
 						const value = resolveConfigValue(state, groupPath, path);
-						const encoded = typeof value === 'string' ? value : undefined;
-						if (encoded !== undefined && !decoded.has(encoded)) decoded.set(encoded, decodeBase64(encoded));
-						const data = encoded === undefined ? undefined : decoded.get(encoded);
+						const binary = typeof value === 'string' || value instanceof Uint8Array ? value : undefined;
+						if (typeof binary === 'string' && !decoded.has(binary)) decoded.set(binary, decodeBase64(binary));
+						const data = typeof binary === 'string' ? decoded.get(binary) : binary;
 						if (value === undefined) sourceErrors.push(error(`@bind: unknown config path '${path}'.`));
-						else if (encoded === undefined) sourceErrors.push(error(`@bind: config '${path}' must be a string.`));
+						else if (binary === undefined)
+							sourceErrors.push(error(`@bind: config '${path}' must be a base64 string or binary data.`));
 						else if (!data) sourceErrors.push(error(`@bind: config '${path}' is not valid base64.`));
 						else targetErrors.push({ targetKey: id, error: error(`@bind: memory target '${address}' not found.`) });
 						if (next.has(key)) continue;
 						const previous = bindings.get(key);
-						const binding = previous && previous.encoded === encoded ? previous : { targetKey: id, encoded, data };
+						const binding = previous && previous.value === binary ? previous : { targetKey: id, value: binary, data };
 						next.set(key, binding);
 						nextTargets.set(id, target);
 						if (binding !== previous) changed.push(binding);

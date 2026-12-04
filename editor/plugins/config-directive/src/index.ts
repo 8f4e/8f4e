@@ -29,6 +29,7 @@ function createConfigDirectiveProvider(projectTransactions: DirectiveArgumentWri
 			return { entries, errors };
 		},
 		write: (block, source, value) => {
+			if (value instanceof Uint8Array) return false;
 			const directive = block.parsedDirectives.find(record => record.sourceLineIndex === source.sourceLineIndex)!;
 			return projectTransactions.setDirectiveArguments([
 				{

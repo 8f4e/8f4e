@@ -16,7 +16,7 @@ function getByteLength(value: string): number | undefined {
 	}
 }
 
-/** Publishes the decoded byte size of a string config value as a group-local compiler constant. */
+/** Publishes the byte size of a binary config value as a group-local compiler constant. */
 export const configSizePlugin: EditorPlugin = {
 	id: 'config-size',
 	setup: ({ store }) => {
@@ -40,18 +40,18 @@ export const configSizePlugin: EditorPlugin = {
 						continue;
 					}
 					const value = resolveConfigValue(state, groupPath, path);
-					if (typeof value !== 'string') {
+					if (typeof value !== 'string' && !(value instanceof Uint8Array)) {
 						report(
 							value === undefined
 								? `@size: unknown config path '${path}'.`
-								: `@size: config '${path}' must be a string.`
+								: `@size: config '${path}' must be a base64 string or binary data.`
 						);
 						continue;
 					}
-					if (!nextLengths.has(value)) {
+					if (typeof value === 'string' && !nextLengths.has(value)) {
 						nextLengths.set(value, lengths.has(value) ? lengths.get(value) : getByteLength(value));
 					}
-					const length = nextLengths.get(value);
+					const length = typeof value === 'string' ? nextLengths.get(value) : value.byteLength;
 					if (length === undefined) {
 						report(`@size: config '${path}' is not valid base64.`);
 						continue;

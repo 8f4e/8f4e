@@ -108,7 +108,7 @@ The default composition constructs `@8f4e/editor-plugin-compiler` first and pass
 `@8f4e/editor-plugin-switch` for the switch widget, `@8f4e/editor-plugin-button` for momentary buttons,
 `@8f4e/editor-plugin-wave` for waveform displays, `@8f4e/editor-plugin-piano` for piano keyboards,
 `@8f4e/editor-plugin-slider` for sliders,
-`@8f4e/editor-plugin-bin-config` for source-embedded asset configuration, `@8f4e/editor-plugin-hex-editor` for editing base64 config values,
+`@8f4e/editor-plugin-bin-config` for binary asset configuration, `@8f4e/editor-plugin-hex-editor` for editing binary config values,
 and `@8f4e/editor-plugin-config-to-memory-binder` for binding those bytes to runtime memory,
 `@8f4e/editor-plugin-error-messages` for inline errors and their reserved rows,
 `@8f4e/editor-plugin-stack-connections` for drawing links from operand producers to the selected instruction beside the block,
