@@ -69,7 +69,7 @@ export function createProjectTransactionService(
 	let configPending = false;
 	let sourcePending = false;
 	let environmentPending = false;
-	const resolveProjectDirectives = createProjectDirectiveResolver(store);
+	const directiveResolver = createProjectDirectiveResolver(store);
 
 	const materializeEnvironment = (mutation: Mutation) => {
 		if (!projectLoaded) return;
@@ -125,7 +125,7 @@ export function createProjectTransactionService(
 			let configChanged = false;
 			do {
 				configPending = false;
-				const resolved = resolveProjectDirectives(getConfigSchemas(), configProviders);
+				const resolved = directiveResolver.resolve(getConfigSchemas(), configProviders);
 				initialMode = resolved.initialMode;
 				configChanged ||= resolved.configChanged;
 			} while (configPending);
@@ -202,6 +202,7 @@ export function createProjectTransactionService(
 			)
 		);
 		for (const block of affected) refreshBlockSourceMetadata(block, projectState.longDirectiveArguments);
+		directiveResolver.invalidateBlocks(affected);
 		configPending = true;
 		sourcePending = true;
 		coordinator.refreshBlocks(affected);
@@ -231,6 +232,8 @@ export function createProjectTransactionService(
 					membership,
 					longArguments
 				);
+				if (groupScopesChanged || mutation.collections.size) directiveResolver.invalidateProject();
+				else directiveResolver.invalidateBlocks(editedBlocks);
 				configPending = true;
 				sourcePending = true;
 				// Group insertion, deletion and renaming can change which scope owns a contribution.
@@ -277,6 +280,7 @@ export function createProjectTransactionService(
 				coordinator.clearPending();
 				store.set('project.rootLevel', rootLevel);
 				store.set('project.activeLevel', activeLevel);
+				directiveResolver.invalidateProject();
 				configPending = true;
 				sourcePending = true;
 				environmentPending = true;
@@ -295,6 +299,7 @@ export function createProjectTransactionService(
 	const restore = (snapshot: EditorProjectSnapshot): void => install(snapshot);
 
 	const refreshConfig = () => {
+		directiveResolver.invalidateProject();
 		if (active) {
 			configPending = true;
 			return;

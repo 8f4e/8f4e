@@ -1,4 +1,5 @@
 import type {
+	EditorCodeBlock,
 	EditorConfigProvider,
 	EditorConfigSchemaContributionRegistry,
 	EditorMode,
@@ -12,47 +13,112 @@ import compareCodeBlocksByPosition from '../../project/blocks/compareCodeBlocksB
 import { isGeneratedEnvironmentBlock } from '../../project/generatedEnvironment';
 import { getDirectiveGroupPath } from '../../project/tree';
 import deepEqual from '../../utils/deepEqual';
-import { collectProjectRuntimeDirectives, type RuntimeDirectiveSource } from './collectProjectRuntimeDirectives';
+import {
+	type BlockRuntimeDirectiveContribution,
+	collectBlockRuntimeDirectives,
+	mergeProjectRuntimeDirectives,
+} from './collectProjectRuntimeDirectives';
 
-function collectDirectiveSources(level: ProjectLevel): RuntimeDirectiveSource[] {
+function collectDirectiveBlocks(level: ProjectLevel): EditorCodeBlock[] {
 	return level.blocks
 		.filter(block => !isGeneratedEnvironmentBlock(block))
 		.sort(compareCodeBlocksByPosition)
-		.flatMap(block => {
-			const source = { block, groupPath: getDirectiveGroupPath(block) };
-			return block.childLevel ? [source, ...collectDirectiveSources(block.childLevel)] : [source];
-		});
+		.flatMap(block => (block.childLevel ? [block, ...collectDirectiveBlocks(block.childLevel)] : [block]));
 }
 
+function readBlockInputs(block: EditorCodeBlock) {
+	const { gridX, gridY, parsedDirectives, projectPath, name, blockType, readOnly } = block;
+	return {
+		gridX,
+		gridY,
+		parsedDirectives,
+		projectPath,
+		name,
+		blockType,
+		readOnly,
+		groupPath: getDirectiveGroupPath(block),
+	};
+}
+
+interface CachedDirectiveBlock {
+	block: EditorCodeBlock;
+	inputs: ReturnType<typeof readBlockInputs>;
+	contribution: BlockRuntimeDirectiveContribution;
+}
+
+/** Retain authored block contributions and resolve the aggregate only when their inputs change. */
 export default function createProjectDirectiveResolver(store: Pick<StateManager<State>, 'getState' | 'set'>) {
+	const state = store.getState();
 	const resolveEditorConfigEntries = createEditorConfigResolver();
 	const diagnostics = createCodeErrorContribution(store, 'runtime-directives');
+	let ordered: CachedDirectiveBlock[] = [];
+	let byBlock = new Map<EditorCodeBlock, CachedDirectiveBlock>();
+	const dirtyBlocks = new Set<EditorCodeBlock>();
+	let rebuildPending = true;
+	let initialMode: EditorMode | undefined;
+
+	function invalidateProject() {
+		rebuildPending = true;
+		dirtyBlocks.clear();
+	}
+
+	function invalidateBlocks(blocks: readonly EditorCodeBlock[]) {
+		for (const block of blocks) dirtyBlocks.add(block);
+	}
+
 	/**
-	 * Resolve project configuration and mode after source metadata has been refreshed.
-	 *
-	 * Scans the complete recursive project tree in spatial order for `; @<name>` runtime directives and
-	 * updates global and group-scoped configuration, returning the initial mode for project replacement. The rendered project slice
-	 * is intentionally ignored so navigating into a project group cannot change global configuration.
-	 *
-	 * Conflicting directive values are written to `state.codeErrors['runtime-directives']`.
-	 * Reports whether resolved config or provider provenance changed.
+	 * Resolve after source metadata has been refreshed. Structural changes, spatial moves and external provider/schema
+	 * refreshes rebuild the canonical authored order; ordinary edits update only their block contributions.
 	 */
-	return function resolveProjectDirectives(
+	function resolve(
 		schemas: EditorConfigSchemaContributionRegistry,
 		providers: ReadonlyMap<string, EditorConfigProvider>
 	): { initialMode: EditorMode | undefined; configChanged: boolean } {
-		const state = store.getState();
-		const root = state.project.rootLevel;
-		// The generated environment depends on resolved configuration, never the reverse.
-		const directiveSources = collectDirectiveSources(root);
-		const { initialMode, configEntries, errors } = collectProjectRuntimeDirectives(directiveSources, providers);
+		const dirty = [...dirtyBlocks];
+		const rebuild =
+			rebuildPending ||
+			dirty.some(block => {
+				const { gridX, gridY } = byBlock.get(block)!.inputs;
+				return gridX !== block.gridX || gridY !== block.gridY;
+			});
+		// Consume invalidation before collecting: synchronous subscribers may request another resolution.
+		rebuildPending = false;
+		dirtyBlocks.clear();
+		let changed = rebuild;
+		if (rebuild) {
+			ordered = collectDirectiveBlocks(state.project.rootLevel).map(block => {
+				const inputs = readBlockInputs(block);
+				return {
+					block,
+					inputs,
+					contribution: collectBlockRuntimeDirectives({ block, groupPath: inputs.groupPath }, providers),
+				};
+			});
+			byBlock = new Map(ordered.map(record => [record.block, record]));
+		} else {
+			for (const block of dirty) {
+				const cached = byBlock.get(block)!;
+				const inputs = readBlockInputs(block);
+				if (deepEqual(cached.inputs, inputs)) continue;
+				cached.inputs = inputs;
+				const contribution = collectBlockRuntimeDirectives({ block, groupPath: inputs.groupPath }, providers);
+				if (!deepEqual(cached.contribution, contribution)) {
+					cached.contribution = contribution;
+					changed = true;
+				}
+			}
+		}
+		if (!changed) return { initialMode, configChanged: false };
+
+		const merged = mergeProjectRuntimeDirectives(ordered.map(record => record.contribution));
+		initialMode = merged.initialMode;
 		const {
 			config: nextEditorConfig,
 			configByGroupPath,
 			sources,
 			errors: configErrors,
-		} = resolveEditorConfigEntries(configEntries, schemas);
-		const nextErrors = [...errors, ...configErrors];
+		} = resolveEditorConfigEntries(merged.configEntries, schemas);
+		const nextErrors = [...merged.errors, ...configErrors];
 
 		let configChanged = false;
 		if (!deepEqual(nextEditorConfig, state.editorConfig)) {
@@ -70,5 +136,7 @@ export default function createProjectDirectiveResolver(store: Pick<StateManager<
 
 		diagnostics.update(nextErrors);
 		return { initialMode, configChanged };
-	};
+	}
+
+	return { invalidateProject, invalidateBlocks, resolve };
 }

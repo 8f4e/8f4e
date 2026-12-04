@@ -228,7 +228,9 @@ supplies a diagnostic label for schema validation. Provider diagnostics contain 
 the resolver attaches the owning block ID. The generic resolver combines contributions in spatial and
 source-line order, validates them against registered schemas and retains the winning provider. An optional `write`
 method makes its values editable; a provider without one is read-only. The registration's `refresh` method re-resolves
-data that changes independently of source, while `dispose` removes the provider. Neither the core nor a config
+data that changes independently of a block's supplied inputs, while `dispose` removes the provider. Contributions are
+retained for unchanged block inputs during ordinary edits; call `refresh` when any other provider dependency changes.
+Neither the core nor a config
 consumer needs to understand a provider's directive syntax or persistence rules.
 
 Schema fields with `format: 'memory-address'` resolve numeric addresses and memory references to compiled word addresses

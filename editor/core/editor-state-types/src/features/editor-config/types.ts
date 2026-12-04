@@ -96,6 +96,7 @@ export interface EditorConfigProviderSource {
 /** A synchronous source of config values, independent of the schemas that validate them. */
 export interface EditorConfigProvider {
 	readonly diagnosticLabel: string;
+	/** Collect from the supplied block inputs; call the registration's refresh when any other dependency changes. */
 	collect(source: EditorConfigProviderSource): {
 		entries: readonly EditorConfigProviderEntry[];
 		errors?: readonly EditorConfigProviderDiagnostic[];
@@ -105,7 +106,7 @@ export interface EditorConfigProvider {
 }
 
 export interface EditorConfigProviderRegistration {
-	/** Resolve again when provider-owned data changes independently of project source. */
+	/** Resolve again when data outside the supplied block inputs changes. */
 	refresh(): void;
 	dispose(): void;
 }

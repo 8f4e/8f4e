@@ -1,6 +1,17 @@
 import type { EditorConfigProvider, ParsedDirectiveRecord } from '@8f4e/editor-state-types';
 import { describe, expect, it } from 'vitest';
-import { collectProjectRuntimeDirectives, type RuntimeDirectiveSource } from './collectProjectRuntimeDirectives';
+import {
+	collectBlockRuntimeDirectives,
+	mergeProjectRuntimeDirectives,
+	type RuntimeDirectiveSource,
+} from './collectProjectRuntimeDirectives';
+
+function collectProjectRuntimeDirectives(
+	sources: RuntimeDirectiveSource[],
+	providers: ReadonlyMap<string, EditorConfigProvider>
+) {
+	return mergeProjectRuntimeDirectives(sources.map(source => collectBlockRuntimeDirectives(source, providers)));
+}
 
 function source(parsedDirectives: ParsedDirectiveRecord[], readOnly = false): RuntimeDirectiveSource {
 	return {

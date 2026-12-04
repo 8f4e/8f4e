@@ -71,6 +71,8 @@ capture and restoration. The undo-redo plugin owns edit history and its policy.
 Source changes use `blocks/refreshSourceMetadata.ts` to parse directives, derive folding,
 and update block type and valid grid coordinates. The project transaction service owns synchronous mutation
 transactions and coordinates source normalization, global configuration, generated environment source and layout.
+Directive resolution retains contributions by live block identity in canonical spatial order. Ordinary edits refresh
+only changed block inputs; structural changes, moves and independent provider/schema refreshes rebuild the authored order.
 Source facts and compiler inputs settle without
 pixel geometry. Layout builds display rows from the retained facts and current selection.
 An incomplete or invalid position directive retains the existing block position. Interactive and programmatic
