@@ -213,35 +213,41 @@ describe('editor config schema resolution', () => {
 		]);
 	});
 
-	it('retains the last effective source independently for every scope and ignores shadowed paths', () => {
-		const schema = {
-			type: 'object',
-			properties: {
-				path: { anyOf: [{ type: 'string' }, { type: 'object', additionalProperties: { type: 'string' } }] },
-			},
-		} as const;
-		const { sources, errors } = resolveEditorConfigEntries(
+	it('retains the last effective leaf independently for every scope, rejecting namespace values and leaf descendants', () => {
+		const { config, sources, errors } = resolveEditorConfigEntries(
 			[
-				entry('plugin.path.child', 'shadowed'),
+				entry('plugin.path', 'first'),
+				entry('plugin.path.child', 'invalid'),
 				{ ...entry('plugin.path', 'final'), codeBlockId: 3 },
 				{ ...entry('assets.kick', 'root'), codeBlockId: 4 },
 				{ ...entry('assets.kick', 'other'), groupPath: 'nested', codeBlockId: 5 },
 				{ ...entry('assets.kick', 'other'), groupPath: 'nested', codeBlockId: 6 },
-				{ ...entry('groupSettings.path.child', 'shadowed'), groupPath: 'nested', codeBlockId: 7 },
-				{ ...entry('groupSettings.path', 'shadowed parent'), groupPath: 'nested', codeBlockId: 8 },
+				{ ...entry('groupSettings.path.child', 'first'), groupPath: 'nested', codeBlockId: 7 },
+				{ ...entry('groupSettings.path', 'invalid parent'), groupPath: 'nested', codeBlockId: 8 },
 				{ ...entry('groupSettings.path.other', 'final'), groupPath: 'nested', codeBlockId: 9 },
 			],
 			{
-				plugin: { root: 'plugin', schema },
+				plugin: { root: 'plugin', schema: { type: 'object', properties: { path: { type: 'string' } } } },
 				assets: {
 					root: 'assets',
 					scope: 'group',
 					schema: { type: 'object', additionalProperties: { type: 'string' } },
 				},
-				groupSettings: { root: 'groupSettings', scope: 'group', schema },
+				groupSettings: {
+					root: 'groupSettings',
+					scope: 'group',
+					schema: {
+						type: 'object',
+						properties: { path: { type: 'object', additionalProperties: { type: 'string' } } },
+					},
+				},
 			}
 		);
-		expect(errors).toEqual([]);
+		expect(config).toEqual({ plugin: { path: 'final' } });
+		expect(errors.map(error => error.message)).toEqual([
+			expect.stringContaining("unknown config path 'plugin.path.child'"),
+			'@config groupSettings.path: expected nested config values',
+		]);
 		expect(sources).toEqual({
 			global: {
 				'plugin.path': { providerId: 'test', writable: true, codeBlockId: 3, sourceLineIndex: 1, value: 'final' },
@@ -252,6 +258,13 @@ describe('editor config schema resolution', () => {
 				},
 				nested: {
 					'assets.kick': { providerId: 'test', writable: true, codeBlockId: 6, sourceLineIndex: 1, value: 'other' },
+					'groupSettings.path.child': {
+						providerId: 'test',
+						writable: true,
+						codeBlockId: 7,
+						sourceLineIndex: 1,
+						value: 'first',
+					},
 					'groupSettings.path.other': {
 						providerId: 'test',
 						writable: true,

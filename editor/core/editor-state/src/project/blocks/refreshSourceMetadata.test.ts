@@ -10,6 +10,7 @@ import {
 	applyCodeBlockSourceEdits,
 	insertCodeBlocks,
 	matchRuntimeDirectives,
+	resolveConfigValue,
 	serializeCodeBlocks,
 	serializeProjectLevel,
 	setGridSize,
@@ -188,7 +189,7 @@ describe('cached directive records', () => {
 					seen.push([
 						block.gridX,
 						block.gridY,
-						state.editorConfig.export?.fileName,
+						resolveConfigValue(state, '', 'export.fileName'),
 						state.codeErrors['runtime-directives'][0]?.lineNumber,
 					]);
 				},
@@ -204,7 +205,7 @@ describe('cached directive records', () => {
 		expect(seen.length).toBeGreaterThan(0);
 		for (const value of seen) expect(value).toEqual([20, 30, 'updated', 3]);
 		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: ['note audio', '; @pos 20 30', 'noteEnd'] }]);
-		expect(state.editorConfig.export?.fileName).toBeUndefined();
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBeUndefined();
 		expect(state.codeErrors['runtime-directives']).toEqual([]);
 	});
 

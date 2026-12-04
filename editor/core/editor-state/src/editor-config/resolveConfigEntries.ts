@@ -7,7 +7,7 @@ import type {
 	EditorConfigSources,
 } from '@8f4e/editor-state-types';
 import type { ProjectGroupPath } from '@8f4e/language-spec';
-import { readConfigPath, setEditorConfigPath } from './configPath';
+import { setEditorConfigPath } from './configPath';
 import type { ProvidedConfigEntry } from './configProviders';
 import { isUnderConfigRoot } from './registerConfigSchemas';
 import {
@@ -18,21 +18,6 @@ import {
 	type SchemaConfigValueResolution,
 } from './schemaValidator';
 import { formatDidYouMeanSuffix } from './suggestions';
-
-/** Only keep origins that still supply the final value after spatial last-write-wins resolution. */
-function effectiveSources(config: EditorConfig, sources: Map<string, EditorConfigSource>) {
-	return Object.fromEntries([...sources].filter(([path, source]) => readConfigPath(config, path) === source.value));
-}
-
-interface ConfigScope {
-	/** Temporary nested values establish precedence when a leaf overlaps a descendant path. */
-	config: EditorConfig;
-	sources: Map<string, EditorConfigSource>;
-}
-
-function createScope(): ConfigScope {
-	return { config: {}, sources: new Map() };
-}
 
 function getKnownPaths(contributions: EditorConfigSchemaContribution[]): string[] {
 	return [...new Set(contributions.flatMap(({ root, schema }) => collectSchemaConfigPaths(root, schema)))];
@@ -56,9 +41,9 @@ export function createEditorConfigResolver() {
 		sources: EditorConfigSources;
 		errors: CodeError[];
 	} {
-		const global = createScope();
+		const global = new Map<string, EditorConfigSource>();
 		// Undefined selects global config; the empty group path still has its own scope.
-		const scopes = new Map<ProjectGroupPath | undefined, ConfigScope>([[undefined, global]]);
+		const scopes = new Map<ProjectGroupPath | undefined, Map<string, EditorConfigSource>>([[undefined, global]]);
 		const errors: CodeError[] = [];
 		const contributions = Object.values(registry).filter(
 			(contribution): contribution is EditorConfigSchemaContribution => contribution !== undefined
@@ -97,9 +82,8 @@ export function createEditorConfigResolver() {
 				continue;
 			}
 			const key = contribution?.scope === 'group' ? entry.groupPath : undefined;
-			const scope = scopes.get(key) ?? createScope();
-			setEditorConfigPath(scope.config, entry.path, resolved.value);
-			scope.sources.set(entry.path, {
+			const scope = scopes.get(key) ?? new Map<string, EditorConfigSource>();
+			scope.set(entry.path, {
 				providerId: entry.providerId,
 				writable: entry.writable,
 				codeBlockId: entry.codeBlockId,
@@ -108,18 +92,18 @@ export function createEditorConfigResolver() {
 			});
 			scopes.set(key, scope);
 		}
-		const groups = [...scopes].filter((entry): entry is [ProjectGroupPath, ConfigScope] => entry[0] !== undefined);
+		const config: EditorConfig = {};
+		for (const [path, { value }] of global) setEditorConfigPath(config, path, value);
+		const groups = [...scopes].filter(([path]) => path !== undefined);
 		for (const value of binaryCache.keys()) {
 			if (!activeBinaryValues.has(value)) binaryCache.delete(value);
 		}
 
 		return {
-			config: global.config,
+			config,
 			sources: {
-				global: effectiveSources(global.config, global.sources),
-				byGroupPath: Object.fromEntries(
-					groups.map(([path, scope]) => [path, effectiveSources(scope.config, scope.sources)])
-				),
+				global: Object.fromEntries(global),
+				byGroupPath: Object.fromEntries(groups.map(([path, scope]) => [path, Object.fromEntries(scope)])),
 			},
 			errors,
 		};

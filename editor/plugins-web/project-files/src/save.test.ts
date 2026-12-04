@@ -73,7 +73,9 @@ describe('project file saving', () => {
 	});
 	it.each(['demo', 'demo.wasm', 'demo.8f4e'])('uses the configured filename %s', async name => {
 		const test = setup();
-		test.state.editorConfig.export = { fileName: name };
+		test.store.projectTransactions.load(
+			parseProjectSource(`8f4e/v1\nnote settings\n; @config export.fileName ${name}\nnoteEnd`)
+		);
 		await test.dispatchAsync('exportProject');
 		expect(test.browserWindow.showSaveFilePicker).toHaveBeenCalledWith(
 			expect.objectContaining({ suggestedName: 'demo.8f4e' })

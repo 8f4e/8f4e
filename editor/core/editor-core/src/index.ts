@@ -26,13 +26,9 @@ export type {
 	EditorNavigationHandle,
 } from '@8f4e/editor-state';
 export {
-	collectSchemaConfigPaths,
 	EditorEditingError,
 	getEditorBlockId,
-	getSchemaForConfigPath,
 	resolveSchemaConfigRoot,
-	resolveSchemaConfigValue,
-	type SchemaConfigValueResolution,
 } from '@8f4e/editor-state';
 // Re-export types that consumers might need
 export type {

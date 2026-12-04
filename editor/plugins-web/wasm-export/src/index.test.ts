@@ -1,4 +1,5 @@
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { EMPTY_DEFAULT_PROJECT } from '@8f4e/editor-state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createWasmExportPlugin } from './index';
 
@@ -71,7 +72,10 @@ describe('WebAssembly export plugin', () => {
 	});
 	it.each(['demo', 'demo.wasm', 'demo.8f4e'])('uses the configured filename %s', async name => {
 		const test = setup();
-		test.state.editorConfig.export = { fileName: name };
+		test.store.projectTransactions.load({
+			...EMPTY_DEFAULT_PROJECT,
+			notes: [{ id: 0, code: ['note settings', `; @config export.fileName ${name}`, 'noteEnd'] }],
+		});
 		await test.dispatchAsync('exportWasm');
 		expect(test.browserWindow.showSaveFilePicker).toHaveBeenCalledWith(
 			expect.objectContaining({ suggestedName: 'demo.wasm' })

@@ -4,7 +4,7 @@ import type { ProjectObjectModel } from '@8f4e/language-spec';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { afterEach, describe, expect, it } from 'vitest';
 import initState from '~/__tests__/helpers/configState';
-import { applyCodeBlockSourceEdits, serializeToProject, setGridSize } from '../../index';
+import { applyCodeBlockSourceEdits, resolveConfigValue, serializeToProject, setGridSize } from '../../index';
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
@@ -64,15 +64,15 @@ note second
 ; @pos ${second}
 ; @config export.fileName second
 noteEnd`);
-		expect(state.editorConfig.export?.fileName).toBe(winner);
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBe(winner);
 		const blocks = state.project.rootLevel.blocks;
 		const reversed = [...blocks].reverse();
 		blocks.splice(0, blocks.length, ...reversed);
 		store.set('project.activeLevel.blocks', blocks);
-		expect(state.editorConfig.export?.fileName).toBe(winner);
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBe(winner);
 		expect(blocks).toEqual(reversed);
 		load(serializeToProject(state));
-		expect(state.editorConfig.export?.fileName).toBe(winner);
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBe(winner);
 	});
 
 	it('uses spatial order across block types before and after snapshot reload', () => {
@@ -87,9 +87,9 @@ module left
 ; @config export.fileName left
 moduleEnd
 entryEnd`);
-		expect(state.editorConfig.export?.fileName).toBe('right');
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBe('right');
 		load(serializeToProject(state));
-		expect(state.editorConfig.export?.fileName).toBe('right');
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBe('right');
 	});
 
 	it('combines different paths and applies directives in source order, skipping invalid values', () => {
@@ -106,7 +106,7 @@ note left
 ; @config export.fileName left
 ; @config testSetting sample
 noteEnd`);
-		expect(state.editorConfig.export?.fileName).toBe('last');
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBe('last');
 		expect(state.editorConfig.testSetting).toBe('sample');
 		expect(state.codeErrors['runtime-directives']).toEqual([
 			expect.objectContaining({ lineNumber: 5, message: expect.stringContaining("invalid value 'invalid'") }),
@@ -117,27 +117,27 @@ noteEnd`);
 		const { state, store } = setup(twoNotes);
 		const original = store.projectTransactions.capture();
 		const left = state.project.rootLevel.blocks.find(block => block.name === 'left')!;
-		expect(state.editorConfig.export?.fileName).toBe('right');
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBe('right');
 		applyCodeBlockSourceEdits(store, [
 			{ codeBlock: left, code: left.code.map(line => line.replace('@pos 0 0', '@pos 100 0')) },
 		]);
 		expect({ x: left.gridX, y: left.gridY }).toEqual({ x: 100, y: 0 });
 		expect({ x: left.x, y: left.y }).toEqual({ x: 100 * state.viewport.vGrid, y: 0 });
-		expect(state.editorConfig.export?.fileName).toBe('left');
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBe('left');
 		applyCodeBlockSourceEdits(store, [
 			{ codeBlock: left, code: left.code.map(line => line.replace('@pos 100 0', '@pos 100 -')) },
 		]);
 		expect({ x: left.gridX, y: left.gridY }).toEqual({ x: 100, y: 0 });
 		expect({ x: left.x, y: left.y }).toEqual({ x: 100 * state.viewport.vGrid, y: 0 });
-		expect(state.editorConfig.export?.fileName).toBe('left');
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBe('left');
 		applyCodeBlockSourceEdits(store, [
 			{ codeBlock: left, code: left.code.map(line => line.replace('@pos 100 -', '@pos 100 0')) },
 		]);
 		const moved = store.projectTransactions.capture();
 		store.projectTransactions.restore(original);
-		expect(state.editorConfig.export?.fileName).toBe('right');
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBe('right');
 		store.projectTransactions.restore(moved);
-		expect(state.editorConfig.export?.fileName).toBe('left');
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBe('left');
 	});
 
 	it('keeps precedence on selection and updates it when a drag completes', () => {
@@ -156,16 +156,16 @@ noteEnd`);
 		};
 		events.dispatch('pointerdown', pointer);
 		expect(state.project.rootLevel.blocks.at(-1)).toBe(left);
-		expect(state.editorConfig.export?.fileName).toBe('right');
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBe('right');
 		events.dispatch('pointerup');
 		events.dispatch('pointerdown', pointer);
 		events.dispatch('pointermove', { ...pointer, movementX: 100 * state.viewport.vGrid });
-		expect(state.editorConfig.export?.fileName).toBe('right');
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBe('right');
 		events.dispatch('pointerup');
 		expect(left.gridX).toBe(100);
-		expect(state.editorConfig.export?.fileName).toBe('left');
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBe('left');
 		load(serializeToProject(state));
-		expect(state.editorConfig.export?.fileName).toBe('left');
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBe('left');
 	});
 
 	it('orders nested groups locally and keeps each subtree in its parent position', () => {
@@ -196,22 +196,22 @@ groupEnd
 entryEnd
 groupEnd
 entryEnd`);
-		expect(state.editorConfig.export?.fileName).toBe('rootRight');
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBe('rootRight');
 		const outer = state.project.rootLevel.blocks.find(block => block.name === 'outer')!;
 		applyCodeBlockSourceEdits(store, [
 			{ codeBlock: outer, code: outer.code.map(line => line.replace('@pos 10 0', '@pos 30 0')) },
 		]);
-		expect(state.editorConfig.export?.fileName).toBe('childRight');
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBe('childRight');
 		events.dispatch('openProjectGroup', { codeBlock: outer });
-		expect(state.editorConfig.export?.fileName).toBe('childRight');
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBe('childRight');
 		const childRight = state.project.activeLevel.blocks.find(block => block.name === 'childRight')!;
 		applyCodeBlockSourceEdits(store, [
 			{ codeBlock: childRight, code: childRight.code.map(line => line.replace('@pos 1000 0', '@pos -10 0')) },
 		]);
-		expect(state.editorConfig.export?.fileName).toBe('leaf');
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBe('leaf');
 		events.dispatch('goToParentProjectGroup');
-		expect(state.editorConfig.export?.fileName).toBe('leaf');
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBe('leaf');
 		load(serializeToProject(state));
-		expect(state.editorConfig.export?.fileName).toBe('leaf');
+		expect(resolveConfigValue(state, '', 'export.fileName')).toBe('leaf');
 	});
 });

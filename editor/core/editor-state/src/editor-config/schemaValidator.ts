@@ -2,7 +2,6 @@ import type {
 	EditorConfig,
 	EditorConfigEntry,
 	EditorConfigLeafValue,
-	EditorConfigObject,
 	EditorConfigSchemaContribution,
 	JSONSchemaLike,
 	State,
@@ -16,7 +15,7 @@ import { formatDidYouMeanSuffix } from './suggestions';
 
 function deepMergeConfigRoot(
 	defaults: Record<string, unknown>,
-	overrides: EditorConfigObject | undefined
+	overrides: EditorConfig | undefined
 ): Record<string, unknown> {
 	const merged: Record<string, unknown> = { ...defaults };
 
@@ -41,14 +40,20 @@ function deepMergeConfigRoot(
 	return merged;
 }
 
-function getEditorConfigRoot(config: EditorConfig | undefined, root: string): EditorConfigObject | undefined {
+function getEditorConfigRoot(config: EditorConfig | undefined, root: string): EditorConfig | undefined {
 	const value = readConfigPath(config, root);
 
-	return isPlainObject(value) ? (value as EditorConfigObject) : undefined;
+	return isPlainObject(value) ? (value as EditorConfig) : undefined;
 }
 
-function getSchemaOptions(schema: JSONSchemaLike): JSONSchemaLike[] {
-	return [schema, ...(schema.oneOf ?? []), ...(schema.anyOf ?? [])];
+function getPropertySchema(
+	schema: Extract<JSONSchemaLike, { type: 'object' }>,
+	key: string
+): JSONSchemaLike | undefined {
+	return (
+		schema.properties?.[key] ??
+		(typeof schema.additionalProperties === 'object' ? schema.additionalProperties : undefined)
+	);
 }
 
 function qualifyMemoryIdentifier(value: string, moduleId: string | undefined): string | undefined {
@@ -79,33 +84,18 @@ function resolveMemoryAddressConfigValue(state: State, value: unknown): number |
 }
 
 function resolveFormattedConfigValues(value: unknown, schema: JSONSchemaLike, state: State | undefined): unknown {
-	if (state && schema.format === 'memory-address') {
+	if (schema.type !== 'object' && state && schema.format === 'memory-address') {
 		return resolveMemoryAddressConfigValue(state, value);
 	}
 
-	if (Array.isArray(value)) {
-		return value.map(item => (schema.items ? resolveFormattedConfigValues(item, schema.items, state) : item));
-	}
-
-	if (!isPlainObject(value)) {
+	if (schema.type !== 'object' || !isPlainObject(value)) {
 		return value;
 	}
 
 	const resolved: Record<string, unknown> = { ...value };
-	for (const option of getSchemaOptions(schema)) {
-		for (const [key, childSchema] of Object.entries(option.properties ?? {})) {
-			if (key in resolved) {
-				resolved[key] = resolveFormattedConfigValues(resolved[key], childSchema, state);
-			}
-		}
-
-		if (option.additionalProperties && typeof option.additionalProperties === 'object') {
-			for (const [key, childValue] of Object.entries(resolved)) {
-				if (!(key in (option.properties ?? {}))) {
-					resolved[key] = resolveFormattedConfigValues(childValue, option.additionalProperties, state);
-				}
-			}
-		}
+	for (const [key, childValue] of Object.entries(resolved)) {
+		const childSchema = getPropertySchema(schema, key);
+		if (childSchema) resolved[key] = resolveFormattedConfigValues(childValue, childSchema, state);
 	}
 
 	return resolved;
@@ -122,34 +112,13 @@ export function resolveSchemaConfigRoot(
 }
 
 export function collectSchemaConfigPaths(root: string, schema: JSONSchemaLike): string[] {
-	const paths: string[] = [];
-
-	function visit(currentPath: string, currentSchema: JSONSchemaLike): void {
-		const options = getSchemaOptions(currentSchema);
-		for (const option of options) {
-			if (option.type === 'object' || option.properties) {
-				for (const [key, childSchema] of Object.entries(option.properties ?? {})) {
-					visit(`${currentPath}.${key}`, childSchema);
-				}
-
-				if (option.additionalProperties && typeof option.additionalProperties === 'object') {
-					visit(`${currentPath}.*`, option.additionalProperties);
-				}
-				continue;
-			}
-
-			if (option.type === 'array' && option.items) {
-				visit(`${currentPath}.*`, option.items);
-				continue;
-			}
-
-			paths.push(currentPath);
-		}
-	}
-
-	visit(root, schema);
-
-	return Array.from(new Set(paths));
+	if (schema.type !== 'object') return [root];
+	const paths = Object.entries(schema.properties ?? {}).flatMap(([key, child]) =>
+		collectSchemaConfigPaths(`${root}.${key}`, child)
+	);
+	if (typeof schema.additionalProperties === 'object')
+		paths.push(...collectSchemaConfigPaths(`${root}.*`, schema.additionalProperties));
+	return paths;
 }
 
 export function getSchemaForConfigPath(root: string, schema: JSONSchemaLike, path: string): JSONSchemaLike | undefined {
@@ -161,39 +130,13 @@ export function getSchemaForConfigPath(root: string, schema: JSONSchemaLike, pat
 		return undefined;
 	}
 
-	const segments = path.slice(root.length + 1).split('.');
-	let currentSchemas: JSONSchemaLike[] = [schema];
-
-	for (const segment of segments) {
-		const nextSchemas: JSONSchemaLike[] = [];
-
-		for (const currentSchema of currentSchemas.flatMap(getSchemaOptions)) {
-			const childSchema = currentSchema.properties?.[segment];
-			if (childSchema) {
-				nextSchemas.push(childSchema);
-			}
-
-			if (currentSchema.type === 'array' && currentSchema.items && /^\d+$/.test(segment)) {
-				nextSchemas.push(currentSchema.items);
-			}
-
-			if (
-				currentSchema.additionalProperties &&
-				typeof currentSchema.additionalProperties === 'object' &&
-				!childSchema
-			) {
-				nextSchemas.push(currentSchema.additionalProperties);
-			}
-		}
-
-		if (nextSchemas.length === 0) {
-			return undefined;
-		}
-
-		currentSchemas = nextSchemas;
+	let current: JSONSchemaLike | undefined = schema;
+	for (const segment of path.slice(root.length + 1).split('.')) {
+		if (current?.type !== 'object') return undefined;
+		current = getPropertySchema(current, segment);
 	}
 
-	return currentSchemas[0];
+	return current;
 }
 
 function parseBoolean(value: string): boolean | undefined {
@@ -232,9 +175,8 @@ export function resolveSchemaConfigValue(
 		message: `${entry.diagnosticLabel} ${entry.path}: ${message}`,
 	});
 
-	const options = [...(schema.oneOf ?? []), ...(schema.anyOf ?? [])];
-	if (!schema.type && options.length > 0) {
-		for (const option of options) {
+	if (schema.type === undefined) {
+		for (const option of schema.anyOf) {
 			const resolved = resolveSchemaConfigValue(
 				entry,
 				{ ...option, format: option.format ?? schema.format },
@@ -250,6 +192,7 @@ export function resolveSchemaConfigValue(
 		return bytes === undefined ? invalid('invalid base64 value') : { value: bytes };
 	}
 	if (typeof value !== 'string') return invalid('invalid binary value');
+	if (schema.type === 'object') return invalid('expected nested config values');
 
 	const parsedValue =
 		schema.type === 'integer' || schema.type === 'number'
@@ -295,17 +238,6 @@ export function resolveSchemaConfigValue(
 
 	if (typeof parsedValue === 'number' && schema.minimum !== undefined && parsedValue < schema.minimum) {
 		return invalid(`value ${value} must be at least ${schema.minimum}`);
-	}
-
-	if (schema.type === 'object') {
-		return invalid('expected nested config values');
-	}
-
-	if (!schema.type && schema.format === 'memory-address') {
-		const numericAddress = Number(value);
-		if (!Number.isInteger(numericAddress) || numericAddress < 0) {
-			return { value: qualifyMemoryIdentifier(value, entry.moduleId) ?? value };
-		}
 	}
 
 	return { value: parsedValue };
