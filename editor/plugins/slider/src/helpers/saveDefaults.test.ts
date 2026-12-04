@@ -134,6 +134,37 @@ describe('save slider default values to code', () => {
 		]);
 	});
 
+	it.each([
+		{ value: Math.fround(0.34), saved: '0.34' },
+		{ value: Math.fround(0.64), saved: '0.64' },
+		{ value: Math.fround(0.04), saved: '0.04' },
+		{ value: Math.fround(0.94), saved: '0.94' },
+	])('preserves offset-range stop $saved when saving defaults', ({ value, saved }) => {
+		const { state, block: codeBlock } = setupSourceBlocksTest([
+			'module synth',
+			'float gain 0.0',
+			'; @slider &gain 0.04 0.94 0.3',
+			'moduleEnd',
+		]);
+		const sliders: SaveableSlider[] = [
+			{
+				moduleId: 'synth',
+				memoryName: 'gain',
+				target: { byteAddress: 16, valueType: 'float32' },
+				read: prepareDeclarationRead({ byteAddress: 16, elementWordSize: 4, isInteger: false, isUnsigned: false }),
+				min: 0.04,
+				max: 0.94,
+				step: 0.3,
+			},
+		];
+
+		const memory = createMemoryViews({ 16: { type: 'float32', value } });
+
+		expect(getSliderDefaultEdits(state, sliders, memory)).toEqual([
+			{ codeBlock, code: ['module synth', `float gain ${saved}`, '; @slider &gain 0.04 0.94 0.3', 'moduleEnd'] },
+		]);
+	});
+
 	it('skips sliders when runtime memory cannot be read', () => {
 		const { state } = setupSourceBlocksTest(['module synth', 'float foo 1.3', '; @slider &foo', 'moduleEnd']);
 		const sliders: SaveableSlider[] = [

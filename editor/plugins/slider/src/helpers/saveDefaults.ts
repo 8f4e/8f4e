@@ -31,7 +31,10 @@ function formatRuntimeSliderValue(value: number | undefined, slider: SaveableSli
 
 	const decimalPlaces =
 		slider.step !== undefined
-			? Math.min(12, getDecimalPlaces(slider.step))
+			? Math.min(
+					12,
+					Math.max(getDecimalPlaces(slider.step), getDecimalPlaces(slider.min), getDecimalPlaces(slider.max))
+				)
 			: slider.target.valueType === 'float64'
 				? 12
 				: 6;
