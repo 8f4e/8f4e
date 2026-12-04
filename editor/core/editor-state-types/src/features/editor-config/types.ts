@@ -30,9 +30,6 @@ export interface EditorConfig extends EditorConfigObject {
 	};
 }
 
-/** Resolved overrides, present only for project levels with group-scoped configuration. */
-export type EditorConfigByGroupPath = Partial<Record<ProjectGroupPath, EditorConfig>>;
-
 /** The provider and source location supplying an effective, resolved config value. */
 export interface EditorConfigSource {
 	providerId: string;
@@ -44,6 +41,7 @@ export interface EditorConfigSource {
 
 export interface EditorConfigSources {
 	global: Record<string, EditorConfigSource>;
+	/** Effective group-local values and their providers, present only for groups with authored overrides. */
 	byGroupPath: Partial<Record<ProjectGroupPath, Record<string, EditorConfigSource>>>;
 }
 

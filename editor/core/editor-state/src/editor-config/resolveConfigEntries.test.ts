@@ -86,7 +86,6 @@ describe('editor config schema resolution', () => {
 					label: 'example',
 				},
 			},
-			configByGroupPath: {},
 			sources: {
 				global: {
 					language: { providerId: 'test', writable: true, codeBlockId: 0, sourceLineIndex: 1, value: 'sample' },
@@ -157,7 +156,6 @@ describe('editor config schema resolution', () => {
 		const invalidEntry = entry('settings.count', 'invalid');
 		expect(resolveEditorConfigEntries([validEntry, invalidEntry], typedRegistry)).toEqual({
 			config: { settings: { count: 120 } },
-			configByGroupPath: {},
 			sources: {
 				global: {
 					'settings.count': { providerId: 'test', writable: true, codeBlockId: 0, sourceLineIndex: 1, value: 120 },
@@ -216,31 +214,34 @@ describe('editor config schema resolution', () => {
 	});
 
 	it('retains the last effective source independently for every scope and ignores shadowed paths', () => {
-		const { sources } = resolveEditorConfigEntries(
+		const schema = {
+			type: 'object',
+			properties: {
+				path: { anyOf: [{ type: 'string' }, { type: 'object', additionalProperties: { type: 'string' } }] },
+			},
+		} as const;
+		const { sources, errors } = resolveEditorConfigEntries(
 			[
 				entry('plugin.path.child', 'shadowed'),
 				{ ...entry('plugin.path', 'final'), codeBlockId: 3 },
 				{ ...entry('assets.kick', 'root'), codeBlockId: 4 },
 				{ ...entry('assets.kick', 'other'), groupPath: 'nested', codeBlockId: 5 },
 				{ ...entry('assets.kick', 'other'), groupPath: 'nested', codeBlockId: 6 },
+				{ ...entry('groupSettings.path.child', 'shadowed'), groupPath: 'nested', codeBlockId: 7 },
+				{ ...entry('groupSettings.path', 'shadowed parent'), groupPath: 'nested', codeBlockId: 8 },
+				{ ...entry('groupSettings.path.other', 'final'), groupPath: 'nested', codeBlockId: 9 },
 			],
 			{
-				plugin: {
-					root: 'plugin',
-					schema: {
-						type: 'object',
-						properties: {
-							path: { anyOf: [{ type: 'string' }, { type: 'object', properties: { child: { type: 'string' } } }] },
-						},
-					},
-				},
+				plugin: { root: 'plugin', schema },
 				assets: {
 					root: 'assets',
 					scope: 'group',
 					schema: { type: 'object', additionalProperties: { type: 'string' } },
 				},
+				groupSettings: { root: 'groupSettings', scope: 'group', schema },
 			}
 		);
+		expect(errors).toEqual([]);
 		expect(sources).toEqual({
 			global: {
 				'plugin.path': { providerId: 'test', writable: true, codeBlockId: 3, sourceLineIndex: 1, value: 'final' },
@@ -251,6 +252,13 @@ describe('editor config schema resolution', () => {
 				},
 				nested: {
 					'assets.kick': { providerId: 'test', writable: true, codeBlockId: 6, sourceLineIndex: 1, value: 'other' },
+					'groupSettings.path.other': {
+						providerId: 'test',
+						writable: true,
+						codeBlockId: 9,
+						sourceLineIndex: 1,
+						value: 'final',
+					},
 				},
 			},
 		});

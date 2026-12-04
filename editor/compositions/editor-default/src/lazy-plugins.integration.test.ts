@@ -3,7 +3,7 @@ import { parseProjectSource } from '@8f4e/compiler';
 import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import { createLazyPluginLoaderPlugin } from '@8f4e/editor-plugin-lazy-loader';
 import { createSessionPersistencePlugin } from '@8f4e/editor-plugin-session-persistence';
-import initState, { EMPTY_DEFAULT_PROJECT, setGridSize } from '@8f4e/editor-state';
+import initState, { EMPTY_DEFAULT_PROJECT, resolveConfigValue, setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import { createEditorRenderRegistry } from '@8f4e/web-ui';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -107,7 +107,7 @@ it('loads embedded data independently and defers the hex editor until its group 
 	const storage = entries.find(entry => entry.id === 'bin-config')!;
 	const hex = entries.find(entry => entry.id === 'hex-editor')!;
 	await vi.waitFor(() =>
-		expect(state.editorConfigByGroupPath['outer/inner']?.bin).toEqual({ kick: Uint8Array.of(1, 2, 3, 4) })
+		expect(resolveConfigValue(state, 'outer/inner', 'bin.kick')).toEqual(Uint8Array.of(1, 2, 3, 4))
 	);
 	expect(storage.load).toHaveBeenCalledOnce();
 	expect(hex.load).not.toHaveBeenCalled();
@@ -129,7 +129,7 @@ it('loads a visible hex editor and its config schema regardless of load order', 
 it('loads config-to-memory-binder bindings in unopened groups independently of the hex editor', async () => {
 	const { entries, state } = restoreSession('config bin.kick AQIDBA==\n; @bind bin.kick &points', true);
 	await vi.waitFor(() =>
-		expect(state.editorConfigByGroupPath['outer/inner']?.bin).toEqual({ kick: Uint8Array.of(1, 2, 3, 4) })
+		expect(resolveConfigValue(state, 'outer/inner', 'bin.kick')).toEqual(Uint8Array.of(1, 2, 3, 4))
 	);
 	await vi.waitFor(() =>
 		expect(entries.find(entry => entry.id === 'config-to-memory-binder')!.load).toHaveBeenCalledOnce()
@@ -227,7 +227,7 @@ it('registers URL loader configuration in an unopened group even before it conta
 	vi.stubGlobal('fetch', fetch);
 	const { state, entries } = restoreSession('config load.baseUrl https://example.com/samples', true);
 	await vi.waitFor(() =>
-		expect(state.editorConfigByGroupPath['outer/inner']?.load).toEqual({ baseUrl: 'https://example.com/samples' })
+		expect(resolveConfigValue(state, 'outer/inner', 'load.baseUrl')).toBe('https://example.com/samples')
 	);
 	expect(state.codeErrors['runtime-directives']).toEqual([]);
 	expect(entries.filter(entry => entry.load.mock.calls.length).map(entry => entry.id)).toEqual(['url-loader']);

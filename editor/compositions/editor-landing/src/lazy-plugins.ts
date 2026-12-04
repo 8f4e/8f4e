@@ -1,5 +1,5 @@
 import type { createCompilerPlugin } from '@8f4e/editor-plugin-compiler';
-import { hasConfig, hasDirective, type LazyEditorPlugin } from '@8f4e/editor-plugin-lazy-loader';
+import { hasDirective, hasDirectivePath, type LazyEditorPlugin } from '@8f4e/editor-plugin-lazy-loader';
 
 export function createLazyPluginRegistry({
 	prefersReducedMotion,
@@ -49,7 +49,7 @@ export function createLazyPluginRegistry({
 		{
 			id: 'worker-runtime',
 			scope: 'project',
-			matches: directives => hasConfig(directives, 'workerRuntime'),
+			matches: directives => hasDirectivePath(directives, ['config'], 'workerRuntime'),
 			load: () =>
 				import('@8f4e/editor-plugin-worker-runtime').then(module =>
 					module.createWorkerRuntimePlugin({ getCodeBuffer, getMemory })

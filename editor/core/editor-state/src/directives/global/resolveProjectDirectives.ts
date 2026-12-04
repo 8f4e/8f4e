@@ -48,7 +48,6 @@ export default function createProjectDirectiveResolver(store: Pick<StateManager<
 		const { initialMode, configEntries, errors } = collectProjectRuntimeDirectives(directiveSources, providers);
 		const {
 			config: nextEditorConfig,
-			configByGroupPath,
 			sources,
 			errors: configErrors,
 		} = resolveEditorConfigEntries(configEntries, schemas);
@@ -57,10 +56,6 @@ export default function createProjectDirectiveResolver(store: Pick<StateManager<
 		let configChanged = false;
 		if (!deepEqual(nextEditorConfig, state.editorConfig)) {
 			store.set('editorConfig', nextEditorConfig);
-			configChanged = true;
-		}
-		if (!deepEqual(configByGroupPath, state.editorConfigByGroupPath)) {
-			store.set('editorConfigByGroupPath', configByGroupPath);
 			configChanged = true;
 		}
 		if (!deepEqual(sources, state.editorConfigSources)) {

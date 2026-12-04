@@ -1,7 +1,6 @@
 import type {
 	CodeError,
 	EditorConfig,
-	EditorConfigByGroupPath,
 	EditorConfigSchemaContribution,
 	EditorConfigSchemaContributionRegistry,
 	EditorConfigSource,
@@ -26,6 +25,7 @@ function effectiveSources(config: EditorConfig, sources: Map<string, EditorConfi
 }
 
 interface ConfigScope {
+	/** Temporary nested values establish precedence when a leaf overlaps a descendant path. */
 	config: EditorConfig;
 	sources: Map<string, EditorConfigSource>;
 }
@@ -53,7 +53,6 @@ export function createEditorConfigResolver() {
 		registry: EditorConfigSchemaContributionRegistry
 	): {
 		config: EditorConfig;
-		configByGroupPath: EditorConfigByGroupPath;
 		sources: EditorConfigSources;
 		errors: CodeError[];
 	} {
@@ -116,7 +115,6 @@ export function createEditorConfigResolver() {
 
 		return {
 			config: global.config,
-			configByGroupPath: Object.fromEntries(groups.map(([path, scope]) => [path, scope.config])),
 			sources: {
 				global: effectiveSources(global.config, global.sources),
 				byGroupPath: Object.fromEntries(

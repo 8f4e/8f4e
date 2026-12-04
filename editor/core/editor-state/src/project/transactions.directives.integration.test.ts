@@ -38,7 +38,7 @@ it('notifies once with combined source, values and provenance before environment
 			['local', 'SIZE'],
 		]);
 		expect(state.editorConfig).toEqual({ global: 3 });
-		expect(state.editorConfigByGroupPath).toEqual({ '': { local: 4 } });
+		expect(resolveConfigValue(state, '', 'local')).toBe(4);
 		expect(resolveConfigSource(state, '', 'global')).toMatchObject({ value: 3, codeBlockId: settings.creationIndex });
 		expect(resolveConfigSource(state, '', 'local')).toMatchObject({ value: 4, codeBlockId: settings.creationIndex });
 		expect(state.compilerInputRevision).toBe(revision);

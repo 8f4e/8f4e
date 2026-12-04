@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import initState from '~/__tests__/helpers/configState';
-import { serializeToProject, setGridSize } from '~/index';
+import { resolveConfigValue, serializeToProject, setGridSize } from '~/index';
 
 const disposers: Array<() => void> = [];
 afterEach(() => {
@@ -53,14 +53,15 @@ entryEnd`);
 		});
 		test.load();
 		expect(state.editorConfig).toEqual({ test: 20 });
-		expect(state.editorConfigByGroupPath).toEqual({
-			'': { local: { value: 1 } },
-			left: { local: { value: 3 } },
-			right: { local: { value: 4 } },
-		});
+		expect(resolveConfigValue(state, '', 'local.value')).toBe(1);
+		expect(resolveConfigValue(state, 'left', 'local.value')).toBe(3);
+		expect(resolveConfigValue(state, 'right', 'local.value')).toBe(4);
+		expect(resolveConfigValue(state, 'left', 'test')).toBe(20);
+		expect(resolveConfigValue(state, 'left', 'local')).toBeUndefined();
+		expect(resolveConfigValue(state, 'left/child', 'local.value')).toBeUndefined();
 		expect(state.codeErrors['runtime-directives']).toEqual([]);
 		unregister();
-		expect(state.editorConfigByGroupPath).toEqual({});
+		expect(state.editorConfigSources.byGroupPath).toEqual({});
 	});
 
 	it.each(['loadProject', 'transaction'] as const)(

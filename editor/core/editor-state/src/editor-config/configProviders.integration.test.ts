@@ -196,6 +196,8 @@ it('decodes shared authored binary strings once and retains their identity acros
 	expect(first).toEqual(Uint8Array.of(1, 2, 3));
 	expect(resolveConfigValue(state, '', 'assets.snare')).toBe(first);
 	expect(resolveConfigSource(state, '', 'assets.kick')?.value).toBe(first);
+	expect(resolveConfigValue(state, 'child', 'assets.kick')).toBe(first);
+	expect(resolveConfigValue(state, '', 'assets')).toBeUndefined();
 	expect(decode).toHaveBeenCalledOnce();
 	const changes = vi.fn();
 	store.subscribe('editorConfigSources', changes);

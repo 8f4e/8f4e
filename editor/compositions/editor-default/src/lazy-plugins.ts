@@ -1,5 +1,7 @@
-import { hasConfig, hasDirective, type LazyEditorPlugin } from '@8f4e/editor-plugin-lazy-loader';
+import { hasDirective, hasDirectivePath, type LazyEditorPlugin } from '@8f4e/editor-plugin-lazy-loader';
 import type { MemoryWriter } from '@8f4e/editor-state-types';
+
+const configProviderDirectives = ['config', 'load'] as const;
 
 export function createLazyPluginRegistry({
 	inputTarget,
@@ -111,7 +113,7 @@ export function createLazyPluginRegistry({
 		{
 			id: 'keyboard-memory',
 			scope: 'project',
-			matches: directives => hasConfig(directives, 'keyboard'),
+			matches: directives => hasDirectivePath(directives, configProviderDirectives, 'keyboard'),
 			load: () =>
 				import('@8f4e/editor-plugin-keyboard-memory').then(module =>
 					module.createKeyboardMemoryPlugin({ inputTarget, writeMemory })
@@ -120,7 +122,7 @@ export function createLazyPluginRegistry({
 		{
 			id: 'midi-input',
 			scope: 'project',
-			matches: directives => hasConfig(directives, 'midi'),
+			matches: directives => hasDirectivePath(directives, configProviderDirectives, 'midi'),
 			load: () =>
 				import('@8f4e/editor-plugin-midi-input').then(module =>
 					module.createMidiInputPlugin({ navigator, getMemory, getCodeBuffer })
@@ -129,7 +131,7 @@ export function createLazyPluginRegistry({
 		{
 			id: 'bin-config',
 			scope: 'project',
-			matches: directives => hasConfig(directives, 'bin'),
+			matches: directives => hasDirectivePath(directives, configProviderDirectives, 'bin'),
 			load: () => import('@8f4e/editor-plugin-bin-config').then(module => module.binConfigPlugin),
 		},
 		{
@@ -144,7 +146,8 @@ export function createLazyPluginRegistry({
 		{
 			id: 'url-loader',
 			scope: 'project',
-			matches: directives => hasDirective(directives, 'load') || hasConfig(directives, 'load'),
+			matches: directives =>
+				hasDirective(directives, 'load') || hasDirectivePath(directives, configProviderDirectives, 'load'),
 			load: () => import('@8f4e/editor-plugin-url-loader').then(module => module.urlLoaderPlugin),
 		},
 		{
@@ -158,7 +161,7 @@ export function createLazyPluginRegistry({
 			id: 'texture-runtime',
 			scope: 'project',
 			matches: directives =>
-				hasConfig(directives, 'textureRuntime') ||
+				hasDirectivePath(directives, configProviderDirectives, 'textureRuntime') ||
 				hasDirective(directives, 'textureUpload') ||
 				hasDirective(directives, 'texture'),
 			load: () =>
@@ -169,7 +172,7 @@ export function createLazyPluginRegistry({
 		{
 			id: 'worker-runtime',
 			scope: 'project',
-			matches: directives => hasConfig(directives, 'workerRuntime'),
+			matches: directives => hasDirectivePath(directives, configProviderDirectives, 'workerRuntime'),
 			load: () =>
 				import('@8f4e/editor-plugin-worker-runtime').then(module =>
 					module.createWorkerRuntimePlugin({ getCodeBuffer, getMemory })
@@ -178,7 +181,7 @@ export function createLazyPluginRegistry({
 		{
 			id: 'audio-runtime',
 			scope: 'project',
-			matches: directives => hasConfig(directives, 'audioRuntime'),
+			matches: directives => hasDirectivePath(directives, configProviderDirectives, 'audioRuntime'),
 			load: () =>
 				import('@8f4e/editor-plugin-audio-runtime').then(module =>
 					module.createAudioRuntimePlugin({ getCodeBuffer, getMemory, sharedAudioContext })
@@ -187,7 +190,7 @@ export function createLazyPluginRegistry({
 		{
 			id: 'test-runtime',
 			scope: 'project',
-			matches: directives => hasConfig(directives, 'testRuntime'),
+			matches: directives => hasDirectivePath(directives, configProviderDirectives, 'testRuntime'),
 			load: () =>
 				import('@8f4e/editor-plugin-test-runtime').then(module =>
 					module.createTestRuntimePlugin({ getCodeBuffer, getMemory, getAssertionSites })
