@@ -139,6 +139,22 @@ it('copies a new binding without reapplying unrelated destinations, and removing
 	expect(test.read('spare')).toEqual([1, 2, 3, 4]);
 });
 
+it('preserves a shared destination without recopying when one of its bindings is removed', async () => {
+	const test = await setup({
+		source: SOURCE.replace('; @bind data.primary &buffer', '; @bind data.primary &buffer\n; @bind data.other &buffer'),
+	});
+	expect(test.read('player')).toEqual([9, 8, 7, 4]);
+	test.memory[test.target('player').byteAddress] = 77;
+	const player = test.block('player');
+	test.getMemoryBytes.mockClear();
+	test.store.projectTransactions.apply({
+		updates: [{ codeBlock: player, code: player.code.filter(line => line !== '; @bind data.other &buffer') }],
+	});
+	await test.publish();
+	expect(test.getMemoryBytes).not.toHaveBeenCalled();
+	expect(test.read('player')).toEqual([77, 8, 7, 4]);
+});
+
 it('reapplies all bindings when an exposed target redirects within the same memory generation', async () => {
 	const source = SOURCE.replace(
 		'; @config data.other CQgH',
