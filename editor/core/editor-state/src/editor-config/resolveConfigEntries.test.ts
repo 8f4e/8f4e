@@ -187,28 +187,32 @@ describe('editor config schema resolution', () => {
 		expect(errors).toEqual([]);
 	});
 
-	it('still accepts raw values under permissive contributed roots', () => {
-		expect(
-			resolveEditorConfigEntries([entry('plugin.nested.option', 'true')], {
-				plugin: { root: 'plugin', schema: { type: 'object' } },
-			})
-		).toEqual({
-			config: { plugin: { nested: { option: 'true' } } },
-			configByGroupPath: {},
-			sources: {
-				global: {
-					'plugin.nested.option': {
-						providerId: 'test',
-						writable: true,
-						codeBlockId: 0,
-						sourceLineIndex: 1,
-						value: 'true',
-					},
-				},
-				byGroupPath: {},
-			},
-			errors: [],
-		});
+	it.each([{}, { additionalProperties: true }])(
+		'rejects undeclared descendant paths under object schemas (%j)',
+		extra => {
+			const result = resolveEditorConfigEntries([entry('plugin.nested.option', 'true')], {
+				plugin: { root: 'plugin', schema: { type: 'object', ...extra } },
+			});
+			expect(result.config).toEqual({});
+			expect(result.sources.global).toEqual({});
+			expect(result.errors).toEqual([
+				{ lineNumber: 1, codeBlockId: 0, message: "@config: unknown config path 'plugin.nested.option'" },
+			]);
+		}
+	);
+
+	it('accepts and parses only the declared paths of a typed open map', () => {
+		const result = resolveEditorConfigEntries(
+			[entry('plugin.enabled', 'true'), entry('plugin.nested.option', 'true')],
+			{
+				plugin: { root: 'plugin', schema: { type: 'object', additionalProperties: { type: 'boolean' } } },
+			}
+		);
+		expect(result.config).toEqual({ plugin: { enabled: true } });
+		expect(result.sources.global['plugin.enabled']?.value).toBe(true);
+		expect(result.errors).toEqual([
+			expect.objectContaining({ message: expect.stringContaining("unknown config path 'plugin.nested.option'") }),
+		]);
 	});
 
 	it('retains the last effective source independently for every scope and ignores shadowed paths', () => {
@@ -221,7 +225,15 @@ describe('editor config schema resolution', () => {
 				{ ...entry('assets.kick', 'other'), groupPath: 'nested', codeBlockId: 6 },
 			],
 			{
-				plugin: { root: 'plugin', schema: { type: 'object' } },
+				plugin: {
+					root: 'plugin',
+					schema: {
+						type: 'object',
+						properties: {
+							path: { anyOf: [{ type: 'string' }, { type: 'object', properties: { child: { type: 'string' } } }] },
+						},
+					},
+				},
 				assets: {
 					root: 'assets',
 					scope: 'group',
