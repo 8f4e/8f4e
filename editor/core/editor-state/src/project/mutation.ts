@@ -2,7 +2,7 @@ import type { EditorCodeBlock, ProjectLevel } from '@8f4e/editor-state-types';
 import { isOrdinaryCommentLine } from '../directives/directiveRecords';
 
 interface SourceBefore {
-	code: string[];
+	code: readonly string[];
 	entry: string | undefined;
 }
 
@@ -32,7 +32,7 @@ export function rememberSource(mutation: Mutation, block: EditorCodeBlock): void
 	if (!mutation.before.has(block)) mutation.before.set(block, { code: block.code, entry: block.entry });
 }
 
-export function setSource(mutation: Mutation, block: EditorCodeBlock, code: string[]): boolean {
+export function setSource(mutation: Mutation, block: EditorCodeBlock, code: readonly string[]): boolean {
 	if (sameSource(code, block.code)) return false;
 	rememberSource(mutation, block);
 	block.code = code;

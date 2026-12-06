@@ -17,7 +17,7 @@ import getCodeBlockNameFromSource from './getCodeBlockNameFromSource';
 import getCodeBlockTypeFromSource from './getCodeBlockTypeFromSource';
 
 function prepareBlockSource(
-	code: string[],
+	code: readonly string[],
 	directiveLines: CodeBlockSourcePreparation['directiveLines']
 ): CodeBlockSourcePreparation {
 	const prepared = prepareSourceLines(code);
@@ -41,7 +41,7 @@ function prepareBlockSource(
 /** Keep the editor's entry table authoritative, including empty previously declared entries. */
 export function rememberEntry(project: ProjectLevel, block: EditorCodeBlock): void {
 	if (supportsExecutionEntry(block) && block.entry !== undefined && !project.entries.includes(block.entry)) {
-		project.entries.push(block.entry);
+		project.entries = [...project.entries, block.entry];
 	}
 }
 

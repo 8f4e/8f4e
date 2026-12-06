@@ -21,7 +21,7 @@ import { removeDirective } from './removeDirective';
  * // Result: ['module test', '; @pos 10 20', 'moduleEnd']
  * ```
  */
-export function upsertDirective(code: string[], name: string, args: string[] = []): string[] {
+export function upsertDirective(code: readonly string[], name: string, args: readonly string[] = []): string[] {
 	const withoutDirective = removeDirective(code, name);
 
 	const directive = serializeDirectiveComment(name, args);

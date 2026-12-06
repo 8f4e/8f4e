@@ -1,8 +1,9 @@
 import { EventEmitter } from 'node:events';
+import { getProjectGroups, getProjectModules } from '@8f4e/language-spec';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import initState from '~/__tests__/helpers/configState';
-import { resolveConfigValue, serializeToProject, setGridSize } from '~/index';
+import { EMPTY_DEFAULT_PROJECT, resolveConfigValue, serializeToProject, setGridSize } from '~/index';
 
 const disposers: Array<() => void> = [];
 afterEach(() => {
@@ -29,6 +30,71 @@ function setup(source: string, { grid = false } = {}) {
 }
 
 describe('project source transactions', () => {
+	it('shares owned source across history and serialization while isolating caller-owned source', () => {
+		const { store, state, block } = setup('8f4e/v1');
+		const source = ['module voice', 'int value 1', 'moduleEnd'];
+		const entries = ['main', 'empty'];
+		store.projectTransactions.load({
+			...EMPTY_DEFAULT_PROJECT,
+			entries: ['main'],
+			execution: [
+				{
+					...EMPTY_DEFAULT_PROJECT,
+					type: 'group',
+					id: 1,
+					entry: 'main',
+					name: 'section',
+					code: ['group section', 'groupEnd'],
+					exposures: [],
+					entries,
+					execution: [{ type: 'module', id: 2, entry: 'main', code: source }],
+				},
+			],
+		});
+
+		const groupLevel = () => block('section').childLevel!;
+		const voice = () => groupLevel().blocks.find(block => block.name === 'voice')!;
+		const before = store.projectTransactions.capture();
+		const beforeGroup = before.rootLevel.blocks[0].childLevel!;
+		const savedGroup = getProjectGroups(serializeToProject(state))[0];
+		const originalCode = voice().code;
+		expect(block('env').readOnly).toBe(true);
+		expect(before.rootLevel.blocks).toHaveLength(1);
+		expect(beforeGroup.blocks[0].code).toBe(originalCode);
+		expect(getProjectModules(savedGroup)[0].code).toBe(originalCode);
+		expect(beforeGroup.entries).toBe(groupLevel().entries);
+		expect(savedGroup.entries).toBe(groupLevel().entries);
+
+		source[1] = 'int value 99';
+		entries.push('outside');
+		expect(originalCode[1]).toBe('int value 1');
+		expect(savedGroup.entries).toEqual(['main', 'empty']);
+
+		const revision = state.compilerInputRevision;
+		expect(
+			store.projectTransactions.apply({ updates: [{ codeBlock: voice(), code: [...originalCode] }] }).changed
+		).toBe(false);
+		const editedSource = originalCode.with(1, 'int value 2');
+		store.projectTransactions.apply({ updates: [{ codeBlock: voice(), code: editedSource, entry: 'later' }] });
+		expect(state.compilerInputRevision).toBe(revision + 1);
+		const editedCode = voice().code;
+		const after = store.projectTransactions.capture();
+		editedSource[1] = 'int value 100';
+		expect(editedCode[1]).toBe('int value 2');
+		expect(originalCode[1]).toBe('int value 1');
+		expect(groupLevel().entries).toEqual(['main', 'empty', 'later']);
+		expect(beforeGroup.entries).toEqual(['main', 'empty']);
+
+		store.projectTransactions.restore(before);
+		expect(voice().code).toBe(originalCode);
+		expect(voice().entry).toBe('main');
+		expect(groupLevel().entries).toBe(beforeGroup.entries);
+		store.projectTransactions.restore(after);
+		expect(voice().code).toBe(editedCode);
+		expect(voice().entry).toBe('later');
+		expect(groupLevel().entries).toEqual(['main', 'empty', 'later']);
+	});
+
 	it('resolves group-scoped config independently while keeping ordinary config global', () => {
 		const test = setup(`8f4e/v1
 note settings

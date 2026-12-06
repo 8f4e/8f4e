@@ -18,7 +18,7 @@ const BLOCK_MARKERS: Array<{
  * @param code - Code block represented as an array of lines.
  * @returns The inferred code block type.
  */
-export function getBlockType(code: string[]): CodeBlockType {
+export function getBlockType(code: readonly string[]): CodeBlockType {
 	const markerMatches = BLOCK_MARKERS.map(({ type, opener, closer }) => ({
 		type,
 		hasOpener: code.some(line => opener.test(line)),

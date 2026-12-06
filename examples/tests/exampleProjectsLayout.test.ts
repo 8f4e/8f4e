@@ -29,7 +29,7 @@ function getProjectModuleBlocks(project: Awaited<ReturnType<typeof loadExamplePr
 	return [...getProjectModules(project), ...project.constants];
 }
 
-function getBlockId(block: { code: string[] }): string {
+function getBlockId(block: { code: readonly string[] }): string {
 	const firstLine = block.code[0]?.trim() ?? '';
 	const [, id = ''] = firstLine.split(/\s+/, 2);
 	return id || 'constants';

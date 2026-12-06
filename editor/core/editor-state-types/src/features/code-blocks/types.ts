@@ -103,7 +103,8 @@ export type CodeBlockFocus = SourceCaret | CodeBlockGapFocus;
 export interface EditorCodeBlock {
 	width: number;
 	height: number;
-	code: string[];
+	/** Owned source, replaced through project transactions. */
+	code: readonly string[];
 	/** Logical source lines, physical-row ownership, and directive positions, refreshed whenever source changes. */
 	sourcePreparation: CodeBlockSourcePreparation;
 	/** Editor-owned source that can be inspected but not edited, moved, or deleted. */
@@ -171,8 +172,8 @@ export interface EntryBounds {
 
 /** An editor-owned project level. Remembered views and selections live only in browser memory. */
 export interface ProjectLevel {
-	/** Settled entry definitions local to this level, including empty entries and each execution block's assigned entry. */
-	entries: ProjectEntryName[];
+	/** Local entry definitions, including empty entries. Replace the array when entries change. */
+	entries: readonly ProjectEntryName[];
 	path: ProjectGroupPath;
 	blocks: EditorCodeBlock[];
 	viewport?: Position;

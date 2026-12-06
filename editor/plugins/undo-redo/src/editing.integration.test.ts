@@ -464,24 +464,26 @@ describe('undo and redo of public source edits through plugin events', () => {
 	});
 
 	it('targets duplicate block IDs in nested projects and preserves the currently viewed group', () => {
-		const project = structuredClone(EMPTY_DEFAULT_PROJECT);
-		project.execution = [
-			{ type: 'module', id: 0, entry: 'main', code: ['module outer', 'moduleEnd'] },
-			{
-				entry: 'main',
+		const project: ProjectObjectModel = {
+			...EMPTY_DEFAULT_PROJECT,
+			execution: [
+				{ type: 'module', id: 0, entry: 'main', code: ['module outer', 'moduleEnd'] },
+				{
+					entry: 'main',
 
-				...structuredClone(EMPTY_DEFAULT_PROJECT),
-				type: 'group',
-				id: 1,
-				name: 'voice',
-				exposures: [],
+					...EMPTY_DEFAULT_PROJECT,
+					type: 'group',
+					id: 1,
+					name: 'voice',
+					exposures: [],
 
-				code: ['group voice', 'groupEnd'],
-				execution: [{ type: 'module', id: 0, entry: 'local', code: ['module inner', 'moduleEnd'] }],
+					code: ['group voice', 'groupEnd'],
+					execution: [{ type: 'module', id: 0, entry: 'local', code: ['module inner', 'moduleEnd'] }],
 
-				entries: ['local', 'localEmpty'],
-			},
-		];
+					entries: ['local', 'localEmpty'],
+				},
+			],
+		};
 		const { editing, navigation, events, state, store } = setup(project);
 		Object.assign(state.viewport, { x: 64, y: 96 });
 		const group = state.project.rootLevel.blocks.find(block => block.name === 'voice')!;

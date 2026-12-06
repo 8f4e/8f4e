@@ -91,7 +91,7 @@ describe('compilation scheduling and publication', () => {
 	});
 
 	it('enables assertions for a test module', async () => {
-		mockState.project.rootLevel.entries.push('test');
+		mockState.project.rootLevel.entries = [...mockState.project.rootLevel.entries, 'test'];
 		mockState.project.rootLevel.blocks.push(
 			createMockCodeBlock({
 				blockType: 'module',
@@ -115,7 +115,7 @@ describe('compilation scheduling and publication', () => {
 	] as const)(
 		'uses the root entry %s rather than local entry %s to enable assertions',
 		async (parentEntry, localEntry, enabled) => {
-			mockState.project.rootLevel.entries.push(parentEntry);
+			mockState.project.rootLevel.entries = [...mockState.project.rootLevel.entries, parentEntry];
 			mockState.project.rootLevel.blocks.push(
 				createMockCodeBlock({
 					name: 'nested',

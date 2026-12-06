@@ -4,8 +4,8 @@ Install `undoRedoPlugin` from `@8f4e/editor-plugin-undo-redo` to enable project 
 editor compositions install it before initial source loading; core editors can omit it. The plugin owns its stacks and
 debounce timer and depends on core's synchronous project transaction service, not the renderer or keyboard input.
 
-Undo and redo retain detached authored editor source snapshots, including block boundaries, identities, entries, and last
-valid grid positions even during incomplete edits. These are not compiler/file projections; managed environments,
+Undo and redo retain immutable authored editor source snapshots, including block boundaries, identities, entries, and last
+valid grid positions even during incomplete edits. Snapshots share unchanged source arrays with the editor. Managed environments,
 rendering and view state are not captured. Each stack holds up to ten entries. History stays in memory for the current project.
 
 ## Shared Project Changes
@@ -44,8 +44,9 @@ revision change does not create a project revision, autosave, or history entry.
 
 While an ordinary edit is pending, the committed snapshot remains the before-state. At commit, the current project
 is compared by content with that snapshot. Changed content adds one undo step; returning to the committed content
-adds none. Snapshots copy source lines and use canonical spatial/creation order so transient z-order does not add
-history. Allocation without a net source change adds no step; the creation counter is never rewound within the project.
+adds none. Snapshots retain the editor's owned source arrays and order blocks by position and creation index so
+transient z-order does not add history. Allocation without a net source change adds no step. The creation counter
+is never rewound within the project.
 
 Undo and redo commit pending edits first, so an edit undone immediately can still be redone. The public API uses
 the project transaction service for a live mutation batch with checkpoint history policy. The service emits

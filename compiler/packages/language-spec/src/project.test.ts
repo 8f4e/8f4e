@@ -22,14 +22,30 @@ describe('ProjectObjectModel', () => {
 	it('encodes executable kinds in one ordered collection and keeps declarations hoisted', () => {
 		expectTypeOf<ProjectBlock['id']>().toEqualTypeOf<ProjectBlockId>();
 		expectTypeOf<ProjectModuleBlock['entry']>().toEqualTypeOf<ProjectEntryName>();
-		expectTypeOf<ProjectObjectModel['execution']>().toEqualTypeOf<ProjectExecutableBlock[]>();
+		expectTypeOf<ProjectObjectModel['execution']>().toEqualTypeOf<readonly ProjectExecutableBlock[]>();
 		expectTypeOf<ProjectModuleBlock['type']>().toEqualTypeOf<'module'>();
 		expectTypeOf<ProjectGroupObjectModel['type']>().toEqualTypeOf<'group'>();
 		expectTypeOf<ProjectGroupObjectModel['id']>().toEqualTypeOf<ProjectBlockId>();
-		expectTypeOf<ProjectObjectModel['functions']>().toEqualTypeOf<ProjectBlock[]>();
+		expectTypeOf<ProjectObjectModel['functions']>().toEqualTypeOf<readonly ProjectBlock[]>();
 		expectTypeOf<ProjectGroupObjectModel['entry']>().toEqualTypeOf<ProjectEntryName>();
-		expectTypeOf<ProjectGroupObjectModel['code']>().toEqualTypeOf<string[]>();
-		expectTypeOf<ProjectGroupObjectModel['exposures']>().toEqualTypeOf<ProjectMemoryExposure[]>();
+		expectTypeOf<ProjectGroupObjectModel['code']>().toEqualTypeOf<readonly string[]>();
+		expectTypeOf<ProjectGroupObjectModel['exposures']>().toEqualTypeOf<readonly ProjectMemoryExposure[]>();
+	});
+
+	it('publishes the project source and its nested collections as readonly values', () => {
+		const check = (project: ProjectObjectModel, group: ProjectGroupObjectModel, module: ProjectModuleBlock) => {
+			// @ts-expect-error Published entry tables are readonly.
+			project.entries.push('new');
+			// @ts-expect-error Published collections cannot be reassigned.
+			group.execution = [];
+			// @ts-expect-error Published nested entries cannot be reassigned.
+			module.entry = 'other';
+			// @ts-expect-error Published source arrays are readonly.
+			module.code[0] = 'module edited';
+			// @ts-expect-error Published exposure records are readonly.
+			group.exposures[0].targetMemoryName = 'edited';
+		};
+		expectTypeOf(check).toBeFunction();
 	});
 
 	it('creates canonical group paths and module ids', () => {

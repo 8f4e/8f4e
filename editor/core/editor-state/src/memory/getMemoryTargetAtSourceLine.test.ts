@@ -38,8 +38,7 @@ entryEnd`);
 	expect(anonymous.name).toBeUndefined();
 
 	// A source edit may precede the compiler result; don't resolve a different declaration from that result.
-	active.code[1] = 'float value 1';
-	active.code[2] = 'float replacement 2';
+	active.code = active.code.toSpliced(1, 2, 'float value 1', 'float replacement 2');
 	refreshBlockSourceMetadata(active);
 	state.compilerInputRevision += 1;
 	expect(getMemoryTargetAtSourceLine(state, active, 1)).toEqual({ target: undefined });

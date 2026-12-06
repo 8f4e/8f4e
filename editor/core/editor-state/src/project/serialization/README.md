@@ -24,10 +24,10 @@ project files, regardless of their names.
 
 ### Ownership and Ordering
 
-`serializeToProject(state)` and `serializeProjectLevel(level)` return detached project data. The latter requires a
-settled `ProjectLevel`, keeping its blocks and authoritative entry definitions together, including empty entries. Every source
-array is copied, including group wrappers and nested blocks. Callers can retain or edit the
-returned model without changing live editor state, and later live edits leave previously returned models unchanged.
+`serializeToProject(state)` and `serializeProjectLevel(level)` publish immutable project data. The latter requires a
+settled `ProjectLevel`, keeping its blocks and authoritative entry definitions together, including empty entries.
+The model shares owned source arrays, entry tables and exposure records with settled editor state. The editor replaces
+changed arrays and records, so a retained model continues to represent the source as it was when serialized.
 
 Project loading replaces long runtime directive arguments with compact `[long:n]` labels. Newly typed values remain
 inline until the next load unless a plugin explicitly allocates a reference. `serializeProjectLevel(level)` keeps live source as-is for compiler input.
@@ -46,7 +46,7 @@ of live-object property order or code-block array order.
 private text formatter, Open/Save/Export actions, keyboard shortcut, permissions, and browser writes. Its full file
 plugin owns the current handle and clears it on project replacement; its export-only plugin keeps no association.
 
-The [session persistence plugin](../../../../../plugins-web/session-persistence/README.md) saves the detached project model as JSON independently of file exports.
+The [session persistence plugin](../../../../../plugins-web/session-persistence/README.md) saves the immutable project model as JSON independently of file exports.
 WebAssembly export belongs to `@8f4e/editor-plugin-wasm-export` and uses compiled bytes rather than source serialization.
 
 ### Export Naming
@@ -69,7 +69,7 @@ Serializes from:
 
 The canonical structure is defined by `@8f4e/language-spec`:
 
-Projects contain local `entries`, root-owned `code`, an ordered `execution` list of modules and groups, and separate
+Projects contain local `entries`, an ordered `execution` list of modules and groups, and separate
 function,
 constant, include, note, and unknown-block collections. Each group recursively owns the same project
 structure plus its name, entry, source, and exposures. See the language-spec `ProjectObjectModel` definition for the
@@ -84,7 +84,7 @@ owned by its visible wrapper, including comments and runtime directives, while i
 collections. Compilation recursively composes those collections into one program.
 
 The editor's source pass records each group exposure's name, target, and zero-based row in the group's wrapper
-`code`. Serialization copies those records without reparsing, and layout uses the same rows when following pending
+`code`. Serialization retains those records, and layout uses the same rows when following pending
 edits. The rows match source parsing after child blocks are extracted; they are independent of the declaration's
 original position in a whole `.8f4e` document. When rebuilding the source tree, the editor prepares exposure records
 for every group, regardless of which view is open. Root serialization does not depend on a

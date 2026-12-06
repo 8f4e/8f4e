@@ -6,10 +6,10 @@
  * @returns Updated document and caret coordinates after the deletion attempt.
  */
 export default function deleteBackward(
-	code: string[],
+	code: readonly string[],
 	row: number,
 	col: number
-): { code: string[]; row: number; col: number } {
+): { code: readonly string[]; row: number; col: number } {
 	const newCode = [...code];
 
 	if (col > 0) {

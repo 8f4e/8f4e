@@ -29,15 +29,19 @@ function freezeSyntax(value: unknown): void {
 
 describe('compileSubProgram', () => {
 	it('reports a signature overflow at the first parameter beyond the limit', () => {
-		const project = createProjectObjectModel();
-		project.functions.push({
-			id: 1,
-			code: [
-				'function helper',
-				...Array.from({ length: MAX_FUNCTION_PARAMETERS + 1 }, (_, index) => `param int input${index}`),
-				'functionEnd',
+		const project = {
+			...emptyProject,
+			functions: [
+				{
+					id: 1,
+					code: [
+						'function helper',
+						...Array.from({ length: MAX_FUNCTION_PARAMETERS + 1 }, (_, index) => `param int input${index}`),
+						'functionEnd',
+					],
+				},
 			],
-		});
+		};
 
 		expect(() => compileSubProgram(composeProgram(project), {})).toThrow(
 			expect.objectContaining({
@@ -51,11 +55,10 @@ describe('compileSubProgram', () => {
 	});
 
 	it('reports a signature overflow on the function end when there are too many results', () => {
-		const project = createProjectObjectModel();
-		project.functions.push({
-			id: 1,
-			code: ['function helper', `functionEnd${' int'.repeat(MAX_FUNCTION_RETURN_VALUES + 1)}`],
-		});
+		const project = {
+			...emptyProject,
+			functions: [{ id: 1, code: ['function helper', `functionEnd${' int'.repeat(MAX_FUNCTION_RETURN_VALUES + 1)}`] }],
+		};
 		expect(() => compileSubProgram(composeProgram(project), {})).toThrow(
 			expect.objectContaining({
 				diagnostic: expect.objectContaining({
@@ -68,18 +71,22 @@ describe('compileSubProgram', () => {
 	});
 
 	it('reuses immutable composed syntax across repeated compilations', () => {
-		const project = createProjectObjectModel();
-		project.functions.push({
-			id: 1,
-			code: [
-				'function helper',
-				'param float* source',
-				'param float64 factor',
-				'push source',
-				'push factor',
-				'functionEnd float* float64',
+		const project = {
+			...emptyProject,
+			functions: [
+				{
+					id: 1,
+					code: [
+						'function helper',
+						'param float* source',
+						'param float64 factor',
+						'push source',
+						'push factor',
+						'functionEnd float* float64',
+					],
+				},
 			],
-		});
+		};
 		const program = composeProgram(project);
 		const functionId = createFunctionId('helper', ['float*', 'float64']);
 		const syntax = program.ast.functions[0]!;

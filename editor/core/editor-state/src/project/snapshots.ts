@@ -21,7 +21,7 @@ import { isEnvironmentSource, isGeneratedEnvironmentBlock } from './generatedEnv
 function captureBlock(block: EditorCodeBlock): EditorBlockSnapshot {
 	return {
 		creationIndex: block.creationIndex,
-		code: [...block.code],
+		code: block.code,
 		entry: block.entry,
 		gridX: block.gridX,
 		gridY: block.gridY,
@@ -32,7 +32,7 @@ function captureBlock(block: EditorCodeBlock): EditorBlockSnapshot {
 function captureLevel(level: ProjectLevel): EditorLevelSnapshot {
 	return {
 		path: level.path,
-		entries: [...level.entries],
+		entries: level.entries,
 		blocks: level.blocks
 			.filter(block => !isGeneratedEnvironmentBlock(block))
 			.sort(compareCodeBlocksByPosition)

@@ -384,9 +384,8 @@ describe('public editor editing handle', () => {
 	});
 
 	it('navigates the shared editor view without changing source revisions', () => {
-		const project = structuredClone(EMPTY_DEFAULT_PROJECT);
 		const child = {
-			...structuredClone(EMPTY_DEFAULT_PROJECT),
+			...EMPTY_DEFAULT_PROJECT,
 			type: 'group' as const,
 			entry: 'main',
 			id: 2,
@@ -397,23 +396,18 @@ describe('public editor editing handle', () => {
 
 			entries: [],
 		};
-		project.execution = [
-			{
-				entry: 'main',
-
-				...structuredClone(EMPTY_DEFAULT_PROJECT),
-				type: 'group',
-				id: 1,
-				name: 'parent',
-				exposures: [],
-
-				code: ['group parent', 'groupEnd'],
-				execution: [child],
-
-				entries: ['main'],
-			},
-		];
-		const { navigation, editing, state, dispose } = setup(project);
+		const parentGroup = {
+			...EMPTY_DEFAULT_PROJECT,
+			type: 'group' as const,
+			entry: 'main',
+			id: 1,
+			name: 'parent',
+			exposures: [],
+			code: ['group parent', 'groupEnd'],
+			execution: [child],
+			entries: ['main'],
+		};
+		const { navigation, editing, state, dispose } = setup({ ...EMPTY_DEFAULT_PROJECT, execution: [parentGroup] });
 		const revision = editing.getRevision();
 		const root = state.project.rootLevel.blocks;
 		const parent = root.find(block => block.name === 'parent')!;

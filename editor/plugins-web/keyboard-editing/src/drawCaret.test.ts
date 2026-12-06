@@ -88,7 +88,7 @@ describe('editing caret presentation', () => {
 		});
 		presentation.drawCaret(context);
 		expect(draw.drawGlyphs).toHaveBeenLastCalledWith(156, 144, textToGlyphIds('_'), PALETTE_INDICES.inkBase);
-		block.code[0] = '; @tab 16';
+		block.code = block.code.with(0, '; @tab 16');
 		block.tabStopsByLine = [[16], [16]];
 		getTestSourceCaret(block).col = 1;
 		block.lineNumberColumnWidth = 3;

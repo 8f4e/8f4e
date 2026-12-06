@@ -7,7 +7,7 @@ import { createMemory, getExportedFunction, instantiateFixtureProgramSource } fr
 
 describe('function override metadata', () => {
 	test('updates the winner when declarations move or are removed with reused syntax', async () => {
-		const project = parseProjectSource(`8f4e/v1
+		const original = parseProjectSource(`8f4e/v1
 function selected
 #export
 push 1
@@ -18,8 +18,8 @@ function selected
 push 2
 functionEnd int
 `);
-		const parser = createTestBlockParser(project);
-		const selectedValue = async () => {
+		const parser = createTestBlockParser(original);
+		const selectedValue = async (project: typeof original) => {
 			const saved = structuredClone(project);
 			const compiled = await compileProject(project, { parseBlock: parser.parseBlock });
 			const memory = createMemory(compiled.memoryImportLimits);
@@ -29,11 +29,10 @@ functionEnd int
 			return getExportedFunction(instance.exports, 'selected')();
 		};
 
-		expect(await selectedValue()).toBe(2);
-		project.functions.reverse();
-		expect(await selectedValue()).toBe(1);
-		project.functions.pop();
-		expect(await selectedValue()).toBe(2);
+		const functions = original.functions.toReversed();
+		expect(await selectedValue(original)).toBe(2);
+		expect(await selectedValue({ ...original, functions })).toBe(1);
+		expect(await selectedValue({ ...original, functions: functions.slice(0, -1) })).toBe(2);
 	});
 
 	test('emits only the selected export and implementation', async () => {

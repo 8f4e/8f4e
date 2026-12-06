@@ -29,7 +29,7 @@ function popLastOpenBlock(stack: HighlightBlock[] | undefined): HighlightBlock |
 	return undefined;
 }
 
-export default function parseHighlightBlocks(code: string[]) {
+export default function parseHighlightBlocks(code: readonly string[]) {
 	const blocks: HighlightBlock[] = [];
 	const openBlocksByEndInstruction = new Map<string, HighlightBlock[]>();
 	const openIfBlocks: HighlightBlock[] = [];

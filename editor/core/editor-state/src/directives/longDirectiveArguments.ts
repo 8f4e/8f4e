@@ -4,19 +4,20 @@ import { isLongDirectiveArgumentReference, parseDirectiveRecords } from './direc
 const MAX_INLINE_ARGUMENT_LENGTH = 64;
 
 /** Replace actual directive argument tokens without changing surrounding source or whitespace. */
-function mapDirectiveArguments(code: readonly string[], transform: (argument: string) => string): string[] {
-	const result = [...code];
+function mapDirectiveArguments(code: readonly string[], transform: (argument: string) => string): readonly string[] {
+	let result: string[] | undefined;
 	let previousRow = -1;
 	let cursor = 0;
 	let parts: string[] = [];
 	const finishRow = () => {
-		if (previousRow === -1) return;
+		if (!result || previousRow === -1) return;
 		parts.push(code[previousRow].slice(cursor));
 		result[previousRow] = parts.join('');
 	};
 	parseDirectiveRecords(code, undefined, (argument, row, column) => {
 		const replacement = transform(argument);
 		if (replacement === argument) return;
+		result ??= [...code];
 		if (row !== previousRow) {
 			finishRow();
 			previousRow = row;
@@ -27,7 +28,7 @@ function mapDirectiveArguments(code: readonly string[], transform: (argument: st
 		cursor = column + argument.length;
 	});
 	finishRow();
-	return result;
+	return result ?? code;
 }
 
 /** Owns project-local argument references, which remain available until project replacement. */
@@ -78,14 +79,20 @@ export class LongDirectiveArguments {
 		return this.create(argument);
 	}
 
-	compact(code: readonly string[]): string[] {
-		if (!code.some(line => line.length > MAX_INLINE_ARGUMENT_LENGTH)) return [...code];
-		return mapDirectiveArguments(code, argument => this.compactArgument(argument));
+	/** Ingest caller-owned source, retaining an independent array even when no arguments change. */
+	compact(code: readonly string[]): readonly string[] {
+		const compacted = code.some(line => line.length > MAX_INLINE_ARGUMENT_LENGTH)
+			? mapDirectiveArguments(code, argument => this.compactArgument(argument))
+			: code;
+		return compacted === code ? [...code] : compacted;
 	}
 }
 
 /** Expand valid labels for portable source, leaving unresolved labels editable and visible. */
-export function expandLongDirectiveArguments(code: readonly string[], values: ReadonlyMap<string, string>): string[] {
-	if (!values.size || !code.some(line => line.includes('[long:'))) return [...code];
+export function expandLongDirectiveArguments(
+	code: readonly string[],
+	values: ReadonlyMap<string, string>
+): readonly string[] {
+	if (!values.size || !code.some(line => line.includes('[long:'))) return code;
 	return mapDirectiveArguments(code, argument => values.get(argument) ?? argument);
 }

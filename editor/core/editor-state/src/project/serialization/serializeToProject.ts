@@ -3,7 +3,7 @@ import type { ProjectObjectModel } from '@8f4e/language-spec';
 import serializeProjectLevel from './serializeProjectLevel';
 
 /**
- * Returns detached portable project data for session persistence and project export.
+ * Returns immutable portable project data for session persistence and project export.
  * @param state Current editor state
  * @returns Project object model with original directive arguments for session persistence or `.8f4e` conversion
  */

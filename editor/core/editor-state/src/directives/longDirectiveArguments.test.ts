@@ -71,14 +71,13 @@ describe('long directive arguments', () => {
 		);
 	});
 
-	it('returns detached source even when no argument needs rewriting', () => {
+	it('copies incoming source once and shares published source when expansion makes no changes', () => {
 		const bucket = new LongDirectiveArguments();
-		const source = ['; @unknown short', 'push 1'];
+		bucket.create('unrelated');
+		const source = ['; @unknown short [long:99]', 'push 1'];
 		const compact = bucket.compact(source);
-		const expanded = expandLongDirectiveArguments(source, bucket.values);
 		expect(compact).toEqual(source);
-		expect(expanded).toEqual(source);
 		expect(compact).not.toBe(source);
-		expect(expanded).not.toBe(source);
+		expect(expandLongDirectiveArguments(compact, bucket.values)).toBe(compact);
 	});
 });

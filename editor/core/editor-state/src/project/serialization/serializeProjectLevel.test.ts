@@ -5,7 +5,7 @@ import { createMockCodeBlock } from '~/__tests__/helpers/mockEditorState';
 import serializeProjectLevel from './serializeProjectLevel';
 
 describe('serializeProjectLevel', () => {
-	it('preserves detached empty entry definitions and excludes runtime level data', () => {
+	it('shares readonly entry definitions, including empty entries, and excludes runtime level data', () => {
 		const child: ProjectLevel = {
 			path: 'worker',
 			entries: ['foo', 'bar'],
@@ -22,15 +22,13 @@ describe('serializeProjectLevel', () => {
 		};
 		const saved = serializeProjectLevel(level);
 		const savedChild = getProjectGroups(saved)[0];
-		level.entries.push('later');
-		child.entries.push('later');
+		expect(saved.entries).toBe(level.entries);
+		expect(savedChild.entries).toBe(child.entries);
+		level.entries = [...level.entries, 'later'];
+		child.entries = [...child.entries, 'later'];
 		expect(saved.entries).toEqual(['main', 'rootEmpty']);
 		expect(savedChild.entries).toEqual(['foo', 'bar']);
 		expect(savedChild.execution).toEqual([]);
-		saved.entries.push('savedOnly');
-		savedChild.entries.push('savedOnly');
-		expect(level.entries).toEqual(['main', 'rootEmpty', 'later']);
-		expect(child.entries).toEqual(['foo', 'bar', 'later']);
 		for (const project of [saved, savedChild]) {
 			expect(project).not.toHaveProperty('path');
 			expect(project).not.toHaveProperty('viewport');
@@ -229,7 +227,7 @@ describe('serializeProjectLevel', () => {
 			},
 		]);
 	});
-	it('returns independent source arrays for document blocks and nested projects', () => {
+	it('shares owned source for document blocks and nested projects across serializations', () => {
 		const note = createMockCodeBlock({ blockType: 'note', code: ['note', 'original', 'noteEnd'] });
 		const module = createMockCodeBlock({
 			blockType: 'module',
@@ -249,29 +247,26 @@ describe('serializeProjectLevel', () => {
 		});
 		const blocks = [note, module, group];
 		const saved = serializeProjectLevel({ path: '', entries: ['main'], blocks: blocks });
-		const other = serializeProjectLevel({ path: '', entries: ['main'], blocks: blocks });
+		const savedGroup = getProjectGroups(saved)[0];
+		expect(saved.notes[0].code).toBe(note.code);
+		expect(getProjectModules(saved)[0].code).toBe(module.code);
+		expect(savedGroup.code).toBe(group.code);
+		expect(getProjectModules(savedGroup)[0].code).toBe(child.code);
 
-		note.code[1] = 'changed';
-		module.code[1] = 'int value 3';
-		group.code.splice(1, 0, '; @testDirective');
-		child.code[1] = 'int value 4';
+		note.code = note.code.with(1, 'changed');
+		module.code = module.code.with(1, 'int value 3');
+		group.code = group.code.toSpliced(1, 0, '; @testDirective');
+		child.code = child.code.with(1, 'int value 4');
 		expect(saved.notes[0].code).toEqual(['note', 'original', 'noteEnd']);
 		expect(getProjectModules(saved)[0].code).toEqual(['module root', 'int value 1', 'moduleEnd']);
 		expect(getProjectGroups(saved)[0].code).toEqual(['group voice', 'groupEnd']);
 		expect(getProjectModules(getProjectGroups(saved)[0])[0].code).toEqual(['module child', 'int value 2', 'moduleEnd']);
 
-		saved.notes[0].code[1] = 'saved';
-		getProjectModules(saved)[0].code[1] = 'int value 5';
-		getProjectGroups(saved)[0].code.splice(1, 0, '; @pos 5 6');
-		getProjectModules(getProjectGroups(saved)[0])[0].code[1] = 'int value 6';
-		expect(note.code).toEqual(['note', 'changed', 'noteEnd']);
-		expect(module.code).toEqual(['module root', 'int value 3', 'moduleEnd']);
-		expect(group.code).toEqual(['group voice', '; @testDirective', 'groupEnd']);
-		expect(child.code).toEqual(['module child', 'int value 4', 'moduleEnd']);
-		expect(other.notes[0].code).toEqual(['note', 'original', 'noteEnd']);
-		expect(getProjectModules(other)[0].code[1]).toBe('int value 1');
-		expect(getProjectGroups(other)[0].code).toEqual(['group voice', 'groupEnd']);
-		expect(getProjectModules(getProjectGroups(other)[0])[0].code[1]).toBe('int value 2');
+		const updated = serializeProjectLevel({ path: '', entries: ['main'], blocks });
+		expect(updated.notes[0].code).toBe(note.code);
+		expect(getProjectModules(updated)[0].code).toBe(module.code);
+		expect(getProjectGroups(updated)[0].code).toBe(group.code);
+		expect(getProjectModules(getProjectGroups(updated)[0])[0].code).toBe(child.code);
 	});
 
 	it('produces identical JSON independently of live object keys and array order, including nested ties', () => {

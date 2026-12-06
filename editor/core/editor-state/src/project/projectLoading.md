@@ -3,6 +3,8 @@
 Core owns generic project replacement. Hosts and plugins dispatch `loadProject` with `{ project }`,
 where project is the compiler-owned `ProjectObjectModel`. The project transaction service normalizes the generated
 root `constants env`, installs the prepared tree and settles source and layout before publishing the completed replacement.
+Loading copies incoming code and entry arrays once into editor-owned source. Editor transactions replace these arrays
+so retained history snapshots and serialized models can share their original source.
 It emits `projectWillReplace` once before publishing the replacement tree, configuration or other derived state,
 including when reopening identical source. The outgoing project is still current during the event. Plugins that
 must release outgoing project resources or invalidate project-owned state subscribe to this lifecycle event rather
@@ -16,7 +18,8 @@ source instead of adding a position directive that changes execution order. The 
 New Project menu item, which directly dispatches `loadProject` with an empty project so plugins can observe the
 same replacement path.
 
-Undo and redo restore snapshots within the current project. They do not dispatch the action for
+Undo and redo restore immutable authored snapshots within the current project, reusing their code and entry arrays.
+They do not dispatch the action for
 loading an unrelated project or emit `projectWillReplace`. The shared restoration flow requests viewport placement
 once after the completed project change and synchronous layout contributions. File associations, disk imports,
 URL fetching, and session persistence belong to plugins.

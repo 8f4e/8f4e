@@ -49,8 +49,8 @@ export interface ProjectTransactions {
 	apply(plan: ProjectEditPlan, options?: ProjectEditOptions): ProjectEditResult;
 	/** Edit directive arguments in one transaction. Long values are compacted and existing references are updated in place outside history. */
 	setDirectiveArguments(edits: readonly DirectiveArgumentEdit[], options?: ProjectEditOptions): boolean;
-	/** Capture detached authored source and retained draft facts, without generated source or view state. */
+	/** Capture immutable authored source and retained draft facts, sharing the editor's owned source arrays. */
 	capture(): EditorProjectSnapshot;
-	/** Restore a snapshot of this project through the ordinary mutation and settlement path. */
+	/** Restore immutable authored source through the ordinary mutation and settlement path. */
 	restore(snapshot: EditorProjectSnapshot): void;
 }

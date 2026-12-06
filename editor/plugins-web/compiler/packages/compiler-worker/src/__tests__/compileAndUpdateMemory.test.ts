@@ -59,7 +59,7 @@ entryEnd`);
 		expect(second.astCacheStats).toEqual({ hits: 3, misses: 1 });
 	});
 
-	it('reparses in-place edits while retaining syntax for the last successful compilation after an error', async () => {
+	it('reparses replacement source while retaining syntax for the last successful compilation after an error', async () => {
 		const project = createInput([{ code: ['module voice', 'int value 1', 'moduleEnd'] }]);
 		const source = getProjectModules(project)[0];
 		const first = await compileAndUpdateMemory(project, compilerOptions);
@@ -68,17 +68,19 @@ entryEnd`);
 		const memory = new Int32Array(first.memoryRef.buffer);
 		expect(memory[address / 4]).toBe(1);
 
-		source.code[1] = 'int value 2';
-		const edited = await compileAndUpdateMemory(project, compilerOptions);
+		const withSourceLine = (line: string) => ({
+			...project,
+			execution: [{ ...source, code: source.code.with(1, line) }],
+		});
+		const editedProject = withSourceLine('int value 2');
+		const edited = await compileAndUpdateMemory(editedProject, compilerOptions);
 		expect(edited.astCacheStats).toEqual({ hits: 0, misses: 2 });
 		expect(memory[address / 4]).toBe(2);
 
-		source.code[1] = 'notAnInstruction';
-		await expect(compileAndUpdateMemory(project, compilerOptions)).rejects.toMatchObject({
+		await expect(compileAndUpdateMemory(withSourceLine('notAnInstruction'), compilerOptions)).rejects.toMatchObject({
 			diagnostic: { kind: 'source', domain: 'syntax', location: { kind: 'block', projectBlockId: source.id } },
 		});
-		source.code[1] = 'int value 2';
-		const restored = await compileAndUpdateMemory(project, compilerOptions);
+		const restored = await compileAndUpdateMemory(editedProject, compilerOptions);
 		expect(restored.astCacheStats).toEqual({ hits: 1, misses: 3 });
 		expect(memory[address / 4]).toBe(2);
 	});
@@ -137,9 +139,10 @@ moduleEnd
 	});
 
 	it('initializes a project with all assertion imports without running its test entry', async () => {
-		const project = createInput([
-			{
-				code: `module checks
+		const project = createInput(
+			[
+				{
+					code: `module checks
 int ran 0
 push 0
 assert
@@ -153,10 +156,10 @@ push &ran
 push 1
 store
 moduleEnd`.split('\n'),
-			},
-		]);
-		getProjectModules(project)[0].entry = 'test';
-		project.entries = ['test'];
+				},
+			],
+			'test'
+		);
 		const result = await compileAndUpdateMemory(project, { ...compilerOptions, enableAssertions: true });
 		const imports = WebAssembly.Module.imports(new WebAssembly.Module(new Uint8Array(result.codeBuffer)));
 		expect(result.assertionSites).toMatchObject([
@@ -217,8 +220,8 @@ describe('compileAndUpdateMemory live code updates', () => {
 		await run(first);
 		expect(memory[out]).toBe(247);
 
-		project.execution.reverse();
-		const second = await compileAndUpdateMemory(project, compilerOptions);
+		const reordered = { ...project, execution: project.execution.toReversed() };
+		const second = await compileAndUpdateMemory(reordered, compilerOptions);
 		expect(second.memoryRef).toBe(first.memoryRef);
 		expect(second.memoryGeneration).toBe(first.memoryGeneration);
 		expect(memory[out]).toBe(247);
@@ -226,7 +229,6 @@ describe('compileAndUpdateMemory live code updates', () => {
 		await run(second);
 		expect(memory[out]).toBe(248);
 
-		project.execution.reverse();
 		const restored = await compileAndUpdateMemory(project, compilerOptions);
 		expect(restored.memoryRef).toBe(first.memoryRef);
 		expect(restored.memoryGeneration).toBe(first.memoryGeneration);
@@ -241,8 +243,8 @@ describe('compileAndUpdateMemory live code updates', () => {
 		const address = first.memoryPlan.modules.voice!.memory.state!.byteAddress / 4;
 		new Int32Array(first.memoryRef.buffer)[address] = 123;
 
-		getProjectModules(project)[0].code = 'module voice\nint[] state 2\nmoduleEnd'.split('\n');
-		const second = await compileAndUpdateMemory(project, compilerOptions);
+		const edited = createInput([{ code: ['module voice', 'int[] state 2', 'moduleEnd'] }]);
+		const second = await compileAndUpdateMemory(edited, compilerOptions);
 		expect(second.memoryRef).not.toBe(first.memoryRef);
 		expect(second.memoryGeneration).toBe(first.memoryGeneration + 1);
 		const state = second.memoryPlan.modules.voice!.memory.state!;
@@ -257,8 +259,8 @@ describe('compileAndUpdateMemory live code updates', () => {
 		const buffer = first.memoryPlan.modules.voice.memory.buffer;
 		new Uint8Array(first.memoryRef.buffer)[buffer.byteAddress] = 123;
 
-		getProjectModules(project)[0].code = ['module voice', 'int8[] buffer 4', 'int unrelated', 'moduleEnd'];
-		const second = await compileAndUpdateMemory(project, compilerOptions);
+		const edited = createInput([{ code: ['module voice', 'int8[] buffer 4', 'int unrelated', 'moduleEnd'] }]);
+		const second = await compileAndUpdateMemory(edited, compilerOptions);
 		const nextBuffer = second.memoryPlan.modules.voice.memory.buffer;
 		expect(nextBuffer.byteAddress).toBe(buffer.byteAddress);
 		expect(nextBuffer.allocatedByteLength).toBe(buffer.allocatedByteLength);
@@ -277,8 +279,8 @@ describe('compileAndUpdateMemory live code updates', () => {
 		expect(memory[firstCell.allocationUnitAddress]).toBe(42);
 		memory[firstCell.allocationUnitAddress] = 99;
 
-		getProjectModules(project)[0].code = ['module voice', '', 'int 42', 'int 8', 'moduleEnd'];
-		const second = await compileAndUpdateMemory(project, compilerOptions);
+		const edited = createInput([{ code: ['module voice', '', 'int 42', 'int 8', 'moduleEnd'] }]);
+		const second = await compileAndUpdateMemory(edited, compilerOptions);
 		const secondDeclarations = second.memoryPlan.modules.voice!.declarations;
 		expect(secondDeclarations.map(({ id, byteAddress }) => ({ id, byteAddress }))).toEqual(
 			firstDeclarations.map(({ id, byteAddress }) => ({ id, byteAddress }))

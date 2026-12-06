@@ -1,3 +1,4 @@
+import type { ProjectGroupObjectModel, ProjectObjectModel } from '@8f4e/language-spec';
 import { ErrorCode, getProjectGroups, getProjectModules } from '@8f4e/language-spec';
 import { promises as fs } from 'fs';
 import { describe, expect, it } from 'vitest';
@@ -7,6 +8,10 @@ import { createMemory } from './testUtils';
 
 async function readProject(relativePath: string) {
 	return parseProjectSource(await fs.readFile(new URL(relativePath, import.meta.url), 'utf8'));
+}
+
+function replaceGroup(project: ProjectObjectModel, group: ProjectGroupObjectModel): ProjectObjectModel {
+	return { ...project, execution: project.execution.map(block => (block.id === group.id ? group : block)) };
 }
 
 describe('group compiler metadata and reused syntax', () => {
@@ -33,9 +38,9 @@ entryEnd`);
 		await expect(compileProject(project)).resolves.toMatchObject({ compiledModules: {} });
 		const [left] = getProjectGroups(project);
 		const [, duplicate] = getProjectGroups(left);
-		duplicate.name = 'voice';
-		duplicate.code = ['', 'group voice', 'groupEnd'];
-		await expect(compileProject(project)).rejects.toMatchObject({
+		const renamed = { ...duplicate, name: 'voice', code: ['', 'group voice', 'groupEnd'] };
+		const invalid = replaceGroup(project, { ...left, execution: replaceGroup(left, renamed).execution });
+		await expect(compileProject(invalid)).rejects.toMatchObject({
 			diagnostic: {
 				domain: 'syntax',
 				message: 'Duplicate sibling group "voice"',
@@ -86,8 +91,10 @@ entryEnd`);
 			['alternateRoot', 'alternate'],
 		]);
 		const [rootA, synth, rootB, ...alternate] = project.execution;
-		project.execution = [rootA!, rootB!, synth!, ...alternate];
-		const second = await compileProject(project, { parseBlock: parser.parseBlock });
+		const second = await compileProject(
+			{ ...project, execution: [rootA!, rootB!, synth!, ...alternate] },
+			{ parseBlock: parser.parseBlock }
+		);
 		expect(order(second)).toEqual([
 			['rootA', 'main'],
 			['rootB', 'main'],
@@ -103,9 +110,8 @@ entryEnd`);
 		const parser = createTestBlockParser(project);
 		const first = await compileProject(project, { parseBlock: parser.parseBlock });
 		const initializerRow = group.code.findIndex(line => line.startsWith('init &foo '));
-		group.code[initializerRow] = 'init &foo 22';
-
-		const second = await compileProject(project, { parseBlock: parser.parseBlock });
+		const edited = replaceGroup(project, { ...group, code: group.code.with(initializerRow, 'init &foo 22') });
+		const second = await compileProject(edited, { parseBlock: parser.parseBlock });
 		expect(
 			first.memoryDefaultsByModuleId['values/processor']![first.memoryPlan.modules['values/processor'].memory.foo.id]!
 				.value
@@ -116,8 +122,8 @@ entryEnd`);
 		).toBe(22);
 		expect(getProjectModules(group)[0]!.code).toContain('int foo 3');
 
-		group.code.splice(initializerRow, 1);
-		const restored = await compileProject(project, { parseBlock: parser.parseBlock });
+		const removed = replaceGroup(project, { ...group, code: group.code.toSpliced(initializerRow, 1) });
+		const restored = await compileProject(removed, { parseBlock: parser.parseBlock });
 		expect(
 			restored.memoryDefaultsByModuleId['values/processor']![
 				restored.memoryPlan.modules['values/processor'].memory.foo.id
@@ -131,9 +137,11 @@ entryEnd`);
 		const parser = createTestBlockParser(project);
 		const first = await compileProject(project, { parseBlock: parser.parseBlock });
 		const initializerRow = group.code.findIndex(line => line.startsWith('init '));
-		group.code[initializerRow] = 'init &input &source:alternate';
-
-		const second = await compileProject(project, { parseBlock: parser.parseBlock });
+		const edited = replaceGroup(project, {
+			...group,
+			code: group.code.with(initializerRow, 'init &input &source:alternate'),
+		});
+		const second = await compileProject(edited, { parseBlock: parser.parseBlock });
 		expect(
 			second.memoryDefaultsByModuleId['synth/processor']![second.memoryPlan.modules['synth/processor'].memory.input.id]!
 				.value
@@ -151,8 +159,8 @@ entryEnd`);
 			'int* input &fallback'
 		);
 
-		group.code.splice(initializerRow, 1);
-		const restored = await compileProject(project, { parseBlock: parser.parseBlock });
+		const removed = replaceGroup(project, { ...group, code: group.code.toSpliced(initializerRow, 1) });
+		const restored = await compileProject(removed, { parseBlock: parser.parseBlock });
 		expect(
 			restored.memoryDefaultsByModuleId['synth/processor']![
 				restored.memoryPlan.modules['synth/processor'].memory.input.id
@@ -169,14 +177,10 @@ entryEnd`);
 		const project = await readProject('./groups/constant-namespace-passes.test.8f4e');
 		const parser = createTestBlockParser(project);
 		const first = await compileProject(project, { parseBlock: parser.parseBlock });
-		project.constants[0]!.code = [
-			'constants env',
-			'const SAMPLE_RATE 96000',
-			'const BLOCK_SIZE SAMPLE_RATE/1000',
-			'constantsEnd',
-		];
+		const code = ['constants env', 'const SAMPLE_RATE 96000', 'const BLOCK_SIZE SAMPLE_RATE/1000', 'constantsEnd'];
 
-		const second = await compileProject(project, { parseBlock: parser.parseBlock });
+		const constants = project.constants.with(0, { ...project.constants[0], code });
+		const second = await compileProject({ ...project, constants }, { parseBlock: parser.parseBlock });
 
 		expect(
 			first.memoryDefaultsByModuleId['audio/voice']![first.memoryPlan.modules['audio/voice'].memory.rate.id]!.value
