@@ -6,7 +6,10 @@ export interface CrossfadeDirectiveData {
 	lineNumber: number;
 }
 
-export function createCrossfadeDirectiveData(args: string[], lineNumber: number): CrossfadeDirectiveData | undefined {
+export function createCrossfadeDirectiveData(
+	args: readonly string[],
+	lineNumber: number
+): CrossfadeDirectiveData | undefined {
 	if (args.length !== 2) {
 		return undefined;
 	}

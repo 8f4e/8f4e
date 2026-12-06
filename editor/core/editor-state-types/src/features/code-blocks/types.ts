@@ -60,20 +60,21 @@ export interface CodeBlockSourcePreparation {
 
 /**
  * A single parsed directive record found in a code block's raw lines.
+ * Core publishes the record and its arguments as immutable values.
  * Covers runtime directives (`; @name`).
  * Each directive begins on its own source line; subsequent @ tokens are arguments.
  */
 export interface ParsedDirectiveRecord {
 	/** Directive name (the word immediately after @). */
-	name: string;
+	readonly name: string;
 	/** Whitespace-split arguments after the name; valid long-argument references are resolved in live editor records. */
-	args: string[];
+	readonly args: readonly string[];
 	/** Original labels for resolved long arguments, indexed by argument position; absent when none are resolved. */
-	longArgumentReferences?: readonly (string | undefined)[];
+	readonly longArgumentReferences?: readonly (string | undefined)[];
 	/** Zero-based raw line index within the code block */
-	sourceLineIndex: number;
+	readonly sourceLineIndex: number;
 	/** True when the directive appears as a trailing inline comment on a non-directive line */
-	isTrailing: boolean;
+	readonly isTrailing: boolean;
 }
 
 export interface SourceCaret {
@@ -154,9 +155,9 @@ export interface EditorCodeBlock {
 	/**
 	 * Parsed directive records derived from this block's code lines during the central update pass.
 	 * Covers runtime directives (`; @name`).
-	 * Populated once per update; consumers should prefer these over rescanning raw code lines.
+	 * Replaced on source updates. Consumers can cache derived data by the identity of this core-owned list.
 	 */
-	parsedDirectives: ParsedDirectiveRecord[];
+	parsedDirectives: readonly ParsedDirectiveRecord[];
 }
 
 /** World-space entry regions used for insertion and shared with presentation plugins. */

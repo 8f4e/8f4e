@@ -23,7 +23,7 @@ export interface TextureDirective {
 	crop: TextureCrop;
 }
 
-export function parseTextureUploadDirective(args: string[]): TextureUploadDirective | undefined {
+export function parseTextureUploadDirective(args: readonly string[]): TextureUploadDirective | undefined {
 	if (args.length !== 4 || !isPointerSource(args[0])) return;
 	const [address, format] = args;
 	if (format !== '1bit' && format !== 'mono' && format !== 'rgb' && format !== 'rgba') return;
@@ -37,7 +37,7 @@ export function parseTextureUploadDirective(args: string[]): TextureUploadDirect
 	return { address, format, width, height, byteLength };
 }
 
-export function parseTextureDirective(args: string[]): TextureDirective | undefined {
+export function parseTextureDirective(args: readonly string[]): TextureDirective | undefined {
 	if ((args.length !== 4 && args.length !== 6) || !isPointerSource(args[0])) return;
 	const factors = args[1].split(':');
 	if (factors.length > 2) return;

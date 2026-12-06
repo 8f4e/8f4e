@@ -7,7 +7,7 @@ export interface WaveDirectiveData {
 	lineNumber: number;
 }
 
-export function createWaveDirectiveData(args: string[], lineNumber: number): WaveDirectiveData | undefined {
+export function createWaveDirectiveData(args: readonly string[], lineNumber: number): WaveDirectiveData | undefined {
 	if (
 		(args.length !== 2 && args.length !== 3) ||
 		!isPointerSource(args[0]) ||

@@ -8,7 +8,10 @@ export interface SliderDirectiveData {
 	step: number | undefined;
 }
 
-export function createSliderDirectiveData(args: string[], sourceLineIndex: number): SliderDirectiveData | undefined {
+export function createSliderDirectiveData(
+	args: readonly string[],
+	sourceLineIndex: number
+): SliderDirectiveData | undefined {
 	if (args.length < 1 || args.length > 4 || !isMemoryTarget(args[0])) {
 		return undefined;
 	}

@@ -7,7 +7,10 @@ export interface SwitchDirectiveData {
 	offValue: number;
 }
 
-export function createSwitchDirectiveData(args: string[], lineNumber: number): SwitchDirectiveData | undefined {
+export function createSwitchDirectiveData(
+	args: readonly string[],
+	lineNumber: number
+): SwitchDirectiveData | undefined {
 	if (args.length < 1 || args.length > 3 || !isMemoryTarget(args[0])) {
 		return undefined;
 	}

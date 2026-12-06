@@ -7,7 +7,10 @@ export interface ButtonDirectiveData {
 	offValue: number;
 }
 
-export function createButtonDirectiveData(args: string[], lineNumber: number): ButtonDirectiveData | undefined {
+export function createButtonDirectiveData(
+	args: readonly string[],
+	lineNumber: number
+): ButtonDirectiveData | undefined {
 	if (args.length < 1 || args.length > 3 || !isMemoryTarget(args[0])) {
 		return undefined;
 	}

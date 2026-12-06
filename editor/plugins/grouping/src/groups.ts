@@ -6,7 +6,7 @@ export interface Group {
 	nonstick: boolean;
 }
 
-export function getGroup(directives: ParsedDirectiveRecord[]): Group | undefined {
+export function getGroup(directives: readonly ParsedDirectiveRecord[]): Group | undefined {
 	const directive = matchRuntimeDirectives(directives, [{ name: 'group' }]).find(record => record.args[0]);
 	return directive ? { name: directive.args[0], nonstick: directive.args[1] === 'nonstick' } : undefined;
 }

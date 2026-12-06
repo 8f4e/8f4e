@@ -1,6 +1,6 @@
 import type { ParsedDirectiveRecord } from '@8f4e/editor-state-types';
 
-function parseTabDirectiveStops(tokens: string[]): number[] | undefined {
+function parseTabDirectiveStops(tokens: readonly string[]): number[] | undefined {
 	if (tokens.length === 0) {
 		return undefined;
 	}

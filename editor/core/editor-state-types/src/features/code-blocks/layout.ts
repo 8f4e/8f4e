@@ -18,14 +18,14 @@ export interface FocusedGapKeyDownEvent {
 
 export interface GapRequest {
 	/** The source line immediately preceding this gap. */
-	sourceLineIndex: number;
-	heightInRows: number;
+	readonly sourceLineIndex: number;
+	readonly heightInRows: number;
 	/** Reuse the same handle across layout passes for the same widget. */
-	focusTarget?: GapFocusHandle;
+	readonly focusTarget?: GapFocusHandle;
 }
 
 /** A single contributed gap, in settled block-local grid coordinates. */
-export interface LayoutGap extends Readonly<GapRequest> {
+export interface LayoutGap extends GapRequest {
 	/** Together with requestIndex, identifies the request within this editor and block. */
 	readonly contributionId: number;
 	readonly requestIndex: number;
@@ -36,12 +36,15 @@ export interface LayoutGap extends Readonly<GapRequest> {
 }
 
 export interface CodeBlockLayoutContribution {
-	gaps: readonly GapRequest[];
-	minGridWidth?: number;
+	readonly gaps: readonly GapRequest[];
+	readonly minGridWidth?: number;
 }
 
 export interface EditorLayoutContribution {
-	/** Replace this block's requests; returns whether the contribution changed. */
+	/**
+	 * Publish this block's requests and return whether the contribution changed.
+	 * Keep the submitted value, array and entries immutable. Publish a replacement to change layout.
+	 */
 	update: (codeBlock: EditorCodeBlock, value: CodeBlockLayoutContribution) => boolean;
 	/** Resolve this contribution's request by its index in gaps. Hidden gaps have no geometry. */
 	getGap: (codeBlock: EditorCodeBlock, requestIndex: number) => LayoutGap | undefined;
