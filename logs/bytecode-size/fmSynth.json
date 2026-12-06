@@ -1204,5 +1204,11 @@
 		"version": "15.1.2",
 		"benchmark": "fmSynth.8f4e",
 		"emittedBytes": 4319
+	},
+	{
+		"commit": "2b9b6ef2ffdc8693a66fa949929d1579c23d1f53",
+		"version": "15.1.3",
+		"benchmark": "fmSynth.8f4e",
+		"emittedBytes": 4319
 	}
 ]
