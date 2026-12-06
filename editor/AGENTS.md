@@ -53,3 +53,4 @@
 - Test individual features against core services and exercise combined real plugins in composition suites. Test
   native input in the adapter or composition. Use `@8f4e/editor-default:test:screenshot` for full-editor composition
   and `@8f4e/8f4e-website:test:browser` for landing/gallery integration.
+  Follow the browser test setup in the [default editor README](compositions/editor-default/README.md).

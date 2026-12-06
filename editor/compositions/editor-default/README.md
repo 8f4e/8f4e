@@ -264,6 +264,11 @@ both. There is no runtime registry option or exclusive runtime selection in core
 Run `npx nx run @8f4e/editor-default:test:screenshot` for browser composition coverage of lazy plot loading,
 project Open/Save, and compiler/texture-runtime rendering. Individual feature behavior stays in plugin tests.
 
+Use a checkout with Git LFS enabled so the screenshot baselines are available as images. If Git LFS skipped them
+at checkout, run `git lfs pull` before testing. After installing the workspace dependencies, run
+`npx playwright install chromium` as the user who will run the tests. On Linux, provision the Chromium system libraries
+once per machine or agent image with `npx playwright install-deps chromium` using administrator access.
+
 Block copy/paste is provided by `@8f4e/editor-plugin-code-block-copy-paste`, loaded independently in the deferred set. The host injects its browser clipboard reader/writer; grouping receives its own writer. Paste Code Block places sources at the menu location, changing only `@pos`. Declaration names, group names, and references stay intact. Ctrl/Cmd+V in keyboard editing inserts plain text at the caret, including multiple lines; paste is not buffered during loading.
 
 `@8f4e/editor-plugin-block-authoring` loads after `ready` for New Module/Function/Note and Delete menu
