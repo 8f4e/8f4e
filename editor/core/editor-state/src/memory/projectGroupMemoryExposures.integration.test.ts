@@ -10,6 +10,7 @@ import initState, {
 } from '~/index';
 import getCodeBlockMemoryScope from './getCodeBlockMemoryScope';
 import { getProjectGroupMemoryExposures } from './projectGroupMemoryExposures';
+import { resolveMemoryAddress } from './resolveMemoryIdentifier';
 import resolveMemoryTarget from './resolveMemoryTarget';
 
 const source = `8f4e/v1
@@ -54,19 +55,25 @@ function setup() {
 	return { store, state, events, group, serialize };
 }
 
-it('resolves a note’s local exposure while attaching exposure rows to the group block', async () => {
+it('requires qualified memory addresses on notes at the root and inside a group', async () => {
 	const test = setup();
 	try {
 		const compiled = await compileProject(test.serialize());
 		test.state.compiler.result = { ...test.state.compiler.result, ...compiled };
 		const group = test.group();
-		const note = group.childLevel!.blocks.find(block => block.name === 'inspector')!;
 		const accepted = compiled.projectMemoryExposuresByGroupPath.patch[0];
-		expect(resolveMemoryTarget(test.state, getCodeBlockMemoryScope(note), 'output')?.memory).toBe(
-			accepted.targetMemory
-		);
+		const nestedNote = group.childLevel!.blocks.find(block => block.name === 'inspector')!;
+		const rootNote = test.state.project.rootLevel.blocks.find(block => block.name === 'description')!;
+		for (const [note, address] of [
+			[nestedNote, '&source:first'],
+			[rootNote, '&patch:output'],
+		] as const) {
+			const scope = getCodeBlockMemoryScope(note);
+			expect(resolveMemoryAddress(test.state, scope, '&output')).toBeUndefined();
+			expect(resolveMemoryAddress(test.state, scope, address)?.memory).toBe(accepted.targetMemory);
+			expect(getProjectGroupMemoryExposures(note, test.state)).toEqual([]);
+		}
 		expect(getProjectGroupMemoryExposures(group, test.state)).toEqual([accepted]);
-		expect(getProjectGroupMemoryExposures(note, test.state)).toEqual([]);
 	} finally {
 		test.store.dispose();
 	}
@@ -79,7 +86,7 @@ it('shares current source exposure metadata while leaving accepted targets in pl
 		test.state.compiler.result = { ...test.state.compiler.result, ...compiled };
 		const accepted = compiled.projectMemoryExposuresByGroupPath.patch[0];
 		expect(getProjectGroupMemoryExposures(test.group(), test.state)[0]).toBe(accepted);
-		const resolveOutput = () => resolveMemoryTarget(test.state, { kind: 'project', groupPath: 'patch' }, 'output');
+		const resolveOutput = () => resolveMemoryTarget(test.state, { kind: 'project', groupPath: '' }, 'patch:output');
 		expect(resolveOutput()?.memory).toBe(accepted.targetMemory);
 
 		const code = ['group patch', '; changed position and target', 'expose output &source:second', 'groupEnd'];

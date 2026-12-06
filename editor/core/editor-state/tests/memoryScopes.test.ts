@@ -23,11 +23,7 @@ describe('explicit memory scopes', () => {
 		expect(resolveMemoryTarget(state, moduleScope, 'gain')?.memory).toBe(
 			state.compiler.result.memoryPlan.modules.audio.memory.gain
 		);
-		expect(resolveMemoryTarget(state, projectScope, 'gain')).toMatchObject({
-			publicModuleId: 'audio',
-			publicName: 'gain',
-			moduleId: 'audio/voice',
-		});
+		expect(resolveMemoryTarget(state, projectScope, 'gain')).toBeUndefined();
 		expect(resolveMemoryTarget(state, projectScope, 'hidden')).toBeUndefined();
 		expect(resolveMemoryTarget(state, moduleScope, 'aliasOnly')).toBeUndefined();
 		expect(resolveMemoryTarget(state, rootScope, 'gain')).toBeUndefined();
@@ -46,7 +42,6 @@ describe('explicit memory scopes', () => {
 		expect(resolveMemoryTarget(state, { kind: 'module', moduleId: 'audio/voice' }, 'nested:gain')?.memory).toBe(
 			backing
 		);
-		expect(resolveMemoryTarget(state, { kind: 'project', groupPath: 'audio/nested' }, 'gain')?.memory).toBe(backing);
 		expect(resolveMemoryTarget(state, rootScope, 'audio/nested:gain')?.memory).toBe(backing);
 		expect(resolveMemoryTarget(state, rootScope, 'nested:gain')).toBeUndefined();
 	});

@@ -605,12 +605,12 @@ describe('slider plugin', () => {
 		test.getMemory.mockReturnValue(null);
 		expect(await test.menuItems()).toContainEqual({ title: 'Save slider values to code', disabled: true });
 	});
-	it('resolves group aliases to their backing storage and saves into the original module', async () => {
+	it('saves a qualified target from a group block into the child module', async () => {
 		const test = await setup(
 			[
 				'group audio',
 				'expose gain &voice:level',
-				'; @slider &gain 0 1 0.01',
+				'; @slider &voice:level 0 1 0.01',
 				'; @pos 40 20',
 				'entry main',
 				'module voice',
@@ -636,10 +636,14 @@ describe('slider plugin', () => {
 	it('rebinds to replacement compiler metadata and drops unresolved aliases', async () => {
 		const test = await setup(
 			[
+				'8f4e/v1',
+				'note controls',
+				'; @pos 40 20',
+				'; @slider &audio:gain',
+				'noteEnd',
+				'entry main',
 				'group audio',
 				'expose gain &voice:level',
-				'; @slider &gain',
-				'; @pos 40 20',
 				'entry main',
 				'module voice',
 				'float level 0.25',
@@ -651,9 +655,10 @@ describe('slider plugin', () => {
 				'moduleEnd',
 				'entryEnd',
 				'groupEnd',
+				'entryEnd',
 			],
 			true,
-			'audio'
+			'controls'
 		);
 		const target = test.compiled.memoryPlan.modules['audio/other'].memory.level;
 		const layoutsChanged = vi.fn();

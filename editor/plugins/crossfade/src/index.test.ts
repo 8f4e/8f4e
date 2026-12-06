@@ -110,7 +110,7 @@ describe('crossfade plugin', () => {
 			x: test.block.x + x + test.state.viewport.vGrid / 2 - test.state.viewport.x,
 			y: test.block.y + y + 1 - test.state.viewport.y,
 		});
-		const memory = test.compiled.memoryPlan.modules['audio/voice'].memory;
+		const memory = test.compiled.memoryPlan.modules['synth/voice'].memory;
 		expect(test.memoryViews.float32[memory.level.allocationUnitAddress]).toBe(1);
 		expect(test.memoryViews.float32[memory.wet.allocationUnitAddress]).toBe(0);
 	});

@@ -69,17 +69,22 @@ it('renders and edits the live bytes of a declared buffer up to its logical end'
 	expect(state.projectChange.revision).toBe(revision);
 });
 
-it('shares live bytes between a group alias and a qualified address', async () => {
+it('shares live bytes between qualified references on a group block and a note', async () => {
 	const test = await setup(
 		[
 			'8f4e/v1',
 			'note preview',
+			'; @hex &samples',
 			'; @hex &audio:samples',
 			'noteEnd',
 			'entry main',
 			'group audio',
 			'expose samples &player:buffer',
+			'; @hex &player:buffer',
+			'note details',
 			'; @hex &samples',
+			'; @hex &player:buffer',
+			'noteEnd',
 			'entry main',
 			'module player',
 			'int8[] buffer 2 65 66',
@@ -97,6 +102,12 @@ it('shares live bytes between a group alias and a qualified address', async () =
 	expect(memoryViews.uint8[byteAddress]).toBe(0x43);
 
 	const preview = state.project.activeLevel.blocks.find(block => block.name === 'preview')!;
+	const details = block.childLevel!.blocks.find(block => block.name === 'details')!;
+	expect(state.codeErrors['hex-editor']).toEqual([
+		{ codeBlockId: preview.creationIndex, lineNumber: 1, message: "@hex: unknown memory address '&samples'." },
+		{ codeBlockId: details.creationIndex, lineNumber: 1, message: "@hex: unknown memory address '&samples'." },
+	]);
+	expect(preview.gaps).toHaveLength(1);
 	renderRegistry.drawCodeBlock({ draw, state, codeBlock: preview, memoryViews });
 	expect(draw.drawGlyphs.mock.calls.map(([, , glyphs]) => String.fromCharCode(...glyphs))).toEqual([
 		'0000',

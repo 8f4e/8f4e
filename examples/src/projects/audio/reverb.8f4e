@@ -136,10 +136,10 @@ expose amount &controlValues:amount
 expose diffusion &controlValues:diffusion
 expose damping &controlValues:damping
 
-; @slider &decay
-; @slider &amount
-; @slider &diffusion
-; @slider &damping
+; @slider &controlValues:decay
+; @slider &controlValues:amount
+; @slider &controlValues:diffusion
+; @slider &controlValues:damping
 
 pass env outerEnv
 

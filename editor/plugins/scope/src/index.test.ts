@@ -208,13 +208,13 @@ describe('scope plugin', () => {
 		expect(test.traces().map(([, y]) => y)).toEqual([height - 1, 0, height - 1 - Math.round((height - 1) / 2)]);
 	});
 
-	it('resolves group-exposed values', async () => {
+	it('resolves qualified values from a group block', async () => {
 		const test = await setup([
 			'8f4e/v1',
 			'entry main',
 			'group audio',
 			'expose level &voice:value',
-			'; @scope &level 10',
+			'; @scope &voice:value 10',
 			'entry main',
 			'module voice',
 			'float value 1',

@@ -1,10 +1,11 @@
 # Memory lookup and access
 
 Memory references use the `MemoryScope` type exported through `@8f4e/editor-state/memory`. A module scope
-(`{ kind: 'module', moduleId }`) resolves unqualified names in that module's allocated declarations and fixed references. A project scope
-(`{ kind: 'project', groupPath }`) resolves unqualified names in the group's exposed aliases; the root project uses
-the empty group path. Qualified names resolve relative to the scope's project path, while paths containing `/` are
-canonical. Local module declarations and group exposures remain distinct even when a module and group share a name.
+(`{ kind: 'module', moduleId }`) resolves unqualified names in that module's allocated declarations and fixed
+references. A project scope (`{ kind: 'project', groupPath }`) requires qualified names and uses the empty path at
+the root. Qualified module names and group aliases resolve relative to the scope's project path. Paths containing
+`/` are canonical. Local declarations and group exposures have distinct lookup rules even when a module and group
+share a name.
 
 Widgets and other code-block consumers use `getCodeBlockMemoryScope` at the editor boundary. Modules use their
 compiler module ID, group blocks use their settled child-level path, and other blocks use their containing project
