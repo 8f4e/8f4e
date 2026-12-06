@@ -1639,10 +1639,10 @@ expose pitchRatio &pitchModulation:out
 expose amplitude &amplitudeModulation:out
 
 ; LFO, delay fade-in, pitch ratio, attenuation.
-; @meter lfo:out 0 1
-; @meter lfo:delayGain 0 1
-; @meter pitchModulation:out 0 2
-; @meter amplitudeModulation:out 0 7
+; @meter lfo 0 1
+; @meter lfoDelay 0 1
+; @meter pitchRatio 0 2
+; @meter amplitude 0 7
 
 init &frequency &voiceInput:latchedFrequency
 init &trigger &voiceInput:latchedTrigger
@@ -2353,7 +2353,7 @@ expose velocityCurve &dx7OutputLevel:velocityCurve
 expose trigger &envelope4Stage:trigger
 expose release &envelope4Stage:release
 expose out &dx7Gain:out
-; @meter dx7Gain:out 0 1
+; @meter out 0 1
 
 init &settings &envelopeSettings:operator2
 init &key &voiceInput:rateKey
@@ -2379,7 +2379,7 @@ expose velocityCurve &dx7OutputLevel:velocityCurve
 expose trigger &envelope4Stage:trigger
 expose release &envelope4Stage:release
 expose out &dx7Gain:out
-; @meter dx7Gain:out 0 1
+; @meter out 0 1
 
 init &settings &envelopeSettings:operator4
 init &key &voiceInput:rateKey
@@ -2405,7 +2405,7 @@ expose velocityCurve &dx7OutputLevel:velocityCurve
 expose trigger &envelope4Stage:trigger
 expose release &envelope4Stage:release
 expose out &dx7Gain:out
-; @meter dx7Gain:out 0 1
+; @meter out 0 1
 
 init &settings &envelopeSettings:operator6
 init &key &voiceInput:rateKey
@@ -2599,7 +2599,7 @@ expose velocityCurve &dx7OutputLevel:velocityCurve
 expose trigger &envelope4Stage:trigger
 expose release &envelope4Stage:release
 expose out &dx7Gain:out
-; @meter dx7Gain:out 0 1
+; @meter out 0 1
 
 init &settings &envelopeSettings:operator1
 init &key &voiceInput:rateKey
@@ -2625,7 +2625,7 @@ expose velocityCurve &dx7OutputLevel:velocityCurve
 expose trigger &envelope4Stage:trigger
 expose release &envelope4Stage:release
 expose out &dx7Gain:out
-; @meter dx7Gain:out 0 1
+; @meter out 0 1
 
 init &settings &envelopeSettings:operator3
 init &key &voiceInput:rateKey
@@ -2651,7 +2651,7 @@ expose velocityCurve &dx7OutputLevel:velocityCurve
 expose trigger &envelope4Stage:trigger
 expose release &envelope4Stage:release
 expose out &dx7Gain:out
-; @meter dx7Gain:out 0 1
+; @meter out 0 1
 
 init &settings &envelopeSettings:operator5
 init &key &voiceInput:rateKey

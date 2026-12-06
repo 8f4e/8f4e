@@ -123,22 +123,22 @@ expose sd &outputs:sd
 expose hh &outputs:hh
 
 expose bank &mapReader:bank
-; @slider &mapReader:bank 0 5 1
-; @watch mapReader:bank
+; @slider &bank 0 5 1
+; @watch bank
 ; 0 Original    3 Jazz/Latin
 ; 1 Club        4 Electronic
 ; 2 Groove      5 Breakbeat
 
 expose x &mapReader:x
-; @slider &mapReader:x 0 255 1
+; @slider &x 0 255 1
 expose y &mapReader:y
-; @slider &mapReader:y 0 255 1
+; @slider &y 0 255 1
 expose densityBD &outputs:densityBD
-; @slider &outputs:densityBD 0 255 1
+; @slider &densityBD 0 255 1
 expose densitySD &outputs:densitySD
-; @slider &outputs:densitySD 0 255 1
+; @slider &densitySD 0 255 1
 expose densityHH &outputs:densityHH
-; @slider &outputs:densityHH 0 255 1
+; @slider &densityHH 0 255 1
 
 expose accentBD &outputs:accentBD
 expose accentSD &outputs:accentSD

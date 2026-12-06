@@ -60,20 +60,21 @@ describe('shared exposed memory resolution', () => {
 		test = await setup();
 	});
 
-	it('preserves public identity and resolves qualified aliases and direct references to the same storage', () => {
+	it('preserves public identity and resolves local, external, and direct references to the same storage', () => {
 		const { state, audio, controls } = test;
-		const alias = resolveMemoryTarget(state, getCodeBlockMemoryScope(controls), 'audio:gain')!;
-		expect(alias).toMatchObject({
+		const local = resolveMemoryTarget(state, getCodeBlockMemoryScope(audio), 'gain')!;
+		expect(local).toMatchObject({
 			publicModuleId: 'audio',
 			publicName: 'gain',
 			moduleId: 'audio/voice',
 			exposure: { name: 'gain', targetMemory: { type: 'float' } },
 		});
-		expect(alias.memory.isInteger).toBe(false);
+		expect(local.memory.isInteger).toBe(false);
+		expect(resolveMemoryTarget(state, getCodeBlockMemoryScope(controls), 'audio:gain')?.memory).toBe(local.memory);
 		expect(resolveMemoryTarget(state, { kind: 'project', groupPath: '' }, 'audio/voice:level')?.memory).toBe(
-			alias.memory
+			local.memory
 		);
-		expect(resolveMemoryIdentifier(state, getCodeBlockMemoryScope(audio), '&voice:level')?.memory).toBe(alias.memory);
+		expect(resolveMemoryIdentifier(state, getCodeBlockMemoryScope(audio), '&gain')?.memory).toBe(local.memory);
 	});
 
 	it('resolves nested and sibling namespaces without searching unrelated scopes', () => {
@@ -82,9 +83,7 @@ describe('shared exposed memory resolution', () => {
 		expect(resolveMemoryTarget(state, getCodeBlockMemoryScope(audio), 'nested:gain')?.moduleId).toBe(
 			'audio/nested/voice'
 		);
-		expect(resolveMemoryTarget(state, getCodeBlockMemoryScope(nested), 'voice:level')?.moduleId).toBe(
-			'audio/nested/voice'
-		);
+		expect(resolveMemoryTarget(state, getCodeBlockMemoryScope(nested), 'gain')?.moduleId).toBe('audio/nested/voice');
 		expect(resolveMemoryTarget(state, { kind: 'project', groupPath: '' }, 'audio/nested:gain')?.memory.isInteger).toBe(
 			true
 		);
@@ -93,23 +92,21 @@ describe('shared exposed memory resolution', () => {
 	});
 
 	it('dereferences an exposed pointer to its backing declaration', () => {
-		const { state, controls } = test;
-		const scope = getCodeBlockMemoryScope(controls);
-		const target = resolveMemoryTarget(state, scope, 'audio:gain')!.memory;
-		expect(resolveMemoryIdentifier(state, scope, '*audio:input')?.memory).toBe(target);
+		const { state, audio } = test;
+		const scope = getCodeBlockMemoryScope(audio);
+		const target = resolveMemoryTarget(state, scope, 'gain')!.memory;
+		expect(resolveMemoryIdentifier(state, scope, '*input')?.memory).toBe(target);
 	});
 
 	it('rebinds controls to replacement metadata and removes unresolved aliases', () => {
-		const { state, controls } = test;
+		const { state, audio } = test;
 		const replacement = {
 			...state.compiler.result.projectMemoryExposuresByGroupPath.audio[0],
 			targetModuleId: 'other/voice',
 			targetMemory: state.compiler.result.memoryPlan.modules['other/voice'].memory.level,
 		};
 		state.compiler.result.projectMemoryExposuresByGroupPath = { audio: [replacement] };
-		expect(resolveMemoryTarget(state, getCodeBlockMemoryScope(controls), 'audio:gain')?.memory).toBe(
-			replacement.targetMemory
-		);
+		expect(resolveMemoryTarget(state, getCodeBlockMemoryScope(audio), 'gain')?.memory).toBe(replacement.targetMemory);
 		state.compiler.result.projectMemoryExposuresByGroupPath = {};
 		expect(resolveMemoryTarget(state, { kind: 'project', groupPath: '' }, 'audio:gain')).toBeUndefined();
 	});

@@ -73,6 +73,9 @@ it('requires qualified memory addresses on notes at the root and inside a group'
 			expect(resolveMemoryAddress(test.state, scope, address)?.memory).toBe(accepted.targetMemory);
 			expect(getProjectGroupMemoryExposures(note, test.state)).toEqual([]);
 		}
+		expect(resolveMemoryAddress(test.state, getCodeBlockMemoryScope(group), '&output')?.memory).toBe(
+			accepted.targetMemory
+		);
 		expect(getProjectGroupMemoryExposures(group, test.state)).toEqual([accepted]);
 	} finally {
 		test.store.dispose();

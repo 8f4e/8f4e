@@ -128,13 +128,13 @@ expose bothCV &timeControl:bothCV
 
 ; OUT / inverted / end-of-rise / end-of-cycle
 expose out &slew:out
-; @watch slew:out
+; @watch out
 expose inverted &inverter:out
-; @watch inverter:out
+; @watch inverted
 expose eor &gates:eor
-; @watch gates:eor
+; @watch eor
 expose eoc &gates:eoc
-; @watch gates:eoc
+; @watch eoc
 
 ; Repatch inputs to external floats.
 init &signal &controls:signal

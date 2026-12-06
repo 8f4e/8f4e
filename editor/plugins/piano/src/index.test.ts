@@ -349,13 +349,13 @@ describe('piano plugin', () => {
 		test.state.callbacks.getWordFromMemory = undefined;
 		expect(await test.menuItems()).toContainEqual({ title: 'Save piano values to code', disabled: true });
 	});
-	it('writes and saves qualified targets from a group block into different modules', async () => {
+	it('resolves group exposures, interacts, and saves notes and count into different owners', async () => {
 		const test = await setup(
 			[
 				'group audio',
 				'expose keys &notesData:notes',
 				'expose pressed &countData:count',
-				'; @piano &notesData:notes &countData:count 48',
+				'; @piano &keys &pressed 48',
 				'entry main',
 				'module notesData',
 				'int[] notes 4',

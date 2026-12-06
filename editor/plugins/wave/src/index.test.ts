@@ -197,11 +197,11 @@ describe('wave plugin', () => {
 		}
 	);
 
-	it('resolves a qualified buffer and count from a group block', async () => {
+	it('resolves exposed group memory through the public memory API', async () => {
 		const test = await setup([
 			'group audio',
 			'expose samples &voice:samples',
-			'; @wave &voice:samples count(voice:samples)',
+			'; @wave &samples count(samples)',
 			'entry main',
 			'module voice',
 			'float[] samples 4 -1 0 1 0',

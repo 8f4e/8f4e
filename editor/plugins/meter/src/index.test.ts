@@ -90,7 +90,7 @@ describe('meter plugin', () => {
 			Math.round(width / 4),
 			test.state.viewport.hGrid
 		);
-		const level = test.compiled.memoryPlan.modules['synth/voice'].memory.level;
+		const level = test.compiled.memoryPlan.modules['audio/voice'].memory.level;
 		test.memoryViews.float32[level.allocationUnitAddress] = 0.5;
 		test.render();
 		expect(test.draw.drawFill).toHaveBeenCalledWith(

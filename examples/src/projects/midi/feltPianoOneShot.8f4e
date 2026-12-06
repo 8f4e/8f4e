@@ -452,7 +452,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 pass mapSample
-; @watch inputs:note
+; @watch note
 groupEnd
 group voice2 use sampleVoice
 ; @pos 180 99
@@ -461,7 +461,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 pass mapSample
-; @watch inputs:note
+; @watch note
 groupEnd
 group voice3 use sampleVoice
 ; @pos 180 110
@@ -470,7 +470,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 pass mapSample
-; @watch inputs:note
+; @watch note
 groupEnd
 group voice4 use sampleVoice
 ; @pos 180 121
@@ -479,7 +479,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 pass mapSample
-; @watch inputs:note
+; @watch note
 groupEnd
 group voice5 use sampleVoice
 ; @pos 220 88
@@ -488,7 +488,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 pass mapSample
-; @watch inputs:note
+; @watch note
 groupEnd
 group voice6 use sampleVoice
 ; @pos 220 99
@@ -497,7 +497,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 pass mapSample
-; @watch inputs:note
+; @watch note
 groupEnd
 group voice7 use sampleVoice
 ; @pos 220 110
@@ -506,7 +506,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 pass mapSample
-; @watch inputs:note
+; @watch note
 groupEnd
 group voice8 use sampleVoice
 ; @pos 220 121
@@ -515,7 +515,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 pass mapSample
-; @watch inputs:note
+; @watch note
 groupEnd
 group voice9 use sampleVoice
 ; @pos 260 88
@@ -524,7 +524,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 pass mapSample
-; @watch inputs:note
+; @watch note
 groupEnd
 group voice10 use sampleVoice
 ; @pos 260 99
@@ -533,7 +533,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 pass mapSample
-; @watch inputs:note
+; @watch note
 groupEnd
 group voice11 use sampleVoice
 ; @pos 260 110
@@ -542,7 +542,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 pass mapSample
-; @watch inputs:note
+; @watch note
 groupEnd
 group voice12 use sampleVoice
 ; @pos 260 121
@@ -551,7 +551,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 pass mapSample
-; @watch inputs:note
+; @watch note
 groupEnd
 group voice13 use sampleVoice
 ; @pos 300 88
@@ -560,7 +560,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 pass mapSample
-; @watch inputs:note
+; @watch note
 groupEnd
 group voice14 use sampleVoice
 ; @pos 300 99
@@ -569,7 +569,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 pass mapSample
-; @watch inputs:note
+; @watch note
 groupEnd
 group voice15 use sampleVoice
 ; @pos 300 110
@@ -578,7 +578,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 pass mapSample
-; @watch inputs:note
+; @watch note
 groupEnd
 group voice16 use sampleVoice
 ; @pos 300 121
@@ -587,7 +587,7 @@ expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
 pass mapSample
-; @watch inputs:note
+; @watch note
 groupEnd
 module voiceMixer
 ; @pos 355 87

@@ -9,9 +9,10 @@ import {
 	type ResolvedReferenceSlot,
 } from '@8f4e/language-spec';
 
-/** The module or project scope in which a memory reference is evaluated. */
+/** The module, group block, or project scope in which a memory reference is evaluated. */
 export type MemoryScope =
 	| { kind: 'module'; moduleId: ProjectModuleId }
+	| { kind: 'group'; groupPath: ProjectGroupPath }
 	| { kind: 'project'; groupPath: ProjectGroupPath };
 
 export interface ResolvedMemoryTarget {
@@ -35,7 +36,9 @@ export default function resolveMemoryTarget(
 	const { result } = state.compiler;
 	const separator = reference.indexOf(':');
 	if (separator === -1) {
-		return scope.kind === 'module' ? resolveModuleTarget(result, scope.moduleId, reference) : undefined;
+		if (scope.kind === 'module') return resolveModuleTarget(result, scope.moduleId, reference);
+		if (scope.kind === 'group') return resolveGroupExposure(result, scope.groupPath, reference);
+		return;
 	}
 
 	const publicName = reference.slice(separator + 1);
@@ -44,12 +47,26 @@ export default function resolveMemoryTarget(
 	const publicModuleId = referencedNamespace.includes('/')
 		? referencedNamespace
 		: createProjectModuleId(projectPath, referencedNamespace);
-	const exposure = result.projectMemoryExposuresByGroupPath[publicModuleId]?.find(
-		exposure => exposure.name === publicName
-	);
-	if (!exposure) return resolveModuleTarget(result, publicModuleId, publicName);
 
-	return { publicModuleId, publicName, moduleId: exposure.targetModuleId, memory: exposure.targetMemory, exposure };
+	return (
+		resolveGroupExposure(result, publicModuleId, publicName) ?? resolveModuleTarget(result, publicModuleId, publicName)
+	);
+}
+
+function resolveGroupExposure(
+	{ projectMemoryExposuresByGroupPath }: State['compiler']['result'],
+	groupPath: ProjectGroupPath,
+	name: string
+): ResolvedMemoryTarget | undefined {
+	const exposure = projectMemoryExposuresByGroupPath[groupPath]?.find(exposure => exposure.name === name);
+	if (!exposure) return;
+	return {
+		publicModuleId: groupPath,
+		publicName: name,
+		moduleId: exposure.targetModuleId,
+		memory: exposure.targetMemory,
+		exposure,
+	};
 }
 
 function resolveModuleTarget(

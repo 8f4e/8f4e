@@ -69,7 +69,7 @@ it('renders and edits the live bytes of a declared buffer up to its logical end'
 	expect(state.projectChange.revision).toBe(revision);
 });
 
-it('shares live bytes between qualified references on a group block and a note', async () => {
+it('shares live bytes between a group alias and a qualified note reference', async () => {
 	const test = await setup(
 		[
 			'8f4e/v1',
@@ -80,7 +80,7 @@ it('shares live bytes between qualified references on a group block and a note',
 			'entry main',
 			'group audio',
 			'expose samples &player:buffer',
-			'; @hex &player:buffer',
+			'; @hex &samples',
 			'note details',
 			'; @hex &samples',
 			'; @hex &player:buffer',

@@ -236,11 +236,11 @@ describe('button plugin', () => {
 		expect(test.write).toHaveBeenLastCalledWith({ byteAddress: address * 4, valueType: 'int32' }, 0);
 	});
 
-	it('writes to a qualified target from a group block', async () => {
+	it('resolves group exposures and writes to their backing module', async () => {
 		const test = await setup([
 			'group controls',
 			'expose gate &voice:gate',
-			'; @button &voice:gate',
+			'; @button &gate',
 			'entry main',
 			'module voice',
 			'int gate 0',

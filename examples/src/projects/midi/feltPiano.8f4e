@@ -578,7 +578,7 @@ expose off &inputs:off
 expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
-; @watch inputs:note
+; @watch note
 pass outerEnv
 pass pianoSettings
 pass mapSample
@@ -590,7 +590,7 @@ expose off &inputs:off
 expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
-; @watch inputs:note
+; @watch note
 pass outerEnv
 pass pianoSettings
 pass mapSample
@@ -602,7 +602,7 @@ expose off &inputs:off
 expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
-; @watch inputs:note
+; @watch note
 pass outerEnv
 pass pianoSettings
 pass mapSample
@@ -614,7 +614,7 @@ expose off &inputs:off
 expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
-; @watch inputs:note
+; @watch note
 pass outerEnv
 pass pianoSettings
 pass mapSample
@@ -701,7 +701,7 @@ expose off &inputs:off
 expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
-; @watch inputs:note
+; @watch note
 pass outerEnv
 pass pianoSettings
 pass mapSample
@@ -713,7 +713,7 @@ expose off &inputs:off
 expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
-; @watch inputs:note
+; @watch note
 pass outerEnv
 pass pianoSettings
 pass mapSample
@@ -725,7 +725,7 @@ expose off &inputs:off
 expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
-; @watch inputs:note
+; @watch note
 pass outerEnv
 pass pianoSettings
 pass mapSample
@@ -737,7 +737,7 @@ expose off &inputs:off
 expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
-; @watch inputs:note
+; @watch note
 pass outerEnv
 pass pianoSettings
 pass mapSample
@@ -749,7 +749,7 @@ expose off &inputs:off
 expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
-; @watch inputs:note
+; @watch note
 pass outerEnv
 pass pianoSettings
 pass mapSample
@@ -761,7 +761,7 @@ expose off &inputs:off
 expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
-; @watch inputs:note
+; @watch note
 pass outerEnv
 pass pianoSettings
 pass mapSample
@@ -773,7 +773,7 @@ expose off &inputs:off
 expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
-; @watch inputs:note
+; @watch note
 pass outerEnv
 pass pianoSettings
 pass mapSample
@@ -785,7 +785,7 @@ expose off &inputs:off
 expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
-; @watch inputs:note
+; @watch note
 pass outerEnv
 pass pianoSettings
 pass mapSample
@@ -846,7 +846,7 @@ expose off &inputs:off
 expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
-; @watch inputs:note
+; @watch note
 pass outerEnv
 pass pianoSettings
 pass mapSample
@@ -858,7 +858,7 @@ expose off &inputs:off
 expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
-; @watch inputs:note
+; @watch note
 pass outerEnv
 pass pianoSettings
 pass mapSample
@@ -870,7 +870,7 @@ expose off &inputs:off
 expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
-; @watch inputs:note
+; @watch note
 pass outerEnv
 pass pianoSettings
 pass mapSample
@@ -882,7 +882,7 @@ expose off &inputs:off
 expose note &inputs:note
 expose velocity &inputs:velocity
 expose out &amplifier:out
-; @watch inputs:note
+; @watch note
 pass outerEnv
 pass pianoSettings
 pass mapSample

@@ -9,6 +9,7 @@ const source = readFileSync(new URL('./fixtures/memory-scopes.8f4e', import.meta
 describe('explicit memory scopes', () => {
 	let state: Parameters<typeof resolveMemoryTarget>[0];
 	const moduleScope: MemoryScope = { kind: 'module', moduleId: 'audio' };
+	const groupScope: MemoryScope = { kind: 'group', groupPath: 'audio' };
 	const projectScope: MemoryScope = { kind: 'project', groupPath: 'audio' };
 	const rootScope: MemoryScope = { kind: 'project', groupPath: '' };
 
@@ -23,6 +24,10 @@ describe('explicit memory scopes', () => {
 		expect(resolveMemoryTarget(state, moduleScope, 'gain')?.memory).toBe(
 			state.compiler.result.memoryPlan.modules.audio.memory.gain
 		);
+		expect(resolveMemoryTarget(state, groupScope, 'gain')?.memory).toBe(
+			state.compiler.result.memoryPlan.modules['audio/voice'].memory.level
+		);
+		expect(resolveMemoryTarget(state, groupScope, 'hidden')).toBeUndefined();
 		expect(resolveMemoryTarget(state, projectScope, 'gain')).toBeUndefined();
 		expect(resolveMemoryTarget(state, projectScope, 'hidden')).toBeUndefined();
 		expect(resolveMemoryTarget(state, moduleScope, 'aliasOnly')).toBeUndefined();
