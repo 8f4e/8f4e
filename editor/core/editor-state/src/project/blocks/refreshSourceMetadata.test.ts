@@ -158,7 +158,7 @@ describe('cached directive records', () => {
 		setSourceCaret(store, 2, 1);
 		events.dispatch('gridSizeChanged');
 		expect(block.tabStopsByLine).toBe(tabStops);
-		const received: number[][][] = [];
+		const received: EditorCodeBlock['tabStopsByLine'][] = [];
 		cleanups.push(
 			store.layout.subscribe({
 				settled: ({ codeBlock }) => {
@@ -173,6 +173,7 @@ describe('cached directive records', () => {
 			},
 		]);
 		expect(received.at(-1)).toEqual([[], [], [40], [40], [40]]);
+		expect(tabStops).toEqual([[], [8], [8], [8]]);
 		expect(block.width).toBe(51 * store.getState().viewport.vGrid);
 	});
 

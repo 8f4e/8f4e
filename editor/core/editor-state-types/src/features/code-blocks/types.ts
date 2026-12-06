@@ -109,8 +109,8 @@ export interface EditorCodeBlock {
 	sourcePreparation: CodeBlockSourcePreparation;
 	/** Editor-owned source that can be inspected but not edited, moved, or deleted. */
 	readonly readOnly?: boolean;
-	/** Tab stops for every raw source line, prepared with parsed directives when source changes. */
-	tabStopsByLine: number[][];
+	/** Readonly tab stops for every raw source line. Rows may share a stop array. */
+	tabStopsByLine: readonly (readonly number[])[];
 	lineNumberColumnWidth: number;
 	/** Source line of the first argument-free @hide directive, independent of selection and pixel layout. */
 	hideAfterSourceLineIndex?: number;

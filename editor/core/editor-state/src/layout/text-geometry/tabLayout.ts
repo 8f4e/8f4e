@@ -1,6 +1,6 @@
 import type { ParsedDirectiveRecord } from '@8f4e/editor-state-types';
 
-function parseTabDirectiveStops(tokens: readonly string[]): number[] | undefined {
+function parseTabDirectiveStops(tokens: readonly string[]): readonly number[] | undefined {
 	if (tokens.length === 0) {
 		return undefined;
 	}
@@ -18,10 +18,13 @@ function parseTabDirectiveStops(tokens: readonly string[]): number[] | undefined
 	return [...positions].sort((a, b) => a - b);
 }
 
-/** Derives source-line tab geometry from the central parser's source-ordered directive records. */
-export function getTabStopsByLine(lineCount: number, directives: readonly ParsedDirectiveRecord[]): number[][] {
-	const tabStopsByLine: number[][] = [];
-	let activeTabStops: number[] = [];
+/** Derives readonly source-line tab geometry, sharing each stop array across the lines that use it. */
+export function getTabStopsByLine(
+	lineCount: number,
+	directives: readonly ParsedDirectiveRecord[]
+): readonly (readonly number[])[] {
+	const tabStopsByLine: (readonly number[])[] = [];
+	let activeTabStops: readonly number[] = [];
 	let directiveIndex = 0;
 
 	for (let line = 0; line < lineCount; line++) {
@@ -38,7 +41,7 @@ export function getTabStopsByLine(lineCount: number, directives: readonly Parsed
 	return tabStopsByLine;
 }
 
-export function getTabAdvance(currentVisualColumn: number, tabStops: number[]): number {
+export function getTabAdvance(currentVisualColumn: number, tabStops: readonly number[]): number {
 	const nextStop = tabStops.find(stop => stop > currentVisualColumn);
 	if (nextStop === undefined) {
 		return 1;
@@ -47,7 +50,7 @@ export function getTabAdvance(currentVisualColumn: number, tabStops: number[]): 
 	return nextStop - currentVisualColumn;
 }
 
-export function getVisualColumnForRawIndex(line: string, rawIndex: number, tabStops: number[]): number {
+export function getVisualColumnForRawIndex(line: string, rawIndex: number, tabStops: readonly number[]): number {
 	let visualColumn = 0;
 	const boundedRawIndex = Math.max(0, Math.min(rawIndex, line.length));
 
@@ -58,7 +61,7 @@ export function getVisualColumnForRawIndex(line: string, rawIndex: number, tabSt
 	return visualColumn;
 }
 
-export function getRawIndexForVisualColumn(line: string, visualColumn: number, tabStops: number[]): number {
+export function getRawIndexForVisualColumn(line: string, visualColumn: number, tabStops: readonly number[]): number {
 	const boundedVisualColumn = Math.max(0, visualColumn);
 	let currentVisualColumn = 0;
 
@@ -80,6 +83,6 @@ export function getRawIndexForVisualColumn(line: string, visualColumn: number, t
 	return line.length;
 }
 
-export function getVisualLineWidth(line: string, tabStops: number[]): number {
+export function getVisualLineWidth(line: string, tabStops: readonly number[]): number {
 	return getVisualColumnForRawIndex(line, line.length, tabStops);
 }
