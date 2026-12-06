@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { emitWasmProgram } from './emitWasmProgram';
 
 it('resolves function and data references in a complete module', async () => {
-	const signature: FunctionTypeSignature = { params: [], results: [WASM_TYPE_I32] };
+	const signature = { params: [], results: [WASM_TYPE_I32] } as const satisfies FunctionTypeSignature;
 	const ir: WasmIR = {
 		functions: new Map<string, WasmIRFunction>([
 			[
@@ -23,7 +23,10 @@ it('resolves function and data references in a complete module', async () => {
 					},
 				},
 			],
-			['read', { signature, import: { moduleName: 'host', fieldName: 'read' } }],
+			[
+				'read',
+				{ signature: { params: [], results: [WASM_TYPE_I32] }, import: { moduleName: 'host', fieldName: 'read' } },
+			],
 		]),
 		exports: new Map([['run', 'run']]),
 		memory: { moduleName: 'host', fieldName: 'memory', minPages: 1, maxPages: 1 },
@@ -35,6 +38,7 @@ it('resolves function and data references in a complete module', async () => {
 	const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
 	const bytes = new Uint8Array(memory.buffer);
 	const codeBuffer = emitWasmProgram(ir);
+	expect([...codeBuffer.subarray(8, 15)]).toEqual([1, 5, 1, 0x60, 0, 1, WASM_TYPE_I32]);
 	const { instance } = await WebAssembly.instantiate(new Uint8Array(codeBuffer), {
 		host: { memory, read: () => bytes[4] + bytes[5] },
 	});

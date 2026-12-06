@@ -23,20 +23,6 @@ export function createStackValue(
 }
 
 /**
- * Clones stack items deeply enough to snapshot mutable address metadata safely.
- *
- * @param stack - Stack to inspect or clone.
- * @returns The relevant stack items for the analysis step.
- */
-export function cloneStack(stack: Stack): Stack {
-	return stack.map(item => ({
-		...item,
-		...(item.kind === 'address' ? { address: { ...item.address } } : {}),
-		...(item.kind === 'address' && item.pointsTo ? { pointsTo: { ...item.pointsTo } } : {}),
-	}));
-}
-
-/**
  * Removes and returns the requested number of items from the top of the semantic stack.
  *
  * @param context - Compilation context used by the operation.

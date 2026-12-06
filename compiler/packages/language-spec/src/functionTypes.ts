@@ -121,8 +121,8 @@ export interface FunctionDocumentation {
 
 /** WebAssembly host import module/name pair for an imported function. */
 export interface FunctionImportMetadata {
-	moduleName: string;
-	fieldName: string;
+	readonly moduleName: string;
+	readonly fieldName: string;
 }
 
 /**

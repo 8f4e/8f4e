@@ -5,15 +5,15 @@ import type { FunctionImportMetadata } from './functionTypes';
 /** Wasm operations with unencoded operands. A number denotes an opcode without immediates. */
 export type WasmIRInstruction =
 	| number
-	| { kind: 'i32.const' | 'f32.const' | 'f64.const'; value: number }
-	| { kind: 'local.get' | 'local.set' | 'local.tee'; binding: number }
-	| { kind: 'call'; targetFunctionId: string }
-	| { kind: 'block'; opcode: number; results: WasmTypeValue[] }
-	| { kind: 'branch'; opcode: number; depth: number }
-	| { kind: 'memoryAccess'; opcode: number; alignment: number; offset: number }
-	| { kind: 'prefixed'; prefix: number; opcode: number }
-	| { kind: 'memory.size' | 'memory.copy' | 'memory.fill' }
-	| { kind: 'memory.init'; dataSegmentId: string };
+	| { readonly kind: 'i32.const' | 'f32.const' | 'f64.const'; readonly value: number }
+	| { readonly kind: 'local.get' | 'local.set' | 'local.tee'; readonly binding: number }
+	| { readonly kind: 'call'; readonly targetFunctionId: string }
+	| { readonly kind: 'block'; readonly opcode: number; readonly results: readonly WasmTypeValue[] }
+	| { readonly kind: 'branch'; readonly opcode: number; readonly depth: number }
+	| { readonly kind: 'memoryAccess'; readonly opcode: number; readonly alignment: number; readonly offset: number }
+	| { readonly kind: 'prefixed'; readonly prefix: number; readonly opcode: number }
+	| { readonly kind: 'memory.size' | 'memory.copy' | 'memory.fill' }
+	| { readonly kind: 'memory.init'; readonly dataSegmentId: string };
 
 export interface WasmIRBody {
 	readonly instructions: readonly WasmIRInstruction[];
