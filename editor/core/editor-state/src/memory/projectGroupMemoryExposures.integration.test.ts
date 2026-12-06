@@ -101,6 +101,7 @@ it('shares current source exposure metadata while leaving accepted targets in pl
 		expect(resolveOutput()?.memory).toBe(accepted.targetMemory);
 		const serialized = test.serialize();
 		const exposures = getProjectGroups(serialized)[0].exposures;
+		expect(exposures).toBe(test.group().projectMemoryExposures);
 		expect(exposures).toEqual([
 			{ name: 'output', targetModuleName: 'source', targetMemoryName: 'second', lineNumber: 2 },
 		]);
@@ -109,8 +110,6 @@ it('shares current source exposure metadata while leaving accepted targets in pl
 		const recompiledTarget = recompiled.projectMemoryExposuresByGroupPath.patch[0].targetMemory;
 		expect(recompiledTarget.name).toBe('second');
 		expect(resolveOutput()?.memory).toBe(recompiledTarget);
-		exposures[0].targetMemoryName = 'detached';
-		expect(getProjectGroups(test.serialize())[0].exposures[0].targetMemoryName).toBe('second');
 
 		applyCodeBlockSourceEdits(test.store, [
 			{ codeBlock: test.group(), code: ['group patch', 'expose output', 'groupEnd'] },
@@ -120,6 +119,7 @@ it('shares current source exposure metadata while leaving accepted targets in pl
 			exposures: [],
 		});
 		expect(getProjectGroupMemoryExposures(test.group(), test.state)).toEqual([]);
+		expect(exposures[0].targetMemoryName).toBe('second');
 	} finally {
 		test.store.dispose();
 	}

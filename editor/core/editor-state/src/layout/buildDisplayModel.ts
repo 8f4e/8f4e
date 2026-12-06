@@ -1,7 +1,7 @@
 import type { BuildDisplayModelOptions, CodeBlockDisplayModel, DisplayLine } from '@8f4e/editor-state-types';
 
 function getVisibleSourceLineIndices(
-	code: string[],
+	code: readonly string[],
 	hideAfterSourceLineIndex: number | undefined,
 	isExpandedForEditing: boolean
 ): number[] {
@@ -19,7 +19,7 @@ function getVisibleSourceLineIndices(
 }
 
 function shouldShowCollapsedPlaceholder(
-	code: string[],
+	code: readonly string[],
 	hideAfterSourceLineIndex: number | undefined,
 	isExpandedForEditing: boolean
 ): hideAfterSourceLineIndex is number {
@@ -27,7 +27,7 @@ function shouldShowCollapsedPlaceholder(
 }
 
 export default function buildDisplayModel(
-	code: string[],
+	code: readonly string[],
 	{ hideAfterSourceLineIndex, isExpandedForEditing = false }: BuildDisplayModelOptions = {}
 ): CodeBlockDisplayModel {
 	const visibleSourceLineIndices = getVisibleSourceLineIndices(code, hideAfterSourceLineIndex, isExpandedForEditing);

@@ -16,6 +16,8 @@ The package is intentionally declarative. Other compiler packages import these f
 
 `ProjectObjectModel` contains the shared block collections and entries. Only a `ProjectGroupObjectModel` has its
 own `code` for the group wrapper and declarations; the root project has no standalone source.
+Published projects expose immutable block collections, entry tables, source arrays, and exposure records.
+Build new values for edited branches and share unchanged source.
 
 `FunctionSignature.parameters` contains `{ name, type }` entries in declaration order.
 Function identities and WebAssembly types depend only on the parameter types. When stack analysis is

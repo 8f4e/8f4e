@@ -6,7 +6,7 @@
  * @returns Updated document and caret location after inserting a newline.
  */
 export default function insertNewLine(
-	code: string[],
+	code: readonly string[],
 	row: number,
 	col: number
 ): {

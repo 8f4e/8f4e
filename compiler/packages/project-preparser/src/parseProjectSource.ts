@@ -1,7 +1,14 @@
 import { syntaxErrorAt } from '@8f4e/compiler-diagnostics';
-import type { DocumentBlockType, ProjectBlock, ProjectGroupObjectModel, ProjectObjectModel } from '@8f4e/language-spec';
+import type {
+	DocumentBlockType,
+	ProjectBlock,
+	ProjectEntryName,
+	ProjectExecutableBlock,
+	ProjectGroupObjectModel,
+	ProjectMemoryExposure,
+	ProjectObjectModel,
+} from '@8f4e/language-spec';
 import {
-	createProjectObjectModel,
 	documentBlockInstructionByType,
 	documentBlockInstructionPairs,
 	projectInstructions,
@@ -21,16 +28,29 @@ import {
 } from './projectSource';
 import { expandProjectTemplateNodes } from './projectTemplates';
 
+function createScopeBuilder() {
+	return {
+		entries: [] as ProjectEntryName[],
+		execution: [] as ProjectExecutableBlock[],
+		functions: [] as ProjectBlock[],
+		constants: [] as ProjectBlock[],
+		includes: [] as ProjectBlock[],
+		notes: [] as ProjectBlock[],
+		unknown: [],
+	};
+}
+
+type ScopeBuilder = ReturnType<typeof createScopeBuilder>;
 type ScopeContext =
-	| { kind: 'root'; project: ProjectObjectModel }
-	| { kind: 'group'; project: ProjectGroupObjectModel }
-	| { kind: 'entry'; project: ProjectObjectModel; name: string };
+	| { kind: 'root'; project: ScopeBuilder }
+	| { kind: 'group'; project: ScopeBuilder & { code: string[]; exposures: ProjectMemoryExposure[] } }
+	| { kind: 'entry'; project: ScopeBuilder; name: string };
 
 /** Block ids remain unique expanded-source positions; source spans keep original document rows for errors. */
 type ExpandedSourcePosition = { nextLineNumber: number };
 
 function addBlock(
-	target: ProjectObjectModel,
+	target: ScopeBuilder,
 	node: SourceBlock,
 	type: DocumentBlockType,
 	id: number,
@@ -66,15 +86,15 @@ function readGroup(
 	id: number,
 	position: ExpandedSourcePosition
 ): ProjectGroupObjectModel {
-	const group: ProjectGroupObjectModel = {
-		...createProjectObjectModel(),
+	const group = {
+		...createScopeBuilder(),
 		type: 'group',
 		id,
 		name: node.header.name,
 		entry,
 		code: [node.start.text],
-		exposures: [],
-	};
+		exposures: [] as ProjectMemoryExposure[],
+	} satisfies ProjectGroupObjectModel;
 	readScope(node.children, { kind: 'group', project: group }, position);
 	group.code.push(node.end.text);
 	return group;
@@ -192,7 +212,7 @@ export function parseProjectSource(text: string): ProjectObjectModel {
 			{ kind: 'document' },
 			{ lineNumber: 0 }
 		);
-	const project = createProjectObjectModel();
+	const project = createScopeBuilder();
 	const nodes = readProjectSource(text, [projectInstructions.template]).slice(1);
 	readScope(expandProjectTemplateNodes(nodes), { kind: 'root', project }, { nextLineNumber: 2 });
 	return project;

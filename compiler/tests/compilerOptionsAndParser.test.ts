@@ -262,7 +262,7 @@ functionEnd float* float64`);
 		expect(syntax.signature).toEqual(signature);
 	});
 
-	test('recompiles an exported function after an in-place source edit', async () => {
+	test('recompiles an exported function after replacing its source', async () => {
 		const project = parseProjectSource(`8f4e/v1
 function example
 #export
@@ -270,8 +270,9 @@ push 1
 functionEnd int`);
 		const parser = createTestBlockParser(project);
 		await compileProject(project, { parseBlock: parser.parseBlock });
-		project.functions[0]!.code[2] = 'push 2';
-		const second = await compileProject(project, { parseBlock: parser.parseBlock });
+		const [func] = project.functions;
+		const edited = { ...project, functions: [{ ...func, code: func.code.with(2, 'push 2') }] };
+		const second = await compileProject(edited, { parseBlock: parser.parseBlock });
 		const { instance } = await WebAssembly.instantiate(new Uint8Array(second.codeBuffer), {
 			host: { memory: createMemory(second.memoryImportLimits) },
 		});
@@ -332,16 +333,18 @@ entryEnd`);
 		const first = await compileProject(project, { parseBlock: parser.parseBlock });
 		expect(first.memoryPlan.modules.consumer!.memory.buffer!.numberOfElements).toBe(4);
 
-		project.constants.reverse();
-		const reordered = await compileProject(project, { parseBlock: parser.parseBlock });
+		const constants = project.constants.toReversed();
+		const reordered = await compileProject({ ...project, constants }, { parseBlock: parser.parseBlock });
 		expect(reordered.memoryPlan.modules.consumer!.memory.buffer!.numberOfElements).toBe(2);
 		expect(
 			reordered.memoryDefaultsByModuleId.consumer![reordered.memoryPlan.modules.consumer.memory.kept.id]!.value
 		).toBe(7);
 		expect(first.memoryPlan.modules.consumer!.memory.buffer!.numberOfElements).toBe(4);
 
-		project.constants.pop();
-		const removed = await compileProject(project, { parseBlock: parser.parseBlock });
+		const removed = await compileProject(
+			{ ...project, constants: constants.slice(0, -1) },
+			{ parseBlock: parser.parseBlock }
+		);
 		expect(removed.memoryPlan.modules.consumer!.memory.buffer!.numberOfElements).toBe(4);
 		expect(removed.memoryDefaultsByModuleId.consumer![removed.memoryPlan.modules.consumer.memory.kept.id]!.value).toBe(
 			9
@@ -374,9 +377,9 @@ entryEnd`);
 		expect(first.memoryPlan.modules.voice!.memory.buffer!.numberOfElements).toBe(4);
 		expect(first.memoryDefaultsByModuleId.voice![first.memoryPlan.modules.voice.memory.value.id]!.value).toBe(22);
 
-		project.execution.reverse();
-		const reordered = await compileProject(project, { parseBlock: parser.parseBlock });
-		expect(reordered.compiledModules.voice!.ast.projectBlockId).toBe(project.execution[2]!.id);
+		const execution = project.execution.toReversed();
+		const reordered = await compileProject({ ...project, execution }, { parseBlock: parser.parseBlock });
+		expect(reordered.compiledModules.voice!.ast.projectBlockId).toBe(execution[2]!.id);
 		expect(reordered.memoryPlan.modules.voice!.memory.buffer!.numberOfElements).toBe(2);
 		expect(reordered.memoryPlan.modules.consumer!.memory.buffer!.numberOfElements).toBe(2);
 		expect(reordered.memoryDefaultsByModuleId.voice![reordered.memoryPlan.modules.voice.memory.value.id]!.value).toBe(
@@ -387,9 +390,11 @@ entryEnd`);
 		).toBe(reordered.memoryPlan.modules.voice!.memory.value!.byteAddress);
 		expect(first.memoryDefaultsByModuleId.voice![first.memoryPlan.modules.voice.memory.value.id]!.value).toBe(22);
 
-		project.execution.pop();
-		const removed = await compileProject(project, { parseBlock: parser.parseBlock });
-		expect(removed.compiledModules.voice!.ast.projectBlockId).toBe(project.execution[0]!.id);
+		const removed = await compileProject(
+			{ ...project, execution: execution.slice(0, -1) },
+			{ parseBlock: parser.parseBlock }
+		);
+		expect(removed.compiledModules.voice!.ast.projectBlockId).toBe(execution[0]!.id);
 		expect(removed.memoryPlan.modules.consumer!.memory.buffer!.numberOfElements).toBe(4);
 		expect(removed.memoryDefaultsByModuleId.voice![removed.memoryPlan.modules.voice.memory.value.id]!.value).toBe(22);
 	});

@@ -6,10 +6,10 @@ import { expandLongDirectiveArguments } from '../../directives/longDirectiveArgu
  * This is a simplified representation with only the essential data needed for serialization.
  */
 export interface SerializedCodeBlock {
-	code: string[];
+	readonly code: readonly string[];
 	gridCoordinates: { x: number; y: number };
 	entry?: string;
-	childLevel?: { entries: string[]; blocks: SerializedCodeBlock[] };
+	childLevel?: { readonly entries: readonly string[]; blocks: SerializedCodeBlock[] };
 }
 
 function createSerializedCodeBlock(
@@ -26,7 +26,7 @@ function createSerializedCodeBlock(
 		entry: block.entry,
 		childLevel: block.childLevel
 			? {
-					entries: [...block.childLevel.entries],
+					entries: block.childLevel.entries,
 					blocks: block.childLevel.blocks.map(child => createSerializedCodeBlock(child, { x: 0, y: 0 }, longArguments)),
 				}
 			: undefined,
@@ -40,7 +40,7 @@ function createSerializedCodeBlock(
  * @param codeBlocks - Array of code blocks to copy from the same rendered project slice
  * @param anchorBlock - The block to use as the reference point (0,0)
  * @param longArguments - The project-owned argument bucket, used to restore original arguments
- * @returns Detached block sources with their relative positions
+ * @returns Portable block sources with their relative positions
  */
 export function serializeCodeBlocks(
 	codeBlocks: EditorCodeBlock[],

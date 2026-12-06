@@ -1,6 +1,6 @@
 import type { ProjectEntryName, ProjectGroupPath } from '@8f4e/language-spec';
 
-/** Detached editor source, including the retained facts of incomplete declarations. */
+/** Immutable authored source, including the retained facts of incomplete declarations. */
 export interface EditorBlockSnapshot {
 	readonly creationIndex: number;
 	readonly code: readonly string[];

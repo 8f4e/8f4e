@@ -27,7 +27,7 @@ export function reconstructProject(
 		let selectedBlock: EditorCodeBlock | undefined;
 		const blocks = level.blocks.map(block => {
 			const previousBlock = previousBlocks.get(block.creationIndex);
-			const code = [...block.code];
+			const { code } = block;
 			const editorBlock = createEditorCodeBlock({
 				code,
 				name: getCodeBlockNameFromSource(code),
@@ -50,7 +50,7 @@ export function reconstructProject(
 		}
 		const project: ProjectLevel = {
 			path: level.path,
-			entries: [...level.entries],
+			entries: level.entries,
 			blocks,
 			viewport: previousLevel?.viewport,
 			selectedBlock,

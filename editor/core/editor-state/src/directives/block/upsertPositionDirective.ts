@@ -23,6 +23,6 @@ import { upsertDirective } from '../editing/index';
  * // Result: ['module test', '; @pos 10 20', 'moduleEnd']
  * ```
  */
-export default function upsertPositionDirective(code: string[], gridX: number, gridY: number): string[] {
+export default function upsertPositionDirective(code: readonly string[], gridX: number, gridY: number): string[] {
 	return upsertDirective(code, 'pos', [String(gridX), String(gridY)]);
 }

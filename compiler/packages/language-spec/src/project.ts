@@ -110,47 +110,47 @@ export function getProjectGroupPathFromModuleId(moduleId: ProjectModuleId): Proj
 
 /** Source block fields shared by the canonical project collections. */
 export interface ProjectBlock {
-	id: ProjectBlockId;
-	code: string[];
+	readonly id: ProjectBlockId;
+	readonly code: readonly string[];
 }
 
 /** Ordered executable block with required entry membership. */
 export interface ProjectModuleBlock extends ProjectBlock {
-	type: 'module';
-	entry: ProjectEntryName;
+	readonly type: 'module';
+	readonly entry: ProjectEntryName;
 }
 
 /** Executable declarations in their shared order within one project scope. */
 export type ProjectExecutableBlock = ProjectModuleBlock | ProjectGroupObjectModel;
 
-/** Canonical in-memory representation shared by all 8f4e project actors. */
+/** Canonical immutable source shared by all 8f4e project actors. */
 export interface ProjectObjectModel {
 	/** Entry definitions local to this scope, including empty entries. */
-	entries: ProjectEntryName[];
+	readonly entries: readonly ProjectEntryName[];
 	/** Ordered modules and groups. A group expands recursively at its position in this sequence. */
-	execution: ProjectExecutableBlock[];
+	readonly execution: readonly ProjectExecutableBlock[];
 	/** Hoisted function blocks. */
-	functions: ProjectBlock[];
+	readonly functions: readonly ProjectBlock[];
 	/** Hoisted constants blocks. */
-	constants: ProjectBlock[];
+	readonly constants: readonly ProjectBlock[];
 	/** Ordered include declarations expanded privately by the compiler. */
-	includes: ProjectBlock[];
+	readonly includes: readonly ProjectBlock[];
 	/** Non-compiling project note blocks. */
-	notes: ProjectBlock[];
+	readonly notes: readonly ProjectBlock[];
 	/** Incomplete or unclassified blocks retained by live editors. */
-	unknown: ProjectBlock[];
+	readonly unknown: readonly ProjectBlock[];
 }
 
 /** A group-owned public memory name backed by a direct module's memory item or a child group's exposure. */
 export interface ProjectMemoryExposure {
 	/** Zero-based row in the owning group's code, after nested blocks have been extracted. */
-	lineNumber: number;
+	readonly lineNumber: number;
 	/** Public name used by the enclosing project. */
-	name: string;
+	readonly name: string;
 	/** Source-level name of the direct child module or group that supplies the target memory item. */
-	targetModuleName: string;
+	readonly targetModuleName: string;
 	/** Source-level memory item or exposure name in the target module or group. */
-	targetMemoryName: string;
+	readonly targetMemoryName: string;
 }
 
 /** Canonical direct-module target of one public group memory alias. */
@@ -176,15 +176,15 @@ export function resolveProjectMemoryAlias(
 
 /** Named child project owned by another project object model. */
 export interface ProjectGroupObjectModel extends ProjectObjectModel {
-	type: 'group';
-	id: ProjectBlockId;
-	name: ProjectGroupName;
+	readonly type: 'group';
+	readonly id: ProjectBlockId;
+	readonly name: ProjectGroupName;
 	/** Group wrapper and declarations, excluding recursively owned blocks. */
-	code: string[];
+	readonly code: readonly string[];
 	/** Entry in the parent scope that invokes this project's main entry. */
-	entry: ProjectEntryName;
+	readonly entry: ProjectEntryName;
 	/** Ordered public memory aliases exposed to the enclosing project. */
-	exposures: ProjectMemoryExposure[];
+	readonly exposures: readonly ProjectMemoryExposure[];
 }
 
 /** Creates an empty root or child project scope without introducing editor or compiler-stage policy. */

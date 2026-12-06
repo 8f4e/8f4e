@@ -8,7 +8,7 @@ function freezeSyntax(value: unknown): void {
 	Object.freeze(value);
 }
 
-function authoredSourceBlocks(project: ProjectObjectModel): string[][] {
+function authoredSourceBlocks(project: ProjectObjectModel): readonly (readonly string[])[] {
 	return [
 		...project.constants.map(block => block.code),
 		...project.functions.map(block => block.code),

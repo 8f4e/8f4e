@@ -107,8 +107,9 @@ entryEnd`);
 				.arguments[0].value;
 		expect(callTarget(shared)).toBe('double');
 		const voice = project.execution.find(block => block.type === 'group')!;
-		voice.code = voice.code.filter(line => line.trim() !== 'pass double');
-		expect(callTarget(composeProgram(project, parseBlock))).toBe('voice/double');
+		const edited = { ...voice, code: voice.code.filter(line => line.trim() !== 'pass double') };
+		const execution = project.execution.map(block => (block === voice ? edited : block));
+		expect(callTarget(composeProgram({ ...project, execution }, parseBlock))).toBe('voice/double');
 		expect(callTarget(shared)).toBe('double');
 	});
 

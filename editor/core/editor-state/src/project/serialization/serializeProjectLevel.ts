@@ -1,20 +1,26 @@
 import type { ProjectLevel } from '@8f4e/editor-state-types';
-import type { ProjectBlock, ProjectObjectModel } from '@8f4e/language-spec';
-import { createProjectObjectModel } from '@8f4e/language-spec';
+import type { ProjectBlock, ProjectExecutableBlock, ProjectObjectModel } from '@8f4e/language-spec';
 import { expandLongDirectiveArguments } from '../../directives/longDirectiveArguments';
 import compareCodeBlocksByPosition from '../blocks/compareCodeBlocksByPosition';
 
-/** Projects settled levels into detached compiler data; supply the argument bucket for portable file data instead. */
+/** Publishes a settled level's immutable source. Supply the argument bucket to expand portable source. */
 export default function serializeProjectLevel(
 	level: ProjectLevel,
 	longArguments?: ReadonlyMap<string, string>
 ): ProjectObjectModel {
-	const project = createProjectObjectModel();
-	project.entries = [...level.entries];
+	const project = {
+		entries: level.entries,
+		execution: [] as ProjectExecutableBlock[],
+		functions: [] as ProjectBlock[],
+		constants: [] as ProjectBlock[],
+		includes: [] as ProjectBlock[],
+		notes: [] as ProjectBlock[],
+		unknown: [] as ProjectBlock[],
+	};
 	const sortedBlocks = [...level.blocks].sort(compareCodeBlocksByPosition);
 
 	for (const codeBlock of sortedBlocks) {
-		const code = longArguments ? expandLongDirectiveArguments(codeBlock.code, longArguments) : [...codeBlock.code];
+		const code = longArguments ? expandLongDirectiveArguments(codeBlock.code, longArguments) : codeBlock.code;
 		if (codeBlock.childLevel !== undefined) {
 			project.execution.push({
 				...serializeProjectLevel(codeBlock.childLevel, longArguments),
@@ -24,7 +30,7 @@ export default function serializeProjectLevel(
 				entry: codeBlock.entry!,
 
 				code,
-				exposures: codeBlock.projectMemoryExposures?.map(exposure => ({ ...exposure })) ?? [],
+				exposures: codeBlock.projectMemoryExposures ?? [],
 			});
 			continue;
 		}

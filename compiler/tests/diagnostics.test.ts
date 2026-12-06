@@ -15,7 +15,7 @@ async function diagnosticFor(project: ProjectObjectModel, options: CompileProjec
 }
 
 describe('edited group wrappers', () => {
-	function projectWithEditedWrapper(code: string[]): ProjectObjectModel {
+	function projectWithEditedWrapper(code: readonly string[]): ProjectObjectModel {
 		const project = parseProjectSource(`8f4e/v1
 entry main
 group parent
@@ -33,8 +33,7 @@ entryEnd`);
 		const [parent] = getProjectGroups(project);
 		const [voice] = getProjectGroups(parent);
 		// The editor supplies the independently owned wrapper and expanded child project to compileProject.
-		voice.code = [...code];
-		return project;
+		return { ...project, execution: [{ ...parent, execution: [{ ...voice, code }] }] };
 	}
 
 	it.each([

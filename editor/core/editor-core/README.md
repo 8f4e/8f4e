@@ -339,7 +339,7 @@ source names, references, group membership, and nested entry tables. It returns 
 Both insertion helpers ignore writes in view mode or attempts to create the reserved root `constants env` block.
 Only `@pos` is rewritten for placement. Callers can use the returned blocks' settled
 geometry to position subsequent insertions. `serializeCodeBlocks(blocks, anchor, state.project.longDirectiveArguments)`
-returns detached `SerializedCodeBlock` sources with relative coordinates, recursively owned project slices and original
+returns portable `SerializedCodeBlock` sources with relative coordinates, recursively owned project slices and original
 long directive arguments. These helpers contain no browser or clipboard format handling.
 
 The switch and button plugins own their directives, memory resolution, interaction, and drawing. Each keeps widget
@@ -410,10 +410,10 @@ Plugins use these public exports rather than importing core files.
 independently of the export and persistence plugins.
 Project-model serialization lives under `project/serialization`; filename configuration belongs to
 `editor-config`. The project-files package owns its private `.8f4e` text formatter.
-`serializeToProject(state)` and `serializeProjectLevel(level)` return detached models with independent source arrays
-throughout nested groups. The former restores long directive arguments for portable source, while the latter keeps the
-live source labels for compiler input. Their fixed field order and grid/creation ordering support direct JSON comparison
-of canonical models.
+`serializeToProject(state)` and `serializeProjectLevel(level)` return immutable models that share unchanged source
+and entry arrays throughout nested groups. `serializeToProject` expands long directive arguments for portable source.
+`serializeProjectLevel` keeps the live source labels for compiler input. Both preserve fixed field order and canonical
+block order for JSON comparison.
 
 ## Project changes
 
@@ -460,9 +460,9 @@ batches leave pending history, compiler inputs and revisions untouched. Selectio
 Public insert commands target the root by default, or the child project of `groupBlockId` (the existing block handle
 returned by `getEditorBlockId`). They do not identify projects by name-based paths.
 
-Project loading translates compiler/file data into editor source; undo/redo restore detached authored editor snapshots that
-retain block identities, boundaries and draft entry/position metadata. Managed environments are excluded from history;
-restoration reuses surviving read-only blocks within their owning levels and regenerates them from current contributions.
+Project loading translates compiler/file data into editor-owned source. Undo and redo restore immutable authored
+snapshots that share source arrays and retain block identities, boundaries and draft entry and position metadata.
+Restoration reuses surviving managed environments within their owning levels and regenerates them from current contributions.
 Both use the same reconstruction,
 settlement and publication boundary, with `replace` and `restore` kinds. `compilerInputRevision` remains a separate signal for compilation
 inputs. History and session persistence consume completed `projectChange` records, not intermediate source mutations.

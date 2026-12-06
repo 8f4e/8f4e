@@ -54,7 +54,7 @@ export function planDirectiveArgumentEdits(
 	edits: readonly DirectiveArgumentEdit[],
 	longArguments: LongDirectiveArguments
 ) {
-	const updates: { codeBlock: EditorCodeBlock; code: string[] }[] = [];
+	const updates: { codeBlock: EditorCodeBlock; code: readonly string[] }[] = [];
 	const longArgumentUpdates = new Map<string, string>();
 	for (const [codeBlock, byLine] of groupByDirective(edits)) {
 		let code = codeBlock.code;

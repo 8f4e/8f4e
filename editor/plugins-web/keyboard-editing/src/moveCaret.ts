@@ -2,7 +2,7 @@ import { getRawIndexForVisualColumn, getVisualColumnForRawIndex } from '@8f4e/ed
 import type { Direction } from '@8f4e/editor-state-types';
 
 export function moveCaret(
-	code: string[],
+	code: readonly string[],
 	tabStops: number[][],
 	row: number,
 	col: number,

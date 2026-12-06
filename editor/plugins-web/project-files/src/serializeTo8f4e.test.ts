@@ -314,8 +314,10 @@ describe('group template serialization', () => {
 	const expanded = (name: string, value: number) =>
 		`group ${name}\n; @pos ${value} 0\nexpose value &processor:value\ninit &value ${value}\npass env\nentry empty\nentryEnd\nentry main\nmodule processor\n; @pos 10 20\nint value ${value}\nmoduleEnd\nentryEnd\ngroupEnd`;
 	function mark(project: ProjectObjectModel) {
-		for (const group of getProjectGroups(project)) group.code[0] += ' use voice';
-		return project;
+		const execution = project.execution.map(block =>
+			block.type === 'group' ? { ...block, code: block.code.with(0, block.code[0] + ' use voice') } : block
+		);
+		return { ...project, execution };
 	}
 
 	it('creates a template from existing marked groups, silently choosing the last serialized instance', () => {
@@ -338,9 +340,9 @@ describe('group template serialization', () => {
 		expect(right.code).toContain('init &value 2');
 		expect(project).toEqual(before);
 		expect(serializeProjectTo8f4e(parseProjectSource(saved))).toBe(saved);
-		project.execution.reverse();
+		const reversed = { ...project, execution: project.execution.toReversed() };
 		expect(
-			getProjectModules(getProjectGroups(parseProjectSource(serializeProjectTo8f4e(project)))[0])[0].code
+			getProjectModules(getProjectGroups(parseProjectSource(serializeProjectTo8f4e(reversed)))[0])[0].code
 		).toContain('int value 1');
 	});
 

@@ -2,7 +2,11 @@ import { parseDirectiveContinuationArgs, serializeDirectiveComment } from '../di
 import { parseDirectiveLineRecord } from '../parseDirectiveLineRecord';
 
 /** Replace one directive's raw arguments (including continuation lines) without changing neighboring directives. */
-export function replaceDirectiveArguments(code: string[], sourceLineIndex: number, args: readonly string[]): string[] {
+export function replaceDirectiveArguments(
+	code: readonly string[],
+	sourceLineIndex: number,
+	args: readonly string[]
+): string[] {
 	const line = code[sourceLineIndex];
 	const { commentStart, record } = parseDirectiveLineRecord(line);
 	let end = sourceLineIndex + 1;

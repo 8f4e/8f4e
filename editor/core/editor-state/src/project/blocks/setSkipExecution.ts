@@ -1,7 +1,10 @@
 import { instructionParser, isSkipExecutionDirective } from '@8f4e/tokenizer';
 
 /** Sets the execution directive and reports whether the source changed. */
-export default function setSkipExecution(code: string[], skipExecution: boolean): { code: string[]; changed: boolean } {
+export default function setSkipExecution(
+	code: readonly string[],
+	skipExecution: boolean
+): { code: readonly string[]; changed: boolean } {
 	const hasDirective = code.some(line => isSkipExecutionDirective(line));
 	if (hasDirective === skipExecution) {
 		return { code, changed: false };

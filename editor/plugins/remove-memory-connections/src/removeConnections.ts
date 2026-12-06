@@ -101,7 +101,7 @@ function removeIntermodularMemoryConnectionsFromLine(line: string, lineNumber: n
 	return comment !== undefined ? `${updatedLine} ;${comment}` : updatedLine;
 }
 
-export function removeIntermodularMemoryConnectionsFromCode(code: string[]): string[] | undefined {
+export function removeIntermodularMemoryConnectionsFromCode(code: readonly string[]): string[] | undefined {
 	let didUpdate = false;
 	const updatedCode = code.map((line, index) => {
 		const updatedLine = removeIntermodularMemoryConnectionsFromLine(line, index + 1);
@@ -116,6 +116,6 @@ export function removeIntermodularMemoryConnectionsFromCode(code: string[]): str
 	return didUpdate ? updatedCode : undefined;
 }
 
-export function hasIntermodularMemoryConnections(code: string[]): boolean {
+export function hasIntermodularMemoryConnections(code: readonly string[]): boolean {
 	return removeIntermodularMemoryConnectionsFromCode(code) !== undefined;
 }

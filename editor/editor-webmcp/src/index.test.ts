@@ -237,7 +237,8 @@ describe('single-editor WebMCP bridge', () => {
 			const { bridge, call } = await connect(view, { getCompilerDiagnostics: () => ({ status: 'ready' }) });
 			await call('update_block', update);
 			view.revision = 'external-editor:80';
-			view.state.project.rootLevel.blocks[0].code[2] = 'int value 9';
+			const [block] = view.state.project.rootLevel.blocks;
+			block.code = block.code.with(2, 'int value 9');
 			const changedSource = structuredClone(view.state.project.rootLevel.blocks);
 			for (const [name, args] of writes)
 				expect(await call(name, args)).toMatchObject({

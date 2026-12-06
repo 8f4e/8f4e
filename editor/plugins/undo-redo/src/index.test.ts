@@ -177,7 +177,7 @@ describe('history tracking with real project mutations', () => {
 		return state.project.activeLevel.blocks.find(block => block.blockType === 'module')!;
 	}
 
-	function selectedBlockCode(): string[] {
+	function selectedBlockCode(): readonly string[] {
 		return currentModule().code;
 	}
 

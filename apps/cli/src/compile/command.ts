@@ -119,10 +119,7 @@ export async function runCompileCommand(args: string[]): Promise<void> {
 	}
 
 	const inputRaw = await fs.readFile(resolvedInput, 'utf8');
-	const project = parseProjectSource(inputRaw);
-	if (envOverrides.size > 0) {
-		applyEnvOverrides(project, envOverrides);
-	}
+	const project = applyEnvOverrides(parseProjectSource(inputRaw), envOverrides);
 
 	const { compiledWasm, memoryImportLimits, requiredMemoryBytes, memoryPlan } = await compileProject(project, {
 		compilerOptions,

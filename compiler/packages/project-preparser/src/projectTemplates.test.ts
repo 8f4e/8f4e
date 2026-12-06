@@ -58,8 +58,7 @@ describe('scope-local template inlining', () => {
 		expect(getProjectModules(a)[0].code).toContain('; @pos 12 34');
 		expect(Object.keys(a)).not.toContain('templateId');
 		expect(getProjectModules(a)[0].id).not.toBe(getProjectModules(b)[0].id);
-		getProjectModules(a)[0].code.push('; independent edit');
-		expect(getProjectModules(b)[0].code).not.toContain('; independent edit');
+		expect(getProjectModules(a)[0].code).not.toBe(getProjectModules(b)[0].code);
 	});
 
 	it('supports local templates inside copied templates without leaking them between instances', () => {
