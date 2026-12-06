@@ -1,6 +1,6 @@
 import { getTabAdvance } from '@8f4e/editor-state';
 
-export function expandLineToCells(line: string, tabStops: number[]): Array<number> {
+export function expandLineToCells(line: string, tabStops: readonly number[]): Array<number> {
 	const cells: Array<number> = [];
 	let visualColumn = 0;
 	for (let index = 0; index < line.length; index += 1) {
@@ -19,7 +19,7 @@ export function expandLineToCells(line: string, tabStops: number[]): Array<numbe
 export function expandLineColorsToCells<T>(
 	line: string,
 	rawColors: Array<T | undefined>,
-	tabStops: number[]
+	tabStops: readonly number[]
 ): Array<T | undefined> {
 	const colors: Array<T | undefined> = [];
 	let visualColumn = 0;

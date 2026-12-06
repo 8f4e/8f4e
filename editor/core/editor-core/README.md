@@ -193,8 +193,9 @@ convenience for preparing block-local data from layout and an explicit state sel
 current view without automatically invalidating its geometry. The optional request callback can return data to be
 reused by the settled callback and subsequent selector refreshes. Data-derived requests may explicitly update their
 contribution from a separate subscription.
-Each block retains `tabStopsByLine`, derived from its cached directive records when source changes. Caret movement,
-pointer placement, sizing and presentation reuse those tab stops. Block navigation also uses the settled display model.
+Each block retains `tabStopsByLine`, a readonly table derived from its cached directive records when source changes.
+Rows under the same active directive share a readonly stop array. Caret movement, pointer placement, sizing and
+presentation reuse those tab stops. Block navigation also uses the settled display model.
 Caret movement updates its vertical position using the settled display rows and gaps; it does not refresh layout or
 publish `codeBlockLayoutsChanged`. Plugins that follow the caret should subscribe to the selected block or its cursor.
 Request subscribers may update their requests; core finishes pending recalculations synchronously before notifying the render

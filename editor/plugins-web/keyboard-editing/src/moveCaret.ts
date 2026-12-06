@@ -3,7 +3,7 @@ import type { Direction } from '@8f4e/editor-state-types';
 
 export function moveCaret(
 	code: readonly string[],
-	tabStops: number[][],
+	tabStops: readonly (readonly number[])[],
 	row: number,
 	col: number,
 	direction: Direction

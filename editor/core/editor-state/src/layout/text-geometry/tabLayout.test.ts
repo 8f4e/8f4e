@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import type { EditorCodeBlock } from '@8f4e/editor-state-types';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { parseBlockDirectives } from '../../directives/parseBlockDirectives';
 import {
 	getRawIndexForVisualColumn,
@@ -12,6 +13,11 @@ function tabStopsFor(code: string[]) {
 }
 
 describe('getTabStopsByLine', () => {
+	it('publishes a readonly table of readonly stop arrays', () => {
+		expectTypeOf<ReturnType<typeof getTabStopsByLine>>().toEqualTypeOf<readonly (readonly number[])[]>();
+		expectTypeOf<EditorCodeBlock['tabStopsByLine']>().toEqualTypeOf<readonly (readonly number[])[]>();
+	});
+
 	it('uses inline and continued directives from the shared parser', () => {
 		expect(tabStopsFor(['; @tab 8', '; - 16', '\tvalue ; @tab 4', '\tother'])).toEqual([[8, 16], [8, 16], [4], [4]]);
 	});
@@ -24,12 +30,15 @@ describe('getTabStopsByLine', () => {
 	});
 
 	it('uses the most recent valid directive from that line onward', () => {
-		expect(tabStopsFor(['; @tab 4 8', '\tfoo', '; @tab 12 20', '\tbar'])).toEqual([
+		const stops = tabStopsFor(['; @tab 4 8', '\tfoo', '; @tab 12 20', '\tbar']);
+		expect(stops).toEqual([
 			[4, 8],
 			[4, 8],
 			[12, 20],
 			[12, 20],
 		]);
+		expect(stops[0]).toBe(stops[1]);
+		expect(stops[2]).toBe(stops[3]);
 	});
 
 	it('ignores malformed directives and keeps the previous active stops', () => {
