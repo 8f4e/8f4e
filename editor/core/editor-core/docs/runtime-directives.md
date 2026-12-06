@@ -461,10 +461,12 @@ but the hex editor accepts any binary-typed config path. Its schema converts aut
 ```txt
 ; @config bin.kick SGVsbG8h
 ; @hex bin.kick
+; @hex bin.kick 16 12
 ```
 
-The editor displays four bytes per row and eight visible rows below the directive, with hexadecimal offsets,
-an ASCII preview, and a scrollbar. Focus a byte, navigate with the arrow keys, and in edit mode type two
+Use `@hex path [width [height]]` to set the number of bytes per row and visible rows. Width defaults to 4,
+height defaults to 8, and each accepts integers from 1 to 64. The widget shows hexadecimal offsets,
+an ASCII preview, and a scrollbar below the directive. Focus a byte, navigate with the arrow keys, and in edit mode type two
 hexadecimal digits to overwrite the byte and advance. Escape returns focus to source. The config provider controls
 how edits are persisted; the `@config` provider writes them back to project source. Multiple hex editors can reference the same config value and maintain independent selection
 and scrolling. Neither directive associates the data with runtime memory.

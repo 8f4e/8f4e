@@ -1,6 +1,6 @@
 import type { GridSize } from '@8f4e/editor-state-types';
 import type { GlyphIds } from '@8f4e/web-ui';
-import { COLUMNS, formatHex, getColumns, type HexEditorState, maxFirstRow, ROWS, totalRows } from './model';
+import { formatHex, getColumns, type HexEditorState, maxFirstRow, totalRows } from './model';
 
 const hexGlyphs = (value: number, width: number): GlyphIds =>
 	Array.from(formatHex(value, width), character => character.charCodeAt(0));
@@ -11,9 +11,12 @@ const byteGlyphs = Array.from({ length: 256 }, (_, byte) => ({
 }));
 
 function prepareScrollbar(editor: HexEditorState, rowHeight: number) {
-	const trackHeight = ROWS * rowHeight;
+	const trackHeight = editor.rows * rowHeight;
 	const max = maxFirstRow(editor);
-	const height = max === 0 ? trackHeight : Math.max(rowHeight, Math.round((trackHeight * ROWS) / totalRows(editor)));
+	const height =
+		max === 0
+			? trackHeight
+			: Math.min(trackHeight - 1, Math.max(rowHeight, Math.round((trackHeight * editor.rows) / totalRows(editor))));
 	const top = max === 0 ? 0 : Math.round(((trackHeight - height) * editor.firstRow) / max);
 	return { trackHeight, top, height };
 }
@@ -21,16 +24,16 @@ function prepareScrollbar(editor: HexEditorState, rowHeight: number) {
 /** Prepare visible glyphs and pixel positions only when data, interaction or layout changes. */
 export function prepareHexPresentation(editor: HexEditorState, width: number, { vGrid, hGrid }: GridSize) {
 	const columns = getColumns(editor);
-	const positions = Array.from({ length: COLUMNS }, (_, col) => ({
+	const positions = Array.from({ length: editor.columns }, (_, col) => ({
 		hexX: (columns.hex + col * 3) * vGrid,
 		asciiX: (columns.ascii + col) * vGrid,
 		pendingX: (columns.hex + col * 3 + 1) * vGrid,
 	}));
-	const visibleRows = Math.min(ROWS, totalRows(editor) - editor.firstRow);
+	const visibleRows = Math.min(editor.rows, totalRows(editor) - editor.firstRow);
 	const rows = Array.from({ length: visibleRows }, (_, row) => {
-		const offset = (editor.firstRow + row) * COLUMNS;
+		const offset = (editor.firstRow + row) * editor.columns;
 		const y = row * hGrid;
-		const cells = positions.slice(0, Math.min(COLUMNS, editor.bytes.length - offset)).map((position, col) => {
+		const cells = positions.slice(0, Math.min(editor.bytes.length - offset)).map((position, col) => {
 			const index = offset + col;
 			const byte = editor.bytes[index];
 			const selected = editor.selected === index;

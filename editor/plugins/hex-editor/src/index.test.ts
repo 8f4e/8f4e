@@ -140,6 +140,35 @@ it('draws a fixed eight-row widget with four hex bytes, offsets, ASCII and a scr
 	expect(test.block.gaps).toEqual([]);
 });
 
+it('applies custom dimensions to layout, rendering and keyboard navigation', () => {
+	const test = setup();
+	test.store.projectTransactions.apply({
+		updates: [
+			{
+				codeBlock: test.block,
+				code: ['note assets', '; @hex testData.kick 6 2', '; @hex testData.other 64 64', 'noteEnd'],
+			},
+		],
+	});
+	expect(test.block.gaps.map(gap => gap.heightInRows)).toEqual([2, 64]);
+	expect(test.render().slice(0, 2)).toEqual(['0000', '0006']);
+	test.focus();
+	test.key('PageDown');
+	expect(test.render().slice(0, 2)).toEqual(['000C', '0012']);
+	test.key('ArrowDown');
+	test.key('F');
+	test.key('F');
+	expect(test.bytes()[18]).toBe(255);
+});
+
+it.each(['65 1', '1 65', '0 1', '1 0', '1.5 2'])('rejects invalid @hex dimensions %s', dimensions => {
+	const test = setup();
+	test.store.projectTransactions.apply({
+		updates: [{ codeBlock: test.block, code: ['note assets', `; @hex testData.kick ${dimensions}`, 'noteEnd'] }],
+	});
+	expect(test.block.gaps).toEqual([]);
+});
+
 it('scans diagnostics once when config and a widget directive change in one edit', () => {
 	const test = setup('AQIDBA==');
 	const walk = vi.spyOn(editorState, 'walkProjectBlocks');
