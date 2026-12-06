@@ -1,5 +1,5 @@
 import type { SourceDiagnostic } from '@8f4e/language-spec';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { CompilerError, serializeDiagnostic, withAsyncCompilerStage, withCompilerStage } from './compilerError';
 
 const diagnostic = {
@@ -12,12 +12,34 @@ const diagnostic = {
 } satisfies SourceDiagnostic;
 
 describe('compiler diagnostics', () => {
-	it('preserves the complete diagnostic through serialization and returns detached snapshots', () => {
+	it('publishes the supplied diagnostic and reuses it during serialization', () => {
 		const error = new CompilerError(diagnostic);
-		expect(serializeDiagnostic(error, 'compile')).toEqual(diagnostic);
-		const snapshot = serializeDiagnostic(error, 'compile');
-		snapshot.message = 'changed';
-		expect(error.diagnostic.message).toBe('Unknown value');
+		expect(error.diagnostic).toBe(diagnostic);
+		expect(serializeDiagnostic(error, 'compile')).toBe(error.diagnostic);
+	});
+
+	it('exposes readonly fields even when the constructor infers its kind from a writable input', () => {
+		const input = {
+			...diagnostic,
+			location: {
+				kind: 'include-file' as const,
+				includeId: 'math',
+				lineNumber: 1,
+				includeSite: { projectBlockId: 7, projectGroupPath: 'audio', lineNumber: 3 },
+			},
+		};
+		const error = new CompilerError(input);
+		const check = () => {
+			// @ts-expect-error The constructor publishes the readonly diagnostic type.
+			error.diagnostic.message = 'changed';
+			const location = error.diagnostic.location;
+			if (location.kind === 'include-file' && location.includeSite) {
+				// @ts-expect-error Nested include sites are readonly.
+				location.includeSite.lineNumber = 99;
+			}
+		};
+		expectTypeOf(error.diagnostic).toMatchTypeOf<SourceDiagnostic>();
+		expectTypeOf(check).toBeFunction();
 	});
 
 	it('retains transported internal failures without inventing source positions', () => {
@@ -29,7 +51,7 @@ describe('compiler diagnostics', () => {
 			stage: 'memory planning',
 			stack: original.stack,
 		});
-		expect(serializeDiagnostic(new CompilerError(serialized), 'worker')).toEqual(serialized);
+		expect(serializeDiagnostic(new CompilerError(serialized), 'worker')).toBe(serialized);
 		expect(serialized).not.toHaveProperty('location');
 	});
 
@@ -41,14 +63,15 @@ describe('compiler diagnostics', () => {
 			location: diagnostic.location,
 		});
 	});
-	it('adds a detached known location to a transported internal diagnostic', () => {
+	it('adds a known location by creating a new record for a transported internal diagnostic', () => {
 		const original = serializeDiagnostic(new Error('Loading failed'), 'include fetch');
 		const error = new CompilerError(original);
 		const location = { ...diagnostic.location };
 		const snapshot = serializeDiagnostic(error, 'outer', location);
-		location.lineNumber = 99;
 		expect(snapshot).toEqual({ ...original, location: diagnostic.location });
-		expect(error.diagnostic).toEqual(original);
+		expect(snapshot.location).toBe(location);
+		expect(snapshot).not.toBe(original);
+		expect(error.diagnostic).not.toHaveProperty('location');
 	});
 
 	describe.each([
@@ -77,7 +100,7 @@ describe('compiler diagnostics', () => {
 			'preserves an already located $kind error',
 			async locatedDiagnostic => {
 				const error = new CompilerError(locatedDiagnostic);
-				expect(serializeDiagnostic(error, 'outer', { kind: 'document', lineNumber: 10 })).toEqual(locatedDiagnostic);
+				expect(serializeDiagnostic(error, 'outer', { kind: 'document', lineNumber: 10 })).toBe(locatedDiagnostic);
 				await expect(async () =>
 					boundary(
 						'outer',

@@ -9,9 +9,7 @@ export function withSourceDiagnostic<T>(sourceLine: CompilerDiagnosticLine, stag
 		const location = { ...sourceLine.diagnosticSource, lineNumber: sourceLine.lineNumber };
 		const diagnostic = serializeDiagnostic(error, stage, location);
 		throw new CompilerError(
-			diagnostic.kind === 'source'
-				? { ...diagnostic, instruction: sourceLine.instruction }
-				: { ...diagnostic, location: diagnostic.location ?? location },
+			diagnostic.kind === 'source' ? { ...diagnostic, instruction: sourceLine.instruction } : diagnostic,
 			{ cause: error }
 		);
 	}

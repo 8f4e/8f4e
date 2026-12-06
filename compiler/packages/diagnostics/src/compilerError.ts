@@ -1,13 +1,17 @@
-import type { CompilerDiagnostic, DiagnosticLocation, SourceDiagnostic } from '@8f4e/language-spec';
+import type { CompilerDiagnostic, DiagnosticLocation } from '@8f4e/language-spec';
+
+type DiagnosticKind = CompilerDiagnostic['kind'];
+type DiagnosticOfKind<TKind extends DiagnosticKind> = CompilerDiagnostic & { readonly kind: TKind };
 
 /** The exception carrier for complete source diagnostics and explicit internal failures. */
-export class CompilerError<TDiagnostic extends CompilerDiagnostic = SourceDiagnostic> extends Error {
-	readonly diagnostic: TDiagnostic;
+export class CompilerError<TKind extends DiagnosticKind = 'source'> extends Error {
+	readonly diagnostic: DiagnosticOfKind<TKind>;
 
-	constructor(diagnostic: TDiagnostic, options?: ErrorOptions) {
+	/** Publishes the diagnostic. Keep the supplied record and its location immutable. */
+	constructor(diagnostic: DiagnosticOfKind<TKind>, options?: ErrorOptions) {
 		super(diagnostic.message, options);
 		this.name = 'CompilerError';
-		this.diagnostic = structuredClone(diagnostic);
+		this.diagnostic = diagnostic;
 	}
 }
 
@@ -15,7 +19,7 @@ function compilerErrorAtStage(
 	error: unknown,
 	stage: string,
 	location?: DiagnosticLocation
-): CompilerError<CompilerDiagnostic> {
+): CompilerError<DiagnosticKind> {
 	if (
 		error instanceof CompilerError &&
 		(error.diagnostic.kind === 'source' || error.diagnostic.location !== undefined || location === undefined)
@@ -46,12 +50,12 @@ export async function withAsyncCompilerStage<T>(
 	}
 }
 
-/** Preserves diagnostics, adding known locations only to internal failures that lack one. */
+/** Publishes a readonly diagnostic, adding the supplied immutable location to internal failures that lack one. */
 export function serializeDiagnostic(error: unknown, stage: string, location?: DiagnosticLocation): CompilerDiagnostic {
 	if (error instanceof CompilerError) {
-		const diagnostic: CompilerDiagnostic = structuredClone(error.diagnostic);
+		const diagnostic: CompilerDiagnostic = error.diagnostic;
 		if (diagnostic.kind === 'internal' && diagnostic.location === undefined && location !== undefined)
-			diagnostic.location = structuredClone(location);
+			return { ...diagnostic, location };
 		return diagnostic;
 	}
 	return {
@@ -59,6 +63,6 @@ export function serializeDiagnostic(error: unknown, stage: string, location?: Di
 		message: error instanceof Error ? error.message : String(error),
 		stage,
 		...(error instanceof Error && error.stack ? { stack: error.stack } : {}),
-		...(location ? { location: structuredClone(location) } : {}),
+		...(location ? { location } : {}),
 	};
 }

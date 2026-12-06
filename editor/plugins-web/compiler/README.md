@@ -71,8 +71,9 @@ elapsed. Superseded
 successes and failures cannot replace handles, rendering artifacts, compiler metadata, or diagnostics. Failed current
 compilations retain the previous memory, bytecode, and statistics and publish the diagnostic instead.
 
-`getDiagnostics().compilationErrors` returns detached complete `CompilerDiagnostic` records for the completed input
-revision. The plugin projects their locations into generic editor errors through `codeErrors.compiler` and removes
+`getDiagnostics().compilationErrors` exposes the plugin's readonly array of immutable `CompilerDiagnostic` records for
+the current completed input revision. A retained array continues to represent that result after a later compilation or
+disposal. The plugin projects the diagnostic locations into generic editor errors through `codeErrors.compiler` and removes
 that contribution on disposal. Included-source errors target the include declaration while retaining the include
 and symbol in the message. Internal failures and document errors without an editor target remain global errors.
 Exposure failures arrive with their owning group path and source row and map directly to scope errors. Diagnostic
