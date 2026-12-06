@@ -14,6 +14,7 @@ test('views and edits embedded bytes in a focused gap using native keyboard inpu
 	const canvas = document.createElement('canvas');
 	canvas.width = 360;
 	canvas.height = 256;
+	canvas.style.outline = 'none';
 	document.body.append(canvas);
 	let context!: EditorPluginContext;
 	const encoded = btoa('Hello!\x00\xFF Embedded binary data in 8f4e. Scroll to see more.');

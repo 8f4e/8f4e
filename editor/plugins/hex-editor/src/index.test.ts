@@ -140,6 +140,38 @@ it('draws a fixed eight-row widget with four hex bytes, offsets, ASCII and a scr
 	expect(test.block.gaps).toEqual([]);
 });
 
+it('applies custom dimensions to layout, rendering and keyboard navigation', () => {
+	const test = setup();
+	test.store.projectTransactions.apply({
+		updates: [
+			{
+				codeBlock: test.block,
+				code: ['note assets', '; @hex testData.kick 6 4', '; @hex testData.other 64 64', 'noteEnd'],
+			},
+		],
+	});
+	expect(test.block.gaps.map(gap => gap.heightInRows)).toEqual([4, 64]);
+	expect(test.render().slice(0, 2)).toEqual(['0000', '0006']);
+	test.focus();
+	test.key('PageDown');
+	expect(test.render().slice(0, 2)).toEqual(['0018', '001E']);
+	test.key('ArrowDown');
+	test.key('F');
+	test.key('F');
+	expect(test.bytes()[30]).toBe(255);
+});
+
+it.each(['65 4', '1 65', '0 4', '1 0', '1 1', '1 3', '1.5 4', '1 4.5'])(
+	'rejects invalid @hex dimensions %s',
+	dimensions => {
+		const test = setup();
+		test.store.projectTransactions.apply({
+			updates: [{ codeBlock: test.block, code: ['note assets', `; @hex testData.kick ${dimensions}`, 'noteEnd'] }],
+		});
+		expect(test.block.gaps).toEqual([]);
+	}
+);
+
 it('scans diagnostics once when config and a widget directive change in one edit', () => {
 	const test = setup('AQIDBA==');
 	const walk = vi.spyOn(editorState, 'walkProjectBlocks');
@@ -205,25 +237,41 @@ it('reuses prepared glyphs between frames and refreshes them on input', () => {
 	expect(test.draw.drawGlyphs.mock.calls[0][2]).not.toBe(offset);
 });
 
-it('pins the scrollbar to the block edge and highlights the thumb when focused', () => {
+it.each(['', ' 4'])('sizes the scrollbar to the viewer and highlights the thumb (@hex path%s)', width => {
 	const test = setup();
-	const { block, state, draw } = test;
-	const { vGrid, hGrid } = state.viewport;
+	const { block, state, events, draw } = test;
+	const { vGrid, hGrid, x, y } = state.viewport;
 	test.store.projectTransactions.apply({
 		updates: [
 			{
 				codeBlock: block,
-				code: [...block.code.slice(0, -1), '; a wide block with extra space after the ASCII column', 'noteEnd'],
+				code: [
+					'note assets',
+					`; @hex testData.kick${width}`,
+					'; a wide block with extra space after the ASCII column',
+					'noteEnd',
+				],
 			},
 		],
 	});
-	const barX = block.width - (block.lineNumberColumnWidth + 4) * vGrid;
+	const viewerWidth = 26 * vGrid;
+	const barX = viewerWidth - 2 * vGrid;
 	test.render();
+	expect(draw.drawFill).toHaveBeenCalledWith(0, 0, PALETTE_INDICES.surfaceRaised1, viewerWidth, 8 * hGrid);
 	expect(draw.drawFill).toHaveBeenCalledWith(barX, 0, PALETTE_INDICES.surfaceRaised3, 2 * vGrid, 8 * hGrid);
 	expect(draw.drawFill).toHaveBeenCalledWith(barX, 0, PALETTE_INDICES.mutedSoft, 2 * vGrid, 4 * hGrid);
 	test.focus();
 	test.render();
 	expect(draw.drawFill).toHaveBeenCalledWith(barX, 0, PALETTE_INDICES.selectionSurface, 2 * vGrid, 4 * hGrid);
+
+	const clickOutside = {
+		codeBlock: block,
+		x: block.x - x + (block.lineNumberColumnWidth + 2) * vGrid + viewerWidth,
+		y: block.y - y + block.gaps[0].startGridRow * hGrid,
+		stopPropagation: false,
+	};
+	events.dispatch('codeBlockPointerDown', clickOutside);
+	expect(clickOutside.stopPropagation).toBe(false);
 });
 
 it('commits complete bytes to the bucket without changing source or compiler input, then advances the selection', () => {
@@ -420,6 +468,34 @@ it('requires a binary config value rather than interpreting ordinary strings', (
 	]);
 });
 
+it('preserves the first row when grabbing a rounded scrollbar thumb', () => {
+	const test = setup(encodeBytes(new Uint8Array(1024)));
+	const { block, state, events, draw } = test;
+	test.store.projectTransactions.apply({
+		updates: [{ codeBlock: block, code: ['note assets', '; @hex testData.kick 1 4', 'noteEnd'] }],
+	});
+	test.focus();
+	test.key('PageDown');
+	expect(test.render()[0]).toBe('0004');
+	const { vGrid, hGrid, x, y } = state.viewport;
+	const [barX] = draw.drawFill.mock.calls.find(([, , color]) => color === PALETTE_INDICES.surfaceRaised3)!;
+	const [, thumbY] = draw.drawFill.mock.calls.find(
+		([localX, , color]) => localX === barX && color === PALETTE_INDICES.selectionSurface
+	)!;
+	const pointerX = block.x - x + (block.lineNumberColumnWidth + 2) * vGrid + barX + 1;
+	const pointerY = block.y - y + block.gaps[0].startGridRow * hGrid + thumbY + 1;
+	events.dispatch('codeBlockPointerDown', { codeBlock: block, x: pointerX, y: pointerY });
+	expect(test.render()[0]).toBe('0004');
+
+	events.dispatch('codeBlockPointerMove', { x: pointerX + 1, y: pointerY, stopPropagation: false });
+	expect(test.render()[0]).toBe('0004');
+
+	events.dispatch('codeBlockPointerMove', { x: pointerX + 1, y: pointerY + hGrid, stopPropagation: false });
+	const firstOffset = Number.parseInt(test.render()[0], 16);
+	expect(firstOffset).toBeGreaterThan(4);
+	expect(firstOffset).toBeLessThan(1020);
+});
+
 it('uses pointer clicks to focus and select cells and to scroll through the data', () => {
 	const test = setup();
 	const { block, state, events } = test;
@@ -436,8 +512,8 @@ it('uses pointer clicks to focus and select cells and to scroll through the data
 	test.key('A');
 	test.key('B');
 	expect(test.bytes()?.[5]).toBe(0xab);
-	click(block.width / vGrid - block.lineNumberColumnWidth - 4, 7);
+	click(24, 7);
 	expect(test.render()[0]).toBe('0020');
-	click(block.width / vGrid - block.lineNumberColumnWidth - 3, 7);
+	click(25, 7);
 	expect(test.render()[0]).toBe('0020');
 });
