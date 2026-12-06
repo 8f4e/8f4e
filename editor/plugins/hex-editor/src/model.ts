@@ -3,20 +3,27 @@ import type { GapFocusHandle, ParsedDirectiveRecord } from '@8f4e/editor-state-t
 export const DEFAULT_COLUMNS = 4;
 export const DEFAULT_ROWS = 8;
 
+export type HexSource =
+	| { kind: 'config'; bytes: Uint8Array; writable: boolean }
+	| { kind: 'memory'; byteAddress: number; byteLength: number };
+
 export interface HexEditorState {
 	focusTarget: GapFocusHandle;
 	directive: ParsedDirectiveRecord;
-	writable: boolean;
 	columns: number;
 	rows: number;
-	bytes: Uint8Array;
+	source: HexSource;
 	selected: number;
 	firstRow: number;
 	pendingDigit?: number;
 }
 
+export function getByteLength(source: HexSource): number {
+	return source.kind === 'config' ? source.bytes.length : source.byteLength;
+}
+
 export function totalRows(editor: HexEditorState): number {
-	return Math.ceil(editor.bytes.length / editor.columns);
+	return Math.ceil(getByteLength(editor.source) / editor.columns);
 }
 
 export function maxFirstRow(editor: HexEditorState): number {
@@ -24,7 +31,7 @@ export function maxFirstRow(editor: HexEditorState): number {
 }
 
 export function selectByte(editor: HexEditorState, index: number): void {
-	editor.selected = Math.max(0, Math.min(editor.bytes.length - 1, index));
+	editor.selected = Math.max(0, Math.min(getByteLength(editor.source) - 1, index));
 	editor.pendingDigit = undefined;
 	const row = Math.floor(editor.selected / editor.columns);
 	if (row < editor.firstRow) editor.firstRow = row;
@@ -45,7 +52,7 @@ export function formatHex(value: number, width: number): string {
 }
 
 export function getColumns(editor: HexEditorState) {
-	const offsetWidth = Math.max(4, formatHex(Math.max(0, editor.bytes.length - 1), 0).length);
+	const offsetWidth = Math.max(4, formatHex(Math.max(0, getByteLength(editor.source) - 1), 0).length);
 	const hex = offsetWidth + 2;
 	const ascii = hex + editor.columns * 3 + 1;
 	return { offsetWidth, hex, ascii, width: ascii + editor.columns + 3 };

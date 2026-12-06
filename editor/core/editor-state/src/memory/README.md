@@ -6,9 +6,10 @@ Memory references use the `MemoryScope` type exported through `@8f4e/editor-stat
 the empty group path. Qualified names resolve relative to the scope's project path, while paths containing `/` are
 canonical. Local module declarations and group exposures remain distinct even when a module and group share a name.
 
-Widgets, connectors, and other code-block consumers use `getCodeBlockMemoryScope` to convert graphical blocks at the
-editor boundary, using the settled child-level path for a group. Configuration and renderer consumers construct scopes from their known project paths or canonical
-module IDs. `resolveMemoryTarget` handles target lookup using these explicit scopes, and `resolveMemoryIdentifier`
+Widgets and other code-block consumers use `getCodeBlockMemoryScope` at the editor boundary. Modules use their
+compiler module ID, group blocks use their settled child-level path, and other blocks use their containing project
+path. Consumers with a project path or canonical module ID can construct the scope directly.
+`resolveMemoryTarget` handles target lookup using these explicit scopes, and `resolveMemoryIdentifier`
 adds address operators, dereferencing, and indexing. The watch plugin owns binary/hex formatting prefixes and
 end-address display syntax. The resolvers accept no graphical blocks or implicit string scopes.
 

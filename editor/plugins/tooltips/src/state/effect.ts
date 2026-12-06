@@ -4,7 +4,7 @@ import {
 	getCompiledModuleForCodeBlock,
 	getCurrentCompiledLineForCodeBlock,
 } from '@8f4e/editor-state';
-import { getCodeBlockMemoryScope, resolveMemoryTarget } from '@8f4e/editor-state/memory';
+import { resolveMemoryTarget } from '@8f4e/editor-state/memory';
 import type { CodeBlockLayoutsChangedEvent } from '@8f4e/editor-state-types';
 import { getSelectedLineTooltipContent } from '../helpers/content';
 import { describeSourceLine } from '../helpers/sourceLine';
@@ -44,7 +44,7 @@ export default function createTooltip(
 				: undefined;
 		const memoryTarget =
 			module && source.declaration
-				? resolveMemoryTarget(state, getCodeBlockMemoryScope(selectedCodeBlock), source.declaration.id)
+				? resolveMemoryTarget(state, { kind: 'module', moduleId: module.id }, source.declaration.id)
 				: undefined;
 		const content = getSelectedLineTooltipContent({
 			source,

@@ -454,23 +454,27 @@ inside nested groups. The public exposure lines remain unchanged.
 
 ### `@hex`
 
-View and, for writable values, edit the bytes of a binary config value. Provided by
-`@8f4e/editor-plugin-hex-editor`. The independent bin-config plugin registers the group-local `bin` namespace,
-but the hex editor accepts any binary-typed config path. Its schema converts authored base64 into bytes.
+View live bytes or binary config values in a hex editor. Provided by
+`@8f4e/editor-plugin-hex-editor`, included in the default editor.
 
 ```txt
 ; @config bin.kick SGVsbG8h
 ; @hex bin.kick
-; @hex bin.kick 16 12
+; @hex &buffer 16 12
+; @hex &player:buffer
 ```
 
-Use `@hex path [width [height]]` to set the number of bytes per row and visible rows. Width accepts 1 to 64 columns
-and defaults to 4. Height accepts 4 to 64 rows and defaults to 8. The widget sizes itself to the configured columns
-and shows hexadecimal offsets,
-an ASCII preview, and a scrollbar below the directive. Focus a byte, navigate with the arrow keys, and in edit mode type two
-hexadecimal digits to overwrite the byte and advance. Escape returns focus to source. The config provider controls
-how edits are persisted; the `@config` provider writes them back to project source. Multiple hex editors can reference the same config value and maintain independent selection
-and scrolling. Neither directive associates the data with runtime memory.
+An address such as `&buffer` shows the live bytes of a declaration, including one reached through a group alias.
+The range covers the declared elements and excludes alignment padding. An address of a pointer variable shows the
+pointer's own storage. A config path shows data from any binary-typed config value, including the group-local
+`bin` namespace registered by the separate bin-config plugin.
+
+Use `@hex target [width [height]]` to set the number of bytes per row and visible rows. Width accepts 1 to 64 columns
+and defaults to 4. Height accepts 4 to 64 rows and defaults to 8. The widget shows relative hexadecimal offsets,
+an ASCII preview, and a scrollbar below the directive. Focus a byte, navigate with the arrow keys, and in edit mode
+type two hexadecimal digits to overwrite the byte and advance. Escape returns focus to source. Memory edits affect
+the running program. The config provider controls how config edits persist, and the `@config` provider writes them
+back to project source. Multiple widgets can view the same data with independent selection and scrolling.
 
 ### `@bind`
 

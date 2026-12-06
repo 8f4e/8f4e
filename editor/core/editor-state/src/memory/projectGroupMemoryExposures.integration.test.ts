@@ -8,6 +8,7 @@ import initState, {
 	getEditorBlockId,
 	serializeToProject,
 } from '~/index';
+import getCodeBlockMemoryScope from './getCodeBlockMemoryScope';
 import { getProjectGroupMemoryExposures } from './projectGroupMemoryExposures';
 import resolveMemoryTarget from './resolveMemoryTarget';
 
@@ -15,6 +16,9 @@ const source = `8f4e/v1
 entry main
 group patch
 expose output &source:first
+note inspector
+; @hex &output
+noteEnd
 entry main
 module source
 float first 1
@@ -49,6 +53,24 @@ function setup() {
 	const serialize = () => serializeToProject(state);
 	return { store, state, events, group, serialize };
 }
+
+it('resolves a note’s local exposure while attaching exposure rows to the group block', async () => {
+	const test = setup();
+	try {
+		const compiled = await compileProject(test.serialize());
+		test.state.compiler.result = { ...test.state.compiler.result, ...compiled };
+		const group = test.group();
+		const note = group.childLevel!.blocks.find(block => block.name === 'inspector')!;
+		const accepted = compiled.projectMemoryExposuresByGroupPath.patch[0];
+		expect(resolveMemoryTarget(test.state, getCodeBlockMemoryScope(note), 'output')?.memory).toBe(
+			accepted.targetMemory
+		);
+		expect(getProjectGroupMemoryExposures(group, test.state)).toEqual([accepted]);
+		expect(getProjectGroupMemoryExposures(note, test.state)).toEqual([]);
+	} finally {
+		test.store.dispose();
+	}
+});
 
 it('shares current source exposure metadata while leaving accepted targets in place until recompilation', async () => {
 	const test = setup();

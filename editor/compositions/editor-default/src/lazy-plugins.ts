@@ -101,7 +101,8 @@ export function createLazyPluginRegistry({
 			id: 'hex-editor',
 			scope: 'view',
 			matches: directives => hasDirective(directives, 'hex'),
-			load: () => import('@8f4e/editor-plugin-hex-editor').then(module => module.hexEditorPlugin),
+			load: () =>
+				import('@8f4e/editor-plugin-hex-editor').then(module => module.createHexEditorPlugin({ writeMemory })),
 		},
 		{
 			id: 'crossfade',

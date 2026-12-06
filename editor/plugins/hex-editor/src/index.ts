@@ -3,10 +3,12 @@ import {
 	claimGapFocus,
 	createCodeErrorContribution,
 	getDirectiveGroupPath,
+	isMemoryAddress,
 	matchRuntimeDirectives,
 	resolveConfigSource,
 	walkProjectBlocks,
 } from '@8f4e/editor-state';
+import { getCodeBlockMemoryScope, resolveMemoryAddress } from '@8f4e/editor-state/memory';
 import type {
 	CodeBlockPointerDownEvent,
 	CodeError,
@@ -14,6 +16,7 @@ import type {
 	EditorLifecycleEvents,
 	FocusedGapKeyDownEvent,
 	InternalPointerEvent,
+	MemoryWriter,
 	ParsedDirectiveRecord,
 } from '@8f4e/editor-state-types';
 import { INPUT_LAYERS } from '@8f4e/editor-state-types';
@@ -21,6 +24,7 @@ import { drawHexEditor } from './draw';
 import {
 	DEFAULT_COLUMNS,
 	DEFAULT_ROWS,
+	getByteLength,
 	getColumns,
 	type HexEditorState,
 	maxFirstRow,
@@ -29,7 +33,7 @@ import {
 } from './model';
 import { type HexWidget, prepareHexPresentation } from './presentation';
 
-type ResolvedHexEditor = Pick<HexEditorState, 'writable' | 'bytes' | 'columns' | 'rows'> | { error: string };
+type ResolvedHexEditor = Pick<HexEditorState, 'source' | 'columns' | 'rows'> | { error: string } | undefined;
 
 const MIN_ROWS = 4;
 const MAX_DIMENSION = 64;
@@ -38,40 +42,52 @@ function isValidDimension(argument: string | undefined, value: number, minimum =
 	return argument === undefined || (/^\d+$/.test(argument) && value >= minimum && value <= MAX_DIMENSION);
 }
 
-export const hexEditorPlugin: EditorPlugin = {
-	id: 'hex-editor',
-	setup: ({ store, events, layout, renderRegistry }) => {
+/** Creates a hex editor. Pass the compiler's writer to enable live byte edits. */
+export function createHexEditorPlugin({ writeMemory }: { writeMemory?: MemoryWriter } = {}): EditorPlugin {
+	const setup: EditorPlugin['setup'] = ({ store, events, layout, renderRegistry }) => {
 		const state = store.getState();
 		const diagnostics = createCodeErrorContribution(store, 'hex-editor');
 		const editorsByBlock = new WeakMap<EditorCodeBlock, HexEditorState[]>();
 		const widgetsByBlock = new WeakMap<EditorCodeBlock, HexWidget[]>();
 		const contribution = layout.createContribution();
+		let pendingEditor: HexEditorState | undefined;
+		const hasCurrentCompile = () => state.compiler.result.inputRevision === state.compilerInputRevision;
 		const refreshPresentation = (block: EditorCodeBlock, editor: HexEditorState) => {
 			const widget = widgetsByBlock.get(block)?.find(widget => widget.editor === editor);
 			if (widget) widget.presentation = prepareHexPresentation(editor, state.viewport);
 		};
 		const readEditor = (codeBlock: EditorCodeBlock, directive: ParsedDirectiveRecord): ResolvedHexEditor => {
-			const [path, width, height] = directive.args;
-			if (!path) return { error: '@hex requires a config path.' };
+			const [target, width, height] = directive.args;
+			if (!target) return { error: '@hex requires a config path or a memory address.' };
 			if (directive.args.length > 3)
-				return { error: '@hex expects a config path, optional width, and optional height.' };
+				return { error: '@hex expects a config path or a memory address, optional width, and optional height.' };
 			const columns = width === undefined ? DEFAULT_COLUMNS : Number(width);
 			const rows = height === undefined ? DEFAULT_ROWS : Number(height);
 			if (!isValidDimension(width, columns))
 				return { error: `@hex: width must be an integer from 1 to ${MAX_DIMENSION}.` };
 			if (!isValidDimension(height, rows, MIN_ROWS))
 				return { error: `@hex: height must be an integer from ${MIN_ROWS} to ${MAX_DIMENSION}.` };
-			const source = resolveConfigSource(state, getDirectiveGroupPath(codeBlock), path);
-			if (!source) return { error: `@hex: unknown config path '${path}'.` };
-			if (!(source.value instanceof Uint8Array)) return { error: `@hex: config '${path}' must be binary data.` };
-			return { writable: source.writable, bytes: source.value, columns, rows };
+			if (target.startsWith('&')) {
+				if (!isMemoryAddress(target)) return { error: `@hex: invalid memory address '${target}'.` };
+				const memory = resolveMemoryAddress(state, getCodeBlockMemoryScope(codeBlock), target)?.memory;
+				if (!memory) return hasCurrentCompile() ? { error: `@hex: unknown memory address '${target}'.` } : undefined;
+				return {
+					source: { kind: 'memory', byteAddress: memory.byteAddress, byteLength: memory.elementByteLength },
+					columns,
+					rows,
+				};
+			}
+			const config = resolveConfigSource(state, getDirectiveGroupPath(codeBlock), target);
+			if (!config) return { error: `@hex: unknown config path '${target}'.` };
+			if (!(config.value instanceof Uint8Array)) return { error: `@hex: config '${target}' must be binary data.` };
+			return { source: { kind: 'config', writable: config.writable, bytes: config.value }, columns, rows };
 		};
 		const refreshErrors = () => {
 			const errors: CodeError[] = [];
 			for (const codeBlock of walkProjectBlocks(state.project.rootLevel)) {
 				for (const directive of matchRuntimeDirectives(codeBlock.parsedDirectives, [{ name: 'hex' }])) {
 					const result = readEditor(codeBlock, directive);
-					if ('error' in result)
+					if (result && 'error' in result)
 						errors.push({
 							codeBlockId: codeBlock.creationIndex,
 							lineNumber: directive.sourceLineIndex,
@@ -85,18 +101,28 @@ export const hexEditorPlugin: EditorPlugin = {
 			const previous = [...(editorsByBlock.get(codeBlock) ?? [])];
 			const editors: HexEditorState[] = [];
 			for (const directive of matchRuntimeDirectives(codeBlock.parsedDirectives, [{ name: 'hex' }])) {
-				const [path] = directive.args;
-				const index = previous.findIndex(editor => editor.directive.args[0] === path);
+				const [target] = directive.args;
+				const index = previous.findIndex(editor => editor.directive.args[0] === target);
 				const retained = index === -1 ? undefined : previous.splice(index, 1)[0];
 				const result = readEditor(codeBlock, directive);
-				if ('error' in result || !result.bytes.length) continue;
-				const changed =
-					retained?.bytes !== result.bytes || retained.columns !== result.columns || retained.rows !== result.rows;
+				if (!result || 'error' in result) continue;
+				const { source } = result;
+				const byteLength = getByteLength(source);
+				if (!byteLength) continue;
+				const geometryChanged =
+					!retained ||
+					getByteLength(retained.source) !== byteLength ||
+					retained.columns !== result.columns ||
+					retained.rows !== result.rows;
+				const configBytesChanged =
+					source.kind === 'config' && retained?.source.kind === 'config' && source.bytes !== retained.source.bytes;
 				const editor = retained ?? { focusTarget: Symbol('hex'), selected: 0, firstRow: 0 };
 				const updated: HexEditorState = Object.assign(editor, { directive, ...result });
-				if (changed) {
+				if (geometryChanged) {
 					selectByte(updated, updated.selected);
 					refreshPresentation(codeBlock, updated);
+				} else if (configBytesChanged) {
+					updated.pendingDigit = undefined;
 				}
 				editors.push(updated);
 			}
@@ -115,11 +141,23 @@ export const hexEditorPlugin: EditorPlugin = {
 					: undefined,
 			});
 		};
+		const refreshView = () => {
+			for (const codeBlock of state.project.activeLevel.blocks) prepareBlock(codeBlock);
+		};
 		const syncDirectives = ({ configChanged }: EditorLifecycleEvents['projectDirectivesChanged']) => {
-			if (configChanged) for (const codeBlock of state.project.activeLevel.blocks) prepareBlock(codeBlock);
+			if (configChanged) refreshView();
+			refreshErrors();
+		};
+		const syncCompilerResult = () => {
+			if (pendingEditor?.source.kind === 'memory') {
+				pendingEditor.pendingDigit = undefined;
+				pendingEditor = undefined;
+			}
+			refreshView();
 			refreshErrors();
 		};
 		events.on('projectDirectivesChanged', syncDirectives);
+		store.subscribe('compiler.result', syncCompilerResult);
 		const unsubscribe = layout.subscribe({
 			request: ({ codeBlock }) => prepareBlock(codeBlock),
 			settled: ({ codeBlock }) => {
@@ -140,33 +178,36 @@ export const hexEditorPlugin: EditorPlugin = {
 				widgetsByBlock.set(codeBlock, widgets);
 			},
 		});
-		const unregisterDrawer = renderRegistry.registerCodeBlockDrawer(({ draw, codeBlock }) => {
+		const unregisterDrawer = renderRegistry.registerCodeBlockDrawer(({ draw, codeBlock, memoryViews }) => {
 			for (const widget of widgetsByBlock.get(codeBlock) ?? []) {
+				if (widget.editor.source.kind === 'memory' && !hasCurrentCompile()) continue;
 				const focused =
 					state.project.activeLevel.selectedBlock === codeBlock &&
 					codeBlock.focus.kind === 'gap' &&
 					codeBlock.focus.focusTarget === widget.editor.focusTarget;
-				drawHexEditor(draw, widget, focused);
+				drawHexEditor(draw, widget, focused, memoryViews.uint8);
 			}
 		});
 		refreshErrors();
 
 		const commitByte = (codeBlock: EditorCodeBlock, editor: HexEditorState, value: number) => {
-			if (editor.bytes[editor.selected] === value) return;
-			const bytes = editor.bytes.slice();
+			const { source } = editor;
+			if (source.kind === 'memory') {
+				writeMemory?.({ byteAddress: source.byteAddress + editor.selected, valueType: 'uint8' }, value);
+				return;
+			}
+			if (source.bytes[editor.selected] === value) return;
+			const bytes = source.bytes.slice();
 			bytes[editor.selected] = value;
 			store.setConfigValue(getDirectiveGroupPath(codeBlock), editor.directive.args[0], bytes);
 		};
 
-		let pendingEditor: { block: EditorCodeBlock; editor: HexEditorState } | undefined;
 		const onFocusChanged = () => {
 			if (!pendingEditor) return;
-			const { block, editor } = pendingEditor;
 			const focus = state.project.activeLevel.selectedBlock?.focus;
-			if (focus?.kind === 'gap' && focus.focusTarget === editor.focusTarget) return;
-			editor.pendingDigit = undefined;
+			if (focus?.kind === 'gap' && focus.focusTarget === pendingEditor.focusTarget) return;
+			pendingEditor.pendingDigit = undefined;
 			pendingEditor = undefined;
-			refreshPresentation(block, editor);
 		};
 		store.subscribe('project.activeLevel.selectedBlock.focus', onFocusChanged);
 
@@ -201,11 +242,16 @@ export const hexEditorPlugin: EditorPlugin = {
 					return;
 				}
 			}
-			if (state.editorMode !== 'edit' || !editor.writable || !/^[0-9a-f]$/i.test(event.key)) return;
+			if (state.editorMode !== 'edit' || !/^[0-9a-f]$/i.test(event.key)) return;
+			const writable =
+				editor.source.kind === 'config'
+					? editor.source.writable
+					: writeMemory && hasCurrentCompile() && !state.compiler.isCompiling;
+			if (!writable) return;
 			const digit = Number.parseInt(event.key, 16);
 			if (editor.pendingDigit === undefined) {
 				editor.pendingDigit = digit;
-				pendingEditor = { block: event.codeBlock, editor };
+				pendingEditor = editor;
 			} else {
 				const value = (editor.pendingDigit << 4) | digit;
 				editor.pendingDigit = undefined;
@@ -219,9 +265,10 @@ export const hexEditorPlugin: EditorPlugin = {
 				.get(event.codeBlock)
 				?.find(widget => widget.editor.focusTarget === event.focusTarget)?.editor;
 			if (!editor) return;
+			const { firstRow } = editor;
 			handleKey(editor, event);
 			// A committed byte can settle layout synchronously, so refresh the current widget.
-			refreshPresentation(event.codeBlock, editor);
+			if (editor.firstRow !== firstRow) refreshPresentation(event.codeBlock, editor);
 		};
 
 		let dragging: { block: EditorCodeBlock; editor: HexEditorState; grabOffset: number; lastY: number } | undefined;
@@ -270,9 +317,8 @@ export const hexEditorPlugin: EditorPlugin = {
 						: undefined;
 			if (byteColumn !== undefined) {
 				const index = (editor.firstRow + Math.floor(localY / hGrid)) * editor.columns + byteColumn;
-				if (index < editor.bytes.length) {
+				if (index < getByteLength(editor.source)) {
 					selectByte(editor, index);
-					refreshPresentation(block, editor);
 				}
 			}
 		};
@@ -298,6 +344,7 @@ export const hexEditorPlugin: EditorPlugin = {
 		events.on('codeBlockPointerUp', onPointerUp, { layer: INPUT_LAYERS.codeBlock });
 		return () => {
 			events.off('projectDirectivesChanged', syncDirectives);
+			store.unsubscribe('compiler.result', syncCompilerResult);
 			store.unsubscribe('project.activeLevel.selectedBlock.focus', onFocusChanged);
 			events.off('focusedGapKeyDown', onKey);
 			events.off('codeBlockPointerDown', onPointerDown);
@@ -308,5 +355,6 @@ export const hexEditorPlugin: EditorPlugin = {
 			contribution.dispose();
 			diagnostics.dispose();
 		};
-	},
-};
+	};
+	return { id: 'hex-editor', setup };
+}
