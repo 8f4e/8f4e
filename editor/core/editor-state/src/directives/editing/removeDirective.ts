@@ -14,6 +14,6 @@ import { rewriteDirectives } from './rewriteDirectives';
  * // Returns: ['module test', '; @testDirective', 'moduleEnd']
  * ```
  */
-export function removeDirective(code: string[], name: string): string[] {
+export function removeDirective(code: readonly string[], name: string): string[] {
 	return rewriteDirectives(code, name, (_args, instructionPrefix) => instructionPrefix?.trimEnd());
 }

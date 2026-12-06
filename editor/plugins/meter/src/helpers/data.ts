@@ -7,7 +7,7 @@ export interface MeterDirectiveData {
 	maxValueOverride?: number;
 }
 
-export function createMeterDirectiveData(args: string[], lineNumber: number): MeterDirectiveData | undefined {
+export function createMeterDirectiveData(args: readonly string[], lineNumber: number): MeterDirectiveData | undefined {
 	const [memoryId] = args;
 	if (memoryId === undefined) return { lineNumber };
 	if (!isPointerSource(memoryId)) return;

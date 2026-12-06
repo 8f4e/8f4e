@@ -5,14 +5,14 @@ import roundToGrid from './roundToGrid';
  * Minimal positional data required for viewport centering
  */
 export interface CodeBlockBounds {
-	x: number;
-	y: number;
-	width: number;
-	height: number;
+	readonly x: number;
+	readonly y: number;
+	readonly width: number;
+	readonly height: number;
 }
 
 export interface CenterViewportOnCodeBlockOptions {
-	alignment?: ViewportBlockAlignment;
+	readonly alignment?: ViewportBlockAlignment;
 }
 
 /**
@@ -43,7 +43,7 @@ export interface CenterViewportOnCodeBlockOptions {
  * - Negative viewport coordinates are allowed (viewport can pan anywhere)
  */
 export default function centerViewportOnCodeBlock<T extends CodeBlockBounds>(
-	viewport: Viewport,
+	viewport: Readonly<Pick<Viewport, 'width' | 'height' | 'vGrid' | 'hGrid'>>,
 	codeBlock: T,
 	{ alignment = 'center' }: CenterViewportOnCodeBlockOptions = {}
 ): Position {

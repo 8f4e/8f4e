@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import type { EditorCodeBlock } from '@8f4e/editor-state-types';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
 	isOrdinaryCommentLine,
 	matchRuntimeDirectives,
@@ -8,6 +9,22 @@ import {
 } from './directiveRecords';
 
 describe('parseDirectiveRecords', () => {
+	it('publishes readonly records and argument collections', () => {
+		const check = (block: EditorCodeBlock) => {
+			const parsed = parseDirectiveRecords(['; @plot buffer']);
+			// @ts-expect-error Published arrays cannot be extended.
+			parsed.push(parsed[0]);
+			// @ts-expect-error Existing entries cannot be replaced.
+			block.parsedDirectives[0] = parsed[0];
+			const { records } = prepareRuntimeDirectives(block.code);
+			// @ts-expect-error Published records cannot be changed.
+			records[0].name = 'watch';
+			// @ts-expect-error Published argument arrays cannot be changed.
+			records[0].args[0] = 'other';
+		};
+		expectTypeOf(check).toBeFunction();
+	});
+
 	it.each(['; @doc Use @pos for placement.', '; @param value A value marked @watch.', '; @returns @hide'])(
 		'keeps documentation prose out of runtime directives: %s',
 		line => {
@@ -122,7 +139,10 @@ describe('matchRuntimeDirectives', () => {
 
 	it('normalizes aliases without changing cached records or losing source context', () => {
 		const records = parseDirectiveRecords(['int value 1 ; @w']);
-		expect(matchRuntimeDirectives(records, definitions)).toEqual([{ ...records[0], name: 'watch' }]);
+		const [match] = matchRuntimeDirectives(records, definitions);
+		expect(match).toEqual({ ...records[0], name: 'watch' });
+		expect(match).not.toBe(records[0]);
+		expect(match.args).toBe(records[0].args);
 		expect(records[0].name).toBe('w');
 		expect(records[0].isTrailing).toBe(true);
 	});
@@ -144,12 +164,14 @@ describe('matchRuntimeDirectives', () => {
 
 	it('preserves order, duplicates, and continuation arguments', () => {
 		const records = parseDirectiveRecords(['; @w first', '; @plot buffer', '; - 4', 'int value 0 ; @w', '; @w second']);
-		expect(matchRuntimeDirectives(records, definitions)).toEqual([
+		const matches = matchRuntimeDirectives(records, definitions);
+		expect(matches).toEqual([
 			{ ...records[0], name: 'watch' },
 			{ ...records[1], args: ['buffer', '4'] },
 			{ ...records[2], name: 'watch' },
 			{ ...records[3], name: 'watch' },
 		]);
+		expect(matches[1]).toBe(records[1]);
 	});
 
 	it('leaves unknown records available for features installed later', () => {

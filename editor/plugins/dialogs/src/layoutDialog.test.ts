@@ -22,7 +22,7 @@ describe('dialog layout', () => {
 			title: 'Audio playback permission and device settings',
 			text: 'Audio playback requires permission. Tap Allow to start sound on this device.',
 			buttons: [{ title: 'Cancel' }, { title: 'More information' }, { title: 'Allow audio', action: 'allowAudio' }],
-		};
+		} as const;
 		const original = structuredClone(dialog);
 		const layout = layoutDialog(dialog, createMockViewport(0, 0, width, 768));
 		expect(layout.x).toBeGreaterThanOrEqual(8);
@@ -44,14 +44,16 @@ describe('dialog layout', () => {
 	});
 
 	it('preserves button actions and close behavior while measuring and truncating titles', () => {
+		const payload = { attempt: 42 };
 		const layout = layoutDialog(
 			{
 				...content,
-				buttons: [{ title: 'An extremely long button title '.repeat(4), action: 'retry', payload: 42, close: false }],
+				buttons: [{ title: 'An extremely long button title '.repeat(4), action: 'retry', payload, close: false }],
 			},
 			createMockViewport(0, 0, 320, 768)
 		);
-		expect(layout.buttons[0]).toMatchObject({ action: 'retry', payload: 42, close: false });
+		expect(layout.buttons[0]).toMatchObject({ action: 'retry', close: false });
+		expect(layout.buttons[0].payload).toBe(payload);
 		expect(layout.buttons[0].title.length).toBeLessThanOrEqual(28);
 		expect(layout.buttons[0].width).toBeLessThanOrEqual(layout.width - 16);
 	});

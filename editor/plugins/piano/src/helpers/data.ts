@@ -7,7 +7,10 @@ export interface PianoDirectiveData {
 	startingMidiNote: number;
 }
 
-export function createPianoDirectiveData(args: string[], sourceLineIndex: number): PianoDirectiveData | undefined {
+export function createPianoDirectiveData(
+	args: readonly string[],
+	sourceLineIndex: number
+): PianoDirectiveData | undefined {
 	if ((args.length !== 2 && args.length !== 3) || !isMemoryTarget(args[0]) || !isMemoryTarget(args[1])) {
 		return undefined;
 	}

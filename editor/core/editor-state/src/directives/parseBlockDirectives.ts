@@ -7,6 +7,6 @@ import { parseDirectiveRecords } from './directiveRecords';
  *
  * One record is emitted per matching directive in source line order.
  */
-export function parseBlockDirectives(code: string[]): ParsedDirectiveRecord[] {
+export function parseBlockDirectives(code: readonly string[]): readonly ParsedDirectiveRecord[] {
 	return parseDirectiveRecords(code);
 }

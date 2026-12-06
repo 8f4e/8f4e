@@ -66,11 +66,12 @@ describe('removeDirective', () => {
 		expect(result).toEqual([]);
 	});
 
-	it('should not mutate original array', () => {
-		const code = ['module test', '; @custom myGroup', '', 'moduleEnd'];
-		const original = [...code];
-		removeDirective(code, 'custom');
-		expect(code).toEqual(original);
+	it('returns a separate editable result from readonly source', () => {
+		const code = Object.freeze(['module test', '; @custom myGroup', '', 'moduleEnd']);
+		const result = removeDirective(code, 'custom');
+		result[0] = 'module other';
+		expect(result).toEqual(['module other', '', 'moduleEnd']);
+		expect(code[0]).toBe('module test');
 	});
 
 	it('removes directive-like arguments with their owning directive', () => {

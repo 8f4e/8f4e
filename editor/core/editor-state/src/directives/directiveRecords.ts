@@ -38,13 +38,18 @@ export function isOrdinaryCommentLine(line: string): boolean {
 	);
 }
 
-export function parseDirectiveRecords(
+type DirectiveRecordBuilder = Omit<ParsedDirectiveRecord, 'args' | 'longArgumentReferences'> & {
+	args: string[];
+	longArgumentReferences?: ParsedDirectiveRecord['longArgumentReferences'];
+};
+
+function buildDirectiveRecords(
 	code: readonly string[],
 	directiveLines?: RuntimeDirectiveLinePresentation[],
 	visitArgument?: (argument: string, row: number, column: number) => void
-): ParsedDirectiveRecord[] {
-	const records: ParsedDirectiveRecord[] = [];
-	let previousRecord: ParsedDirectiveRecord | undefined;
+): DirectiveRecordBuilder[] {
+	const records: DirectiveRecordBuilder[] = [];
+	let previousRecord: DirectiveRecordBuilder | undefined;
 
 	for (let sourceLineIndex = 0; sourceLineIndex < code.length; sourceLineIndex++) {
 		const line = code[sourceLineIndex];
@@ -76,16 +81,24 @@ export function parseDirectiveRecords(
 	return records;
 }
 
+export function parseDirectiveRecords(
+	code: readonly string[],
+	directiveLines?: RuntimeDirectiveLinePresentation[],
+	visitArgument?: (argument: string, row: number, column: number) => void
+): readonly ParsedDirectiveRecord[] {
+	return buildDirectiveRecords(code, directiveLines, visitArgument);
+}
+
 /** Prepares directive records and one set of highlighting positions per physical source line. */
 export function prepareRuntimeDirectives(
-	code: string[],
+	code: readonly string[],
 	longArguments?: ReadonlyMap<string, string>
 ): {
-	records: ParsedDirectiveRecord[];
+	records: readonly ParsedDirectiveRecord[];
 	directiveLines: readonly RuntimeDirectiveLinePresentation[];
 } {
 	const directiveLines: RuntimeDirectiveLinePresentation[] = [];
-	const records = parseDirectiveRecords(code, directiveLines);
+	const records = buildDirectiveRecords(code, directiveLines);
 	if (longArguments?.size) {
 		for (const record of records) {
 			const { args } = record;
@@ -110,19 +123,22 @@ export function serializeDirectiveComment(name: string, args: readonly string[])
 /**
  * Selects matching records with fully resolved arguments and resolves aliases to canonical directive names.
  * Preserves source order, duplicates, and source context without reparsing source.
+ * Matches with unchanged names retain the original record.
  */
 export function matchRuntimeDirectives(
 	records: readonly ParsedDirectiveRecord[],
 	definitions: readonly { name: string; aliases?: readonly string[] }[]
-): ParsedDirectiveRecord[] {
-	return records.flatMap(record => {
+): readonly ParsedDirectiveRecord[] {
+	const matches: ParsedDirectiveRecord[] = [];
+	for (const record of records) {
 		const definition = definitions.findLast(
 			definition => definition.name === record.name || definition.aliases?.includes(record.name)
 		);
 		if (!definition || record.args.some(isLongDirectiveArgumentReference)) {
-			return [];
+			continue;
 		}
 
-		return [{ ...record, name: definition.name }];
-	});
+		matches.push(definition.name === record.name ? record : { ...record, name: definition.name });
+	}
+	return matches;
 }

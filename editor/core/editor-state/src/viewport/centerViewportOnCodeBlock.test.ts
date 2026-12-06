@@ -13,10 +13,11 @@ function createMockCodeBlock(x: number, y: number, width: number, height: number
 
 describe('centerViewportOnCodeBlock', () => {
 	it('returns the centered horizontal viewport position for a small block', () => {
-		const viewport = createMockViewport(0, 0, 800, 600);
-		const codeBlock = createMockCodeBlock(100, 100, 200, 100);
+		const viewport = { width: 800, height: 600, hGrid: 16, vGrid: 8 } as const;
+		const codeBlock = { x: 100, y: 100, width: 200, height: 100 } as const;
+		const options = { alignment: 'center' } as const;
 
-		expect(centerViewportOnCodeBlock(viewport, codeBlock)).toEqual({ x: -200, y: -144 });
+		expect(centerViewportOnCodeBlock(viewport, codeBlock, options)).toEqual({ x: -200, y: -144 });
 	});
 
 	it('returns the centered position for a block at the origin', () => {

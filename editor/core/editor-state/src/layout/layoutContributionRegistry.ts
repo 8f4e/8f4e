@@ -8,7 +8,7 @@ import type {
 } from '@8f4e/editor-state-types';
 import { getResolvedGap } from './updateBlockGaps';
 
-export interface LayoutGapRequest extends Readonly<GapRequest> {
+export interface LayoutGapRequest extends GapRequest {
 	readonly contributionId: number;
 	readonly requestIndex: number;
 	order: number;
@@ -53,10 +53,7 @@ export function createLayoutRegistry(onChange: (codeBlock?: EditorCodeBlock) => 
 						})
 					)
 						return false;
-					values.set(codeBlock, {
-						minGridWidth: value.minGridWidth,
-						gaps: value.gaps.map(space => ({ ...space })),
-					});
+					values.set(codeBlock, value);
 					onChange(codeBlock);
 					return true;
 				},

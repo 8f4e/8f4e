@@ -1,5 +1,5 @@
 import { wrapText } from '@8f4e/editor-state';
-import type { DialogContent, Viewport } from '@8f4e/editor-state-types';
+import type { DialogButton, DialogContent, Viewport } from '@8f4e/editor-state-types';
 import { textToGlyphIds } from '@8f4e/web-ui';
 import layoutButtons from './layoutButtons';
 import type { DialogLayout } from './types';
@@ -8,7 +8,14 @@ const DIALOG_MIN_WIDTH_GRID_CELLS = 64;
 const DIALOG_MAX_WIDTH_GRID_CELLS = 96;
 const DIALOG_VERTICAL_GRID_CELLS_WITHOUT_TEXT = 5;
 
-export default function layoutDialog(dialog: DialogContent, viewport: Viewport): DialogLayout {
+type DialogLayoutInput = Readonly<Omit<DialogContent, 'buttons'>> & {
+	readonly buttons: readonly Readonly<DialogButton>[];
+};
+
+export default function layoutDialog(
+	dialog: DialogLayoutInput,
+	viewport: Readonly<Pick<Viewport, 'width' | 'height' | 'vGrid' | 'hGrid'>>
+): DialogLayout {
 	const { vGrid, hGrid } = viewport;
 	const preferredWidth = Math.min(
 		Math.max(viewport.width * 0.5, DIALOG_MIN_WIDTH_GRID_CELLS * vGrid),

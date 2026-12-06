@@ -15,7 +15,7 @@ export interface WatchDirectiveData {
 	target: WatchTarget;
 }
 
-export function createWatchDirectiveData(args: string[], lineNumber: number): WatchDirectiveData | undefined {
+export function createWatchDirectiveData(args: readonly string[], lineNumber: number): WatchDirectiveData | undefined {
 	const expression = args[0] ?? '';
 	const displayFormat = expression.startsWith('0b') ? 'binary' : expression.startsWith('0x') ? 'hex' : 'decimal';
 	const formattedExpression = displayFormat === 'decimal' ? expression : expression.slice(2);

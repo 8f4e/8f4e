@@ -54,7 +54,7 @@ export function parsePositionDirectiveRecord(directive: ParsedDirectiveRecord): 
  * ```
  */
 export default function parsePositionDirective(
-	parsedDirectives: ParsedDirectiveRecord[]
+	parsedDirectives: readonly ParsedDirectiveRecord[]
 ): PositionDirectiveData | undefined {
 	const directives = parsedDirectives.filter(directive => directive.name === 'pos');
 	if (directives.length !== 1) {

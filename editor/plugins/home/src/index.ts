@@ -10,7 +10,7 @@ import type { CodeError, EditorLifecycleEvents, ProjectLevel, ViewportBlockAlign
 
 const directiveDefinitions = [{ name: 'home' }];
 
-function parseAlignment(args: string[]): ViewportBlockAlignment | undefined {
+function parseAlignment(args: readonly string[]): ViewportBlockAlignment | undefined {
 	if (args.length > 1) return;
 	const alignment = args[0] ?? 'center';
 	if (

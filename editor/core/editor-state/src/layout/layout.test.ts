@@ -1,7 +1,8 @@
 import { EventEmitter } from 'node:events';
 import { parseProjectSource } from '@8f4e/compiler';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { CodeBlockLayoutContribution } from '@8f4e/editor-state-types';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import initState, { applyCodeBlockSourceEdits, serializeToProject, setGridSize, setSourceCaret } from '../index';
 import * as widthMeasurement from './getSourceGridWidth';
 
@@ -136,6 +137,20 @@ describe('independent layout contributions', () => {
 		expect(state.project.activeLevel.selectedBlock).toBe(block);
 		expect(state.projectChange.revision).toBe(revision);
 		expect(state.compilerInputRevision).toBe(compilerRevision);
+	});
+
+	it('requires immutable published contributions and gap requests', () => {
+		const check = (value: CodeBlockLayoutContribution) => {
+			// @ts-expect-error Publish a replacement to change the width.
+			value.minGridWidth = 48;
+			// @ts-expect-error The backing gap array cannot be replaced.
+			value.gaps = [];
+			// @ts-expect-error The backing gap array cannot be extended.
+			value.gaps.push({ sourceLineIndex: 1, heightInRows: 2 });
+			// @ts-expect-error The gap records cannot be modified.
+			value.gaps[0].heightInRows = 2;
+		};
+		expectTypeOf(check).toBeFunction();
 	});
 
 	it('applies default and contributed minimum widths to source geometry', () => {

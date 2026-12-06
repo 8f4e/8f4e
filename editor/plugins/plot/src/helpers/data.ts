@@ -8,7 +8,7 @@ export interface PlotDirectiveData {
 	maxValueOverride?: number;
 }
 
-export function createPlotDirectiveData(args: string[], lineNumber: number): PlotDirectiveData | undefined {
+export function createPlotDirectiveData(args: readonly string[], lineNumber: number): PlotDirectiveData | undefined {
 	if ((args.length !== 2 && args.length !== 4) || !isPointerSource(args[0])) {
 		return undefined;
 	}

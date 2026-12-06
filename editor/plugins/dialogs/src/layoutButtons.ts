@@ -16,7 +16,7 @@ interface MeasuredButton extends DialogButton {
 }
 
 export default function layoutButtons(
-	buttons: DialogButton[],
+	buttons: readonly Readonly<DialogButton>[],
 	dialogWidth: number,
 	textLineCount: number,
 	vGrid: number,

@@ -8,7 +8,7 @@ export interface BarsDirectiveData {
 	maxValueOverride?: number;
 }
 
-export function createBarsDirectiveData(args: string[], lineNumber: number): BarsDirectiveData | undefined {
+export function createBarsDirectiveData(args: readonly string[], lineNumber: number): BarsDirectiveData | undefined {
 	if ((args.length !== 2 && args.length !== 4) || !isPointerSource(args[0])) {
 		return undefined;
 	}

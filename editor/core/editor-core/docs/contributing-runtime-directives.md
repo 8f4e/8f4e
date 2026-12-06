@@ -78,8 +78,9 @@ Keep directive interpretation with the owning feature. Shared source rewriting p
 
 Optional directive interpretation belongs in editor plugin packages. Generic parsing remains in core. Plugins can
 use `matchRuntimeDirectives(codeBlock.parsedDirectives, [{ name, aliases }])` to select their directives.
-Core keeps these records current when source changes, including directives whose plugins are not installed.
-The matcher selects names, normalizes aliases, and preserves source order, duplicates, and source context
+Core publishes immutable lists, records and argument arrays, replacing the list when source changes. Plugins can use
+the identity of the core-owned list to cache their interpretation. The matcher reuses records with canonical names,
+normalizes aliases, and preserves source order, duplicates, and source context
 (`sourceLineIndex` and `isTrailing`). It does not scan source or interpret feature arguments.
 
 Live records resolve long argument references automatically, so plugins receive the current values even when the
@@ -300,6 +301,9 @@ contribution.update(codeBlock, {
   minGridWidth: 40,
 });
 ```
+
+The layout service retains the submitted value. Keep the contribution, its gap array and each request immutable
+after an update. Publish a replacement to change geometry.
 
 Source lines are zero-based; heights use editor rows and widths use editor columns. Gaps after the same line remain
 independent and are stacked by contribution order, then registration and request order. Minimum widths combine by maximum.

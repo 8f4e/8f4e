@@ -4,6 +4,7 @@ import type {
 	InstructionCompiler,
 	MapBlockStackFrame,
 	MapEndLine,
+	MapRow,
 	StackAnalysisNumericValueKind,
 	WasmIRInstruction,
 } from '@8f4e/language-spec';
@@ -48,7 +49,7 @@ const mapEnd: InstructionCompiler<MapEndLine> = (_line, context, facts) => {
 
 	const { mapState } = popBlock(context) as MapBlockStackFrame;
 
-	const rows = mapState.rows;
+	const rows: readonly Readonly<MapRow>[] = mapState.rows;
 	const hasDefault = mapState.defaultSet;
 	const defaultValue = hasDefault ? mapState.defaultValue! : 0;
 

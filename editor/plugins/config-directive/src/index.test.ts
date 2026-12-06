@@ -86,7 +86,8 @@ it('reports missing or extra arguments at the directive source line', () => {
 it('registers the directive provider and writes its value argument through project transactions', () => {
 	const { provider, setDirectiveArguments, uninstall, dispose } = setupProvider();
 	const config = directive(['bin.kick', 'AQIDBA=='], 2);
-	const owner = { ...block, parsedDirectives: [config] } as EditorCodeBlock;
+	const parsedDirectives: EditorCodeBlock['parsedDirectives'] = [config];
+	const owner = { ...block, parsedDirectives } as EditorCodeBlock;
 	expect(
 		provider.write!(
 			owner,
