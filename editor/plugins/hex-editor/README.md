@@ -9,9 +9,9 @@
 ; @hex &player:buffer
 ```
 
-An argument starting with `&` addresses a declaration in the current module, another module, or an exposed group
-alias. The compiler supplies the length of the declared data in bytes, excluding alignment padding. The viewer
-shows live bytes in memory order with offsets relative to the start of the declaration.
+Use `&buffer` in the module that declares it or on the group block that exposes it. Notes use qualified addresses
+such as `&player:buffer` and `&audio:gain`. The compiler supplies the declared byte length, excluding alignment
+padding. The viewer shows live bytes in memory order with offsets relative to the start of the declaration.
 
 The editor accepts binary values from any binary-typed config path and resolves group-scoped paths in the owning group. The config
 source may be in a different block. Multiple editors of one value share the data but retain independent selection

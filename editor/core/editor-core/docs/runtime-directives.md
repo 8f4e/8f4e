@@ -61,9 +61,9 @@ documentation and language strings are unaffected. A reference with no matching 
 
 ## Group Memory References
 
-Memory-based editor features and input/output connectors share memory-target resolution. A directive on a group block
-can refer to that group's exposed memory by its public name. A directive in the enclosing scope can qualify the name
-with the group, using the same argument form it uses for ordinary module memory.
+On a module block, an unqualified name such as `gain` or `&gain` refers to a declaration in that module.
+On a group block, the same syntax refers to an alias exposed by that group. Notes use qualified names such as
+`&player:buffer`, even when they are inside a group.
 
 ```txt
 group audio
@@ -79,9 +79,9 @@ entryEnd
 groupEnd
 ```
 
-Within an entry, this group displays controls for `voice`'s `level` on the group block. A module in the enclosing scope
-can address the same storage with `&audio:gain`, or watch its value with `audio:gain`. Nested group names resolve relative
-to the current project scope; a path containing `/`, such as `audio/nested:gain`, identifies a canonical group path.
+The directives on the group block resolve the exposed alias `gain`. From the enclosing project, a directive
+can address the alias with `&audio:gain` or watch it with `audio:gain`. Qualified names resolve relative to the
+directive's project scope. A path containing `/`, such as `audio/nested:gain`, identifies a canonical path.
 
 Each directive retains its supported argument forms and type requirements. Exposures inherit the backing declaration's
 type for controls and runtime access. Group connectors use the same pointer classification as module connectors:
@@ -464,7 +464,8 @@ View live bytes or binary config values in a hex editor. Provided by
 ; @hex &player:buffer
 ```
 
-An address such as `&buffer` shows the live bytes of a declaration, including one reached through a group alias.
+Use `&buffer` in the module that declares it or on the group block that exposes it. Notes use qualified addresses
+such as `&player:buffer` or `&audio:gain`.
 The range covers the declared elements and excludes alignment padding. An address of a pointer variable shows the
 pointer's own storage. A config path shows data from any binary-typed config value, including the group-local
 `bin` namespace registered by the separate bin-config plugin.
@@ -486,10 +487,10 @@ Copy a resolved binary config value into an allocated runtime memory range. Prov
 ; @bind bin.kick &player:buffer
 ```
 
-Unqualified memory names resolve in the owning module or project group; group-local config resolves in the owning
-group. Copies are limited to the destination's allocation. A value change updates its bindings; memory recreation,
-project replacement or changed resolved memory layouts reapply all bindings. Ordinary recompilations and runtime
-memory writes do not trigger another copy.
+An unqualified target names a declaration in the module or an alias on the group block. Notes use qualified targets.
+Group-local config resolves in the owning group. Copies are limited to the destination's allocation. A value change
+updates its bindings. Memory recreation, project replacement, or a changed memory layout reapplies the bindings.
+Ordinary recompilations and runtime memory writes do not trigger another copy.
 
 ### `@crossfade`
 

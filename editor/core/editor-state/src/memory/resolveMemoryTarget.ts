@@ -9,9 +9,10 @@ import {
 	type ResolvedReferenceSlot,
 } from '@8f4e/language-spec';
 
-/** The module or project scope in which a memory reference is evaluated. */
+/** The module, group block, or project scope in which a memory reference is evaluated. */
 export type MemoryScope =
 	| { kind: 'module'; moduleId: ProjectModuleId }
+	| { kind: 'group'; groupPath: ProjectGroupPath }
 	| { kind: 'project'; groupPath: ProjectGroupPath };
 
 export interface ResolvedMemoryTarget {
@@ -32,42 +33,57 @@ export default function resolveMemoryTarget(
 ): ResolvedMemoryTarget | undefined {
 	if (!reference) return;
 
-	const namespaceId = scope.kind === 'module' ? scope.moduleId : scope.groupPath;
-	const projectPath = scope.kind === 'module' ? getProjectGroupPathFromModuleId(scope.moduleId) : scope.groupPath;
+	const { result } = state.compiler;
 	const separator = reference.indexOf(':');
-	const publicName = separator === -1 ? reference : reference.slice(separator + 1);
-	const referencedNamespace = separator === -1 ? undefined : reference.slice(0, separator);
-	const publicModuleId =
-		referencedNamespace === undefined
-			? namespaceId
-			: referencedNamespace.includes('/')
-				? referencedNamespace
-				: createProjectModuleId(projectPath, referencedNamespace);
-
-	let directTarget: ResolvedMemoryTarget | undefined;
-	if (separator !== -1 || scope.kind === 'module') {
-		const memory = state.compiler.result.memoryPlan.modules[publicModuleId]?.memory[publicName];
-		if (memory) {
-			directTarget = { publicModuleId, publicName, moduleId: publicModuleId, memory };
-		} else {
-			const slot = state.compiler.result.compiledModules[publicModuleId]?.referenceSlots[publicName];
-			if (slot) {
-				directTarget = {
-					publicModuleId,
-					publicName,
-					moduleId: slot.targetModuleId,
-					memory: slot.targetMemory,
-					reference: slot,
-				};
-			}
-		}
+	if (separator === -1) {
+		if (scope.kind === 'module') return resolveModuleTarget(result, scope.moduleId, reference);
+		if (scope.kind === 'group') return resolveGroupExposure(result, scope.groupPath, reference);
+		return;
 	}
-	if (separator === -1 && scope.kind === 'module') return directTarget;
 
-	const exposure = state.compiler.result.projectMemoryExposuresByGroupPath[publicModuleId]?.find(
-		exposure => exposure.name === publicName
+	const publicName = reference.slice(separator + 1);
+	const referencedNamespace = reference.slice(0, separator);
+	const projectPath = scope.kind === 'module' ? getProjectGroupPathFromModuleId(scope.moduleId) : scope.groupPath;
+	const publicModuleId = referencedNamespace.includes('/')
+		? referencedNamespace
+		: createProjectModuleId(projectPath, referencedNamespace);
+
+	return (
+		resolveGroupExposure(result, publicModuleId, publicName) ?? resolveModuleTarget(result, publicModuleId, publicName)
 	);
-	if (!exposure) return directTarget;
+}
 
-	return { publicModuleId, publicName, moduleId: exposure.targetModuleId, memory: exposure.targetMemory, exposure };
+function resolveGroupExposure(
+	{ projectMemoryExposuresByGroupPath }: State['compiler']['result'],
+	groupPath: ProjectGroupPath,
+	name: string
+): ResolvedMemoryTarget | undefined {
+	const exposure = projectMemoryExposuresByGroupPath[groupPath]?.find(exposure => exposure.name === name);
+	if (!exposure) return;
+	return {
+		publicModuleId: groupPath,
+		publicName: name,
+		moduleId: exposure.targetModuleId,
+		memory: exposure.targetMemory,
+		exposure,
+	};
+}
+
+function resolveModuleTarget(
+	{ memoryPlan, compiledModules }: State['compiler']['result'],
+	moduleId: ProjectModuleId,
+	name: string
+): ResolvedMemoryTarget | undefined {
+	const memory = memoryPlan.modules[moduleId]?.memory[name];
+	if (memory) return { publicModuleId: moduleId, publicName: name, moduleId, memory };
+
+	const reference = compiledModules[moduleId]?.referenceSlots[name];
+	if (!reference) return;
+	return {
+		publicModuleId: moduleId,
+		publicName: name,
+		moduleId: reference.targetModuleId,
+		memory: reference.targetMemory,
+		reference,
+	};
 }
