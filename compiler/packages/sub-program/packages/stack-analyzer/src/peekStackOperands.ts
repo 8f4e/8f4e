@@ -7,7 +7,7 @@ import type { StackItem } from '@8f4e/language-spec';
  * @param count - Number of stack items to inspect or consume.
  * @returns The relevant stack items for the analysis step.
  */
-export function peekStackOperands(stack: StackItem[], count: number): StackItem[] {
+export function peekStackOperands(stack: readonly StackItem[], count: number): StackItem[] {
 	if (stack.length < count) {
 		return [];
 	}

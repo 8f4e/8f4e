@@ -10,8 +10,8 @@ import type { WasmTypeValue } from '../type';
  * @returns Byte array representing the function type
  */
 export default function createFunctionType(
-	parameterTypes: WasmTypeValue[],
-	resultTypes: WasmTypeValue[] = []
+	parameterTypes: readonly WasmTypeValue[],
+	resultTypes: readonly WasmTypeValue[] = []
 ): FunctionType {
 	const numberOfParameters = parameterTypes.length;
 	const numberOfResults = resultTypes.length;

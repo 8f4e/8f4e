@@ -6,10 +6,11 @@ import { analyzeInstruction } from '../analyzeInstruction';
 describe('exitIfTrue stack analysis', () => {
 	it('emits a conditional early module exit and preserves the fallthrough stack', () => {
 		const context = createStackAnalyzerTestContext();
-		context.stack.push({ kind: 'value', valueType: 'float', isNonZero: false });
+		const fallthrough = { kind: 'value', valueType: 'float', isNonZero: false } as const;
+		context.stack.push(fallthrough);
 		context.stack.push({ kind: 'value', valueType: 'int', isNonZero: false });
 
-		analyzeInstruction(
+		const { stackAnalysis } = analyzeInstruction(
 			{
 				diagnosticSource: { kind: 'document' },
 				lineNumber: 1,
@@ -19,6 +20,10 @@ describe('exitIfTrue stack analysis', () => {
 			context
 		);
 
-		expect(context.stack).toEqual([{ kind: 'value', valueType: 'float', isNonZero: false }]);
+		expect(context.stack).toEqual([fallthrough]);
+		context.stack.pop();
+		expect(stackAnalysis.stackBefore).toHaveLength(2);
+		expect(stackAnalysis.stackAfter).toEqual([fallthrough]);
+		expect(stackAnalysis.droppedStackItems?.[0]).toBe(fallthrough);
 	});
 });

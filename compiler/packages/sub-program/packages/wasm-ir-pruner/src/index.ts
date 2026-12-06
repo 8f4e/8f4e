@@ -45,11 +45,11 @@ function pruneLocals(func: WasmIRFunction): WasmIRFunction {
 		...func,
 		body: {
 			locals: compacted,
-			instructions: instructions.map(instruction =>
-				isLocalReference(instruction) && instruction.binding >= parameterCount
-					? { ...instruction, binding: bindings.get(instruction.binding)! }
-					: instruction
-			),
+			instructions: instructions.map(instruction => {
+				if (!isLocalReference(instruction) || instruction.binding < parameterCount) return instruction;
+				const binding = bindings.get(instruction.binding)!;
+				return binding === instruction.binding ? instruction : { ...instruction, binding };
+			}),
 		},
 	};
 }

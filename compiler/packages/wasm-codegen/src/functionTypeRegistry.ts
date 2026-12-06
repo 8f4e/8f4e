@@ -2,7 +2,7 @@ import { createFunctionType, type WasmTypeValue } from '@8f4e/compiler-wasm-util
 import type { FunctionTypeSignature } from '@8f4e/language-spec';
 
 /** Compares two WebAssembly type lists by value and order. */
-function wasmTypeListsEqual(left: WasmTypeValue[], right: WasmTypeValue[]): boolean {
+function wasmTypeListsEqual(left: readonly WasmTypeValue[], right: readonly WasmTypeValue[]): boolean {
 	return left.length === right.length && left.every((type, index) => type === right[index]);
 }
 
@@ -16,7 +16,7 @@ export function createFunctionTypeRegistry() {
 			);
 			if (existing !== -1) return existing;
 			const index = signatures.length;
-			signatures.push({ params: [...signature.params], results: [...signature.results] });
+			signatures.push(signature);
 			return index;
 		},
 		encodeTypes: () => signatures.map(({ params, results }) => createFunctionType(params, results)),

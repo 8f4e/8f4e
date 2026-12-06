@@ -67,7 +67,7 @@ export function getClampedAddressStackItem(
 		valueType: 'int',
 		isNonZero: knownValue !== undefined ? knownValue !== 0 : false,
 		...(knownValue !== undefined ? { knownValue } : {}),
-		...(operand.kind === 'address' && operand.pointsTo ? { pointsTo: { ...operand.pointsTo } } : {}),
+		...(operand.kind === 'address' && operand.pointsTo ? { pointsTo: operand.pointsTo } : {}),
 		address: {
 			...(range ? { clampRange: range } : {}),
 			...(safeAccessByteWidth > 0 ? { safeAccessByteWidth } : {}),

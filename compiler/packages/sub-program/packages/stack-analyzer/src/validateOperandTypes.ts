@@ -23,7 +23,7 @@ function hasMixedFloatWidth(...operands: StackItem[]): boolean {
  * @returns Nothing.
  */
 export function validateOperandTypes(
-	operands: StackItem[],
+	operands: readonly StackItem[],
 	rule: OperandRule | OperandRule[],
 	line: CompilerASTLine,
 	context: CompilationContext

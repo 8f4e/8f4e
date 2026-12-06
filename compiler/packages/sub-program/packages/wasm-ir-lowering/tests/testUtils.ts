@@ -34,10 +34,12 @@ export function pointerIdentifier(targetMemoryId: string, dereferenceDepth: numb
 /** Builds resolved facts for tests without running or duplicating stack analysis. */
 export function createStackFacts({
 	consumedOperands = [],
+	producedStackItems = [],
 	droppedStackItems,
 	...facts
 }: Partial<Omit<StackAnalysisLineFacts, 'stackAnalysis'>> & {
 	consumedOperands?: Stack;
+	producedStackItems?: Stack;
 	droppedStackItems?: Stack;
 } = {}): StackAnalysisLineFacts {
 	return {
@@ -46,7 +48,7 @@ export function createStackFacts({
 			stackBefore: [],
 			stackAfter: [],
 			consumedOperands,
-			producedStackItems: [],
+			producedStackItems,
 			...(droppedStackItems ? { droppedStackItems } : {}),
 		},
 	};

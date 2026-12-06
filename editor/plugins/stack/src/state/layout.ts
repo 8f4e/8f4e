@@ -13,7 +13,10 @@ import { textToGlyphIds } from '@8f4e/web-ui';
 import { formatStack } from '../helpers/formatStack';
 import type { StackLabel } from '../types';
 
-function getStackAnalysisLines(graphicData: EditorCodeBlock, state: State): CompiledStackAnalysisLine[] | undefined {
+function getStackAnalysisLines(
+	graphicData: EditorCodeBlock,
+	state: State
+): readonly CompiledStackAnalysisLine[] | undefined {
 	if (graphicData.blockType === 'function') {
 		return getCompiledFunctionForCodeBlock(graphicData, state)?.stackAnalysis;
 	}
@@ -22,7 +25,7 @@ function getStackAnalysisLines(graphicData: EditorCodeBlock, state: State): Comp
 }
 
 function findStackAnalysisLine(
-	lines: CompiledStackAnalysisLine[],
+	lines: readonly CompiledStackAnalysisLine[],
 	lineNumber: number,
 	isTrailing: boolean
 ): CompiledStackAnalysisLine | undefined {

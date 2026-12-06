@@ -57,12 +57,11 @@ function pushLiteralStackItems(line: LiteralPushLine, context: CompilationContex
 	const kind = resolveArgumentValueKind(argument);
 	const knownValue =
 		kind === 'int32' ? argument.value | 0 : kind === 'float32' ? Math.fround(argument.value) : argument.value;
-	const address = argument.address
-		? {
-				...argument.address,
-				clampRange: argument.address.clampRange ?? argument.address.safeRange,
-			}
-		: undefined;
+	const sourceAddress = argument.address;
+	const address =
+		sourceAddress && sourceAddress.clampRange === undefined
+			? { ...sourceAddress, clampRange: sourceAddress.safeRange }
+			: sourceAddress;
 
 	return [
 		kindToStackItem(kind, {
@@ -162,7 +161,7 @@ function pushResolvedTargetStackItems(line: ResolvedPushLine, context: Compilati
 				kindToStackItem(local.isInteger ? 'int32' : local.isFloat64 ? 'float64' : 'float32', {
 					isNonZero: value?.isNonZero ?? false,
 					...(value?.knownValue !== undefined ? { knownValue: value.knownValue } : {}),
-					...(address ? { address: { ...address } } : {}),
+					...(address ? { address } : {}),
 					...(pointsTo ? { pointsTo } : {}),
 				}),
 			];

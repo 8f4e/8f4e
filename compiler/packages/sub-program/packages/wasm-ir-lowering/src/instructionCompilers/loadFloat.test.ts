@@ -6,11 +6,15 @@ import createInstructionCompilerTestContext, {
 } from '../../tests/testUtils';
 import loadFloat from './loadFloat';
 
-/** Builds the analyzed float32 result used by the existing load cases. */
-function createStackFacts(options: Parameters<typeof createBaseStackFacts>[0]) {
-	const facts = createBaseStackFacts(options);
-	facts.stackAnalysis.producedStackItems = [{ kind: 'value', valueType: 'float', isNonZero: false }];
-	return facts;
+/** Builds the analyzed result for the specified load width. */
+function createStackFacts(
+	options: Parameters<typeof createBaseStackFacts>[0],
+	valueType: 'float' | 'float64' = 'float'
+) {
+	return createBaseStackFacts({
+		...options,
+		producedStackItems: [{ kind: 'value', valueType, isNonZero: false }],
+	});
 }
 
 describe('loadFloat instruction compiler', () => {
@@ -20,18 +24,20 @@ describe('loadFloat instruction compiler', () => {
 		{ safeByteLength: 0, guarded: true },
 	])('loads float64 with $safeByteLength proven bytes and guarded=$guarded', ({ safeByteLength, guarded }) => {
 		const context = createInstructionCompilerTestContext();
-		const facts = createStackFacts({
-			consumedOperands: [
-				{
-					kind: 'address',
-					valueType: 'int',
-					address: {
-						safeRange: { source: 'memory-start', byteAddress: 0, safeByteLength, memoryId: 0 },
+		const facts = createStackFacts(
+			{
+				consumedOperands: [
+					{
+						kind: 'address',
+						valueType: 'int',
+						address: {
+							safeRange: { source: 'memory-start', byteAddress: 0, safeByteLength, memoryId: 0 },
+						},
 					},
-				},
-			],
-		});
-		facts.stackAnalysis.producedStackItems = [{ kind: 'value', valueType: 'float64', isNonZero: false }];
+				],
+			},
+			'float64'
+		);
 		compileInstructionForTest(
 			loadFloat,
 			{ diagnosticSource: { kind: 'document' }, lineNumber: 1, instruction: 'loadFloat', arguments: [] },

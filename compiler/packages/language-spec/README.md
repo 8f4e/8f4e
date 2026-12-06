@@ -21,9 +21,12 @@ own `code` for the group wrapper and declarations; the root project has no stand
 Function identities and WebAssembly types depend only on the parameter types. When stack analysis is
 requested, call lines expose `CompiledStackAnalysisLine.resolvedCall` with the selected target ID and its complete
 function signature, including calls to generated entry dispatchers.
+Stack reports expose readonly snapshots and operand facts. Independent snapshots can share unchanged values and
+their address and pointee metadata.
 
 The Wasm IR contracts describe a complete module with symbolic function and data references. The compiler result
 carries the emitted Wasm binary alongside source and semantic metadata for functions and modules.
+IR instructions and signature types are immutable values that compiler passes and the encoder can share.
 
 Source ASTs, including parsed operands, line and block metadata, and function signatures, are read-only contracts.
 The compiler may share syntax objects across parsed and compiled results. Consumers read these objects without

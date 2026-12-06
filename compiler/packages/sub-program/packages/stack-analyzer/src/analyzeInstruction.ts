@@ -7,7 +7,6 @@ import type {
 import { getInstructionSpec, hasBinaryMatchingOperands } from '@8f4e/language-spec';
 import { analyzeByInstruction } from './instructionAnalyzers';
 import { getNumericOperandKind } from './instructionAnalyzers/numeric/shared';
-import { cloneStack } from './instructionAnalyzers/stack';
 import { validateInstruction } from './validateInstruction';
 
 /**
@@ -32,7 +31,7 @@ export function analyzeInstruction(line: SemanticReferenceLine, context: Compila
 		line.instruction === 'push' && 'resolvedTarget' in line && line.resolvedTarget.kind === 'local-pointer'
 			? context.localValueFacts[line.resolvedTarget.binding.id]
 			: undefined;
-	const stackBefore = cloneStack(context.stack);
+	const stackBefore = context.stack.slice();
 	validateInstruction(line, context);
 	const { consumed, produced, dropped, targetFunctionId, numericOperandKind, map, clamp } = analyzeByInstruction(
 		line,
@@ -45,15 +44,15 @@ export function analyzeInstruction(line: SemanticReferenceLine, context: Compila
 			: undefined);
 	const stackAnalysis: StackAnalysisResult = {
 		stackBefore,
-		stackAfter: cloneStack(context.stack),
-		consumedOperands: cloneStack(consumed),
-		producedStackItems: cloneStack(produced),
-		...(dropped ? { droppedStackItems: cloneStack(dropped) } : {}),
+		stackAfter: context.stack.slice(),
+		consumedOperands: consumed,
+		producedStackItems: produced,
+		...(dropped ? { droppedStackItems: dropped } : {}),
 	};
 
 	return {
 		stackAnalysis,
-		...(pointerAddress ? { pointerAddress: cloneStack([pointerAddress])[0] } : {}),
+		...(pointerAddress ? { pointerAddress } : {}),
 		...(targetFunctionId ? { targetFunctionId } : {}),
 		...(derivedNumericOperandKind ? { numericOperandKind: derivedNumericOperandKind } : {}),
 		...(map ? { map } : {}),

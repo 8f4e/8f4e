@@ -10,17 +10,17 @@ import type { StackAnalysisResult } from './semantic';
 
 /** The concrete overload selected for a call, also available for generated entry dispatchers. */
 export interface ResolvedCall {
-	targetFunctionId: string;
+	readonly targetFunctionId: string;
 	readonly signature: FunctionSignature;
 }
 
 export type CompiledStackAnalysisLine = {
-	lineNumber: number;
-	instruction: string;
-	stackAnalysis: StackAnalysisResult;
+	readonly lineNumber: number;
+	readonly instruction: string;
+	readonly stackAnalysis: StackAnalysisResult;
 	/** Zero-based, block-relative source line of each consumed operand's immediate producer, in operand order. */
-	consumedOperandProducerLines: number[];
-	resolvedCall?: ResolvedCall;
+	readonly consumedOperandProducerLines: readonly number[];
+	readonly resolvedCall?: ResolvedCall;
 };
 
 /** Source and semantic metadata for a compiled module. */
@@ -30,7 +30,7 @@ export interface CompiledModule {
 	id: string;
 	executionEntryName: string;
 	readonly ast: ComposedModuleAST;
-	stackAnalysis?: CompiledStackAnalysisLine[];
+	readonly stackAnalysis?: readonly CompiledStackAnalysisLine[];
 	skipExecutionInCycle?: boolean;
 }
 
@@ -38,8 +38,8 @@ export type CompiledModuleLookup = Record<string, CompiledModule>;
 
 /** WebAssembly parameter and result types for a function signature. */
 export interface FunctionTypeSignature {
-	params: WasmTypeValue[];
-	results: WasmTypeValue[];
+	readonly params: readonly WasmTypeValue[];
+	readonly results: readonly WasmTypeValue[];
 }
 
 /** Semantic function symbol, independent of WebAssembly layout. */
@@ -80,7 +80,7 @@ export interface FunctionRegistry {
 /** Source and semantic metadata for a compiled function. */
 export interface CompiledFunction extends FunctionMetadata {
 	readonly ast: ComposedFunctionAST;
-	stackAnalysis?: CompiledStackAnalysisLine[];
+	readonly stackAnalysis?: readonly CompiledStackAnalysisLine[];
 }
 
 export type CompiledFunctionLookup = Record<string, CompiledFunction>;

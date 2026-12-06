@@ -29,7 +29,6 @@ import {
 	withSourceDiagnostic,
 } from '@8f4e/semantic-utils';
 import { analyzeInstruction } from './analyzeInstruction';
-import { cloneStack } from './instructionAnalyzers/stack';
 import { validateMapValueKind } from './mapValueKind';
 import { recordStackProducers, type UnattributedStackAnalysisLine } from './recordStackProducers';
 
@@ -41,21 +40,21 @@ export interface AnalyzeStackSubProgramInput {
 }
 
 export interface StackAnalyzedModule {
-	operationFacts: StackAnalysisLineFacts[];
-	stackAnalysis: CompiledStackAnalysisLine[];
-	finalStack: Stack;
+	readonly operationFacts: readonly StackAnalysisLineFacts[];
+	readonly stackAnalysis: readonly CompiledStackAnalysisLine[];
+	readonly finalStack: Stack;
 }
 
 export interface StackAnalyzedFunction {
-	functionId: string;
-	operationFacts: StackAnalysisLineFacts[];
-	stackAnalysis: CompiledStackAnalysisLine[];
-	finalStack: Stack;
+	readonly functionId: string;
+	readonly operationFacts: readonly StackAnalysisLineFacts[];
+	readonly stackAnalysis: readonly CompiledStackAnalysisLine[];
+	readonly finalStack: Stack;
 }
 
 export interface StackAnalysisSubProgramReport {
-	modules: Record<string, StackAnalyzedModule>;
-	functions: Record<string, StackAnalyzedFunction>;
+	readonly modules: Readonly<Record<string, StackAnalyzedModule>>;
+	readonly functions: Readonly<Record<string, StackAnalyzedFunction>>;
 }
 
 function toCompiledStackAnalysisLine(
@@ -281,7 +280,7 @@ function analyzeModule(input: AnalyzeStackSubProgramInput, resolved: ModuleSeman
 			symbol: context.codeBlockId,
 			stack: context.stack,
 		});
-	return { operationFacts, stackAnalysis: recordStackProducers(stackAnalysis), finalStack: cloneStack(context.stack) };
+	return { operationFacts, stackAnalysis: recordStackProducers(stackAnalysis), finalStack: context.stack };
 }
 
 function createFunctionContext(
@@ -322,7 +321,7 @@ function analyzeFunction(
 		functionId: metadata.id,
 		operationFacts,
 		stackAnalysis: recordStackProducers(stackAnalysis),
-		finalStack: cloneStack(context.stack),
+		finalStack: context.stack,
 	};
 }
 

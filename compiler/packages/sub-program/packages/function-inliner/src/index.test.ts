@@ -33,6 +33,7 @@ describe('inlineFunctions', () => {
 		expect(instructions).toHaveLength(64 * scalarOperation.length + 1);
 		expect(instructions.at(-1)).toEqual(call('leaf'));
 		expect(instructions.slice(0, scalarOperation.length)).toEqual(scalarOperation);
+		expect(instructions[0]).toBe(scalarOperation[0]);
 		expect(ir.functions.get('caller')).toBe(caller);
 		expect(result.functions.get('leaf')).toBe(leaf);
 		expect(inlineFunctions(ir).functions.has('leaf')).toBe(false);

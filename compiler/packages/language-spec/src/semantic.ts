@@ -36,11 +36,11 @@ import type { WasmIRInstruction } from './wasmIR';
 
 /** Proven byte range associated with an address expression or memory boundary. */
 export interface MemoryAddressRange {
-	source: 'memory-start' | 'memory-end' | 'module-start' | 'module-end' | 'module-nth-memory-start';
-	byteAddress: number;
-	safeByteLength: number;
-	moduleId?: string;
-	memoryId?: number;
+	readonly source: 'memory-start' | 'memory-end' | 'module-start' | 'module-end' | 'module-nth-memory-start';
+	readonly byteAddress: number;
+	readonly safeByteLength: number;
+	readonly moduleId?: string;
+	readonly memoryId?: number;
 }
 
 /** Compiler metadata carried alongside values known to represent memory addresses. */
@@ -50,16 +50,16 @@ export interface AddressMetadata {
 	 * Pointer arithmetic may shrink or remove this range when the compiler can no
 	 * longer prove the current address is safe.
 	 */
-	safeRange?: MemoryAddressRange;
+	readonly safeRange?: MemoryAddressRange;
 	/**
 	 * Broader range this address is allowed to clamp back into.
 	 * This does not prove the current value is safe; it preserves the original
 	 * allocation/module range so `clampAddress` can recover a safe address after
 	 * pointer arithmetic moves outside `safeRange`.
 	 */
-	clampRange?: MemoryAddressRange;
+	readonly clampRange?: MemoryAddressRange;
 	/** Proven access width after an explicit address clamp. */
-	safeAccessByteWidth?: number;
+	readonly safeAccessByteWidth?: number;
 }
 
 export type Const = {
@@ -115,7 +115,7 @@ export interface CompilationContext extends BlockState {
 	locals: LocalMap;
 	/** Value facts for source locals in the current straight-line control-flow region. */
 	localValueFacts: Partial<Record<number, StackItem>>;
-	stack: Stack;
+	stack: StackItem[];
 	memoryPlan: MemoryLayoutPlan;
 	memoryAliases: ProjectMemoryAliasLookup;
 	currentPlannedModule?: PlannedMemoryModule;
@@ -142,18 +142,18 @@ export type StackValueType = 'int' | 'float' | 'float64';
 
 /** Pointee type facts for an address. These facts do not include provenance or bounds guarantees. */
 export interface PointeeMetadata {
-	baseType: PointeeBaseType;
-	pointerDepth: number;
+	readonly baseType: PointeeBaseType;
+	readonly pointerDepth: number;
 }
 
 /** Type and value facts known about one ordinary value on the compiler analysis stack. */
 export interface StackValue {
-	kind: 'value';
-	valueType: StackValueType;
+	readonly kind: 'value';
+	readonly valueType: StackValueType;
 	/** A flag for the div operation to check if the divisor is zero. */
-	isNonZero?: boolean;
+	readonly isNonZero?: boolean;
 	/** Exact scalar value at this stack position; integers use signed WebAssembly i32 representation. */
-	knownValue?: number;
+	readonly knownValue?: number;
 }
 
 /**
@@ -162,50 +162,51 @@ export interface StackValue {
  * value checked against imported memory limits can prove an access safe.
  */
 export interface StackAddress {
-	kind: 'address';
-	valueType: 'int';
-	address: AddressMetadata;
-	pointsTo?: PointeeMetadata;
+	readonly kind: 'address';
+	readonly valueType: 'int';
+	readonly address: AddressMetadata;
+	readonly pointsTo?: PointeeMetadata;
 	/** A flag for the div operation to check if the divisor is zero. */
-	isNonZero?: boolean;
+	readonly isNonZero?: boolean;
 	/** Exact i32 address value; interpret its bits as unsigned for linear-memory bounds checks. */
-	knownValue?: number;
+	readonly knownValue?: number;
 }
 
 /** Type and value facts known about one item on the compiler analysis stack. */
 export type StackItem = StackValue | StackAddress;
 
-export type Stack = StackItem[];
+/** A published stack snapshot or a collection of immutable value facts. */
+export type Stack = readonly StackItem[];
 
 /** Before-and-after stack analysis captured for a compiled source line. */
 export interface StackAnalysisResult {
-	stackBefore: Stack;
-	stackAfter: Stack;
-	consumedOperands: Stack;
-	producedStackItems: Stack;
-	droppedStackItems?: Stack;
+	readonly stackBefore: Stack;
+	readonly stackAfter: Stack;
+	readonly consumedOperands: Stack;
+	readonly producedStackItems: Stack;
+	readonly droppedStackItems?: Stack;
 }
 
 export type StackAnalysisNumericValueKind = 'int32' | 'float32' | 'float64';
 
 export interface StackAnalysisMapFact {
-	inputKind: StackAnalysisNumericValueKind;
-	outputKind: StackAnalysisNumericValueKind;
+	readonly inputKind: StackAnalysisNumericValueKind;
+	readonly outputKind: StackAnalysisNumericValueKind;
 }
 
 export interface StackAnalysisClampFact {
-	accessByteWidth: number;
-	range?: MemoryAddressRange;
+	readonly accessByteWidth: number;
+	readonly range?: MemoryAddressRange;
 }
 
 export interface StackAnalysisLineFacts {
-	stackAnalysis: StackAnalysisResult;
+	readonly stackAnalysis: StackAnalysisResult;
 	/** Proven input address for a dereference through a source local. */
-	pointerAddress?: StackItem;
-	targetFunctionId?: string;
-	numericOperandKind?: StackAnalysisNumericValueKind;
-	map?: StackAnalysisMapFact;
-	clamp?: StackAnalysisClampFact;
+	readonly pointerAddress?: StackItem;
+	readonly targetFunctionId?: string;
+	readonly numericOperandKind?: StackAnalysisNumericValueKind;
+	readonly map?: StackAnalysisMapFact;
+	readonly clamp?: StackAnalysisClampFact;
 }
 
 export interface ConstantResolutionLineFacts {
