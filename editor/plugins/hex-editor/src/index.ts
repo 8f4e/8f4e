@@ -29,9 +29,7 @@ import {
 } from './model';
 import { type HexWidget, prepareHexPresentation } from './presentation';
 
-type ResolvedHexEditor =
-	| Pick<HexEditorState, 'writable' | 'bytes' | 'columns' | 'rows' | 'fixedWidth'>
-	| { error: string };
+type ResolvedHexEditor = Pick<HexEditorState, 'writable' | 'bytes' | 'columns' | 'rows'> | { error: string };
 
 const MIN_ROWS = 4;
 const MAX_DIMENSION = 64;
@@ -50,7 +48,7 @@ export const hexEditorPlugin: EditorPlugin = {
 		const contribution = layout.createContribution();
 		const refreshPresentation = (block: EditorCodeBlock, editor: HexEditorState) => {
 			const widget = widgetsByBlock.get(block)?.find(widget => widget.editor === editor);
-			if (widget) widget.presentation = prepareHexPresentation(editor, widget.presentation.width, state.viewport);
+			if (widget) widget.presentation = prepareHexPresentation(editor, state.viewport);
 		};
 		const readEditor = (codeBlock: EditorCodeBlock, directive: ParsedDirectiveRecord): ResolvedHexEditor => {
 			const [path, width, height] = directive.args;
@@ -66,7 +64,7 @@ export const hexEditorPlugin: EditorPlugin = {
 			const source = resolveConfigSource(state, getDirectiveGroupPath(codeBlock), path);
 			if (!source) return { error: `@hex: unknown config path '${path}'.` };
 			if (!(source.value instanceof Uint8Array)) return { error: `@hex: config '${path}' must be binary data.` };
-			return { writable: source.writable, bytes: source.value, columns, rows, fixedWidth: width !== undefined };
+			return { writable: source.writable, bytes: source.value, columns, rows };
 		};
 		const refreshErrors = () => {
 			const errors: CodeError[] = [];
@@ -135,11 +133,7 @@ export const hexEditorPlugin: EditorPlugin = {
 							editor,
 							x,
 							y: gap.startGridRow * hGrid,
-							presentation: prepareHexPresentation(
-								editor,
-								editor.fixedWidth ? getColumns(editor).width * vGrid : codeBlock.width - x,
-								state.viewport
-							),
+							presentation: prepareHexPresentation(editor, state.viewport),
 						});
 					}
 				}

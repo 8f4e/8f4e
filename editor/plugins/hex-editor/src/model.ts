@@ -9,7 +9,6 @@ export interface HexEditorState {
 	writable: boolean;
 	columns: number;
 	rows: number;
-	fixedWidth: boolean;
 	bytes: Uint8Array;
 	selected: number;
 	firstRow: number;

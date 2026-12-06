@@ -237,25 +237,41 @@ it('reuses prepared glyphs between frames and refreshes them on input', () => {
 	expect(test.draw.drawGlyphs.mock.calls[0][2]).not.toBe(offset);
 });
 
-it('pins the scrollbar to the block edge and highlights the thumb when focused', () => {
+it.each(['', ' 4'])('sizes the scrollbar to the viewer and highlights the thumb (@hex path%s)', width => {
 	const test = setup();
-	const { block, state, draw } = test;
-	const { vGrid, hGrid } = state.viewport;
+	const { block, state, events, draw } = test;
+	const { vGrid, hGrid, x, y } = state.viewport;
 	test.store.projectTransactions.apply({
 		updates: [
 			{
 				codeBlock: block,
-				code: [...block.code.slice(0, -1), '; a wide block with extra space after the ASCII column', 'noteEnd'],
+				code: [
+					'note assets',
+					`; @hex testData.kick${width}`,
+					'; a wide block with extra space after the ASCII column',
+					'noteEnd',
+				],
 			},
 		],
 	});
-	const barX = block.width - (block.lineNumberColumnWidth + 4) * vGrid;
+	const viewerWidth = 26 * vGrid;
+	const barX = viewerWidth - 2 * vGrid;
 	test.render();
+	expect(draw.drawFill).toHaveBeenCalledWith(0, 0, PALETTE_INDICES.surfaceRaised1, viewerWidth, 8 * hGrid);
 	expect(draw.drawFill).toHaveBeenCalledWith(barX, 0, PALETTE_INDICES.surfaceRaised3, 2 * vGrid, 8 * hGrid);
 	expect(draw.drawFill).toHaveBeenCalledWith(barX, 0, PALETTE_INDICES.mutedSoft, 2 * vGrid, 4 * hGrid);
 	test.focus();
 	test.render();
 	expect(draw.drawFill).toHaveBeenCalledWith(barX, 0, PALETTE_INDICES.selectionSurface, 2 * vGrid, 4 * hGrid);
+
+	const clickOutside = {
+		codeBlock: block,
+		x: block.x - x + (block.lineNumberColumnWidth + 2) * vGrid + viewerWidth,
+		y: block.y - y + block.gaps[0].startGridRow * hGrid,
+		stopPropagation: false,
+	};
+	events.dispatch('codeBlockPointerDown', clickOutside);
+	expect(clickOutside.stopPropagation).toBe(false);
 });
 
 it('commits complete bytes to the bucket without changing source or compiler input, then advances the selection', () => {
@@ -496,8 +512,8 @@ it('uses pointer clicks to focus and select cells and to scroll through the data
 	test.key('A');
 	test.key('B');
 	expect(test.bytes()?.[5]).toBe(0xab);
-	click(block.width / vGrid - block.lineNumberColumnWidth - 4, 7);
+	click(24, 7);
 	expect(test.render()[0]).toBe('0020');
-	click(block.width / vGrid - block.lineNumberColumnWidth - 3, 7);
+	click(25, 7);
 	expect(test.render()[0]).toBe('0020');
 });
