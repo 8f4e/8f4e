@@ -29,7 +29,7 @@ new array containing the edited bytes. The `@config` provider encodes short valu
 argument references in place. Source history tracks inline edits. Missing targets and nonbinary config values are
 reported on the directive.
 
-The default and gallery editors lazy-load the plugin when `@hex` is present in the current view. Other hosts can install
-`hexEditorPlugin` for config editing and live memory viewing. Pass the compiler's writer to
+The default and gallery editors lazy-load the plugin when `@hex` is present in the current view. Other hosts can use
+`createHexEditorPlugin()` for config editing and live memory viewing. Pass the compiler's writer to
 `createHexEditorPlugin({ writeMemory })` to enable live memory editing. The separate bin-config plugin registers the
 optional `bin.*` namespace.

@@ -110,8 +110,7 @@ export function createConfigToMemoryBinderPlugin({
 				targetErrors = [];
 				for (const block of walkProjectBlocks(state.project.rootLevel)) {
 					const groupPath = getDirectiveGroupPath(block);
-					const scope: MemoryScope =
-						block.blockType === 'module' ? getCodeBlockMemoryScope(block) : { kind: 'project', groupPath };
+					const scope = getCodeBlockMemoryScope(block);
 					for (const directive of matchRuntimeDirectives(block.parsedDirectives, [{ name: 'bind' }])) {
 						const [path, address] = directive.args;
 						const error = (message: string): CodeError => ({

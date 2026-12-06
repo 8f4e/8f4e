@@ -1,7 +1,6 @@
 import type { EditorCodeBlock, State } from '@8f4e/editor-state-types';
 import type { ProjectMemoryExposure, ResolvedProjectMemoryExposure } from '@8f4e/language-spec';
 import { tryParseProjectMemoryExposureLine } from '@8f4e/project-preparser';
-import getCodeBlockMemoryScope from './getCodeBlockMemoryScope';
 
 /** Collect complete exposure declarations during source preparation for layout and serialization. */
 export function updateProjectGroupMemoryExposureDeclarations(block: EditorCodeBlock): void {
@@ -17,9 +16,8 @@ export function getProjectGroupMemoryExposures(
 	block: EditorCodeBlock,
 	state: Pick<State, 'compiler'>
 ): readonly ResolvedProjectMemoryExposure[] {
-	const scope = getCodeBlockMemoryScope(block);
-	if (scope.kind !== 'project') return [];
-	const accepted = state.compiler.result.projectMemoryExposuresByGroupPath[scope.groupPath];
+	if (!block.childLevel) return [];
+	const accepted = state.compiler.result.projectMemoryExposuresByGroupPath[block.childLevel.path];
 	if (!accepted?.length) return [];
 	const currentRows = block.projectMemoryExposures;
 	if (

@@ -5,7 +5,7 @@ import * as editorState from '@8f4e/editor-state';
 import { claimGapFocus, dispatchFocusedGapKeyDown, serializeToProject } from '@8f4e/editor-state';
 import type { EditorConfigProvider } from '@8f4e/editor-state-types';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { hexEditorPlugin } from './index';
+import { createHexEditorPlugin } from './index';
 
 const encodeBytes = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const decodeBytes = (value: string) => Uint8Array.from(atob(value), character => character.charCodeAt(0));
@@ -47,7 +47,7 @@ it.each([
 			{ targetLevel: state.project.rootLevel, source: { code: ['note data', '; @test', '; @hex data', 'noteEnd'] } },
 		],
 	});
-	harness.install(hexEditorPlugin);
+	harness.install(createHexEditorPlugin());
 	store.set('editorMode', 'edit');
 	claimGapFocus(store, block, block.gaps[0].focusTarget!);
 	const sourceCode = [...block.code];
@@ -107,7 +107,7 @@ function setup(encoded = original) {
 	]);
 	const label = sourceBlock.parsedDirectives[0].longArgumentReferences?.[1] ?? encoded;
 	store.set('editorMode', 'edit');
-	const uninstall = harness.install(hexEditorPlugin);
+	const uninstall = harness.install(createHexEditorPlugin());
 	const draw = createDrawContextMock();
 	const render = (codeBlock = block) => {
 		draw.clear();
@@ -358,7 +358,7 @@ it('refreshes a widget when its config is registered later or the winning source
 		],
 	});
 	const [first, second, viewer] = insertedBlocks;
-	harness.install(hexEditorPlugin);
+	harness.install(createHexEditorPlugin());
 	expect(viewer.gaps).toEqual([]);
 	store.registerConfigSchemas({
 		data: { root: 'data', schema: { type: 'object', additionalProperties: { type: 'binary' } } },
@@ -461,7 +461,7 @@ it('requires a binary config value rather than interpreting ordinary strings', (
 			},
 		],
 	});
-	harness.install(hexEditorPlugin);
+	harness.install(createHexEditorPlugin());
 	expect(block.gaps).toEqual([]);
 	expect(state.codeErrors['hex-editor']).toEqual([
 		{ codeBlockId: block.creationIndex, lineNumber: 2, message: "@hex: config 'text' must be binary data." },

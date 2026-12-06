@@ -67,14 +67,9 @@ export function createHexEditorPlugin({ writeMemory }: { writeMemory?: MemoryWri
 				return { error: `@hex: width must be an integer from 1 to ${MAX_DIMENSION}.` };
 			if (!isValidDimension(height, rows, MIN_ROWS))
 				return { error: `@hex: height must be an integer from ${MIN_ROWS} to ${MAX_DIMENSION}.` };
-			const groupPath = getDirectiveGroupPath(codeBlock);
 			if (target.startsWith('&')) {
 				if (!isMemoryAddress(target)) return { error: `@hex: invalid memory address '${target}'.` };
-				const scope =
-					codeBlock.blockType === 'module'
-						? getCodeBlockMemoryScope(codeBlock)
-						: ({ kind: 'project', groupPath } as const);
-				const memory = resolveMemoryAddress(state, scope, target)?.memory;
+				const memory = resolveMemoryAddress(state, getCodeBlockMemoryScope(codeBlock), target)?.memory;
 				if (!memory) return hasCurrentCompile() ? { error: `@hex: unknown memory address '${target}'.` } : undefined;
 				return {
 					source: { kind: 'memory', byteAddress: memory.byteAddress, byteLength: memory.elementByteLength },
@@ -82,7 +77,7 @@ export function createHexEditorPlugin({ writeMemory }: { writeMemory?: MemoryWri
 					rows,
 				};
 			}
-			const config = resolveConfigSource(state, groupPath, target);
+			const config = resolveConfigSource(state, getDirectiveGroupPath(codeBlock), target);
 			if (!config) return { error: `@hex: unknown config path '${target}'.` };
 			if (!(config.value instanceof Uint8Array)) return { error: `@hex: config '${target}' must be binary data.` };
 			return { source: { kind: 'config', writable: config.writable, bytes: config.value }, columns, rows };
@@ -363,6 +358,3 @@ export function createHexEditorPlugin({ writeMemory }: { writeMemory?: MemoryWri
 	};
 	return { id: 'hex-editor', setup };
 }
-
-/** Hex editor with writable config values and runtime memory viewing. */
-export const hexEditorPlugin = createHexEditorPlugin();
