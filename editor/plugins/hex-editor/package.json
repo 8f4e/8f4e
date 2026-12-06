@@ -2,7 +2,7 @@
   "name": "@8f4e/editor-plugin-hex-editor",
   "version": "0.1.3",
   "private": true,
-  "description": "Hexadecimal editor for string-valued project configuration",
+  "description": "Hexadecimal editor for binary project configuration and live memory",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

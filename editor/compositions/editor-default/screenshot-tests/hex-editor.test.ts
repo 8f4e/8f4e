@@ -1,4 +1,5 @@
 import initEditor, { type EditorPluginContext } from '@8f4e/editor-core';
+import { mountDefaultEditor } from '@8f4e/editor-default';
 import { binConfigPlugin } from '@8f4e/editor-plugin-bin-config';
 import { codeBlockBackgroundPlugin } from '@8f4e/editor-plugin-code-block-background';
 import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
@@ -71,6 +72,66 @@ test('views and edits embedded bytes in a focused gap using native keyboard inpu
 		await expect(canvas).toMatchScreenshot('embedded-binary-asset');
 		await userEvent.keyboard('{Escape}');
 		expect(block.focus.kind).toBe('source');
+	} finally {
+		editor.dispose();
+		canvas.remove();
+	}
+});
+
+test('views and edits a compiled buffer through the default editor', async () => {
+	const canvas = document.createElement('canvas');
+	canvas.width = 480;
+	canvas.height = 192;
+	canvas.style.outline = 'none';
+	document.body.append(canvas);
+	const message = 'Hello from live memory.';
+	const bytes = Array.from(message, character => character.charCodeAt(0));
+	const source = `8f4e/v1
+note memory
+; @pos 50 50
+; @mode edit
+; @hex &player:buffer 8 4
+noteEnd
+entry main
+module player
+; @pos 150 100
+int8u[] buffer ${bytes.length} ${bytes.join(' ')}
+moduleEnd
+entryEnd`;
+	const editor = await mountDefaultEditor(canvas, {
+		initialProjectUrl: `data:text/plain,${encodeURIComponent(source)}`,
+		storage: { getItem: () => null, setItem: () => {} } as unknown as Storage,
+		includeKeyboardModeSwitching: false,
+		featureFlags: { canvasOverlays: false },
+	});
+	try {
+		editor.pauseRendering();
+		const { state } = editor;
+		const block = state.project.activeLevel.blocks.find(block => block.name === 'memory')!;
+		await expect.poll(() => block.gaps).toHaveLength(1);
+		for (const id of ['text-editing', 'plugin:mouse-input'])
+			await expect.poll(() => state.loadingIndicators.find(item => item.id === id)?.status).toBe('done');
+
+		const { hGrid, vGrid } = state.viewport;
+		state.viewport.x = block.x - 4 * vGrid;
+		state.viewport.y = block.y - 2 * hGrid;
+		const [gap] = block.gaps;
+		const byteAddress = state.compiler.result.memoryPlan.modules.player.memory.buffer.byteAddress;
+		const liveBytes = editor.getMemoryViews().uint8;
+		const revision = editor.editing.getRevision();
+		expect(liveBytes[byteAddress]).toBe(0x48);
+		await userEvent.click(canvas, {
+			position: {
+				x: block.x - state.viewport.x + (block.lineNumberColumnWidth + 2) * vGrid + 1,
+				y: block.y - state.viewport.y + gap.startGridRow * hGrid + 1,
+			},
+		});
+		await userEvent.keyboard('68');
+		expect(block.focus).toMatchObject({ kind: 'gap', focusTarget: gap.focusTarget });
+		expect(liveBytes[byteAddress]).toBe(0x68);
+		expect(editor.editing.getRevision()).toBe(revision);
+		editor.renderFrame();
+		await expect(canvas).toMatchScreenshot('live-buffer');
 	} finally {
 		editor.dispose();
 		canvas.remove();
