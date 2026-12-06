@@ -33,10 +33,11 @@ type ResolvedHexEditor =
 	| Pick<HexEditorState, 'writable' | 'bytes' | 'columns' | 'rows' | 'fixedWidth'>
 	| { error: string };
 
+const MIN_ROWS = 4;
 const MAX_DIMENSION = 64;
 
-function isValidDimension(argument: string | undefined, value: number): boolean {
-	return argument === undefined || (/^\d+$/.test(argument) && value >= 1 && value <= MAX_DIMENSION);
+function isValidDimension(argument: string | undefined, value: number, minimum = 1): boolean {
+	return argument === undefined || (/^\d+$/.test(argument) && value >= minimum && value <= MAX_DIMENSION);
 }
 
 export const hexEditorPlugin: EditorPlugin = {
@@ -58,8 +59,10 @@ export const hexEditorPlugin: EditorPlugin = {
 				return { error: '@hex expects a config path, optional width, and optional height.' };
 			const columns = width === undefined ? DEFAULT_COLUMNS : Number(width);
 			const rows = height === undefined ? DEFAULT_ROWS : Number(height);
-			if (!isValidDimension(width, columns)) return { error: '@hex: width must be an integer from 1 to 64.' };
-			if (!isValidDimension(height, rows)) return { error: '@hex: height must be an integer from 1 to 64.' };
+			if (!isValidDimension(width, columns))
+				return { error: `@hex: width must be an integer from 1 to ${MAX_DIMENSION}.` };
+			if (!isValidDimension(height, rows, MIN_ROWS))
+				return { error: `@hex: height must be an integer from ${MIN_ROWS} to ${MAX_DIMENSION}.` };
 			const source = resolveConfigSource(state, getDirectiveGroupPath(codeBlock), path);
 			if (!source) return { error: `@hex: unknown config path '${path}'.` };
 			if (!(source.value instanceof Uint8Array)) return { error: `@hex: config '${path}' must be binary data.` };
@@ -227,7 +230,7 @@ export const hexEditorPlugin: EditorPlugin = {
 			refreshPresentation(event.codeBlock, editor);
 		};
 
-		let dragging: { block: EditorCodeBlock; editor: HexEditorState; grabOffset: number } | undefined;
+		let dragging: { block: EditorCodeBlock; editor: HexEditorState; grabOffset: number; lastY: number } | undefined;
 		const scroll = (block: EditorCodeBlock, widget: HexWidget, y: number, grabOffset: number) => {
 			const { height, trackHeight } = widget.presentation.scrollbar;
 			const travel = trackHeight - height;
@@ -259,9 +262,10 @@ export const hexEditorPlugin: EditorPlugin = {
 			const localY = y - widget.y;
 			if (x - widget.x >= scrollbarX) {
 				const { top, height } = scrollbar;
-				const grabOffset = localY >= top && localY < top + height ? localY - top : height / 2;
-				dragging = { block, editor, grabOffset };
-				scroll(block, widget, localY, grabOffset);
+				const onThumb = localY >= top && localY < top + height;
+				const grabOffset = onThumb ? localY - top : height / 2;
+				dragging = { block, editor, grabOffset, lastY: localY };
+				if (!onThumb) scroll(block, widget, localY, grabOffset);
 				return;
 			}
 			const byteColumn =
@@ -282,7 +286,13 @@ export const hexEditorPlugin: EditorPlugin = {
 			if (!dragging) return;
 			const { block, editor, grabOffset } = dragging;
 			const widget = widgetsByBlock.get(block)?.find(widget => widget.editor === editor);
-			if (widget) scroll(block, widget, event.y - block.y + state.viewport.y - widget.y, grabOffset);
+			if (widget) {
+				const localY = event.y - block.y + state.viewport.y - widget.y;
+				if (localY !== dragging.lastY) {
+					dragging.lastY = localY;
+					scroll(block, widget, localY, grabOffset);
+				}
+			}
 			event.stopPropagation = true;
 		};
 		const onPointerUp = () => {

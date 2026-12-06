@@ -10,8 +10,8 @@
 
 The editor accepts binary values from any binary-typed config path and resolves group-scoped paths in the owning group. The config
 source may be in a different block. Multiple editors of one value share the data but retain independent selection
-and scrolling. Use `@hex path [width [height]]` to set the number of bytes per row and visible rows. Each
-dimension accepts integers from 1 to 64 and defaults to four columns and eight rows. With nonempty data, the widget shows
+and scrolling. Use `@hex path [width [height]]` to set the number of bytes per row and visible rows. Width accepts 1 to 64 columns
+and defaults to 4. Height accepts 4 to 64 rows and defaults to 8. With nonempty data, the widget shows
 hexadecimal offsets, printable ASCII (non-printable bytes appear as dots), and a right-aligned scrollbar highlighted while focused. In either mode, click a cell or navigate into the gap to focus it. Arrow keys move the selection;
 Page Up and Page Down move by a page. Click or drag the scrollbar to reach additional rows. Escape leaves the widget.
 

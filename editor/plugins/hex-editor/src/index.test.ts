@@ -146,28 +146,31 @@ it('applies custom dimensions to layout, rendering and keyboard navigation', () 
 		updates: [
 			{
 				codeBlock: test.block,
-				code: ['note assets', '; @hex testData.kick 6 2', '; @hex testData.other 64 64', 'noteEnd'],
+				code: ['note assets', '; @hex testData.kick 6 4', '; @hex testData.other 64 64', 'noteEnd'],
 			},
 		],
 	});
-	expect(test.block.gaps.map(gap => gap.heightInRows)).toEqual([2, 64]);
+	expect(test.block.gaps.map(gap => gap.heightInRows)).toEqual([4, 64]);
 	expect(test.render().slice(0, 2)).toEqual(['0000', '0006']);
 	test.focus();
 	test.key('PageDown');
-	expect(test.render().slice(0, 2)).toEqual(['000C', '0012']);
+	expect(test.render().slice(0, 2)).toEqual(['0018', '001E']);
 	test.key('ArrowDown');
 	test.key('F');
 	test.key('F');
-	expect(test.bytes()[18]).toBe(255);
+	expect(test.bytes()[30]).toBe(255);
 });
 
-it.each(['65 1', '1 65', '0 1', '1 0', '1.5 2'])('rejects invalid @hex dimensions %s', dimensions => {
-	const test = setup();
-	test.store.projectTransactions.apply({
-		updates: [{ codeBlock: test.block, code: ['note assets', `; @hex testData.kick ${dimensions}`, 'noteEnd'] }],
-	});
-	expect(test.block.gaps).toEqual([]);
-});
+it.each(['65 4', '1 65', '0 4', '1 0', '1 1', '1 3', '1.5 4', '1 4.5'])(
+	'rejects invalid @hex dimensions %s',
+	dimensions => {
+		const test = setup();
+		test.store.projectTransactions.apply({
+			updates: [{ codeBlock: test.block, code: ['note assets', `; @hex testData.kick ${dimensions}`, 'noteEnd'] }],
+		});
+		expect(test.block.gaps).toEqual([]);
+	}
+);
 
 it('scans diagnostics once when config and a widget directive change in one edit', () => {
 	const test = setup('AQIDBA==');
@@ -447,6 +450,34 @@ it('requires a binary config value rather than interpreting ordinary strings', (
 	expect(state.codeErrors['hex-editor']).toEqual([
 		{ codeBlockId: block.creationIndex, lineNumber: 2, message: "@hex: config 'text' must be binary data." },
 	]);
+});
+
+it('preserves the first row when grabbing a rounded scrollbar thumb', () => {
+	const test = setup(encodeBytes(new Uint8Array(1024)));
+	const { block, state, events, draw } = test;
+	test.store.projectTransactions.apply({
+		updates: [{ codeBlock: block, code: ['note assets', '; @hex testData.kick 1 4', 'noteEnd'] }],
+	});
+	test.focus();
+	test.key('PageDown');
+	expect(test.render()[0]).toBe('0004');
+	const { vGrid, hGrid, x, y } = state.viewport;
+	const [barX] = draw.drawFill.mock.calls.find(([, , color]) => color === PALETTE_INDICES.surfaceRaised3)!;
+	const [, thumbY] = draw.drawFill.mock.calls.find(
+		([localX, , color]) => localX === barX && color === PALETTE_INDICES.selectionSurface
+	)!;
+	const pointerX = block.x - x + (block.lineNumberColumnWidth + 2) * vGrid + barX + 1;
+	const pointerY = block.y - y + block.gaps[0].startGridRow * hGrid + thumbY + 1;
+	events.dispatch('codeBlockPointerDown', { codeBlock: block, x: pointerX, y: pointerY });
+	expect(test.render()[0]).toBe('0004');
+
+	events.dispatch('codeBlockPointerMove', { x: pointerX + 1, y: pointerY, stopPropagation: false });
+	expect(test.render()[0]).toBe('0004');
+
+	events.dispatch('codeBlockPointerMove', { x: pointerX + 1, y: pointerY + hGrid, stopPropagation: false });
+	const firstOffset = Number.parseInt(test.render()[0], 16);
+	expect(firstOffset).toBeGreaterThan(4);
+	expect(firstOffset).toBeLessThan(1020);
 });
 
 it('uses pointer clicks to focus and select cells and to scroll through the data', () => {
