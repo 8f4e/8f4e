@@ -19,8 +19,10 @@ Pure syntax helpers return failure data for their caller to locate. Expected sou
 `includeErrorAt(code, message, location)` constructs an include diagnostic using a named `IncludeErrorCode` and
 a zero-based location. Include wording contains no row prefix; hosts present source coordinates from the location.
 
-`serializeDiagnostic(error, stage, location?)` returns a detached serializable record. A `CompilerError` keeps its
-complete diagnostic through worker and include transports. Unexpected exceptions become explicit internal failures,
+`CompilerError` and `serializeDiagnostic(error, stage, location?)` publish immutable, serializable diagnostic values.
+Treat supplied records and locations as immutable after passing them to these APIs. Serialization reuses a complete
+diagnostic and creates a new record when it adds a location. Worker and include transports still carry the complete
+diagnostic. Unexpected exceptions become explicit internal failures,
 retaining the stage, stack and any known source location. There are no empty-context or fabricated-row defaults.
 If a transported internal failure has no location, serialization or a later stage boundary can attach a known one
 without changing the original failure's stage or stack. Existing source and internal diagnostic locations are preserved.

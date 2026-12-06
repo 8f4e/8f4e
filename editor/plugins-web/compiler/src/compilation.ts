@@ -20,10 +20,10 @@ import {
 } from './editor-config';
 
 export interface CompilerDiagnostics {
-	inputRevision: number;
-	completedRevision: number | null;
-	status: 'pending' | 'compiling' | 'ready' | 'disposed';
-	compilationErrors: CompilerDiagnostic[];
+	readonly inputRevision: number;
+	readonly completedRevision: number | null;
+	readonly status: 'pending' | 'compiling' | 'ready' | 'disposed';
+	readonly compilationErrors: readonly CompilerDiagnostic[];
 }
 
 export default function installCompilation(
@@ -50,7 +50,8 @@ export default function installCompilation(
 	let compiling = false;
 	let compileQueued = false;
 	let completedRevision: number | null = null;
-	let compilationErrors: CompilerDiagnostic[] = [];
+	const noErrors: readonly CompilerDiagnostic[] = [];
+	let compilationErrors = noErrors;
 	let compilationLoading: LoadingIndicatorHandle | undefined;
 
 	const scheduleRecompile = debounceTrailing(compileProject, () => getRecompileDebounceDelay(state.editorConfig));
@@ -69,7 +70,7 @@ export default function installCompilation(
 		compilationLoading = indicator;
 
 		diagnostics.update([]);
-		compilationErrors = [];
+		compilationErrors = noErrors;
 
 		const revision = state.compilerInputRevision;
 		const isCurrent = () => !disposed && revision === state.compilerInputRevision;
@@ -159,6 +160,7 @@ export default function installCompilation(
 	const dispose = () => {
 		if (disposed) return;
 		disposed = true;
+		compilationErrors = noErrors;
 		compilationLoading?.cancel();
 		compilationLoading = undefined;
 		scheduleRecompile.cancel();
@@ -177,8 +179,7 @@ export default function installCompilation(
 				: completedRevision === state.compilerInputRevision
 					? 'ready'
 					: 'pending',
-		compilationErrors:
-			!disposed && completedRevision === state.compilerInputRevision ? structuredClone(compilationErrors) : [],
+		compilationErrors: !disposed && completedRevision === state.compilerInputRevision ? compilationErrors : noErrors,
 	});
 	return { dispose, getDiagnostics };
 }

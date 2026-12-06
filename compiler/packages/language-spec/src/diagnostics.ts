@@ -44,23 +44,23 @@ export interface CompilerDiagnosticLine {
 
 /** Serializable compiler diagnostic shared across syntax and semantic stages. */
 export interface SourceDiagnostic {
-	kind: 'source';
-	domain: 'syntax' | 'semantic' | 'include';
+	readonly kind: 'source';
+	readonly domain: 'syntax' | 'semantic' | 'include';
 	/** Numeric code from the registry identified by domain: ErrorCode, SyntaxErrorCode, or IncludeErrorCode. */
-	code: number;
-	message: string;
-	location: DiagnosticLocation;
-	instruction?: string;
-	symbol?: string;
+	readonly code: number;
+	readonly message: string;
+	readonly location: DiagnosticLocation;
+	readonly instruction?: string;
+	readonly symbol?: string;
 }
 
 /** Unexpected failures retain debugging context without inventing a source position. */
 export interface InternalCompilerDiagnostic {
-	kind: 'internal';
-	message: string;
-	stage: string;
-	stack?: string;
-	location?: DiagnosticLocation;
+	readonly kind: 'internal';
+	readonly message: string;
+	readonly stage: string;
+	readonly stack?: string;
+	readonly location?: DiagnosticLocation;
 }
 
 /** Complete, serializable diagnostic shared by compiler hosts and worker transports. */

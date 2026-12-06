@@ -1,9 +1,9 @@
 import { EventEmitter } from 'node:events';
 import type { EditorPluginContext, ProgramArtifacts } from '@8f4e/editor-core';
 import initState, { EMPTY_DEFAULT_PROJECT } from '@8f4e/editor-state';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { createSuccessMessage, FakeWorker } from './__tests__/helpers';
-import { createCompilerPlugin } from './index';
+import { type CompilerDiagnostics, createCompilerPlugin } from './index';
 
 const disposers: Array<() => void> = [];
 
@@ -132,12 +132,28 @@ describe('compiler plugin', () => {
 		expect(current.status).toBe('ready');
 		expect(current.completedRevision).toBe(current.inputRevision);
 		expect(current.compilationErrors[0].message).toBe('Invalid source');
-		current.compilationErrors[0].message = 'mutated';
-		expect(test.compiler.getDiagnostics()!.compilationErrors[0].message).toBe('Invalid source');
+		expect(test.compiler.getDiagnostics()!.compilationErrors).toBe(current.compilationErrors);
 		test.store.set('compilerInputRevision', test.store.getState().compilerInputRevision + 1);
 		expect(test.compiler.getDiagnostics()).toMatchObject({ status: 'pending', compilationErrors: [] });
+		await vi.advanceTimersByTimeAsync(500);
+		test.worker.emitMessage(createSuccessMessage(new Uint8Array([1]), new WebAssembly.Memory({ initial: 1 }), 1));
+		await vi.advanceTimersByTimeAsync(0);
+		expect(test.compiler.getDiagnostics()).toMatchObject({ status: 'ready', compilationErrors: [] });
 		test.dispose();
-		expect(test.compiler.getDiagnostics()).toMatchObject({ status: 'disposed' });
+		expect(test.compiler.getDiagnostics()).toMatchObject({ status: 'disposed', compilationErrors: [] });
+		expect(current.compilationErrors[0].message).toBe('Invalid source');
+	});
+
+	it('exposes immutable diagnostic records and revision metadata', () => {
+		const check = (result: CompilerDiagnostics) => {
+			// @ts-expect-error The result status is readonly.
+			result.status = 'disposed';
+			// @ts-expect-error The published list cannot be changed.
+			result.compilationErrors.pop();
+			// @ts-expect-error The diagnostics in the list are immutable.
+			result.compilationErrors[0].message = 'changed';
+		};
+		expectTypeOf(check).toBeFunction();
 	});
 
 	it('rejects an obsolete result even while the next compilation is still being debounced', async () => {
