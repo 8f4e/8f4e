@@ -1,6 +1,6 @@
 {
   "name": "@8f4e/editor-plugin-hex-editor",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "description": "Hexadecimal editor for binary project configuration and live memory",
   "type": "module",

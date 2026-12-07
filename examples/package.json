@@ -1,6 +1,6 @@
 {
   "name": "@8f4e/examples",
-  "version": "5.4.10",
+  "version": "5.4.11",
   "private": true,
   "description": "8f4e example modules and projects",
   "type": "module",
