@@ -63,7 +63,7 @@ export const projects = [
 	{
 		id: 'sample-player',
 		title: 'Sample player',
-		description: 'Loop an embedded 8-bit PCM sample and follow the playhead through memory.',
+		description: 'Loop an external 8-bit PCM sample and follow the playhead through memory.',
 		path: 'audio/samplePlayer.8f4e',
 	},
 	{

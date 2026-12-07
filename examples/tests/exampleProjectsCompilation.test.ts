@@ -19,8 +19,6 @@ const additionalProjects = [
 	'projects/audio/keyboardController6OperatorFMSynth.8f4e',
 	'projects/audio/makeNoiseFunction.8f4e',
 	'projects/audio/minBLEP.8f4e',
-	'projects/audio/samplePlayer.8f4e',
-	'projects/audio/samplePlayerVariableSpeed.8f4e',
 	'benchmarks/fmSynth.8f4e',
 	'benchmarks/minBLEP.8f4e',
 	'projects/audio/reverb.8f4e',
