@@ -32,12 +32,7 @@ function setup({
 	const small = createMockCodeBlock({ x: 300, y: 100, width: 80, height: 64 });
 	const large = createMockCodeBlock({ width: 384, height: 224, creationIndex: 1 });
 	if (project) events.dispatch('loadProject', { project });
-	else {
-		const openingBlocks = blocks ?? [small, large];
-		state.project.activeLevel.blocks.push(...openingBlocks);
-		// Nonempty block fixtures stand in for a settled project loaded before plugin installation.
-		if (openingBlocks.length) store.set('projectChange', { revision: 1, kind: 'replace' });
-	}
+	else state.project.activeLevel.blocks.push(...(blocks ?? [small, large]));
 	const dispose = plugin.setup({
 		store,
 		events,
@@ -65,7 +60,7 @@ const note = (id: number, name: string, rows: number) => ({
 	code: [`note ${name}`, ...Array.from({ length: rows - 2 }, () => '; line'), 'noteEnd'],
 });
 
-describe('project-relative pan size classification', () => {
+describe('group-relative pan size classification', () => {
 	it('uses the frequency of common sizes even when rare extremes are offscreen', () => {
 		const block = (cols: number, rows: number, x = 100) =>
 			createMockCodeBlock({ width: cols * TEST_GRID_SIZE.vGrid, height: rows * TEST_GRID_SIZE.hGrid, x });
@@ -95,33 +90,58 @@ describe('project-relative pan size classification', () => {
 		expect(blocks.map(block => offset(block)?.x)).toEqual([13, 21]);
 	});
 
-	it('keeps the opening distribution through edits and history restores, then replaces it on open', () => {
-		const first = note(0, 'first', 8);
-		const second = note(1, 'second', 10);
-		const resized = note(1, 'second', 3);
-		const { store, state, events, frame, pan } = setup({
-			project: { ...EMPTY_DEFAULT_PROJECT, notes: [first, second] },
-		});
-		const findBlock = (name: string) => state.project.activeLevel.blocks.find(block => block.name === name)!;
-		const sample = (time: number) => {
-			frame(time, true);
-			pan(40);
-			const offset = frame(time + 16)!;
-			return ['first', 'second'].map(name => offset(findBlock(name))?.x);
-		};
-		expect(sample(0)).toEqual([11, 23]);
+	it.each(['root', 'nested'] as const)(
+		'keeps the %s visit ranking through edits and history restores, then replaces it on project open',
+		scope => {
+			const first = note(0, 'first', 8);
+			const second = note(1, 'second', 10);
+			const resized = note(1, 'second', 3);
+			const projectWith = (notes: (typeof first)[]): typeof EMPTY_DEFAULT_PROJECT =>
+				scope === 'root'
+					? { ...EMPTY_DEFAULT_PROJECT, notes }
+					: {
+							...EMPTY_DEFAULT_PROJECT,
+							execution: [
+								{
+									...EMPTY_DEFAULT_PROJECT,
+									type: 'group',
+									id: 2,
+									name: 'notes',
+									code: ['group notes', 'groupEnd'],
+									entry: 'main',
+									exposures: [],
+									notes,
+								},
+							],
+						};
+			const { store, state, events, frame, pan } = setup({ project: projectWith([first, second]) });
+			const findBlock = (name: string) => state.project.activeLevel.blocks.find(block => block.name === name)!;
+			const enterNested = () => {
+				if (scope === 'nested') events.dispatch('openProjectGroup', { codeBlock: findBlock('notes') });
+			};
+			const sample = (time: number) => {
+				frame(time, true);
+				pan(40);
+				const offset = frame(time + 16)!;
+				return ['first', 'second'].map(name => offset(findBlock(name))?.x);
+			};
+			enterNested();
+			expect(sample(0)).toEqual(scope === 'root' ? [11, 23] : [13, 21]);
 
-		store.projectTransactions.apply({ updates: [{ codeBlock: findBlock('second'), code: resized.code }] });
-		expect(sample(32)).toEqual([11, 9]);
+			store.projectTransactions.apply({ updates: [{ codeBlock: findBlock('second'), code: resized.code }] });
+			const editedOffsets = scope === 'root' ? [11, 9] : [13, 9];
+			expect(sample(32)).toEqual(editedOffsets);
 
-		store.projectTransactions.restore(store.projectTransactions.capture());
-		expect(sample(64)).toEqual([11, 9]);
+			store.projectTransactions.restore(store.projectTransactions.capture());
+			expect(sample(64)).toEqual(editedOffsets);
 
-		events.dispatch('loadProject', { project: { ...EMPTY_DEFAULT_PROJECT, notes: [first, resized] } });
-		expect(sample(96)).toEqual([17, 11]);
-	});
+			events.dispatch('loadProject', { project: projectWith([first, resized]) });
+			enterNested();
+			expect(sample(96)).toEqual(scope === 'root' ? [17, 11] : [21, 13]);
+		}
+	);
 
-	it('takes the opening snapshot when the first grid arrives and keeps it through later grid changes', () => {
+	it('ranks the active level when the first grid arrives and keeps the ranking through later grid changes', () => {
 		const { store, state, events, frame, pan } = setup({ blocks: [], withGrid: false });
 		events.dispatch('loadProject', {
 			project: { ...EMPTY_DEFAULT_PROJECT, notes: [note(0, 'first', 8), note(1, 'second', 10)] },
@@ -144,7 +164,7 @@ describe('project-relative pan size classification', () => {
 		expect([changedGrid(first)?.x, changedGrid(second)?.x]).toEqual([11, 9]);
 	});
 
-	it('takes a separate snapshot for each group at project open, before its first visit', () => {
+	it('ranks the root and each group from settled sizes on every visit', () => {
 		const { store, state, events, frame, pan } = setup({ blocks: [] });
 		events.dispatch('loadProject', {
 			project: {
@@ -174,17 +194,36 @@ describe('project-relative pan size classification', () => {
 		const { blocks: children } = group.childLevel!;
 		const first = children.find(block => block.name === 'firstChild')!;
 		const second = children.find(block => block.name === 'secondChild')!;
+		expect(first.width).toBe(0);
 		store.projectTransactions.apply({ updates: [{ codeBlock: second, code: note(3, 'secondChild', 3).code }] });
 
+		const sample = (time: number) => {
+			frame(time, true);
+			pan(40);
+			const offset = frame(time + 16)!;
+			return [offset(first)?.x, offset(second)?.x];
+		};
 		events.dispatch('openProjectGroup', { codeBlock: group });
-		frame(32);
+		expect(sample(32)).toEqual([21, 13]);
+
+		store.projectTransactions.apply({
+			updates: [
+				{ codeBlock: second, code: note(3, 'secondChild', 12).code },
+				{ codeBlock: root, code: note(0, 'root', 80).code },
+			],
+		});
+		expect(sample(64)).toEqual([21, 26]);
+
+		events.dispatch('goToParentProjectGroup');
+		frame(96, true);
 		pan(40);
-		const offset = frame(48)!;
-		expect(offset(first)).toEqual({ x: 13, y: 0 });
-		expect(offset(second)).toEqual({ x: 9, y: 0 });
+		expect(frame(112)?.(root)).toEqual({ x: 23, y: 0 });
+
+		events.dispatch('openProjectGroup', { codeBlock: group });
+		expect(sample(128)).toEqual([13, 21]);
 	});
 
-	it.each(['empty at open', 'created after open'] as const)('uses the midpoint for a group %s', timing => {
+	it.each(['loaded', 'newly created'] as const)('uses the midpoint until revisiting an empty %s group', origin => {
 		const groupSource = ['group audio', 'groupEnd'];
 		const emptyGroup = {
 			...EMPTY_DEFAULT_PROJECT,
@@ -198,7 +237,7 @@ describe('project-relative pan size classification', () => {
 		const { store, state, events, frame, pan } = setup({
 			project: {
 				...EMPTY_DEFAULT_PROJECT,
-				execution: timing === 'empty at open' ? [emptyGroup] : [],
+				execution: origin === 'loaded' ? [emptyGroup] : [],
 			},
 		});
 		const root = state.project.activeLevel;
@@ -207,6 +246,7 @@ describe('project-relative pan size classification', () => {
 			store.projectTransactions.apply({
 				inserts: [{ targetLevel: root, source: { code: groupSource, childLevel: { entries: [], blocks: [] } } }],
 			}).insertedBlocks[0];
+		events.dispatch('openProjectGroup', { codeBlock: group });
 		const { insertedBlocks } = store.projectTransactions.apply({
 			inserts: [
 				{ targetLevel: group.childLevel!, source: note(1, 'short', 3) },
@@ -214,11 +254,16 @@ describe('project-relative pan size classification', () => {
 			],
 		});
 		expect(insertedBlocks[0].height).toBeLessThan(insertedBlocks[1].height);
+		const sample = (time: number) => {
+			frame(time, true);
+			pan(40);
+			const offset = frame(time + 16)!;
+			return insertedBlocks.map(block => offset(block)?.x);
+		};
+		expect(sample(0)).toEqual([17, 17]);
+		events.dispatch('goToParentProjectGroup');
 		events.dispatch('openProjectGroup', { codeBlock: group });
-		frame(0);
-		pan(40);
-		const offset = frame(16)!;
-		expect(insertedBlocks.map(block => offset(block)?.x)).toEqual([17, 17]);
+		expect(sample(32)).toEqual([13, 21]);
 	});
 });
 

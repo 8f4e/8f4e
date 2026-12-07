@@ -5,7 +5,7 @@ import type {
 	EditorPlugin,
 	ProjectLevel,
 } from '@8f4e/editor-core';
-import { type AreaRank, createAreaRanking, walkLevelsByOwner } from './area-ranking';
+import { type AreaRank, createAreaRanking } from './area-ranking';
 import { createEntryMotion } from './entry-motion';
 import {
 	type ElasticViewportPluginOptions,
@@ -30,7 +30,6 @@ const PAN_SPRING_PROFILES = [
 
 interface SpringBlend {
 	gridCells: number;
-	rank: AreaRank | undefined;
 	from: ViewportSpring;
 	to: ViewportSpring;
 	fromWeight: number;
@@ -59,7 +58,8 @@ function createPositionEffect(options: ResolvedElasticViewportOptions) {
 		spring: createViewportSpring(),
 		advance: createViewportSpringSolver(profile.frequency, maxOffsetPixels, springOptions),
 	}));
-	const blendsByBlock = new WeakMap<EditorCodeBlock, SpringBlend>();
+	let blendsByBlock = new WeakMap<EditorCodeBlock, SpringBlend>();
+	let preparedRank: AreaRank | undefined;
 	const entry = createEntryMotion(entryOptions, springOptions);
 	let previousLevel: ProjectLevel | undefined;
 	let previousTime: number | undefined;
@@ -84,11 +84,14 @@ function createPositionEffect(options: ResolvedElasticViewportOptions) {
 	};
 
 	const prepareBlends = (blocks: readonly EditorCodeBlock[], cellArea: number, rank: AreaRank | undefined) => {
+		if (rank !== preparedRank) {
+			preparedRank = rank;
+			blendsByBlock = new WeakMap();
+		}
 		for (const block of blocks) {
 			const gridCells = blockArea(block, cellArea);
-			const previous = blendsByBlock.get(block);
-			if (previous?.gridCells === gridCells && previous.rank === rank) continue;
-			// With no opening sample, blend the middle two springs equally.
+			if (blendsByBlock.get(block)?.gridCells === gridCells) continue;
+			// With no blocks at the start of this visit, blend the middle two springs equally.
 			const profilePosition = (rank?.(gridCells) ?? 0.5) * (springProfiles.length - 1);
 			const lower = Math.floor(profilePosition);
 			const upper = Math.ceil(profilePosition);
@@ -97,7 +100,6 @@ function createPositionEffect(options: ResolvedElasticViewportOptions) {
 			const mix = profilePosition - lower;
 			blendsByBlock.set(block, {
 				gridCells,
-				rank,
 				from: from.spring,
 				to: to.spring,
 				fromWeight: (1 - mix) * from.influence,
@@ -194,63 +196,53 @@ export function createElasticViewportPlugin(options: ElasticViewportPluginOption
 	const tuning = resolveElasticViewportOptions(options);
 	return {
 		id: 'elastic-viewport',
-		setup: ({ store, events, layout, renderRegistry }) => {
+		setup: ({ store, events, renderRegistry }) => {
 			const state = store.getState();
 			const { project, viewport } = state;
 			const { effect, prepareBlends, onViewportChanged } = createPositionEffect(tuning);
-			const ranksByOwner = new Map<string, AreaRank>();
-			const ranksByLevel = new WeakMap<ProjectLevel, AreaRank>();
-			let snapshotPending = false;
-			const refresh = ({ level, codeBlocks }: { level: ProjectLevel; codeBlocks: readonly EditorCodeBlock[] }) => {
-				prepareBlends(codeBlocks, Math.max(1, viewport.vGrid * viewport.hGrid), ranksByLevel.get(level));
-			};
-			const refreshActive = () => refresh({ level: project.activeLevel, codeBlocks: project.activeLevel.blocks });
-			const takeSnapshot = () => {
-				if (!snapshotPending || viewport.vGrid <= 0 || viewport.hGrid <= 0) return;
-				snapshotPending = false;
-				const levels = [...walkLevelsByOwner(project.rootLevel)];
-				// Only the active level is guaranteed to have settled on the current grid.
-				layout.refreshBlocks(levels.flatMap(([, level]) => (level === project.activeLevel ? [] : level.blocks)));
+			let settledRoot = project.rootLevel;
+			let rankedLevel: ProjectLevel | undefined;
+			let rank: AreaRank | undefined;
+			const refresh = (level: ProjectLevel, codeBlocks: readonly EditorCodeBlock[]) => {
 				const cellArea = viewport.vGrid * viewport.hGrid;
-				ranksByOwner.clear();
-				for (const [owner, level] of levels) {
-					const rank = createAreaRanking(level.blocks.map(block => blockArea(block, cellArea)));
-					if (!rank) continue;
-					ranksByOwner.set(owner, rank);
-					ranksByLevel.set(level, rank);
+				if (cellArea <= 0) return;
+				const startsVisit = level !== rankedLevel;
+				if (startsVisit) {
+					rankedLevel = level;
+					rank = createAreaRanking(level.blocks.map(block => blockArea(block, cellArea)));
 				}
-				refreshActive();
+				prepareBlends(startsVisit ? level.blocks : codeBlocks, cellArea, rank);
 			};
-			const cancelPendingSnapshot = () => {
-				snapshotPending = false;
+			const onLayoutsChanged = ({
+				level,
+				codeBlocks,
+			}: {
+				level: ProjectLevel;
+				codeBlocks: readonly EditorCodeBlock[];
+			}) => {
+				// Project replacement and history restoration publish their completed change after layout settles.
+				if (project.rootLevel === settledRoot && level === project.activeLevel) refresh(level, codeBlocks);
 			};
 			const onProjectChange = () => {
-				if (state.projectChange.kind === 'replace') {
-					snapshotPending = true;
-					takeSnapshot();
-				} else if (state.projectChange.kind === 'restore' && !snapshotPending) {
-					// Undo/redo creates new level objects, but does not open a new project.
-					for (const [owner, level] of walkLevelsByOwner(project.rootLevel)) {
-						const rank = ranksByOwner.get(owner);
-						if (rank) ranksByLevel.set(level, rank);
-					}
-					refreshActive();
-				}
+				const { rootLevel, activeLevel } = project;
+				if (rootLevel === settledRoot) return;
+				// History reconstruction either keeps the same logical level or falls back from a group to root.
+				const restoreKeptView =
+					state.projectChange.kind === 'restore' &&
+					rankedLevel !== undefined &&
+					(rankedLevel === settledRoot) === (activeLevel === rootLevel);
+				if (restoreKeptView) rankedLevel = activeLevel;
+				settledRoot = rootLevel;
+				refresh(activeLevel, activeLevel.blocks);
 			};
-			snapshotPending = state.projectChange.revision > 0;
-			takeSnapshot();
+			refresh(project.activeLevel, project.activeLevel.blocks);
 			store.subscribe('projectChange', onProjectChange);
-			events.on('projectWillReplace', cancelPendingSnapshot);
-			events.on('gridSizeChanged', takeSnapshot);
-			refreshActive();
-			events.on('codeBlockLayoutsChanged', refresh);
+			events.on('codeBlockLayoutsChanged', onLayoutsChanged);
 			events.on('viewportChanged', onViewportChanged);
 			const unregister = renderRegistry.registerCodeBlockPositionEffect(effect);
 			return () => {
 				store.unsubscribe('projectChange', onProjectChange);
-				events.off('projectWillReplace', cancelPendingSnapshot);
-				events.off('gridSizeChanged', takeSnapshot);
-				events.off('codeBlockLayoutsChanged', refresh);
+				events.off('codeBlockLayoutsChanged', onLayoutsChanged);
 				events.off('viewportChanged', onViewportChanged);
 				unregister();
 			};

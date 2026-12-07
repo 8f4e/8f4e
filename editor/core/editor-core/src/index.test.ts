@@ -27,7 +27,7 @@ const storeState: {
 
 const store = {
 	menus: { registerItem: vi.fn(() => () => {}), registerMenu: vi.fn(() => () => {}) },
-	layout: { createContribution: vi.fn(), subscribe: vi.fn(() => () => {}), refreshBlocks: vi.fn() },
+	layout: { createContribution: vi.fn(), subscribe: vi.fn(() => () => {}) },
 	loading: { add: vi.fn(() => ({ done: vi.fn(), fail: vi.fn(), cancel: vi.fn() })) },
 	registerConfigSchemas: vi.fn(() => () => {}),
 	getState: vi.fn(() => storeState),

@@ -77,7 +77,7 @@ drawing buffer and UI automatically. Wheel input pans the editor and prevents pa
 hosts can pass `captureWheel: false` to leave scrolling to the page.
 
 The default composition loads the elastic viewport plugin after the first render. Larger blocks lag more and settle
-later as the view pans, based on the opening distribution of block sizes in each group. Layout and hit testing still
+later as the view pans, based on the block sizes sampled when their group was entered. Layout and hit testing still
 use logical positions, and the effect respects the browser's reduced-motion preference.
 The deferred coordinate grid plugin draws dots and labels every 100 editor grid columns and 50 rows. These background
 markers follow the viewport directly, providing a fixed reference for the motion of the blocks.

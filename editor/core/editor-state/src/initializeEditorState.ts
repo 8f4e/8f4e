@@ -100,7 +100,7 @@ export default function initializeEditorState(events: EventDispatcher, options: 
 	return {
 		...editingStore,
 		menus,
-		layout: { ...layout, refreshBlocks: coordinator.refreshBlocks },
+		layout,
 		loading: createLoadingRegistry(store),
 		registerConfigSchemas: contributions => configSchemas.register(contributions, refreshConfig),
 		registerConfigProvider: (id, provider) => configProviders.register(id, provider, refreshConfig),

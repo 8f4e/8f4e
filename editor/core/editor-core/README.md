@@ -188,8 +188,6 @@ when leaving the gap. A pointer-driven widget can use `claimGapFocus(store, code
 after source, grid size, selection and contribution changes. Either callback may be omitted. Requests may run on
 multiple calculation passes; settled callbacks run once per affected block after all requests settle and must not
 submit further requests. The method returns an unsubscribe function.
-Use `layout.refreshBlocks(blocks)` when a feature needs current geometry for blocks in inactive project levels.
-With positive grid dimensions it settles those layouts synchronously, without switching the active level.
 `subscribeToBlockPreparation(store, layout, 'compiler.result', { request, settled })` from `@8f4e/editor-state` is an opt-in
 convenience for preparing block-local data from layout and an explicit state selector; data changes prepare the
 current view without automatically invalidating its geometry. The optional request callback can return data to be

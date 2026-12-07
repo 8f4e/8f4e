@@ -19,7 +19,7 @@ export interface BlockLayoutRequests {
 	minGridWidth?: number;
 }
 
-export interface LayoutRegistry extends Omit<EditorLayoutRegistry, 'refreshBlocks'> {
+export interface LayoutRegistry extends EditorLayoutRegistry {
 	getContribution: (codeBlock: EditorCodeBlock) => BlockLayoutRequests;
 	publishRequests: (context: CodeBlockLayoutContext) => void;
 	publishSettled: (context: CodeBlockLayoutContext) => void;
