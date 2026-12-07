@@ -4,10 +4,12 @@
 while panning. Install it through the editor's regular plugin list. The host supplies a function that reports its current
 reduced-motion preference; the plugin does not access the DOM or register input handlers.
 
-Blocks already in view start moving with the viewport right away, then catch up and overshoot slightly. The plugin blends spring
-responses by displayed grid-cell area: small blocks lag less and catch up sooner, while large blocks feel heavier.
-Blocks with the same area share the same response. The plugin prepares the blend weights when block layouts settle,
-including after font grid changes. The renderer applies the same offset to a block and its attached decorations.
+Blocks already in view start moving with the viewport right away, then catch up and overshoot slightly. The plugin
+samples the displayed grid-cell areas of all blocks, including offscreen blocks, when the root canvas or a nested group
+is entered. It ranks blocks against the sizes at the start of that visit: smaller blocks lag less and catch up sooner,
+while larger blocks feel heavier. Equal areas share the same response. A resized or new block uses its area against
+the same sample when layout settles, including after undo/redo on the same canvas. Entering a canvas again takes a new sample.
+The renderer applies the same offset to a block and its attached decorations.
 During a manual pan, an entering block can hold just outside the edge until its ordinary elastic position is 96 pixels
 inside by default. Then it springs into view and settles. If the pull stops while the block is still held, it releases
 after a short pause.
@@ -45,12 +47,14 @@ createElasticViewportPlugin({
 | `entry.idleReleaseMs` | `90` | Release a held block once it has gone this long without being pulled farther in. |
 | `entry.frequency` | `23` | Entry spring frequency in radians per second. |
 
-`pan.sizeProfiles` is a nonempty list ordered by increasing `gridCells`. Each profile sets a frequency in radians per
-second and an `influence` that scales the shared spring's offset. The defaults are:
+The plugin blends four spring responses at equally spaced points on the active canvas's percentile scale.
+A block's percentile is the fraction of sampled blocks that are smaller, plus half the fraction with an equal area.
+If the canvas was empty when entered, blocks added during that visit use the 50th percentile, blending the two middle
+responses equally. Each spring has a frequency in radians per second and an `influence` that scales its offset:
 
-| `gridCells` | `frequency` | `influence` |
+| Percentile | Frequency (rad/s) | Influence |
 | ---: | ---: | ---: |
-| 80 | 26 | 0.22 |
-| 200 | 21 | 0.35 |
-| 500 | 17 | 0.5 |
-| 900 | 13 | 0.64 |
+| 0% | 26 | 0.22 |
+| 33⅓% | 21 | 0.35 |
+| 66⅔% | 17 | 0.5 |
+| 100% | 13 | 0.64 |

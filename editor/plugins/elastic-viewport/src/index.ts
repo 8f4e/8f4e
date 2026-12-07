@@ -5,6 +5,7 @@ import type {
 	EditorPlugin,
 	ProjectLevel,
 } from '@8f4e/editor-core';
+import { type AreaRank, createAreaRanking } from './area-ranking';
 import { createEntryMotion } from './entry-motion';
 import {
 	type ElasticViewportPluginOptions,
@@ -17,9 +18,15 @@ export type {
 	ElasticViewportEntryOptions,
 	ElasticViewportPanOptions,
 	ElasticViewportPluginOptions,
-	ElasticViewportSizeProfile,
 	ElasticViewportSpringOptions,
 } from './options';
+
+const PAN_SPRING_PROFILES = [
+	{ frequency: 26, influence: 0.22 },
+	{ frequency: 21, influence: 0.35 },
+	{ frequency: 17, influence: 0.5 },
+	{ frequency: 13, influence: 0.64 },
+] as const;
 
 interface SpringBlend {
 	gridCells: number;
@@ -27,6 +34,10 @@ interface SpringBlend {
 	to: ViewportSpring;
 	fromWeight: number;
 	toWeight: number;
+}
+
+function blockArea(block: EditorCodeBlock, cellArea: number): number {
+	return (block.width * block.height) / cellArea;
 }
 
 function createPositionEffect(options: ResolvedElasticViewportOptions) {
@@ -38,16 +49,17 @@ function createPositionEffect(options: ResolvedElasticViewportOptions) {
 		spring: springOptions,
 		entry: entryOptions,
 	} = options;
-	const { sizeProfiles, maxOffsetPixels } = pan;
+	const { maxOffsetPixels } = pan;
 	const maxCameraStepSquared = maxCameraStepPixels ** 2;
-	const reach = Math.ceil(maxOffsetPixels * Math.max(...sizeProfiles.map(profile => profile.influence)));
+	const reach = Math.ceil(maxOffsetPixels * Math.max(...PAN_SPRING_PROFILES.map(profile => profile.influence)));
 	// Keep shared responses current so blocks can start using them as soon as they approach the viewport.
-	const springProfiles = sizeProfiles.map(profile => ({
+	const springProfiles = PAN_SPRING_PROFILES.map(profile => ({
 		...profile,
 		spring: createViewportSpring(),
 		advance: createViewportSpringSolver(profile.frequency, maxOffsetPixels, springOptions),
 	}));
-	const blendsByBlock = new WeakMap<EditorCodeBlock, SpringBlend>();
+	let blendsByBlock = new WeakMap<EditorCodeBlock, SpringBlend>();
+	let preparedRank: AreaRank | undefined;
 	const entry = createEntryMotion(entryOptions, springOptions);
 	let previousLevel: ProjectLevel | undefined;
 	let previousTime: number | undefined;
@@ -71,16 +83,21 @@ function createPositionEffect(options: ResolvedElasticViewportOptions) {
 		pendingCameraChange = source === 'pan' && pendingCameraChange !== 'jump' ? 'pan' : 'jump';
 	};
 
-	const prepareBlends = (blocks: readonly EditorCodeBlock[], cellArea: number) => {
+	const prepareBlends = (blocks: readonly EditorCodeBlock[], cellArea: number, rank: AreaRank | undefined) => {
+		if (rank !== preparedRank) {
+			preparedRank = rank;
+			blendsByBlock = new WeakMap();
+		}
 		for (const block of blocks) {
-			const gridCells = (block.width * block.height) / cellArea;
+			const gridCells = blockArea(block, cellArea);
 			if (blendsByBlock.get(block)?.gridCells === gridCells) continue;
-			let upper = 0;
-			while (upper < springProfiles.length - 1 && gridCells > springProfiles[upper].gridCells) upper++;
-			const lower = Math.max(0, upper - 1);
+			// With no blocks at the start of this visit, blend the middle two springs equally.
+			const profilePosition = (rank?.(gridCells) ?? 0.5) * (springProfiles.length - 1);
+			const lower = Math.floor(profilePosition);
+			const upper = Math.ceil(profilePosition);
 			const from = springProfiles[lower];
 			const to = springProfiles[upper];
-			const mix = upper === lower ? 0 : Math.min(1, (gridCells - from.gridCells) / (to.gridCells - from.gridCells));
+			const mix = profilePosition - lower;
 			blendsByBlock.set(block, {
 				gridCells,
 				from: from.spring,
@@ -181,17 +198,51 @@ export function createElasticViewportPlugin(options: ElasticViewportPluginOption
 		id: 'elastic-viewport',
 		setup: ({ store, events, renderRegistry }) => {
 			const state = store.getState();
+			const { project, viewport } = state;
 			const { effect, prepareBlends, onViewportChanged } = createPositionEffect(tuning);
-			const refresh = ({ codeBlocks }: { codeBlocks: readonly EditorCodeBlock[] }) => {
-				const { vGrid, hGrid } = state.viewport;
-				prepareBlends(codeBlocks, Math.max(1, vGrid * hGrid));
+			let settledRoot = project.rootLevel;
+			let rankedLevel: ProjectLevel | undefined;
+			let rank: AreaRank | undefined;
+			const refresh = (level: ProjectLevel, codeBlocks: readonly EditorCodeBlock[]) => {
+				const cellArea = viewport.vGrid * viewport.hGrid;
+				if (cellArea <= 0) return;
+				const startsVisit = level !== rankedLevel;
+				if (startsVisit) {
+					rankedLevel = level;
+					rank = createAreaRanking(level.blocks.map(block => blockArea(block, cellArea)));
+				}
+				prepareBlends(startsVisit ? level.blocks : codeBlocks, cellArea, rank);
 			};
-			refresh({ codeBlocks: state.project.activeLevel.blocks });
-			events.on('codeBlockLayoutsChanged', refresh);
+			const onLayoutsChanged = ({
+				level,
+				codeBlocks,
+			}: {
+				level: ProjectLevel;
+				codeBlocks: readonly EditorCodeBlock[];
+			}) => {
+				// Project replacement and history restoration publish their completed change after layout settles.
+				if (project.rootLevel === settledRoot && level === project.activeLevel) refresh(level, codeBlocks);
+			};
+			const onProjectChange = () => {
+				const { rootLevel, activeLevel } = project;
+				if (rootLevel === settledRoot) return;
+				// History reconstruction either keeps the same logical level or falls back from a group to root.
+				const restoreKeptView =
+					state.projectChange.kind === 'restore' &&
+					rankedLevel !== undefined &&
+					(rankedLevel === settledRoot) === (activeLevel === rootLevel);
+				if (restoreKeptView) rankedLevel = activeLevel;
+				settledRoot = rootLevel;
+				refresh(activeLevel, activeLevel.blocks);
+			};
+			refresh(project.activeLevel, project.activeLevel.blocks);
+			store.subscribe('projectChange', onProjectChange);
+			events.on('codeBlockLayoutsChanged', onLayoutsChanged);
 			events.on('viewportChanged', onViewportChanged);
 			const unregister = renderRegistry.registerCodeBlockPositionEffect(effect);
 			return () => {
-				events.off('codeBlockLayoutsChanged', refresh);
+				store.unsubscribe('projectChange', onProjectChange);
+				events.off('codeBlockLayoutsChanged', onLayoutsChanged);
 				events.off('viewportChanged', onViewportChanged);
 				unregister();
 			};
