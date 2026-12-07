@@ -42,11 +42,11 @@
 	"homepage": "https://github.com/8f4e/8f4e#readme",
 	"dependencies": {
 		"playwright": "1.65.1",
-		"sharp": "0.35.5",
+		"sharp": "0.35.6",
 		"vite": "7.3.8"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.6.8",
+		"@biomejs/biome": "2.6.9",
 		"@types/node": "24.13.2",
 		"typescript": "6.0.3",
 		"vitest": "4.1.12"
