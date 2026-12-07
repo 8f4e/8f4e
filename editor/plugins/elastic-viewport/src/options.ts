@@ -20,7 +20,7 @@ export interface ElasticViewportSpringOptions {
 export interface ElasticViewportPanOptions {
 	/** Maximum unscaled pan spring displacement in pixels. Default: 48. */
 	readonly maxOffsetPixels?: number;
-	/** Replaces the default profiles. Profiles must be ordered by strictly increasing grid-cell area. */
+	/** Overrides project-relative classification with fixed profiles ordered by strictly increasing grid-cell area. */
 	readonly sizeProfiles?: readonly [ElasticViewportSizeProfile, ...ElasticViewportSizeProfile[]];
 }
 

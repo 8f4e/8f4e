@@ -75,4 +75,6 @@ export interface EditorLayoutRegistry {
 	createContribution: (options?: { order?: number }) => EditorLayoutContribution;
 	/** Subscribe to either or both layout phases, including the current visible blocks immediately. */
 	subscribe: (subscription: CodeBlockLayoutSubscription) => () => void;
+	/** Request settled geometry for project blocks, including inactive levels. Requires an installed grid to settle synchronously. */
+	refreshBlocks: (blocks: readonly EditorCodeBlock[]) => void;
 }

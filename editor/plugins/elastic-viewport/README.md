@@ -4,10 +4,12 @@
 while panning. Install it through the editor's regular plugin list. The host supplies a function that reports its current
 reduced-motion preference; the plugin does not access the DOM or register input handlers.
 
-Blocks already in view start moving with the viewport right away, then catch up and overshoot slightly. The plugin blends spring
-responses by displayed grid-cell area: small blocks lag less and catch up sooner, while large blocks feel heavier.
-Blocks with the same area share the same response. The plugin prepares the blend weights when block layouts settle,
-including after font grid changes. The renderer applies the same offset to a block and its attached decorations.
+Blocks already in view start moving with the viewport right away, then catch up and overshoot slightly. When a project
+opens, the plugin snapshots displayed grid-cell areas separately for the root canvas and each nested group, including
+offscreen blocks. It ranks blocks against their own group's opening sizes: smaller blocks lag less and catch up sooner,
+while larger blocks feel heavier. Equal areas share the same response within a group. Editing, navigating, and undo/redo
+do not rebuild the snapshots. A resized or new block uses its area against the same snapshot when layout settles.
+The renderer applies the same offset to a block and its attached decorations.
 During a manual pan, an entering block can hold just outside the edge until its ordinary elastic position is 96 pixels
 inside by default. Then it springs into view and settles. If the pull stops while the block is still held, it releases
 after a short pause.
@@ -45,8 +47,12 @@ createElasticViewportPlugin({
 | `entry.idleReleaseMs` | `90` | Release a held block once it has gone this long without being pulled farther in. |
 | `entry.frequency` | `23` | Entry spring frequency in radians per second. |
 
-`pan.sizeProfiles` is a nonempty list ordered by increasing `gridCells`. Each profile sets a frequency in radians per
-second and an `influence` that scales the shared spring's offset. The defaults are:
+By default, the plugin blends the four spring responses at equally spaced points on each group's percentile scale.
+A block's percentile is the fraction of opening blocks that are smaller, plus half the fraction with an equal area.
+Groups that are empty at open or created later use the fixed grid-cell thresholds below until the project is reopened.
+Set `pan.sizeProfiles` to a nonempty list ordered by increasing `gridCells` to opt out of relative classification and
+override those thresholds. Each spring has a frequency in radians per second and an `influence` that scales its offset.
+The default springs and fallback thresholds are:
 
 | `gridCells` | `frequency` | `influence` |
 | ---: | ---: | ---: |

@@ -44,8 +44,8 @@ directive-based lazy imports. The renderer loads its initial font before drawing
 lazy chunks.
 
 `@8f4e/editor-plugin-elastic-viewport` is included in the deferred set. During panning, larger blocks visibly lag more
-and take longer to spring back into place without changing logical positions or hit testing. The plugin follows the
-browser's live reduced-motion preference.
+and take longer to spring back into place, based on the opening distribution of block sizes in each group. This doesn't
+change logical positions or hit testing. The plugin follows the browser's live reduced-motion preference.
 The deferred coordinate grid plugin draws dots and labels every 100 editor grid columns and 50 rows. These background
 markers follow the viewport directly, providing a fixed reference for the motion of the blocks.
 The deferred `@8f4e/editor-plugin-s-curve-wires` plugin draws pixelated S-shaped connections with horizontal

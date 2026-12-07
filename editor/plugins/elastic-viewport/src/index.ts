@@ -5,6 +5,7 @@ import type {
 	EditorPlugin,
 	ProjectLevel,
 } from '@8f4e/editor-core';
+import { type AreaRank, createAreaRanking, walkLevelsByOwner } from './area-ranking';
 import { createEntryMotion } from './entry-motion';
 import {
 	type ElasticViewportPluginOptions,
@@ -23,10 +24,15 @@ export type {
 
 interface SpringBlend {
 	gridCells: number;
+	rank: AreaRank | undefined;
 	from: ViewportSpring;
 	to: ViewportSpring;
 	fromWeight: number;
 	toWeight: number;
+}
+
+function blockArea(block: EditorCodeBlock, cellArea: number): number {
+	return (block.width * block.height) / cellArea;
 }
 
 function createPositionEffect(options: ResolvedElasticViewportOptions) {
@@ -71,18 +77,27 @@ function createPositionEffect(options: ResolvedElasticViewportOptions) {
 		pendingCameraChange = source === 'pan' && pendingCameraChange !== 'jump' ? 'pan' : 'jump';
 	};
 
-	const prepareBlends = (blocks: readonly EditorCodeBlock[], cellArea: number) => {
+	const getFixedProfilePosition = (area: number): number => {
+		const upper = springProfiles.findIndex(profile => profile.gridCells >= area);
+		if (upper === -1) return springProfiles.length - 1;
+		if (upper === 0) return 0;
+		const from = springProfiles[upper - 1].gridCells;
+		return upper - 1 + (area - from) / (springProfiles[upper].gridCells - from);
+	};
+	const prepareBlends = (blocks: readonly EditorCodeBlock[], cellArea: number, rank: AreaRank | undefined) => {
 		for (const block of blocks) {
-			const gridCells = (block.width * block.height) / cellArea;
-			if (blendsByBlock.get(block)?.gridCells === gridCells) continue;
-			let upper = 0;
-			while (upper < springProfiles.length - 1 && gridCells > springProfiles[upper].gridCells) upper++;
-			const lower = Math.max(0, upper - 1);
+			const gridCells = blockArea(block, cellArea);
+			const previous = blendsByBlock.get(block);
+			if (previous?.gridCells === gridCells && previous.rank === rank) continue;
+			const profilePosition = rank ? rank(gridCells) * (springProfiles.length - 1) : getFixedProfilePosition(gridCells);
+			const lower = Math.floor(profilePosition);
+			const upper = Math.ceil(profilePosition);
 			const from = springProfiles[lower];
 			const to = springProfiles[upper];
-			const mix = upper === lower ? 0 : Math.min(1, (gridCells - from.gridCells) / (to.gridCells - from.gridCells));
+			const mix = profilePosition - lower;
 			blendsByBlock.set(block, {
 				gridCells,
+				rank,
 				from: from.spring,
 				to: to.spring,
 				fromWeight: (1 - mix) * from.influence,
@@ -177,20 +192,69 @@ function createPositionEffect(options: ResolvedElasticViewportOptions) {
 /** Creates a render-only elastic viewport effect, with motion preference supplied by the host. */
 export function createElasticViewportPlugin(options: ElasticViewportPluginOptions): EditorPlugin {
 	const tuning = resolveElasticViewportOptions(options);
+	const projectRelative = options.pan?.sizeProfiles === undefined;
 	return {
 		id: 'elastic-viewport',
-		setup: ({ store, events, renderRegistry }) => {
+		setup: ({ store, events, layout, renderRegistry }) => {
 			const state = store.getState();
+			const { project, viewport } = state;
 			const { effect, prepareBlends, onViewportChanged } = createPositionEffect(tuning);
-			const refresh = ({ codeBlocks }: { codeBlocks: readonly EditorCodeBlock[] }) => {
-				const { vGrid, hGrid } = state.viewport;
-				prepareBlends(codeBlocks, Math.max(1, vGrid * hGrid));
+			const ranksByOwner = new Map<string, AreaRank>();
+			const ranksByLevel = new WeakMap<ProjectLevel, AreaRank>();
+			let snapshotPending = false;
+			const refresh = ({ level, codeBlocks }: { level: ProjectLevel; codeBlocks: readonly EditorCodeBlock[] }) => {
+				prepareBlends(codeBlocks, Math.max(1, viewport.vGrid * viewport.hGrid), ranksByLevel.get(level));
 			};
-			refresh({ codeBlocks: state.project.activeLevel.blocks });
+			const refreshActive = () => refresh({ level: project.activeLevel, codeBlocks: project.activeLevel.blocks });
+			const takeSnapshot = () => {
+				if (!snapshotPending || viewport.vGrid <= 0 || viewport.hGrid <= 0) return;
+				snapshotPending = false;
+				const levels = [...walkLevelsByOwner(project.rootLevel)];
+				// Only the active level is guaranteed to have settled on the current grid.
+				layout.refreshBlocks(levels.flatMap(([, level]) => (level === project.activeLevel ? [] : level.blocks)));
+				const cellArea = viewport.vGrid * viewport.hGrid;
+				ranksByOwner.clear();
+				for (const [owner, level] of levels) {
+					const rank = createAreaRanking(level.blocks.map(block => blockArea(block, cellArea)));
+					if (!rank) continue;
+					ranksByOwner.set(owner, rank);
+					ranksByLevel.set(level, rank);
+				}
+				refreshActive();
+			};
+			const cancelPendingSnapshot = () => {
+				snapshotPending = false;
+			};
+			const onProjectChange = () => {
+				if (state.projectChange.kind === 'replace') {
+					snapshotPending = true;
+					takeSnapshot();
+				} else if (state.projectChange.kind === 'restore' && !snapshotPending) {
+					// Undo/redo creates new level objects, but does not open a new project.
+					for (const [owner, level] of walkLevelsByOwner(project.rootLevel)) {
+						const rank = ranksByOwner.get(owner);
+						if (rank) ranksByLevel.set(level, rank);
+					}
+					refreshActive();
+				}
+			};
+			if (projectRelative) {
+				snapshotPending = state.projectChange.revision > 0;
+				takeSnapshot();
+				store.subscribe('projectChange', onProjectChange);
+				events.on('projectWillReplace', cancelPendingSnapshot);
+				events.on('gridSizeChanged', takeSnapshot);
+			}
+			refreshActive();
 			events.on('codeBlockLayoutsChanged', refresh);
 			events.on('viewportChanged', onViewportChanged);
 			const unregister = renderRegistry.registerCodeBlockPositionEffect(effect);
 			return () => {
+				if (projectRelative) {
+					store.unsubscribe('projectChange', onProjectChange);
+					events.off('projectWillReplace', cancelPendingSnapshot);
+					events.off('gridSizeChanged', takeSnapshot);
+				}
 				events.off('codeBlockLayoutsChanged', refresh);
 				events.off('viewportChanged', onViewportChanged);
 				unregister();
