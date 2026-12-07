@@ -4,7 +4,7 @@ import { createDefaultEditorPlugins } from '@8f4e/editor-default';
 import type {} from '@vitest/browser-playwright';
 import { Engine } from 'glugglugglug';
 import { expect, test, vi } from 'vitest';
-import { cdp } from 'vitest/browser';
+import { cdp, userEvent } from 'vitest/browser';
 
 const source = `8f4e/v1
 constants env
@@ -53,6 +53,36 @@ noteEnd
 `
 );
 
+async function initGroupEditor(canvas: HTMLCanvasElement, projectSource: string) {
+	let editor: Editor;
+	let context!: EditorPluginContext;
+	const plugins = createDefaultEditorPlugins({
+		canvas,
+		storage: { getItem: () => null, setItem: () => {} } as Storage,
+		storageKey: 'enter-group-button-test',
+		renderFrame: () => editor.renderFrame(),
+		getMemory: () => null,
+		writeMemory: () => {},
+		getCodeBuffer: () => new Uint8Array(),
+		getAssertionSites: () => undefined,
+	});
+	editor = await initEditor(canvas, {
+		renderer: new Engine(canvas),
+		initialProject: parseProjectSource(projectSource),
+		plugins: [
+			...plugins,
+			{
+				id: 'test-context',
+				setup: services => {
+					context = services;
+					return () => {};
+				},
+			},
+		],
+	});
+	return { editor, context };
+}
+
 test.each([
 	{ touch: false, light: false },
 	{ touch: true, light: false },
@@ -66,32 +96,8 @@ test.each([
 	canvas.style.outline = 'none';
 	document.body.append(canvas);
 	let editor: Editor | undefined;
-	let context!: EditorPluginContext;
 	try {
-		const plugins = createDefaultEditorPlugins({
-			canvas,
-			storage: { getItem: () => null, setItem: () => {} } as Storage,
-			storageKey: 'enter-group-button-test',
-			renderFrame: () => editor!.renderFrame(),
-			getMemory: () => null,
-			writeMemory: () => {},
-			getCodeBuffer: () => new Uint8Array(),
-			getAssertionSites: () => undefined,
-		});
-		const instance = await initEditor(canvas, {
-			renderer: new Engine(canvas),
-			initialProject: parseProjectSource(light ? lightSource : source),
-			plugins: [
-				...plugins,
-				{
-					id: 'test-context',
-					setup: services => {
-						context = services;
-						return () => {};
-					},
-				},
-			],
-		});
+		const { editor: instance, context } = await initGroupEditor(canvas, light ? lightSource : source);
 		editor = instance;
 		instance.pauseRendering();
 		await vi.dynamicImportSettled();
@@ -161,5 +167,66 @@ test.each([
 		editor?.dispose();
 		canvas.remove();
 		if (touch) await input.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+	}
+});
+
+test.each(['view', 'edit'] as const)('opens a keyboard-focused group button in %s mode', async mode => {
+	const canvas = document.createElement('canvas');
+	canvas.width = 720;
+	canvas.height = 320;
+	canvas.style.outline = 'none';
+	document.body.append(canvas);
+	let editor: Editor | undefined;
+	try {
+		const { editor: instance, context } = await initGroupEditor(canvas, source);
+		editor = instance;
+		instance.pauseRendering();
+		await vi.dynamicImportSettled();
+		const state = instance.state;
+		const root = state.project.activeLevel;
+		const group = root.blocks.find(block => block.name === 'audio')!;
+		await expect.poll(() => group.gaps[0]?.focusTarget).toBeDefined();
+		const revision = state.projectChange.revision;
+		if (mode === 'edit') {
+			canvas.focus();
+			await userEvent.keyboard('e');
+			await expect.poll(() => state.loadingIndicators.find(item => item.id === 'text-editing')?.status).toBe('done');
+		}
+		expect(state.editorMode).toBe(mode);
+		state.viewport.x = 0;
+		state.viewport.y = 0;
+		const { vGrid, hGrid } = state.viewport;
+		await userEvent.click(canvas, { position: { x: group.x + 2 * vGrid, y: group.y + hGrid / 2 } });
+		expect(root.selectedBlock).toBe(group);
+		expect(group.focus).toMatchObject({ kind: 'source', row: 0 });
+
+		await userEvent.keyboard('{ArrowDown}');
+		expect(group.focus).toMatchObject({ kind: 'gap', focusTarget: group.gaps[0].focusTarget });
+		await userEvent.keyboard('{Escape}');
+		expect(group.focus).toMatchObject({ kind: 'source', row: 0 });
+		expect(state.editorMode).toBe(mode);
+		await userEvent.keyboard('{ArrowDown}');
+		expect(group.focus).toMatchObject({ kind: 'gap', focusTarget: group.gaps[0].focusTarget });
+		expect(state.project.activeLevel).toBe(root);
+
+		if (mode === 'edit') {
+			context.store.set('loadingIndicators', []);
+			const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+			try {
+				instance.renderFrame();
+			} finally {
+				now.mockRestore();
+			}
+			await expect(canvas).toMatchScreenshot('enter-group-button-focused');
+		}
+
+		await userEvent.keyboard('{Enter}');
+		expect(state.project.activeLevel).toBe(group.childLevel);
+		expect(state.project.activeLevel.blocks.some(block => block.name === 'voices')).toBe(true);
+		expect(state.projectChange.revision).toBe(revision);
+		expect(state.editorMode).toBe(mode);
+	} finally {
+		editor?.dispose();
+		canvas.remove();
 	}
 });

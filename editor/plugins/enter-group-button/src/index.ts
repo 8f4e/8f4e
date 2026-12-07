@@ -1,6 +1,11 @@
 import type { EditorPlugin } from '@8f4e/editor-core';
 import { PALETTE_INDICES, type PaletteConfig, resolvePalette } from '@8f4e/editor-palette';
-import type { CodeBlockPointerDownEvent, EditorCodeBlock, InternalPointerEvent } from '@8f4e/editor-state-types';
+import type {
+	CodeBlockPointerDownEvent,
+	EditorCodeBlock,
+	FocusedGapKeyDownEvent,
+	InternalPointerEvent,
+} from '@8f4e/editor-state-types';
 import { INPUT_LAYERS } from '@8f4e/editor-state-types';
 import { type GlyphIds, textToGlyphIds } from '@8f4e/web-ui';
 
@@ -44,6 +49,7 @@ export const enterGroupButtonPlugin: EditorPlugin = {
 		updateShadowColor();
 		store.subscribe('editorConfig.color', updateShadowColor);
 		const buttons = new WeakMap<EditorCodeBlock, ButtonBounds>();
+		const focusTarget = Symbol('enter-group-button');
 		const contribution = layout.createContribution();
 		const unsubscribeLayout = layout.subscribe({
 			request: ({ codeBlock }) => {
@@ -53,7 +59,7 @@ export const enterGroupButtonPlugin: EditorPlugin = {
 					return;
 				}
 				contribution.update(codeBlock, {
-					gaps: [{ sourceLineIndex: 0, heightInRows: RESERVED_ROWS }],
+					gaps: [{ sourceLineIndex: 0, heightInRows: RESERVED_ROWS, focusTarget }],
 				});
 			},
 			settled: ({ codeBlock, state }) => {
@@ -124,6 +130,17 @@ export const enterGroupButtonPlugin: EditorPlugin = {
 			if (pressedBlock) event.stopPropagation = true;
 			reset();
 		};
+		const onFocusedGapKeyDown = (event: FocusedGapKeyDownEvent) => {
+			if (event.focusTarget !== focusTarget || !buttons.has(event.codeBlock)) return;
+			if (state.dialogStack.length || state.contextMenu.open) return;
+			if (event.key === 'Escape') {
+				event.leaveFocus();
+			} else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+				event.leaveFocus(event.key === 'ArrowUp' ? 'up' : 'down');
+			} else if (event.key === 'Enter' && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+				events.dispatch('openProjectGroup', { codeBlock: event.codeBlock });
+			}
+		};
 
 		const removeDrawer = renderRegistry.registerCodeBlockDrawer(({ draw, codeBlock }) => {
 			const button = buttons.get(codeBlock);
@@ -143,6 +160,7 @@ export const enterGroupButtonPlugin: EditorPlugin = {
 		events.on('pointermove', onPointerMove, inputLayer);
 		events.on('pointerup', onPointerUp, inputLayer);
 		events.on('pointercancel', onPointerCancel, inputLayer);
+		events.on('focusedGapKeyDown', onFocusedGapKeyDown);
 		store.subscribe('project.activeLevel.blocks', onActiveBlocksChanged);
 		store.subscribe('dialogStack', reset);
 		store.subscribe('contextMenu.open', reset);
@@ -151,6 +169,7 @@ export const enterGroupButtonPlugin: EditorPlugin = {
 			events.off('pointermove', onPointerMove);
 			events.off('pointerup', onPointerUp);
 			events.off('pointercancel', onPointerCancel);
+			events.off('focusedGapKeyDown', onFocusedGapKeyDown);
 			store.unsubscribe('project.activeLevel.blocks', onActiveBlocksChanged);
 			store.unsubscribe('dialogStack', reset);
 			store.unsubscribe('contextMenu.open', reset);
