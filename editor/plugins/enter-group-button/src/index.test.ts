@@ -1,7 +1,13 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
-import { setGridSize, setSourceCaret, updateViewport } from '@8f4e/editor-state';
+import {
+	dispatchFocusedGapKeyDown,
+	setGridSize,
+	setSourceCaret,
+	tryEnterGapFocus,
+	updateViewport,
+} from '@8f4e/editor-state';
 import type { CodeBlockPointerDownEvent, EditorCodeBlock, InternalPointerEvent } from '@8f4e/editor-state-types';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { textToGlyphIds } from '@8f4e/web-ui';
@@ -82,6 +88,8 @@ function setup() {
 		events.dispatch('pointerup', event);
 		return event;
 	};
+	const keydown = (key: string, shiftKey = false) =>
+		dispatchFocusedGapKeyDown(store, events, { key, altKey: false, ctrlKey: false, metaKey: false, shiftKey });
 	return {
 		store,
 		state,
@@ -97,6 +105,7 @@ function setup() {
 		press,
 		release,
 		pointer,
+		keydown,
 		uninstall,
 	};
 }
@@ -161,6 +170,48 @@ it('softens only the shadow when switching to a light palette', () => {
 	expect(buttonColors()).toEqual([selectionSurface, inkAlpha30, inkAlpha30, selectionInk]);
 	test.store.set('editorConfig.color', {});
 	expect(buttonColors()).toEqual([selectionSurface, black, black, selectionInk]);
+});
+
+it('focuses the button from the group header and opens the group on Enter without editing source', () => {
+	const test = setup();
+	const { block, store, state } = test;
+	const revision = state.projectChange.revision;
+	store.set('project.activeLevel.selectedBlock', block);
+	setSourceCaret(store, 0, 3);
+	expect(test.keydown('Enter')).toBe(false);
+	expect(test.openGroup).not.toHaveBeenCalled();
+
+	const { focusTarget } = block.gaps[0];
+	expect(typeof focusTarget).toBe('symbol');
+	expect(tryEnterGapFocus(store, block, 'down')).toBe(true);
+	setGridSize(state, test.events, { vGrid: 7, hGrid: 14 });
+	expect(block.focus).toMatchObject({ kind: 'gap', focusTarget, visualColumn: 3 });
+	expect(test.keydown('Enter', true)).toBe(true);
+	expect(test.openGroup).not.toHaveBeenCalled();
+	expect(test.keydown('Enter')).toBe(true);
+	expect(test.openGroup).toHaveBeenCalledExactlyOnceWith({ codeBlock: block });
+	expect(state.project.activeLevel).toBe(block.childLevel);
+	expect(state.projectChange.revision).toBe(revision);
+});
+
+it.each(['ArrowUp', 'Escape'])('returns keyboard focus to the group header with %s', key => {
+	const test = setup();
+	test.store.set('project.activeLevel.selectedBlock', test.block);
+	setSourceCaret(test.store, 0, 3);
+	expect(tryEnterGapFocus(test.store, test.block, 'down')).toBe(true);
+	expect(test.keydown(key)).toBe(true);
+	expect(test.block.focus).toMatchObject({ kind: 'source', row: 0, col: 3 });
+	expect(test.openGroup).not.toHaveBeenCalled();
+});
+
+it('does not open a focused group behind a dialog', () => {
+	const test = setup();
+	test.store.set('project.activeLevel.selectedBlock', test.block);
+	setSourceCaret(test.store, 0, 3);
+	expect(tryEnterGapFocus(test.store, test.block, 'down')).toBe(true);
+	test.events.dispatch('addDialog', { id: 'modal', title: 'Modal', text: 'Please wait', buttons: [] });
+	expect(test.keydown('Enter')).toBe(true);
+	expect(test.openGroup).not.toHaveBeenCalled();
 });
 
 it('claims the button press and dispatches openProjectGroup on release inside', () => {
@@ -285,8 +336,12 @@ it('cancels the button press when a context menu opens, even if it closes before
 
 it('removes drawing, layout contributions, and input handlers on disposal', () => {
 	const test = setup();
+	test.store.set('project.activeLevel.selectedBlock', test.block);
+	setSourceCaret(test.store, 0, 3);
+	expect(tryEnterGapFocus(test.store, test.block, 'down')).toBe(true);
 	test.press();
 	test.uninstall();
+	expect(test.block.focus).toMatchObject({ kind: 'source', row: 0, col: 3 });
 	expect(test.block.height).toBe(test.height);
 	expect(test.block.gaps.length).toBe(0);
 	test.render();
