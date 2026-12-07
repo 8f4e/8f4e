@@ -1,6 +1,6 @@
 # Introduction to 8f4e
 
-8f4e is a stack oriented programming language with a visual code editor that I created to perform generative music at algorave events.
+8f4e is a stack oriented programming language with a spatial code editor that I created to perform generative music at algorave events.
 
 Its primary target is the WebAssembly virtual machine, as I wanted an efficient yet portable tool for real time audio signal generation and processing.
 

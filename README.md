@@ -1,6 +1,6 @@
 # 8f4e 
 
-8f4e is a stack oriented programming language and live code editor that I created to perform generative music at algorave events. This monorepo contains the compiler, specialised runtimes, and the code of a browser-based visual code editor I designed specifically for the 8f4e language.
+8f4e is a stack oriented programming language and live code editor that I created to perform generative music at algorave events. This monorepo contains the compiler, specialised runtimes, and the code of a browser-based spatial code editor I designed specifically for the 8f4e language.
 The editor and runtime stack follows a REPL-style coding loop (edit, compile/evaluate, and observe output), but it is UI-driven rather than a terminal prompt workflow.
 
 More details about the language design and documentation can be found at [./docs/README.md](./docs/README.md)
