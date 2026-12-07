@@ -36,7 +36,7 @@ noteEnd
 
 entry main
 module source
-; @pos 158 0
+; @pos 158 9
 ; @home left
 
 ; Declare an integer
@@ -71,7 +71,7 @@ store
 
 moduleEnd
 module endpoint
-; @pos 235 0
+; @pos 235 8
 int* pointer &relay:memory
 
 ; The address stored in
