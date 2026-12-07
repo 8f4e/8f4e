@@ -47,16 +47,14 @@ createElasticViewportPlugin({
 | `entry.idleReleaseMs` | `90` | Release a held block once it has gone this long without being pulled farther in. |
 | `entry.frequency` | `23` | Entry spring frequency in radians per second. |
 
-By default, the plugin blends the four spring responses at equally spaced points on each group's percentile scale.
+The plugin blends four spring responses at equally spaced points on each group's percentile scale.
 A block's percentile is the fraction of opening blocks that are smaller, plus half the fraction with an equal area.
-Groups that are empty at open or created later use the fixed grid-cell thresholds below until the project is reopened.
-Set `pan.sizeProfiles` to a nonempty list ordered by increasing `gridCells` to opt out of relative classification and
-override those thresholds. Each spring has a frequency in radians per second and an `influence` that scales its offset.
-The default springs and fallback thresholds are:
+Groups that are empty at open or created later use the 50th percentile until the project is reopened, blending the
+two middle responses equally. Each spring has a frequency in radians per second and an `influence` that scales its offset:
 
-| `gridCells` | `frequency` | `influence` |
+| Percentile | Frequency (rad/s) | Influence |
 | ---: | ---: | ---: |
-| 80 | 26 | 0.22 |
-| 200 | 21 | 0.35 |
-| 500 | 17 | 0.5 |
-| 900 | 13 | 0.64 |
+| 0% | 26 | 0.22 |
+| 33⅓% | 21 | 0.35 |
+| 66⅔% | 17 | 0.5 |
+| 100% | 13 | 0.64 |

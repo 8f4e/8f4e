@@ -4,36 +4,24 @@ import initState, { EMPTY_DEFAULT_PROJECT, setGridSize, updateViewport } from '@
 import { createMockCodeBlock, createMockViewport, TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import { createEditorRenderRegistry } from '@8f4e/web-ui';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createElasticViewportPlugin, type ElasticViewportPluginOptions } from './index';
+import { createElasticViewportPlugin } from './index';
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
 	while (cleanups.length) cleanups.pop()?.();
 });
 
-// Test the spring mechanics independently of the size distribution in the fixture.
-const FIXED_SIZE_PROFILES = [
-	{ gridCells: 80, frequency: 26, influence: 0.22 },
-	{ gridCells: 200, frequency: 21, influence: 0.35 },
-	{ gridCells: 500, frequency: 17, influence: 0.5 },
-	{ gridCells: 900, frequency: 13, influence: 0.64 },
-] as const;
-
-const createFixedSizePlugin = (options?: Partial<ElasticViewportPluginOptions>) =>
-	createElasticViewportPlugin({
-		prefersReducedMotion: () => false,
-		pan: { sizeProfiles: FIXED_SIZE_PROFILES },
-		...options,
-	});
-
-function setup(
-	plugin: EditorPlugin = createFixedSizePlugin(),
-	{
-		blocks,
-		project,
-		withGrid = true,
-	}: { blocks?: EditorCodeBlock[]; project?: typeof EMPTY_DEFAULT_PROJECT; withGrid?: boolean } = {}
-) {
+function setup({
+	plugin = createElasticViewportPlugin({ prefersReducedMotion: () => false }),
+	blocks,
+	project,
+	withGrid = true,
+}: {
+	plugin?: EditorPlugin;
+	blocks?: EditorCodeBlock[];
+	project?: typeof EMPTY_DEFAULT_PROJECT;
+	withGrid?: boolean;
+} = {}) {
 	const emitter = new EventEmitter();
 	const events = { on: emitter.on.bind(emitter), off: emitter.off.bind(emitter), dispatch: emitter.emit.bind(emitter) };
 	const store = initState(events, { callbacks: {} });
@@ -45,9 +33,10 @@ function setup(
 	const large = createMockCodeBlock({ width: 384, height: 224, creationIndex: 1 });
 	if (project) events.dispatch('loadProject', { project });
 	else {
-		state.project.activeLevel.blocks.push(...(blocks ?? [small, large]));
-		// Explicit block fixtures stand in for settled projects already loaded before plugin installation.
-		if (blocks?.length) store.set('projectChange', { revision: 1, kind: 'replace' });
+		const openingBlocks = blocks ?? [small, large];
+		state.project.activeLevel.blocks.push(...openingBlocks);
+		// Nonempty block fixtures stand in for a settled project loaded before plugin installation.
+		if (openingBlocks.length) store.set('projectChange', { revision: 1, kind: 'replace' });
 	}
 	const dispose = plugin.setup({
 		store,
@@ -71,8 +60,6 @@ function setup(
 	return { state, store, events, emitter, small, large, dispose, frame, pan, manualPan, settle };
 }
 
-const createRelativeSizePlugin = () => createElasticViewportPlugin({ prefersReducedMotion: () => false });
-
 const note = (id: number, name: string, rows: number) => ({
 	id,
 	code: [`note ${name}`, ...Array.from({ length: rows - 2 }, () => '; line'), 'noteEnd'],
@@ -86,7 +73,7 @@ describe('project-relative pan size classification', () => {
 			const smaller = Array.from({ length: 3 }, () => block(50, 6));
 			const larger = Array.from({ length: 3 }, () => block(50, 8));
 			const offscreen = includeOutliers ? [block(50, 1, 2000), block(50, 20, 2000)] : [];
-			const { frame, pan } = setup(createRelativeSizePlugin(), { blocks: [...smaller, ...larger, ...offscreen] });
+			const { frame, pan } = setup({ blocks: [...smaller, ...larger, ...offscreen] });
 			frame(0);
 			pan(40);
 			const offset = frame(16)!;
@@ -101,7 +88,7 @@ describe('project-relative pan size classification', () => {
 			createMockCodeBlock({ width: 50 * TEST_GRID_SIZE.vGrid, height: 6 * TEST_GRID_SIZE.hGrid }),
 			createMockCodeBlock({ width: 43 * TEST_GRID_SIZE.vGrid, height: 7 * TEST_GRID_SIZE.hGrid }),
 		];
-		const { frame, pan } = setup(createRelativeSizePlugin(), { blocks });
+		const { frame, pan } = setup({ blocks });
 		frame(0);
 		pan(40);
 		const offset = frame(16)!;
@@ -112,7 +99,7 @@ describe('project-relative pan size classification', () => {
 		const first = note(0, 'first', 8);
 		const second = note(1, 'second', 10);
 		const resized = note(1, 'second', 3);
-		const { store, state, events, frame, pan } = setup(createRelativeSizePlugin(), {
+		const { store, state, events, frame, pan } = setup({
 			project: { ...EMPTY_DEFAULT_PROJECT, notes: [first, second] },
 		});
 		const findBlock = (name: string) => state.project.activeLevel.blocks.find(block => block.name === name)!;
@@ -135,7 +122,7 @@ describe('project-relative pan size classification', () => {
 	});
 
 	it('takes the opening snapshot when the first grid arrives and keeps it through later grid changes', () => {
-		const { store, state, events, frame, pan } = setup(createRelativeSizePlugin(), { blocks: [], withGrid: false });
+		const { store, state, events, frame, pan } = setup({ blocks: [], withGrid: false });
 		events.dispatch('loadProject', {
 			project: { ...EMPTY_DEFAULT_PROJECT, notes: [note(0, 'first', 8), note(1, 'second', 10)] },
 		});
@@ -158,7 +145,7 @@ describe('project-relative pan size classification', () => {
 	});
 
 	it('takes a separate snapshot for each group at project open, before its first visit', () => {
-		const { store, state, events, frame, pan } = setup(createRelativeSizePlugin(), { blocks: [] });
+		const { store, state, events, frame, pan } = setup({ blocks: [] });
 		events.dispatch('loadProject', {
 			project: {
 				...EMPTY_DEFAULT_PROJECT,
@@ -196,6 +183,43 @@ describe('project-relative pan size classification', () => {
 		expect(offset(first)).toEqual({ x: 13, y: 0 });
 		expect(offset(second)).toEqual({ x: 9, y: 0 });
 	});
+
+	it.each(['empty at open', 'created after open'] as const)('uses the midpoint for a group %s', timing => {
+		const groupSource = ['group audio', 'groupEnd'];
+		const emptyGroup = {
+			...EMPTY_DEFAULT_PROJECT,
+			type: 'group' as const,
+			id: 0,
+			name: 'audio',
+			code: groupSource,
+			entry: 'main',
+			exposures: [],
+		};
+		const { store, state, events, frame, pan } = setup({
+			project: {
+				...EMPTY_DEFAULT_PROJECT,
+				execution: timing === 'empty at open' ? [emptyGroup] : [],
+			},
+		});
+		const root = state.project.activeLevel;
+		const group =
+			root.blocks.find(block => block.name === 'audio') ??
+			store.projectTransactions.apply({
+				inserts: [{ targetLevel: root, source: { code: groupSource, childLevel: { entries: [], blocks: [] } } }],
+			}).insertedBlocks[0];
+		const { insertedBlocks } = store.projectTransactions.apply({
+			inserts: [
+				{ targetLevel: group.childLevel!, source: note(1, 'short', 3) },
+				{ targetLevel: group.childLevel!, source: note(2, 'tall', 12) },
+			],
+		});
+		expect(insertedBlocks[0].height).toBeLessThan(insertedBlocks[1].height);
+		events.dispatch('openProjectGroup', { codeBlock: group });
+		frame(0);
+		pan(40);
+		const offset = frame(16)!;
+		expect(insertedBlocks.map(block => offset(block)?.x)).toEqual([17, 17]);
+	});
 });
 
 describe('elastic viewport plugin', () => {
@@ -204,19 +228,19 @@ describe('elastic viewport plugin', () => {
 		expect(frame(0)).toBeUndefined();
 		pan(34, -34);
 		const start = frame(16);
-		expect(start?.(small)).toEqual({ x: 7, y: -7 });
-		expect(start?.(large)).toEqual({ x: 19, y: -19 });
+		expect(start?.(small)).toEqual({ x: 11, y: -11 });
+		expect(start?.(large)).toEqual({ x: 18, y: -18 });
 
 		const catchUp = frame(96)!;
 		const { x: smallX, y: smallY } = catchUp(small)!;
 		const { x: largeX, y: largeY } = catchUp(large)!;
 		expect(smallX).toBeGreaterThan(0);
 		expect(smallX).toBeLessThan(largeX);
-		expect(largeX).toBeLessThan(19);
+		expect(largeX).toBeLessThan(18);
 		expect(smallY).toBeLessThan(0);
 		expect(smallY).toBeGreaterThan(largeY);
 
-		const smallOvershoot = frame(166);
+		const smallOvershoot = frame(180);
 		expect(smallOvershoot?.(small)).toEqual({ x: -1, y: 1 });
 		expect(smallOvershoot?.(large)?.x).toBeGreaterThan(0);
 		frame(246);
@@ -253,7 +277,7 @@ describe('elastic viewport plugin', () => {
 		frame(0);
 		pan(120, 120);
 		const offset = frame(16)?.(small);
-		expect(offset).toEqual({ x: 7, y: 7 });
+		expect(offset).toEqual({ x: 11, y: 11 });
 	});
 
 	it('skips distant blocks but keeps offsets for offscreen blocks that could enter view', () => {
@@ -320,7 +344,7 @@ describe('elastic viewport plugin', () => {
 		}
 		pan(20);
 		const offset = frame(300);
-		expect(offset?.(small)).toEqual({ x: 11, y: 0 });
+		expect(offset?.(small)).toEqual({ x: 15, y: 0 });
 		expect(offset?.(largest)).toEqual({ x: 31, y: 0 });
 	});
 
@@ -333,7 +357,7 @@ describe('elastic viewport plugin', () => {
 			pan(40);
 			return frame(16)?.(small)?.x;
 		};
-		expect([sample(80, 64), sample(128, 130), sample(128, 180)]).toEqual([9, 11, 13]);
+		expect([sample(80, 48), sample(80, 64), sample(80, 80)]).toEqual([9, 13, 17]);
 	});
 
 	it('gives equally sized blocks the same lag regardless of their identity', () => {
@@ -346,7 +370,8 @@ describe('elastic viewport plugin', () => {
 		for (const time of [16, 64, 160]) {
 			const offset = frame(time)!;
 			// Copy the first result because the resolver reuses its offset object.
-			const expected = { ...offset(small) };
+			const first = offset(small);
+			const expected = first && { ...first };
 			expect(offset(twin)).toEqual(expected);
 		}
 	});
@@ -356,13 +381,13 @@ describe('elastic viewport plugin', () => {
 		frame(0);
 		pan(40);
 		const offset = frame(16);
-		expect(offset?.(small)).toEqual({ x: 9, y: 0 });
-
-		Object.assign(small, { width: 128, height: 180 });
-		// Drawing only needs the prepared weights, not geometry that is still being settled.
-		expect(offset?.(small)).toEqual({ x: 9, y: 0 });
-		settle(small);
 		expect(offset?.(small)).toEqual({ x: 13, y: 0 });
+
+		Object.assign(small, { width: 144 });
+		// Drawing only needs the prepared weights, not geometry that is still being settled.
+		expect(offset?.(small)).toEqual({ x: 13, y: 0 });
+		settle(small);
+		expect(offset?.(small)).toEqual({ x: 17, y: 0 });
 
 		state.viewport.vGrid *= 2;
 		settle(small);
@@ -395,7 +420,7 @@ describe('elastic viewport plugin', () => {
 		const child = state.project.activeLevel.blocks.find(block => block.name === 'child')!;
 		frame(0);
 		pan(40);
-		expect(frame(16)?.(child)).toEqual({ x: 9, y: 0 });
+		expect(frame(16)?.(child)).toEqual({ x: 17, y: 0 });
 	});
 
 	it.each(['project change', 'font grid change', 'camera jump', 'long frame gap'] as const)(
@@ -425,7 +450,7 @@ describe('elastic viewport plugin', () => {
 			}
 			expect(frame(time)).toBeUndefined();
 			pan(15);
-			expect(frame(time + 16)?.(small)).toEqual({ x: 3, y: 0 });
+			expect(frame(time + 16)?.(small)).toEqual({ x: 5, y: 0 });
 		}
 	);
 
@@ -438,14 +463,16 @@ describe('elastic viewport plugin', () => {
 		expect(frame(32, true)).toBeUndefined();
 		expect(frame(48, true)).toBeUndefined();
 		pan(15);
-		expect(frame(64)?.(small)).toEqual({ x: 3, y: 0 });
+		expect(frame(64)?.(small)).toEqual({ x: 5, y: 0 });
 	});
 
 	it.each(['direct dragging', 'reduced motion'] as const)(
 		'suppresses the effect during and immediately after %s',
 		reason => {
 			let reducedMotion = false;
-			const { state, small, frame, pan } = setup(createFixedSizePlugin({ prefersReducedMotion: () => reducedMotion }));
+			const { state, small, frame, pan } = setup({
+				plugin: createElasticViewportPlugin({ prefersReducedMotion: () => reducedMotion }),
+			});
 			frame(0);
 			pan(40);
 			expect(frame(16)?.(small)).toBeDefined();
@@ -463,7 +490,7 @@ describe('elastic viewport plugin', () => {
 			pan(20);
 			expect(frame(64)).toBeUndefined();
 			pan(15);
-			expect(frame(80)?.(small)).toEqual({ x: 3, y: 0 });
+			expect(frame(80)?.(small)).toEqual({ x: 5, y: 0 });
 		}
 	);
 
@@ -475,30 +502,29 @@ describe('elastic viewport plugin', () => {
 		expect(frame(16)).toBeUndefined();
 	});
 
-	it('uses the configured pan cap and profile for blocks outside the default rendering reach', () => {
-		const profile = { gridCells: 80, frequency: 26, influence: 1 };
-		const panOptions = { maxOffsetPixels: 80, sizeProfiles: [profile] as const };
+	it('uses the configured pan cap for blocks outside the default rendering reach', () => {
+		const panOptions = { maxOffsetPixels: 80 };
 		const plugin = createElasticViewportPlugin({ prefersReducedMotion: () => false, pan: panOptions });
 		// Later edits to the caller's settings do not change the constructed plugin.
 		panOptions.maxOffsetPixels = 24;
-		profile.influence = 0.5;
-		const { state, frame, pan, settle } = setup(plugin);
-		const near = createMockCodeBlock({ x: 120 - 80 - 70, y: 100, width: 80, height: 64 });
-		const beyond = createMockCodeBlock({ x: near.x - 10, y: 100, width: 80, height: 64 });
+		const { state, frame, pan, settle } = setup({ plugin });
+		// Larger than the opening sample, these blocks use the top pan profile.
+		const near = createMockCodeBlock({ x: 120 - 384 - 40, y: 100, width: 384, height: 240 });
+		const beyond = createMockCodeBlock({ x: near.x - 13, y: 100, width: 384, height: 240 });
 		state.project.activeLevel.blocks.push(near, beyond);
 		settle(near, beyond);
 		frame(0);
 		pan(120);
 		const offset = frame(16);
-		expect(offset?.(near)).toEqual({ x: 80, y: 0 });
+		expect(offset?.(near)).toEqual({ x: 51, y: 0 });
 		expect(offset?.(beyond)).toBeUndefined();
 	});
 
 	it('allows a bouncier pan response or critical damping without overshoot', () => {
 		const sample = (dampingRatio: number) => {
-			const { frame, pan, small } = setup(
-				createElasticViewportPlugin({ prefersReducedMotion: () => false, spring: { dampingRatio } })
-			);
+			const { frame, pan, small } = setup({
+				plugin: createElasticViewportPlugin({ prefersReducedMotion: () => false, spring: { dampingRatio } }),
+			});
 			frame(0);
 			pan(48);
 			const offsets = [];
@@ -515,12 +541,12 @@ describe('elastic viewport plugin', () => {
 	});
 
 	it.each(['pull', 'idle'] as const)('releases an entry at the configured %s threshold', reason => {
-		const { state, frame, manualPan, settle } = setup(
-			createElasticViewportPlugin({
+		const { state, frame, manualPan, settle } = setup({
+			plugin: createElasticViewportPlugin({
 				prefersReducedMotion: () => false,
 				entry: { releaseDistancePixels: 24, idleReleaseMs: 32, frequency: 40 },
-			})
-		);
+			}),
+		});
 		const block = createMockCodeBlock({ x: state.viewport.width + 4, y: 100, width: 80, height: 64 });
 		state.project.activeLevel.blocks.push(block);
 		settle(block);
@@ -530,7 +556,7 @@ describe('elastic viewport plugin', () => {
 		manualPan(12);
 		expect(visibleDepth(16)).toBe(0);
 		if (reason === 'pull') {
-			manualPan(25);
+			manualPan(32);
 			expect(visibleDepth(32)).toBeGreaterThan(0);
 		} else {
 			expect(visibleDepth(47)).toBe(0);
@@ -540,9 +566,13 @@ describe('elastic viewport plugin', () => {
 	});
 
 	it('applies the configured camera-step and frame-gap guards independently', () => {
-		const { frame, pan, small } = setup(
-			createElasticViewportPlugin({ prefersReducedMotion: () => false, maxCameraStepPixels: 55, maxFrameGapMs: 45 })
-		);
+		const { frame, pan, small } = setup({
+			plugin: createElasticViewportPlugin({
+				prefersReducedMotion: () => false,
+				maxCameraStepPixels: 55,
+				maxFrameGapMs: 45,
+			}),
+		});
 		frame(0);
 		pan(55);
 		expect(frame(16)?.(small)?.x).toBeGreaterThan(0);
@@ -555,15 +585,15 @@ describe('elastic viewport plugin', () => {
 	});
 
 	it('owns isolated state per installation and unregisters drawing and layout notifications on disposal', () => {
-		const plugin = createFixedSizePlugin();
-		const first = setup(plugin);
-		const second = setup(plugin);
+		const plugin = createElasticViewportPlugin({ prefersReducedMotion: () => false });
+		const first = setup({ plugin });
+		const second = setup({ plugin });
 		first.frame(0);
 		second.frame(0);
 		first.pan(40);
 		second.pan(-20);
-		expect(first.frame(16)?.(first.small)).toEqual({ x: 9, y: 0 });
-		expect(second.frame(16)?.(second.small)).toEqual({ x: -4, y: 0 });
+		expect(first.frame(16)?.(first.small)).toEqual({ x: 13, y: 0 });
+		expect(second.frame(16)?.(second.small)).toEqual({ x: -6, y: 0 });
 
 		const listeners = first.emitter.listenerCount('codeBlockLayoutsChanged');
 		first.dispose();

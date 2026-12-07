@@ -18,9 +18,15 @@ export type {
 	ElasticViewportEntryOptions,
 	ElasticViewportPanOptions,
 	ElasticViewportPluginOptions,
-	ElasticViewportSizeProfile,
 	ElasticViewportSpringOptions,
 } from './options';
+
+const PAN_SPRING_PROFILES = [
+	{ frequency: 26, influence: 0.22 },
+	{ frequency: 21, influence: 0.35 },
+	{ frequency: 17, influence: 0.5 },
+	{ frequency: 13, influence: 0.64 },
+] as const;
 
 interface SpringBlend {
 	gridCells: number;
@@ -44,11 +50,11 @@ function createPositionEffect(options: ResolvedElasticViewportOptions) {
 		spring: springOptions,
 		entry: entryOptions,
 	} = options;
-	const { sizeProfiles, maxOffsetPixels } = pan;
+	const { maxOffsetPixels } = pan;
 	const maxCameraStepSquared = maxCameraStepPixels ** 2;
-	const reach = Math.ceil(maxOffsetPixels * Math.max(...sizeProfiles.map(profile => profile.influence)));
+	const reach = Math.ceil(maxOffsetPixels * Math.max(...PAN_SPRING_PROFILES.map(profile => profile.influence)));
 	// Keep shared responses current so blocks can start using them as soon as they approach the viewport.
-	const springProfiles = sizeProfiles.map(profile => ({
+	const springProfiles = PAN_SPRING_PROFILES.map(profile => ({
 		...profile,
 		spring: createViewportSpring(),
 		advance: createViewportSpringSolver(profile.frequency, maxOffsetPixels, springOptions),
@@ -77,19 +83,13 @@ function createPositionEffect(options: ResolvedElasticViewportOptions) {
 		pendingCameraChange = source === 'pan' && pendingCameraChange !== 'jump' ? 'pan' : 'jump';
 	};
 
-	const getFixedProfilePosition = (area: number): number => {
-		const upper = springProfiles.findIndex(profile => profile.gridCells >= area);
-		if (upper === -1) return springProfiles.length - 1;
-		if (upper === 0) return 0;
-		const from = springProfiles[upper - 1].gridCells;
-		return upper - 1 + (area - from) / (springProfiles[upper].gridCells - from);
-	};
 	const prepareBlends = (blocks: readonly EditorCodeBlock[], cellArea: number, rank: AreaRank | undefined) => {
 		for (const block of blocks) {
 			const gridCells = blockArea(block, cellArea);
 			const previous = blendsByBlock.get(block);
 			if (previous?.gridCells === gridCells && previous.rank === rank) continue;
-			const profilePosition = rank ? rank(gridCells) * (springProfiles.length - 1) : getFixedProfilePosition(gridCells);
+			// With no opening sample, blend the middle two springs equally.
+			const profilePosition = (rank?.(gridCells) ?? 0.5) * (springProfiles.length - 1);
 			const lower = Math.floor(profilePosition);
 			const upper = Math.ceil(profilePosition);
 			const from = springProfiles[lower];
@@ -192,7 +192,6 @@ function createPositionEffect(options: ResolvedElasticViewportOptions) {
 /** Creates a render-only elastic viewport effect, with motion preference supplied by the host. */
 export function createElasticViewportPlugin(options: ElasticViewportPluginOptions): EditorPlugin {
 	const tuning = resolveElasticViewportOptions(options);
-	const projectRelative = options.pan?.sizeProfiles === undefined;
 	return {
 		id: 'elastic-viewport',
 		setup: ({ store, events, layout, renderRegistry }) => {
@@ -238,23 +237,19 @@ export function createElasticViewportPlugin(options: ElasticViewportPluginOption
 					refreshActive();
 				}
 			};
-			if (projectRelative) {
-				snapshotPending = state.projectChange.revision > 0;
-				takeSnapshot();
-				store.subscribe('projectChange', onProjectChange);
-				events.on('projectWillReplace', cancelPendingSnapshot);
-				events.on('gridSizeChanged', takeSnapshot);
-			}
+			snapshotPending = state.projectChange.revision > 0;
+			takeSnapshot();
+			store.subscribe('projectChange', onProjectChange);
+			events.on('projectWillReplace', cancelPendingSnapshot);
+			events.on('gridSizeChanged', takeSnapshot);
 			refreshActive();
 			events.on('codeBlockLayoutsChanged', refresh);
 			events.on('viewportChanged', onViewportChanged);
 			const unregister = renderRegistry.registerCodeBlockPositionEffect(effect);
 			return () => {
-				if (projectRelative) {
-					store.unsubscribe('projectChange', onProjectChange);
-					events.off('projectWillReplace', cancelPendingSnapshot);
-					events.off('gridSizeChanged', takeSnapshot);
-				}
+				store.unsubscribe('projectChange', onProjectChange);
+				events.off('projectWillReplace', cancelPendingSnapshot);
+				events.off('gridSizeChanged', takeSnapshot);
 				events.off('codeBlockLayoutsChanged', refresh);
 				events.off('viewportChanged', onViewportChanged);
 				unregister();
