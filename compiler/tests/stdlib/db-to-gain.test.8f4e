@@ -1,0 +1,48 @@
+8f4e/v1
+
+note
+; @config testRuntime.enabled true
+noteEnd
+
+includes
+include std/audio/dbToGain
+includesEnd
+
+function assertGain
+param float decibels
+param float expected
+
+call dbToGain decibels
+push expected
+ensureNonZero
+div
+sub 1.0
+abs
+push 0.000003
+lessThan
+assert
+functionEnd
+
+entry test
+module attenuationAndGain
+; Reference amplitudes are 10^(dB/20).
+call assertGain -144.0 0.0000000630957344480193
+call assertGain -120.0 0.000001
+call assertGain -96.0 0.00001584893192461114
+call assertGain -60.0 0.001
+call assertGain -20.0 0.1
+call assertGain -6.0206 0.5
+call assertGain 0.0 1.0
+call assertGain 6.0206 2.0
+call assertGain 24.0 15.848931924611133
+call assertGain 36.0 63.09573444801933
+
+call dbToGain 0.0
+assertEqual 1.0
+; The helper inherits the existing exp2 range.
+call dbToGain -180.0
+assertEqual 5.960464477539063e-8
+call dbToGain 60.0
+assertEqual 64.0
+moduleEnd
+entryEnd

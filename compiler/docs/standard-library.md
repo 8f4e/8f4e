@@ -12,6 +12,7 @@ Add an `includes` block near the top of the project, after the `8f4e/v1` header 
 
 includes
 include std/audio/biquad
+include std/audio/dbToGain
 include std/audio/hzToRadians
 include std/audio/tptLowPass
 include std/math/clamp
@@ -55,6 +56,9 @@ include std/memory/loadBitAt2D
 include std/memory/nearestValue
 include std/memory/queuePush
 include std/memory/queuePop
+include std/memory/ringPush
+include std/memory/ringPop
+include std/memory/readAndAdvance
 include std/memory/readInterpolated
 include std/memory/storeAt
 include std/memory/storeBitAt2D
@@ -62,6 +66,7 @@ include std/memory/storeRGB
 include std/memory/wrapPointer
 include std/stack/dup
 include std/stack/swap
+include std/time/advanceClock
 includesEnd
 
 entry main
@@ -345,6 +350,39 @@ moduleEnd
 entryEnd
 ```
 
+## `std/memory/ringPush` and `std/memory/ringPop`
+
+These indexed ring helpers support every integer word, including zero, with independent caller-owned cursors:
+
+- `ringPush(int* buffer, int itemCount, int* writeIndex, int value) -> void`
+- `ringPop(int* buffer, int itemCount, int* readIndex) -> int`
+
+Supply a positive element count and cursor values in `0..itemCount-1`. Each helper advances its cursor modulo the
+element count. Push writes one slot; pop reads one slot and leaves its contents intact. Both perform memory IO.
+The caller ensures space before pushing and data before popping; there is no empty sentinel or availability check.
+When equal read and write indices mean empty, leave one buffer slot unused to distinguish full from empty.
+
+```8f4e
+includes
+include std/memory/ringPush
+include std/memory/ringPop
+includesEnd
+
+entry main
+module ringExample
+int[] buffer 4
+int readIndex
+int writeIndex
+
+call ringPush &buffer count(buffer) &writeIndex 0
+call ringPop &buffer count(buffer) &readIndex
+; stack: 0; both indices are 1.
+moduleEnd
+entryEnd
+```
+
+The existing `queuePush` and `queuePop` use zero-marked slots and retain their original contract.
+
 ## `std/memory/swapPointers`
 
 Provides `swapPointers`, which exchanges the addresses stored in two pointer variables of the same type.
@@ -464,6 +502,28 @@ push &buffer
 push 2
 call loadAt
 ; stack: 33
+moduleEnd
+entryEnd
+```
+
+## `std/memory/readAndAdvance`
+
+Provides `readAndAdvance(int8u* buffer, int* cursor) -> int`. It returns the unsigned byte at the current cursor
+and increments that cursor by one. The cursor is a byte index, not an address. Supply a valid index for each call;
+the helper performs memory IO and does not wrap or check the buffer length.
+
+```8f4e
+includes
+include std/memory/readAndAdvance
+includesEnd
+
+entry main
+module byteReader
+int8u[] bytes 3 0 128 255
+int cursor
+
+call readAndAdvance &bytes &cursor
+; stack: 0; cursor is 1.
 moduleEnd
 entryEnd
 ```
@@ -1038,6 +1098,49 @@ module tuningExample
 call midiNoteToHz 69
 ; stack: 440.0 Hz
 drop
+moduleEnd
+entryEnd
+```
+
+## `std/time/advanceClock`
+
+Provides `advanceClock(int phase, int tickRate, int sampleRate) -> int int`. It returns elapsed ticks followed by
+the next phase remainder. The function is pure: callers keep the remainder in their own module and decide when
+to advance or reset it.
+
+Supply a phase in `0..sampleRate-1`, a non-negative source tick rate and a positive output sample rate. The sum
+`phase + tickRate` must fit in a signed integer. Rates above the sample rate can produce multiple ticks in one
+call. Preserving the remainder avoids accumulating timing drift between integer rates.
+
+```8f4e
+includes
+include std/time/advanceClock
+includesEnd
+
+entry main
+module clockExample
+call advanceClock 44100 44100 48000
+; stack: 1 tick, 40200 next phase.
+moduleEnd
+entryEnd
+```
+
+## `std/audio/dbToGain`
+
+Provides `dbToGain(float decibels) -> float`, converting amplitude decibels to approximate linear gain:
+`10^(decibels / 20)`. Zero dB gives unity and negative values attenuate. The function is pure and accepts a finite
+input. It uses `std/math/exp2` and inherits that approximation's exponent limit of `-24..6`, producing gains in
+`2^-24..64`. Device-specific level steps and special mute values belong in the caller.
+
+```8f4e
+includes
+include std/audio/dbToGain
+includesEnd
+
+entry main
+module gainExample
+call dbToGain -6.020599913279624
+; stack: approximately 0.5.
 moduleEnd
 entryEnd
 ```

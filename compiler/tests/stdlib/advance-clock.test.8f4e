@@ -1,0 +1,73 @@
+8f4e/v1
+
+note
+; @config testRuntime.enabled true
+noteEnd
+
+includes
+include std/time/advanceClock
+includesEnd
+
+function verifyClock
+param int tickRate
+param int sampleRate
+local int phase
+local int totalTicks
+
+loop sampleRate
+call advanceClock phase tickRate sampleRate
+localSet phase
+push totalTicks
+add
+localSet totalTicks
+
+; Compare each total with elapsed time, using float64
+; so the reference product cannot overflow an int.
+push totalTicks
+loopIndex
+add 1
+castToFloat64
+push tickRate
+castToFloat64
+mul
+push sampleRate
+castToFloat64
+ensureNonZero
+div
+castToInt
+equal
+assert
+loopEnd
+
+push totalTicks
+assertEqual tickRate
+push phase
+assertEqual 0
+functionEnd
+
+entry test
+module clockRatios
+; Below, above, equal-multiple, slow and stopped clocks.
+call verifyClock 44100 48000
+call verifyClock 48000 44100
+call verifyClock 60 48000
+call verifyClock 96000 32000
+call verifyClock 0 48000
+moduleEnd
+
+module independentPhases
+; Results are ticks then phase, leaving phase on top.
+call advanceClock 24000 44100 48000
+assertEqual 20100
+assertEqual 1
+
+call advanceClock 31 123 32
+assertEqual 26
+assertEqual 4
+
+; Other callers do not introduce hidden history.
+call advanceClock 24000 44100 48000
+assertEqual 20100
+assertEqual 1
+moduleEnd
+entryEnd

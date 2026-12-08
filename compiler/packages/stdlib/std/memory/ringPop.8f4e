@@ -1,0 +1,28 @@
+function ringPop
+#export
+#impure
+; @doc Reads one word at an indexed ring cursor and
+; - advances it without clearing the consumed slot.
+; @returns The consumed word, including zero.
+; @param buffer Start of the integer ring buffer.
+param int* buffer
+; @param itemCount Positive buffer length in elements.
+param int itemCount
+; @param readIndex Address of a cursor in
+; - 0..itemCount-1; caller ensures data is available.
+param int* readIndex
+
+push buffer
+push *readIndex
+push sizeof(*buffer)
+mul
+add
+load
+push readIndex
+push *readIndex
+add 1
+push itemCount
+ensureNonZero
+remainder
+store
+functionEnd int

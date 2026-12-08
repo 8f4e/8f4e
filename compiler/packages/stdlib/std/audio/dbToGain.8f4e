@@ -1,0 +1,17 @@
+includes
+include std/math/exp2
+includesEnd
+
+function dbToGain
+#export
+; @doc Converts amplitude decibels to linear gain using
+; - the standard exp2 approximation and its range.
+; @returns Approximate gain, limited to 2^-24..64.
+; @param decibels Finite amplitude level in dB; zero
+; - gives unity, negative values attenuate.
+param float decibels
+
+push decibels
+div 6.020599913279624
+call exp2
+functionEnd float
