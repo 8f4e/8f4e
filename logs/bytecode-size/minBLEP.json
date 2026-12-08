@@ -1216,5 +1216,11 @@
 		"version": "15.1.4",
 		"benchmark": "minBLEP.8f4e",
 		"emittedBytes": 2508
+	},
+	{
+		"commit": "58123fe02d568abc36e34843aa7675ed5d28b53b",
+		"version": "15.2.0",
+		"benchmark": "minBLEP.8f4e",
+		"emittedBytes": 2508
 	}
 ]
