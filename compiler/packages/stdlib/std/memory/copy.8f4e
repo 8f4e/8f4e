@@ -8,9 +8,8 @@ param int* source
 ; @param dest Address of the destination to write.
 param int* dest
 
-push dest
 push *source
-store
+store dest
 
 functionEnd
 
@@ -24,8 +23,7 @@ param float* source
 ; @param dest Address of the destination to write.
 param float* dest
 
-push dest
 push *source
-store
+store dest
 
 functionEnd

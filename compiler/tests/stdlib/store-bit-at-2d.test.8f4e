@@ -14,10 +14,9 @@ module paddedRows
 ; the four-byte 10x2 framebuffer.
 int8u[] storage 6 0x66 0x55 0x2A 0xAA 0x95 0x99
 int8u* buffer &storage
-push &buffer
 push buffer
 add 1
-store
+store &buffer
 
 ; Set and clear both ends of a byte.
 call storeBitAt2D buffer 10 2 0 0 1

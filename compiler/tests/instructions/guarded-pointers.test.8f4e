@@ -19,38 +19,33 @@ push **preciseChain
 assertEqual 3.5f64
 
 ; The slot is fixed, but its target is mutable.
-push &pointer
 push -1
-store
+store &pointer
 push *pointer
 assertEqual 0
 push **chain
 assertEqual 0
 
 ; Either hop of a pointer chain can be invalid.
-push &chain
 push -1
-store
+store &chain
 push **chain
 assertEqual 0
-push &precisePointer
 push -1
-store
+store &precisePointer
 push **preciseChain
 assertEqual 0.0f64
-push &preciseChain
 push -1
-store
+store &preciseChain
 push **preciseChain
 assertEqual 0.0f64
 
 ; Targets may leave their declaration and use page padding.
-push 65532
 push 99
-store
-push &pointer
 push 65532
 store
+push 65532
+store &pointer
 push *pointer
 assertEqual 99
 
@@ -58,9 +53,8 @@ assertEqual 99
 push 255
 push 65535
 storeBytes 1
-push &bytePointer
 push 65535
-store
+store &bytePointer
 push *bytePointer
 assertEqual 255
 moduleEnd

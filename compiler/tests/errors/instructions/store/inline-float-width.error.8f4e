@@ -1,0 +1,9 @@
+8f4e/v1
+
+entry main
+module writer
+float narrow
+push 1.0f64
+store &narrow
+moduleEnd
+entryEnd

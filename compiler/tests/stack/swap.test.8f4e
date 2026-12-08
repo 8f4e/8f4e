@@ -71,11 +71,9 @@ int ticks
 int phase
 
 ; Consume both return values without a source temporary.
-call results
-push &phase
-swap
-store
 push &ticks
+call results
+store &phase
 swap
 store
 push phase

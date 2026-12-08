@@ -12,13 +12,11 @@ int _index
 int _beat
 
 ; Reset state
-push &_bucket
 push 0
-store
+store &_bucket
 
-push &_index
 push 0
-store
+store &_index
 
 ; Generate rhythm into buffer
 loop
@@ -27,29 +25,25 @@ push count(rhythm)
 greaterOrEqual
 branchIfTrue 1
 
-push &_bucket
 push _bucket
 push pulses
 add
-store
+store &_bucket
 
-push &_beat
 push 0
-store
+store &_beat
 
 push _bucket
 push count(rhythm)
 greaterOrEqual
 if
-push &_bucket
 push _bucket
 push count(rhythm)
 sub
-store
+store &_bucket
 
-push &_beat
 push 1
-store
+store &_beat
 ifEnd
 
 push &rhythm
@@ -58,13 +52,13 @@ push sizeof(rhythm)
 mul
 add
 push _beat
+swap
 store
 
-push &_index
 push _index
 push 1
 add
-store
+store &_index
 loopEnd
 
 moduleEnd

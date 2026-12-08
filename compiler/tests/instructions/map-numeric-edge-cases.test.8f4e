@@ -68,14 +68,13 @@ module mapSignedZeroFloat64Assertions
 ; zero cannot pass as positive zero.
 float64 result
 
-push &result
 push 0.0f64
 mapBegin float64
 map 0.0f64 -0.0f64
 map -0.0f64 5.0f64
 default 7.0f64
 mapEnd float64
-store
+store &result
 push &result
 load
 assertEqual 0
@@ -94,14 +93,13 @@ push 5.0f64
 equal
 assertEqual 1
 
-push &result
 push -0.0f64
 mapBegin float64
 map 0.0f64 -0.0f64
 map -0.0f64 5.0f64
 default 7.0f64
 mapEnd float64
-store
+store &result
 push &result
 load
 assertEqual 0
@@ -120,12 +118,11 @@ push 5.0f64
 equal
 assertEqual 1
 
-push &result
 push 0.0f64
 mapBegin float64
 default -0.0f64
 mapEnd float64
-store
+store &result
 push &result
 load
 assertEqual 0
@@ -135,13 +132,12 @@ add
 load
 assertEqual -2147483648
 
-push &result
 push 0.0f64
 mapBegin float64
 map 1.0f64 5.0f64
 default -0.0f64
 mapEnd float64
-store
+store &result
 push &result
 load
 assertEqual 0
@@ -151,13 +147,12 @@ add
 load
 assertEqual -2147483648
 
-push &result
 push -1.0f64
 sqrt
 mapBegin float64
 default -0.0f64
 mapEnd float64
-store
+store &result
 push &result
 load
 assertEqual 0
@@ -167,14 +162,13 @@ add
 load
 assertEqual -2147483648
 
-push &result
 push -1.0f64
 sqrt
 mapBegin float64
 map 1.0f64 5.0f64
 default -0.0f64
 mapEnd float64
-store
+store &result
 push &result
 load
 assertEqual 0
@@ -190,14 +184,13 @@ module mapSignedZeroFloatAssertions
 ; zero cannot pass as positive zero.
 float result
 
-push &result
 push 0.0
 mapBegin float
 map 0.0 -0.0
 map -0.0 5.0
 default 7.0
 mapEnd float
-store
+store &result
 push &result
 load
 assertEqual -2147483648
@@ -211,14 +204,13 @@ push 5.0
 equal
 assertEqual 1
 
-push &result
 push -0.0
 mapBegin float
 map 0.0 -0.0
 map -0.0 5.0
 default 7.0
 mapEnd float
-store
+store &result
 push &result
 load
 assertEqual -2147483648
@@ -232,46 +224,42 @@ push 5.0
 equal
 assertEqual 1
 
-push &result
 push 0.0
 mapBegin float
 default -0.0
 mapEnd float
-store
+store &result
 push &result
 load
 assertEqual -2147483648
 
-push &result
 push 0.0
 mapBegin float
 map 1.0 5.0
 default -0.0
 mapEnd float
-store
+store &result
 push &result
 load
 assertEqual -2147483648
 
-push &result
 push -1.0
 sqrt
 mapBegin float
 default -0.0
 mapEnd float
-store
+store &result
 push &result
 load
 assertEqual -2147483648
 
-push &result
 push -1.0
 sqrt
 mapBegin float
 map 1.0 5.0
 default -0.0
 mapEnd float
-store
+store &result
 push &result
 load
 assertEqual -2147483648

@@ -17,13 +17,12 @@ int out
 push *trigger
 call risingEdge &previousTrigger
 if
-push &out
 push out
 push 1
 shiftLeft
 push *in
 or
-store
+store &out
 ifEnd
 
 moduleEnd

@@ -1,6 +1,6 @@
 import { getError } from '@8f4e/compiler-diagnostics';
 import type { CompilationContext, CompilerASTLine } from '@8f4e/language-spec';
-import { ErrorCode } from '@8f4e/language-spec';
+import { BASE_TYPE_METADATA, ErrorCode } from '@8f4e/language-spec';
 import { getClampAccessByteWidth, getClampedAddressStackItem, getModuleAddressRange } from '@8f4e/semantic-utils';
 import { consume, createStackValue, produce } from './stack';
 import type { InstructionAnalysisResult } from './types';
@@ -19,6 +19,39 @@ export function analyzeLoadFloat(context: CompilationContext): InstructionAnalys
 	const produced = [createStackValue(isFloat64 ? 'float64' : 'float', { isNonZero: false })];
 	produce(context, produced);
 	return { consumed, produced };
+}
+
+/** Checks a store against its destination type when stack analysis knows it. */
+export function analyzeStore(line: CompilerASTLine, context: CompilationContext): InstructionAnalysisResult {
+	const consumed = consume(context, 2);
+	const [value, address] = consumed;
+	const pointee = address.kind === 'address' ? address.pointsTo : undefined;
+	const source = { symbol: context.codeBlockId };
+	if (!pointee && 'inlineStoreDestination' in line) {
+		throw getError(ErrorCode.INVALID_STORE_DESTINATION, line, source);
+	}
+	if (address.valueType !== 'int') {
+		throw getError(ErrorCode.TYPE_MISMATCH, line, source);
+	}
+	if (pointee) {
+		if (pointee.pointerDepth > 1) {
+			const storedPointer = value.kind === 'address' ? value.pointsTo : undefined;
+			if (
+				value.valueType !== 'int' ||
+				(storedPointer &&
+					(storedPointer.baseType !== pointee.baseType || storedPointer.pointerDepth !== pointee.pointerDepth - 1))
+			) {
+				throw getError(ErrorCode.TYPE_MISMATCH, line, source);
+			}
+		} else {
+			const kind = BASE_TYPE_METADATA[pointee.baseType].valueKind;
+			const expected = kind === 'int32' ? 'int' : kind === 'float32' ? 'float' : 'float64';
+			if (value.valueType !== expected) {
+				throw getError(ErrorCode.TYPE_MISMATCH, line, source);
+			}
+		}
+	}
+	return { consumed, produced: [] };
 }
 
 /**

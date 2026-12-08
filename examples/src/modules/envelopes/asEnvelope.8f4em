@@ -25,13 +25,11 @@ push *trigger
 call risingEdge &previousTrigger
 if
 
-push &attacking
 push 1
-store
+store &attacking
 
-push &out
 push 0.0
-store
+store &out
 
 ifEnd
 
@@ -39,20 +37,18 @@ push attacking
 push 0
 greaterThan
 if
-push &out
 push out
 push 0.001
 add
-store
+store &out
 ifEnd
 
 push out
 push 1.0
 greaterThan
 if
-push &attacking
 push 0
-store
+store &attacking
 ifEnd
 
 moduleEnd

@@ -75,9 +75,8 @@ pass double parentDouble
 entry main
 module output
 int out
-push &out
 call parentDouble 3
-store
+store &out
 moduleEnd
 entryEnd
 groupEnd
@@ -97,10 +96,9 @@ template counter
 entry main
 module tick
 int count
-push &count
 push count
 add 1
-store
+store &count
 moduleEnd
 entryEnd
 templateEnd

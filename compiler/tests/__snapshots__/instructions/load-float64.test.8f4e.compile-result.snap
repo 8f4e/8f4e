@@ -684,9 +684,10 @@
         {
           "arguments": [
             {
-              "isInteger": true,
+              "isFloat64": true,
+              "isInteger": false,
               "type": "literal",
-              "value": 65528,
+              "value": 2.5,
             },
           ],
           "instruction": "push",
@@ -694,10 +695,9 @@
         {
           "arguments": [
             {
-              "isFloat64": true,
-              "isInteger": false,
+              "isInteger": true,
               "type": "literal",
-              "value": 2.5,
+              "value": 65528,
             },
           ],
           "instruction": "push",

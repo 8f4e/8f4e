@@ -1,0 +1,77 @@
+8f4e/v1
+
+note
+; @config testRuntime.enabled true
+
+Inline destinations consume one
+result at a time and use the
+destination's storage type.
+noteEnd
+
+function clockResults
+push 3
+push 4
+functionEnd int int
+
+function writePrecise
+#impure
+param float64* destination
+param float64 value
+push value
+store destination
+functionEnd
+
+entry test
+module peer
+int16u[] target 1 123
+int16u[] neighbor 1 456
+moduleEnd
+
+module writes
+int ticks
+int phase
+int16u& wire &peer:target
+float64 precise
+int8u[] first 1 11
+int8u[] second 1 22
+int8u* target &first
+int8u* replacement &second
+int8u** selected &target
+int8u* outside -1
+
+call clockResults
+store &phase
+store &ticks
+push phase
+assertEqual 4
+push ticks
+assertEqual 3
+
+push 0x12345
+store wire
+push *wire
+assertEqual 0x2345
+push &peer:neighbor
+load16u
+assertEqual 456
+
+call writePrecise &precise 1.0000000000000002f64
+push precise
+assertEqual 1.0000000000000002f64
+
+push &replacement
+store &selected
+push 0x1ff
+store *selected
+push -1
+store &outside
+push 0
+store outside
+push &first
+load8u
+assertEqual 11
+push &second
+load8u
+assertEqual 255
+moduleEnd
+entryEnd

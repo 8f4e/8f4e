@@ -240,26 +240,23 @@ float64 centerX TARGET_X
 float64 centerY TARGET_Y
 
 ; A zoom level halves the view span.
-push &span
 push zoom
 mul -1.0
 call exp2
 castToFloat64
 mul 3.2f64
-store
+store &span
 
-push &centerX
 push panX
 castToFloat64
 mul span
 add TARGET_X
-store
-push &centerY
+store &centerX
 push panY
 castToFloat64
 mul span
 add TARGET_Y
-store
+store &centerY
 moduleEnd
 module renderer
 ; @pos 183 -30
@@ -298,18 +295,14 @@ exitIfTrue
 ; Snapshot the view before drawing.
 ; New detail changes will be picked
 ; up on the following worker tick.
-push &lastX
 push *centerX
-store
-push &lastY
+store &lastX
 push *centerY
-store
-push &lastSpan
+store &lastY
 push *span
-store
-push &lastDetail
+store &lastSpan
 push *detail
-store
+store &lastDetail
 
 call drawMandelbrot 
 - pixels lastX lastY lastSpan lastDetail
@@ -318,9 +311,8 @@ call drawMandelbrot
 ; then reuse the previous buffer.
 call swapPointers display &pixels
 
-push &renders
 push renders
 add 1
-store
+store &renders
 moduleEnd
 entryEnd

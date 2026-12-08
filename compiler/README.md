@@ -20,11 +20,10 @@ const project = parseProjectSource(`8f4e/v1
 entry main
 module counter
 int value 41
-push &value
 push value
 push 1
 add
-store
+store &value
 moduleEnd
 entryEnd
 
@@ -168,11 +167,10 @@ functionEnd int
 entry main
 module counter
 int value 41
-push &value
 push value
 push 1
 add
-store
+store &value
 moduleEnd
 entryEnd`;
 

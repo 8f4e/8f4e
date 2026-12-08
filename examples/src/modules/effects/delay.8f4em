@@ -12,20 +12,19 @@ int pointer &buffer
 
 ; @watch pointer
 
-push &out
 push pointer
 loadFloat
-store
+store &out
 
 push pointer
 push *in
+swap
 store
 
-push &pointer
 push pointer
 push sizeof(pointer)
 add
-store
+store &pointer
 
 push pointer
 push &buffer
@@ -33,9 +32,8 @@ push length
 add
 greaterThan
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd

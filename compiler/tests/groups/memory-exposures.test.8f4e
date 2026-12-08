@@ -15,11 +15,11 @@ int& groupedValue &audio:exposedValue
 int observed
 int metadata
 
-push &observed
 push *groupedValue
+push &observed
 store
-push &metadata
 push count(*groupedValue)+sizeof(*groupedValue)
+push &metadata
 store
 
 push observed

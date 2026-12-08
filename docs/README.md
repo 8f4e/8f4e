@@ -48,16 +48,14 @@ The full instruction set reference lives alongside the compiler docs. See [Instr
 It is also possible to take values from the stack and store them in memory.
 For identifier prefixes and suffixes that expand memory identifiers, see [Identifier prefixes](../compiler/docs/prefixes.md).
 
-The language uses C style pointer notation.
+The language uses C-style pointer notation. Here `store &result` consumes the top stack value and writes it to
+`result`. Bare `store` takes the destination address from the top of the stack and the value beneath it.
 
 ```
 int result
 
-push &result
 push 42
-store
-; The store instruction takes two values:
-; a memory address and the value to store
+store &result
 ```
 
 ## Endless Execution Loop
@@ -108,18 +106,16 @@ entry main
 module zConsumer
 int result
 
-push &result
 push &aProducer:value
 load
-store
+store &result
 moduleEnd
 
 module aProducer
 int value
 
-push &value
 push 7
-store
+store &value
 moduleEnd
 entryEnd
 ```
@@ -133,11 +129,10 @@ int a 10
 int b 20
 int result
 
-push &result
 push a
 push b
 add
-store
+store &result
 moduleEnd
 ```
 
@@ -189,11 +184,10 @@ Memory items are allocated on a 32-bit grid — every memory item starts at an a
 ```
 int* pointer
 
-push &pointer
 push pointer
 push 4
 add
-store
+store &pointer
 
 ; pointer will iterate through all
 ; possible memory addresses

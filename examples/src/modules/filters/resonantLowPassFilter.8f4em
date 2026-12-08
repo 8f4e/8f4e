@@ -19,17 +19,15 @@ float band
 ; @slider &damping 0.05 2 0.01
 
 ; low = low + freq * band
-push &out
 push out
 push freq
 push band
 mul
 add
-store
+store &out
 
 ; Keep band's destination 
 ; and old value below high.
-push &band
 push band
 
 ; high = input - low - damping * band
@@ -45,7 +43,7 @@ sub
 push freq
 mul
 add
-store
+store &band
 
 moduleEnd
 entryEnd

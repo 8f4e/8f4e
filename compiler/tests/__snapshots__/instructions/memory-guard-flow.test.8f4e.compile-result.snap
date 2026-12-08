@@ -944,18 +944,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "pointer",
-              "type": "identifier",
-              "value": "&pointer",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "isInteger": true,
               "type": "literal",
               "value": -1,
@@ -964,7 +952,15 @@
           "instruction": "push",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "pointer",
+              "type": "identifier",
+              "value": "&pointer",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -972,7 +968,7 @@
             {
               "isInteger": true,
               "type": "literal",
-              "value": 0,
+              "value": 19,
             },
           ],
           "instruction": "push",
@@ -982,7 +978,7 @@
             {
               "isInteger": true,
               "type": "literal",
-              "value": 19,
+              "value": 0,
             },
           ],
           "instruction": "push",
@@ -1176,7 +1172,7 @@
             {
               "isInteger": true,
               "type": "literal",
-              "value": 100,
+              "value": 73,
             },
           ],
           "instruction": "push",
@@ -1186,7 +1182,7 @@
             {
               "isInteger": true,
               "type": "literal",
-              "value": 73,
+              "value": 100,
             },
           ],
           "instruction": "push",

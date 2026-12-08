@@ -25,6 +25,7 @@ export type SourceArgumentShapeRule =
 	| 'typeIdentifier'
 	| 'functionTypeIdentifier'
 	| 'ifResultType'
+	| 'storeDestination'
 	| 'pushValue';
 
 /** Top-level source block kinds that own independently parsed compiler ASTs. */
@@ -251,7 +252,7 @@ export interface InstructionSpec<TLine = unknown> extends ValidationSpec<TLine> 
 	sourceInstruction?: false;
 	sourceArguments?: SourceArgumentsSpec;
 	functionDeclaration?: FunctionDeclarationInstructionSpec;
-	/** Pushes an optional source operand before the binary operation. */
+	/** Pushes an optional source operand before the operation. */
 	inlineOperand?: true;
 	docs?: InstructionDocumentation;
 	stack?: StackEffectSpec<TLine>;
@@ -987,15 +988,21 @@ export const instructionSpecs = {
 			effect: stackMutation(1, [{ kind: 'same', isNonZero: false }]),
 		}),
 	},
-	store: {
-		sourceArguments: noSourceArguments,
-		placement: moduleOrFunctionPlacement,
-		minOperands: 2,
-		operandTypes: ['int'],
-		docs: { shortDescription: 'Stores a value at the memory address on the stack.' },
-		stack: stack({ inputs: ['ptr', 'T'], outputs: [], effect: stackMutation(2) }),
-		effects: { memory: { kind: 'store', addressOperandIndex: 0, valueOperandIndex: 1 } },
-	},
+	store: withDocsAndStack(
+		{
+			sourceArguments: { maxArguments: 1, argumentTypes: 'storeDestination' },
+			inlineOperand: true,
+			placement: moduleOrFunctionPlacement,
+			minOperands: 2,
+			effects: { memory: { kind: 'store', addressOperandIndex: 1, valueOperandIndex: 0 } },
+		},
+		{
+			shortDescription: 'Stores the value below the address on the stack, or at an inline destination.',
+			inputs: ['T', 'ptr'],
+			outputs: [],
+			effect: stackMutation(2),
+		}
+	),
 	storeBytes: {
 		sourceArguments: { minArguments: 1, maxArguments: 1, argumentTypes: 'nonNegativeIntegerLiteral' },
 		placement: moduleOrFunctionPlacement,

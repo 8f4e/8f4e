@@ -16,13 +16,13 @@ float out7
 
 float* _pointer &out0
 
-push &_pointer
 push &out0
-store
+store &_pointer
 
 loop
 push _pointer
 push *in
+swap
 store
 
  ; Exit point
@@ -32,11 +32,10 @@ equal
 branchIfTrue 1
 
  ; Increment pointer
-push &_pointer
 push _pointer
 push sizeof(out0)
 add
-store
+store &_pointer
 loopEnd
 moduleEnd
 entryEnd

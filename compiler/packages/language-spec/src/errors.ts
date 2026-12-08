@@ -63,6 +63,7 @@ export const ErrorCode = {
 	END_QUERY_REQUIRES_FIXED_REFERENCE: 84,
 	RESERVED_ROOT_ENTRY_NAME: 85,
 	POINTEE_ADDRESS_REQUIRES_POINTER: 86,
+	INVALID_STORE_DESTINATION: 87,
 } as const;
 
 export type ErrorCodeValue = (typeof ErrorCode)[keyof typeof ErrorCode];

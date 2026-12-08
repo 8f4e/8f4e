@@ -253,11 +253,10 @@ entry main
 module counter
 ; @pos 2 2
 int value 0 ; @watch
-push &value
 push value
 push 1
 add
-store
+store &value
 moduleEnd
 entryEnd`)
 	);

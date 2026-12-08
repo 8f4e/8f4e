@@ -14,14 +14,14 @@ module clampAddressAssertions
 ; offset 0 and the last is at offset 12.
 int[] buffer 4
 
-push &buffer
 push 111
+push &buffer
 store
 
+push 222
 push &buffer
 push 12
 add
-push 222
 store
 
 ; An address below the range start is

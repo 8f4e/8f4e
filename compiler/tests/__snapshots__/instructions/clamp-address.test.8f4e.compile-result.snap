@@ -340,6 +340,16 @@
         {
           "arguments": [
             {
+              "isInteger": true,
+              "type": "literal",
+              "value": 111,
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
               "referenceKind": "memory-reference",
               "scope": "local",
               "targetMemoryId": "buffer",
@@ -350,18 +360,18 @@
           "instruction": "push",
         },
         {
+          "arguments": [],
+          "instruction": "store",
+        },
+        {
           "arguments": [
             {
               "isInteger": true,
               "type": "literal",
-              "value": 111,
+              "value": 222,
             },
           ],
           "instruction": "push",
-        },
-        {
-          "arguments": [],
-          "instruction": "store",
         },
         {
           "arguments": [
@@ -388,16 +398,6 @@
         {
           "arguments": [],
           "instruction": "add",
-        },
-        {
-          "arguments": [
-            {
-              "isInteger": true,
-              "type": "literal",
-              "value": 222,
-            },
-          ],
-          "instruction": "push",
         },
         {
           "arguments": [],

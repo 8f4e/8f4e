@@ -82,7 +82,8 @@ export function functionValueTypeToStackItem(type: FunctionValueType): StackItem
 }
 
 export function stackItemToFunctionValueType(stackItem: StackItem): FunctionValueType {
-	if (stackItem.kind === 'address' && stackItem.pointsTo) {
+	// Taking the address of a double-pointer slot adds a level that function types do not declare.
+	if (stackItem.kind === 'address' && stackItem.pointsTo && stackItem.pointsTo.pointerDepth <= 2) {
 		return `${stackItem.pointsTo.baseType}${'*'.repeat(stackItem.pointsTo.pointerDepth)}` as PointerFunctionValueType;
 	}
 

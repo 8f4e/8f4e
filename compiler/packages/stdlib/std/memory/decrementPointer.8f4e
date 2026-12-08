@@ -18,7 +18,6 @@ push sizeof(*buffer)
 mul
 localSet byteLength
 
-push pointer
 push buffer
 push *pointer
 push sizeof(*buffer)
@@ -34,7 +33,7 @@ push byteLength
 ensureNonZero
 remainder
 add
-store
+store pointer
 
 functionEnd
 
@@ -58,7 +57,6 @@ push sizeof(*buffer)
 mul
 localSet byteLength
 
-push pointer
 push buffer
 push *pointer
 push sizeof(*buffer)
@@ -74,6 +72,6 @@ push byteLength
 ensureNonZero
 remainder
 add
-store
+store pointer
 
 functionEnd

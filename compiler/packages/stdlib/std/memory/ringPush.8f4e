@@ -13,18 +13,17 @@ param int* writeIndex
 ; @param value Word to enqueue; all int values are valid.
 param int value
 
+push value
 push buffer
 push *writeIndex
 push sizeof(*buffer)
 mul
 add
-push value
 store
-push writeIndex
 push *writeIndex
 add 1
 push itemCount
 ensureNonZero
 remainder
-store
+store writeIndex
 functionEnd

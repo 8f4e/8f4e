@@ -214,9 +214,8 @@ push HEIGHT-1
 push 1
 call storeBitAt2D
 
-push &initialized
 push 1
-store
+store &initialized
 ifEnd
 moduleEnd
 entryEnd

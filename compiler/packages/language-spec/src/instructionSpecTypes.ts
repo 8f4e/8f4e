@@ -31,7 +31,7 @@ export type NoSourceArgumentInstructionName = {
 		: never;
 }[CodegenInstructionSpecName];
 
-/** Binary instructions that accept an optional push-style source operand. */
+/** Instructions that push an optional source operand before executing. */
 export type InlineOperandInstructionName = {
 	[TInstruction in InstructionSpecName]: (typeof instructionSpecs)[TInstruction] extends { inlineOperand: true }
 		? TInstruction

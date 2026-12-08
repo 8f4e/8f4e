@@ -37,11 +37,10 @@ entry gate
 module calculate
 ; Work scheduled by the group, with persistent module memory.
 int count
-push &count
 push count
 push 1
 add
-store
+store &count
 moduleEnd
 entryEnd
 groupEnd

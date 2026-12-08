@@ -297,12 +297,11 @@ module janko
 ; @group janko
 int& in &keyboard:keyCode; Keycode
 int out ; MIDI note number
-push &out
 push *in
 call jankoMap
 
 ; @watch out
-store
+store &out
 moduleEnd
 module midiLUT
 ; @pos 249 59
@@ -446,14 +445,13 @@ float* notes &midiLUT:
 
 ; @watch out
 
-push &out
 push notes
 push *in
 push 4
 mul
 add
 loadFloat
-store
+store &out
 
 moduleEnd
 module arEnv
@@ -476,44 +474,39 @@ int previousTrigger
 push *trigger
 call risingEdge &previousTrigger
 if
-push &attacking
 push 1
-store
+store &attacking
 ifEnd
 
 push attacking
 push 0
 greaterThan
 if
-push &out
 push out
 push *attackRate
 add
-store
+store &out
 else
-push &out
 push out
 push *releaseRate
 sub
-store
+store &out
 ifEnd
 
 push out
 push 1.0
 greaterThan
 if
-push &attacking
 push 0
-store
+store &attacking
 ifEnd
 
 push out
 push 0.0
 lessThan
 if
-push &out
 push 0.0
-store
+store &out
 ifEnd
 
 moduleEnd
@@ -529,28 +522,25 @@ float out
 use math
 
 ; Advance phase in radians.
-push &phase
 push phase
 call hzToRadians *frequency SAMPLE_RATE
 add
-store
+store &phase
 
 ; Wrap phase when it exceeds PI
 push phase
 push PI
 greaterThan
 if
-push &phase
 push NEG_PI
-store
+store &phase
 ifEnd
 
-push &out
 push phase
 ; You can swap this call
 ; with any periodic function
 call sine
-store
+store &out
 
 moduleEnd
 module vca
@@ -560,11 +550,10 @@ float& in &phaseAccumulator:out
 float& volume &arEnv:out
 float out
 
-push &out
 push *in
 push *volume
 mul
-store
+store &out
 
 moduleEnd
 module audioout
@@ -583,16 +572,16 @@ int pointer &buffer
 ; in the buffer
 push pointer
 push *in
+swap
 store
 
 ; Increment the buffer
 ; pointer by the
 ; buffer word size
-push &pointer
 push pointer
 push sizeof(buffer)
 add
-store
+store &pointer
 
 ; Reset the buffer pointer
 ; when it reaches the end
@@ -601,9 +590,8 @@ push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd

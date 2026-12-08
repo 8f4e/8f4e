@@ -17,8 +17,8 @@ float signal -2.75
 float* signalAddress &signal
 
 ; An update at the original declaration is visible through the reference.
-push &selected
 push &second
+push &selected
 store
 moduleEnd
 
@@ -57,13 +57,12 @@ push end(*array)
 assertEqual end(slots)
 
 ; A word store must overwrite all four bytes of the original -1.
-push array
 push &source:first
-store
+store array
 push *array
 assertEqual &source:first
-push array+4
 push &source:second
+push array+4
 store
 push array+4
 call readSample
@@ -79,9 +78,8 @@ call readSample *selected
 assertEqual 32767
 
 ; Pointer mutation through the reference and through a typed helper.
-push selected
 push &source:first
-store
+store selected
 call readSample selected
 assertEqual -32768
 call selectSample selected &source:second
@@ -89,9 +87,8 @@ assertEqual *selected
 push **selected
 assertEqual 32767
 
-push *selected
 push -1
-store
+store *selected
 push **selected
 assertEqual -1
 push &source:second
@@ -107,21 +104,18 @@ call selectSample selected negative
 assertEqual negative
 push **selected
 assertEqual 0
-push *selected
 push 99
-store
+store *selected
 call selectSample selected oversized
 assertEqual oversized
 push **selected
 assertEqual 0
-push *selected
 push 99
-store
+store *selected
 call selectSample selected zero
 assertEqual zero
-push *selected
 push -314
-store
+store *selected
 push **selected
 assertEqual -314
 
@@ -132,6 +126,7 @@ add 1000000000
 clampGlobalAddress 2
 call selectSample
 push -1234
+swap
 store
 push **selected
 assertEqual -1234
@@ -142,6 +137,7 @@ add 1000000000
 clampGlobalAddress 1
 call selectSample
 push 99
+swap
 store
 push **selected
 assertEqual 0
@@ -154,9 +150,8 @@ assertEqual -1234
 push signal
 call readSignal
 assertEqual -2.75
-push *signal
 push 1.25
-store
+store *signal
 call readSignal signal
 assertEqual 1.25
 moduleEnd
@@ -178,9 +173,8 @@ function selectSample
 #impure
 param int16** slot
 param int16* next
-push slot
 push next
-store
+store slot
 push *slot
 functionEnd int16*
 

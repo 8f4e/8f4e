@@ -242,22 +242,18 @@ equalToZero
 push restart
 or
 if
-push &randomState
 push seed
-store
+store &randomState
 push current
 push &randomState
 call seedWorld
 
-push &generation
 push 0
-store
-push &initialized
+store &generation
 push 1
-store
-push &restart
+store &initialized
 push 0
-store
+store &restart
 else
 push running
 if
@@ -268,11 +264,10 @@ call drawGeneration
 ; Reuse the previous front buffer next time.
 call swapPointers &current &next
 
-push &generation
 push generation
 push 1
 add
-store
+store &generation
 ifEnd
 ifEnd
 moduleEnd

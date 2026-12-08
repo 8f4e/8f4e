@@ -27,9 +27,8 @@ push *trigger
 call risingEdge &previousTrigger
 if
  ; Reset pointer
-push &pointer
 push &last
-store
+store &pointer
 
 loop
   ; Guard
@@ -44,23 +43,22 @@ push pointer
 push pointer
 push sizeof(out0)
 sub
-load
+loadFloat
+swap
 store
 
   ; Increment pointer
-push &pointer
 push pointer
 push sizeof(out0)
 sub
-store
+store &pointer
 
 loopEnd
 
  ; Copy the input value
  ; to the first register
-push &out0
 push *in
-store
+store &out0
 
 ifEnd
 

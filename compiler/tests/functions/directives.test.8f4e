@@ -7,9 +7,8 @@ function writeWithDirectivePrologue
 #loopCap 4
 param int* address
 param int value
-push address
 push value
-store
+store address
 functionEnd
 
 constants env
@@ -37,8 +36,8 @@ module skippedDirectiveModule
 #loopCap 4
 int value 123
 
-push &value
 push 999
+push &value
 store
 moduleEnd
 module directiveAssertions

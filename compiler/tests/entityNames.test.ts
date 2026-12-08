@@ -41,8 +41,8 @@ entry main
 module _example_1
 int field!$ 3
 int output!$
-push &output!$
 call compute!$ field!$
+push &output!$
 store
 moduleEnd
 entryEnd`);

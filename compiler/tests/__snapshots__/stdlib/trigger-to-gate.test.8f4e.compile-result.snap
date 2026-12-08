@@ -104,7 +104,7 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "remainingSamples",
+              "value": "duration",
             },
           ],
           "instruction": "push",
@@ -115,13 +115,9 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "duration",
+              "value": "remainingSamples",
             },
           ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [],
           "instruction": "store",
         },
         {
@@ -162,17 +158,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "remainingSamples",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "dereferenceDepth": 1,
               "referenceKind": "memory-pointer",
               "scope": "local",
@@ -198,7 +183,14 @@
           "instruction": "sub",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "remainingSamples",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -355,7 +347,7 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "remainingSamples",
+              "value": "duration",
             },
           ],
           "instruction": "push",
@@ -366,13 +358,9 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "duration",
+              "value": "remainingSamples",
             },
           ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [],
           "instruction": "store",
         },
         {
@@ -413,17 +401,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "remainingSamples",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "dereferenceDepth": 1,
               "referenceKind": "memory-pointer",
               "scope": "local",
@@ -449,7 +426,14 @@
           "instruction": "sub",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "remainingSamples",
+            },
+          ],
           "instruction": "store",
         },
         {

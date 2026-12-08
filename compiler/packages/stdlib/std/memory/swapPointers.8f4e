@@ -12,12 +12,10 @@ local int* previous
 
 push *first
 localSet previous
-push first
 push *second
-store
-push second
+store first
 push previous
-store
+store second
 functionEnd
 
 function swapPointers
@@ -34,12 +32,10 @@ local int8* previous
 
 push *first
 localSet previous
-push first
 push *second
-store
-push second
+store first
 push previous
-store
+store second
 functionEnd
 
 function swapPointers
@@ -56,12 +52,10 @@ local int8u* previous
 
 push *first
 localSet previous
-push first
 push *second
-store
-push second
+store first
 push previous
-store
+store second
 functionEnd
 
 function swapPointers
@@ -78,12 +72,10 @@ local int16* previous
 
 push *first
 localSet previous
-push first
 push *second
-store
-push second
+store first
 push previous
-store
+store second
 functionEnd
 
 function swapPointers
@@ -100,12 +92,10 @@ local int16u* previous
 
 push *first
 localSet previous
-push first
 push *second
-store
-push second
+store first
 push previous
-store
+store second
 functionEnd
 
 function swapPointers
@@ -122,12 +112,10 @@ local float* previous
 
 push *first
 localSet previous
-push first
 push *second
-store
-push second
+store first
 push previous
-store
+store second
 functionEnd
 
 function swapPointers
@@ -144,10 +132,8 @@ local float64* previous
 
 push *first
 localSet previous
-push first
 push *second
-store
-push second
+store first
 push previous
-store
+store second
 functionEnd

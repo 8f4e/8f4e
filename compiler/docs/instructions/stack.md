@@ -68,12 +68,12 @@ dup
 **Stack effect:** `... A B -- ... B A`
 
 Exchanges the top two values. Their types may differ; each value keeps its original type and metadata.
-For example, move a destination pointer below a computed integer before storing it:
+For example, move a destination pointer to the top of the stack before storing an integer.
 
 ```8f4e
 int result
-push 42
 push &result
+push 42
 swap
 store
 ; result is 42.

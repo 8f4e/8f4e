@@ -699,17 +699,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "start",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "isInteger": true,
               "type": "literal",
               "value": 99,
@@ -718,7 +707,14 @@
           "instruction": "push",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "start",
+            },
+          ],
           "instruction": "store",
         },
         {

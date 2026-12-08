@@ -464,6 +464,10 @@
         },
         {
           "arguments": [],
+          "instruction": "swap",
+        },
+        {
+          "arguments": [],
           "instruction": "store",
         },
         {

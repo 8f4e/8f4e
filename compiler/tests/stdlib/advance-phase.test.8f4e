@@ -42,8 +42,8 @@ assert
 
 ; it keeps the boundary value
 ; when there is no advance.
-push &phase
 push 3.141592653589793
+push &phase
 store
 call advancePhase &phase 0.0 48000
 assertEqual 3.141592653589793
@@ -57,17 +57,16 @@ float previous
 int wraps
 
 loop 48000
-push &previous
 push phase
+push &previous
 store
 call advancePhase &phase 440.0 48000
 push previous
 lessThan
 if
-push &wraps
 push wraps
 add 1
-store
+store &wraps
 ifEnd
 loopEnd
 

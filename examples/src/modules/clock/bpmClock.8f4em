@@ -11,9 +11,8 @@ int counter
 
 ; @watch counter
 
-push &out
 push 0
-store
+store &out
 
 push counter
 push SAMPLE_RATE
@@ -24,19 +23,16 @@ ensureNonZero
 div
 greaterThan
 if
-push &counter
 push 0
-store
-push &out
+store &counter
 push 1
-store
+store &out
 ifEnd
 
-push &counter
 push counter
 push 1
 add
-store
+store &counter
 
 moduleEnd
 entryEnd

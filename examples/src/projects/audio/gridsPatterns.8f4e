@@ -81,17 +81,15 @@ int phase
 int out
 ; @watch out
 
-push &out
 push 0
-store
+store &out
 
-push &phase
 push phase
 push bpm
 push STEPS_PER_BEAT
 mul
 add
-store
+store &phase
 
 push phase
 push SAMPLE_RATE
@@ -99,17 +97,15 @@ push 60
 mul
 greaterOrEqual
 if
-push &phase
 push phase
 push SAMPLE_RATE
 push 60
 mul
 sub
-store
+store &phase
 
-push &out
 push 1
-store
+store &out
 ifEnd
 moduleEnd
 group grids
@@ -209,32 +205,28 @@ localSet stepOffset
 
 ; Each entry points to a pattern.
 ; X advances five entries, Y one.
-push rowA
 push cell
 load
 add stepOffset
-store
+store rowA
 
-push rowB
 push cell
 add 5*4
 load
 add stepOffset
-store
+store rowB
 
-push rowC
 push cell
 add 4
 load
 add stepOffset
-store
+store rowC
 
-push rowD
 push cell
 add 6*4
 load
 add stepOffset
-store
+store rowD
 functionEnd
 function readPattern
 ; @pos -244 6
@@ -411,21 +403,20 @@ push &tick
 push *trigger
 call risingEdge
 - &previousTrigger
+swap
 store
 
 push tick
 if
-push &step
 push nextStep
-store
+store &step
 
-push &nextStep
 push step
 push 1
 add
 push 31
 and
-store
+store &nextStep
 
 call gate
 ifEnd
@@ -458,13 +449,12 @@ int levelHH
 local int balanceX
 local int balanceY
 
-push &bankPointer
 push &bankTables
 push bank
 mul 4
 add
 load
-store
+store &bankPointer
 
 push bankPointer
 push x
@@ -483,7 +473,6 @@ push y
 call mapBalance
 localSet balanceY
 
-push &levelBD
 push rowA
 push rowB
 push rowC
@@ -492,9 +481,8 @@ push 24
 push balanceX
 push balanceY
 call readMap
-store
+store &levelBD
 
-push &levelSD
 push rowA
 push rowB
 push rowC
@@ -503,9 +491,8 @@ push 16
 push balanceX
 push balanceY
 call readMap
-store
+store &levelSD
 
-push &levelHH
 push rowA
 push rowB
 push rowC
@@ -514,7 +501,7 @@ push 8
 push balanceX
 push balanceY
 call readMap
-store
+store &levelHH
 moduleEnd
 module outputs
 ; @pos -53 0
@@ -535,41 +522,35 @@ int accentBD
 int accentSD
 int accentHH
 
-push &bd
 push *levelBD
 push densityBD
 call densityHit
-store
+store &bd
 
-push &sd
 push *levelSD
 push densitySD
 call densityHit
-store
+store &sd
 
-push &hh
 push *levelHH
 push densityHH
 call densityHit
-store
+store &hh
 
-push &accentBD
 push bd
 push *levelBD
 call accentHit
-store
+store &accentBD
 
-push &accentSD
 push sd
 push *levelSD
 call accentHit
-store
+store &accentSD
 
-push &accentHH
 push hh
 push *levelHH
 call accentHit
-store
+store &accentHH
 moduleEnd
 entryEnd
 entry original
@@ -6253,27 +6234,24 @@ float out
 push *trigger
 call risingEdge &previous
 if
-push &playhead
 push &buffer
-store
+store &playhead
 ifEnd
 
 push playhead
 push &buffer+BYTES
 lessThan
 if
-push &out
 push *playhead
 castToFloat
 push min(buffer)*-1.0
 div
-store
+store &out
 
-push &playhead
 push playhead
 push sizeof(buffer)
 add
-store
+store &playhead
 ifEnd
 moduleEnd
 module kickGain
@@ -6292,14 +6270,13 @@ float out 1.0
 push *trigger
 call risingEdge &previous
 if
-push &out
 push *accent
 if
 push accented
 else
 push normal
 ifEnd float
-store
+store &out
 ifEnd
 moduleEnd
 module snare
@@ -6318,27 +6295,24 @@ float out
 push *trigger
 call risingEdge &previous
 if
-push &playhead
 push &buffer
-store
+store &playhead
 ifEnd
 
 push playhead
 push &buffer+BYTES
 lessThan
 if
-push &out
 push *playhead
 castToFloat
 push min(buffer)*-1.0
 div
-store
+store &out
 
-push &playhead
 push playhead
 push sizeof(buffer)
 add
-store
+store &playhead
 ifEnd
 moduleEnd
 module snareGain
@@ -6357,14 +6331,13 @@ float out 1.0
 push *trigger
 call risingEdge &previous
 if
-push &out
 push *accent
 if
 push accented
 else
 push normal
 ifEnd float
-store
+store &out
 ifEnd
 moduleEnd
 module hiHat
@@ -6383,27 +6356,24 @@ float out
 push *trigger
 call risingEdge &previous
 if
-push &playhead
 push &buffer
-store
+store &playhead
 ifEnd
 
 push playhead
 push &buffer+BYTES
 lessThan
 if
-push &out
 push *playhead
 castToFloat
 push min(buffer)*-1.0
 div
-store
+store &out
 
-push &playhead
 push playhead
 push sizeof(buffer)
 add
-store
+store &playhead
 ifEnd
 moduleEnd
 module hiHatGain
@@ -6422,14 +6392,13 @@ float out 1.0
 push *trigger
 call risingEdge &previous
 if
-push &out
 push *accent
 if
 push accented
 else
 push normal
 ifEnd float
-store
+store &out
 ifEnd
 moduleEnd
 module mixer
@@ -6450,7 +6419,6 @@ float gainHH 0.3
 ; @slider &gainHH 0 1 0.01
 float out
 
-push &out
 push *bd
 push *hitGainBD
 mul
@@ -6472,7 +6440,7 @@ push -1.0
 max
 push 1.0
 min
-store
+store &out
 moduleEnd
 module audioout
 ; @pos 318 9
@@ -6490,14 +6458,14 @@ push sizeof(buffer)
 mul
 add
 push *in
+swap
 store
 
-push &position
 push position
 push 1
 add
 push count(buffer)
 remainder
-store
+store &position
 moduleEnd
 entryEnd

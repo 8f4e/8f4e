@@ -12,6 +12,7 @@ push &output
 push input1
 push input2
 remainder
+swap
 store
 moduleEnd
 entryEnd

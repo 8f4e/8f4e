@@ -28,12 +28,11 @@ param float* dst
 param float* src
 param float gain
 
-push dst
 push src
 loadFloat
 push gain
 mul
-store
+store dst
 functionEnd
 
 function getDoublePI
@@ -125,8 +124,8 @@ module callPointerParamsWithLocalDereference
 float[] lut 32
 float delta 0.5
 
-push &lut
 push 1.0
+push &lut
 store
 
 push &lut

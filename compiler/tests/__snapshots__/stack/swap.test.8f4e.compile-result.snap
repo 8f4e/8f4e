@@ -736,6 +736,18 @@
         {
           "arguments": [
             {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "ticks",
+              "type": "identifier",
+              "value": "&ticks",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
@@ -754,27 +766,7 @@
               "value": "&phase",
             },
           ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [],
-          "instruction": "swap",
-        },
-        {
-          "arguments": [],
           "instruction": "store",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "ticks",
-              "type": "identifier",
-              "value": "&ticks",
-            },
-          ],
-          "instruction": "push",
         },
         {
           "arguments": [],

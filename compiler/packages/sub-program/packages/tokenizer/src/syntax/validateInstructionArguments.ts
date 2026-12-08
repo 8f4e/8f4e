@@ -118,6 +118,16 @@ function validateArgumentShape(argument: Argument, rule: SourceArgumentShapeRule
 				invalid(`Invalid argument for ${instruction}: expected push value.`);
 			}
 			return;
+		case 'storeDestination':
+			if (
+				argument.type !== ArgumentType.IDENTIFIER ||
+				(argument.referenceKind !== 'plain' &&
+					argument.referenceKind !== 'memory-pointer' &&
+					(argument.referenceKind !== 'memory-reference' || argument.targetMemoryId === 'this'))
+			) {
+				invalid('Invalid destination for store: expected a local memory address or a declared pointer binding.');
+			}
+			return;
 		case 'typeIdentifier':
 			if (argument.type !== ArgumentType.IDENTIFIER || !supportedScalarTypeIdentifiers.has(argument.value)) {
 				invalid(`Invalid argument for ${instruction}: expected type identifier (int, float, or float64).`);

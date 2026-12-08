@@ -86,30 +86,27 @@ float out
 ; @wave2 &buffer count(buffer) playhead
 
 ; Calculate read address
-push &playhead
 push position
 castToInt
 push &buffer
 add
-store
+store &playhead
 
 ; Read sample at playhead
 ; write it to output
-push &out
 push *playhead
 castToFloat
 push max(buffer)
 castToFloat
 div
-store
+store &out
 
 ; Advance the playhead by
 ; the floating speed step
-push &position
 push position
 push *speed
 add
-store
+store &position
 
 ; Reset playhead
 ; when reaches buffer end
@@ -118,9 +115,8 @@ castToInt
 push count(buffer)
 greaterOrEqual
 if
-push &position
 push 0.0
-store
+store &position
 ifEnd
 
 moduleEnd
@@ -139,15 +135,15 @@ float* pointer &buffer
 ; in the buffer
 push pointer
 push *in
+swap
 store
 
 ; Increment the buffer
 ; pointer by the word size
-push &pointer
 push pointer
 push sizeof(buffer)
 add
-store
+store &pointer
 
 ; Reset the buffer pointer
 ; when it reaches the end
@@ -156,9 +152,8 @@ push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd

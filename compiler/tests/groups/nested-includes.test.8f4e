@@ -15,9 +15,8 @@ includesEnd
 entry main
 module included
 int output
-push &output
 call includedValue 12
-store
+store &output
 
 push output
 assertEqual 13

@@ -11,21 +11,20 @@ float* pointer &buffer
 
 push pointer
 push *in
+swap
 store
 
-push &pointer
 push pointer
 push sizeof(buffer)
 add
-store
+store &pointer
 
 push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd

@@ -199,6 +199,7 @@ float* pointer &buffer
 
 push pointer
 push *in
+swap
 store
 
 call advancePointer
@@ -235,6 +236,7 @@ float* pointer &buffer
 
 push pointer
 push *in
+swap
 store
 
 call advancePointer
@@ -263,13 +265,12 @@ float& volOriginal &params:volOriginal
 float& volSmoothed &params:volSmoothed
 float out
 
-push &out
 push *originalIn
 mul *volOriginal
 push *smoothedIn
 mul *volSmoothed
 add
-store
+store &out
 
 moduleEnd
 module pcmPlayer
@@ -289,42 +290,36 @@ float out
 
 ; Capture the current read position
 ; before advancing the playhead.
-push &readPosition
 push position
-store
+store &readPosition
 
 ; Keep the increment that produced
 ; this read position for BLEP timing,
 ; then capture the next advance.
-push &readIncrement
 push advanceIncrement
-store
+store &readIncrement
 
-push &advanceIncrement
 push *increment
-store
+store &advanceIncrement
 
 ; Calculate read address from 
 ; float position
-push &playhead
 push readPosition
 castToInt
 add sample
-store
+store &playhead
 
 ; Read sample at playhead
 ; write it to output
-push &out
 push *playhead
 castToFloat
 div 64.0
-store
+store &out
 
 ; Advance the float position
-push &position
 push position
 add advanceIncrement
-store
+store &position
 
 ; Wrap at the buffer end without
 ; discarding fractional progress.
@@ -333,10 +328,9 @@ castToInt
 push 128
 greaterOrEqual
 if
-push &position
 push position
 sub 128.0
-store
+store &position
 ifEnd
 
 moduleEnd
@@ -354,6 +348,7 @@ float* pointer &buffer
 ; in the buffer
 push pointer
 push *in
+swap
 store
 
 ; Advance and wrap the buffer pointer.
@@ -367,14 +362,12 @@ float& in &pcmPlayer:out
 float previous 0.0
 float out
 
-push &out
 push previous
 sub *in
-store
+store &out
 
-push &previous
 push *in
-store
+store &previous
 
 moduleEnd
 module blepSmoother
@@ -412,31 +405,29 @@ ifEnd
 
 ; Read the correction sample
 ; at the current ring position.
-push &correction
 call blepQueuePtr &blepBuffer index
 loadFloat
-store
+store &correction
 
 ; Mix the raw sample with the
 ; current BLEP correction.
-push &out
 push *raw
 add correction
-store
+store &out
 
 ; Clear the consumed correction
 ; at the current ring position.
 call blepQueuePtr &blepBuffer index
 push 0.0
+swap
 store
 
 ; Advance the ring position
 ; for the next output sample.
-push &index
 push index
 add 1
 and 31
-store
+store &index
 
 moduleEnd
 module blepLowpass
@@ -453,9 +444,8 @@ const EXPONENT CUTOFF_TERM/SAMPLE_RATE
 const DECAY E^EXPONENT
 const COEFFICIENT 1-DECAY
 
-push &out
 call lerp out *in COEFFICIENT
-store
+store &out
 
 moduleEnd
 module minBLEPLUT

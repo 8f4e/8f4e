@@ -1,4 +1,11 @@
-import type { CompilerASTLine, PushArgument, PushLine, RuntimeLoopLine } from '@8f4e/language-spec';
+import type {
+	CompilerASTLine,
+	InlineOperandLine,
+	PushArgument,
+	PushLine,
+	ResolvedInlineOperandLine,
+	RuntimeLoopLine,
+} from '@8f4e/language-spec';
 import { ArgumentType, getInstructionSpec } from '@8f4e/language-spec';
 
 function pushOperand(line: CompilerASTLine, argument: PushArgument): PushLine {
@@ -24,7 +31,12 @@ export function normalizeOperands(line: CompilerASTLine): (CompilerASTLine | Run
 	}
 	const spec = getInstructionSpec(line.instruction);
 	if (spec && 'inlineOperand' in spec && spec.inlineOperand && line.arguments.length) {
-		return [pushOperand(line, line.arguments[0] as PushArgument), { ...line, arguments: [] } as CompilerASTLine];
+		const operation: ResolvedInlineOperandLine = {
+			...(line as InlineOperandLine),
+			arguments: [],
+			...(line.instruction === 'store' ? { inlineStoreDestination: true } : {}),
+		};
+		return [pushOperand(line, line.arguments[0] as PushArgument), operation];
 	}
 	return [line];
 }

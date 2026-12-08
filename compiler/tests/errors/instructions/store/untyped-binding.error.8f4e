@@ -1,0 +1,9 @@
+8f4e/v1
+
+entry main
+module writer
+int address
+push 42
+store address
+moduleEnd
+entryEnd

@@ -36,14 +36,14 @@ push sizeof(out0)
 mul
 add
 push 0
+swap
 store
 
  ; Increment counter
-push &counter
 push counter
 push 1
 add
-store
+store &counter
 ifEnd
 
 ; Guard
@@ -51,9 +51,8 @@ push counter
 push *length
 greaterOrEqual
 if
-push &counter
 push 0
-store
+store &counter
 ifEnd
 
 ; Calculate output address
@@ -63,6 +62,7 @@ push sizeof(out0)
 mul
 add
 push *in
+swap
 store
 
 moduleEnd

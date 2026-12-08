@@ -101,33 +101,51 @@ loadFloat
 
 ### store
 
-The store instruction consumes a value and an address from the stack and stores the value at the address.
-For integer values, a typed `int8*` or `int8u*` destination writes one byte, and an `int16*` or `int16u*`
-destination writes two bytes. Narrow stores truncate the value to its low 8 or 16 bits. An `int*` destination
-or an address without pointee type information writes four bytes. Ordinary pointer arithmetic preserves
-the destination type.
+`store` takes the destination address from the top of the stack and the value from immediately below it.
+`store destination` takes the destination from the source line and consumes only the top value. Repeated named
+stores can capture several function results, starting with the last result returned.
 
-Storing an address into a pointer variable writes four bytes: `push pointer` addresses the pointed-to element,
-while `push &pointer` addresses the pointer variable itself. Floating-point values write four bytes for `float`
-and eight bytes for `float64`.
+Use `&name` for the address of a memory declaration in the current module. Use a typed pointer or a fixed
+reference by name to write through that binding, including a reference wired to another module. For example,
+`store pointer` writes through a mutable pointer and `store &pointer` updates the pointer slot itself. A fixed
+reference has no storage of its own. For a reference to a pointer slot, `store *name` writes through the pointer
+stored in that slot. Declare a reference such as `int& wire &other:value` and use `store wire` for a named store
+to another module. `store &other:value` is invalid. Use bare `store` when the address is computed on the stack.
+Stores through function parameters or locals require `#impure`.
 
-Bounds checks use the selected write width. If the complete value is out of bounds, the write is skipped instead
-of trapping.
+A typed destination determines the required value type and the write width.
+
+| Destination element | Stack value | Bytes written |
+| --- | --- | --- |
+| `int8`, `int8u` | `int` | 1, low 8 bits |
+| `int16`, `int16u` | `int` | 2, low 16 bits |
+| `int` | `int` | 4 |
+| `float` | `float` | 4 |
+| `float64` | `float64` | 8 |
+| Pointer slot | Typed pointer or raw integer address | 4 |
+
+A value with a known pointer type must match the slot's declared base type and pointer depth. A pointer slot
+also accepts a raw integer address, such as a word returned by `load` or the literal `0`.
+
+Ordinary pointer arithmetic preserves the destination type. Bare `store` also accepts an untyped integer address
+as the destination. At such an address, integers, pointers, and `float` use four bytes and `float64` uses eight.
+Bounds checks use the full write width. With guards enabled, an out-of-bounds store skips writing and still
+consumes its stack operands.
 
 #### Examples
 
-```
-int output
-push &output
+```8f4e
+int result
 push 10
-store
+store &result
 ```
 
-```
+```8f4e
 int8u[] pixels 4
 int8u* pixel &pixels
-push pixel
 push 255
+push pixel
+add 1
 store
 ```
 

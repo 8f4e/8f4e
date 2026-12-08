@@ -10,8 +10,8 @@ noteEnd
 entry test
 module rootA
 int output
-push &output
 push 1
+push &output
 store
 moduleEnd
 
@@ -26,8 +26,8 @@ int* input
 int output
 push *input
 assertEqual 1
-push &output
 push 2
+push &output
 store
 moduleEnd
 
@@ -42,8 +42,8 @@ int* input
 int output
 push *input
 assertEqual 2
-push &output
 push 3
+push &output
 store
 moduleEnd
 entryEnd
@@ -54,8 +54,8 @@ int& input &oscillator:output
 int output
 push *input
 assertEqual 3
-push &output
 push 4
+push &output
 store
 moduleEnd
 entryEnd
@@ -66,8 +66,8 @@ int& input &synth:output
 int output
 push *input
 assertEqual 4
-push &output
 push 5
+push &output
 store
 moduleEnd
 
@@ -82,8 +82,8 @@ int* input
 int output
 push *input
 assertEqual 5
-push &output
 push 6
+push &output
 store
 moduleEnd
 entryEnd

@@ -13,15 +13,13 @@ float[] buffer 64 ; max size
 int length
 int _pointer
 
-push &length
 push *lengthIn
 push TIMES
 mul
-store
+store &length
 
-push &_pointer
 push 0
-store
+store &_pointer
 
 ; To avoid remainder by zero
 push length
@@ -60,6 +58,7 @@ push OFFSET
 mul
 add
 
+swap
 store ; value to dst
 
 ; Guard
@@ -71,11 +70,10 @@ greaterOrEqual
 branchIfTrue 1
 
 ; Increment buffer pointer
-push &_pointer
 push _pointer
 push 1
 add
-store
+store &_pointer
 loopEnd
 
 moduleEnd

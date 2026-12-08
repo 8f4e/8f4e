@@ -12,6 +12,7 @@ push &output
 push left
 push right
 lessThan
+swap
 store
 moduleEnd
 entryEnd

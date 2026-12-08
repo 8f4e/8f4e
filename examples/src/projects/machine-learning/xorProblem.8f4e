@@ -84,7 +84,6 @@ const W1 10.056234
 const W2 -42.53689
 const BIAS -3.92453
 
-push &out
 push *in1
 push W1
 mul
@@ -94,7 +93,7 @@ mul
 add
 push BIAS
 add
-store
+store &out
 moduleEnd
 module perceptron2
 ; @pos 118 -55
@@ -109,7 +108,6 @@ const W1 -70.313797
 const W2 24.76387
 const BIAS -8.765101
 
-push &out
 push *in1
 push W1
 mul
@@ -119,7 +117,7 @@ mul
 add
 push BIAS
 add
-store
+store &out
 moduleEnd
 module activationFn
 ; @pos 152 -82
@@ -127,10 +125,9 @@ module activationFn
 float& in &perceptron:out
 float out
 
-push &out
 push *in
 call softsign
-store
+store &out
 
 moduleEnd
 module activationFn2
@@ -139,10 +136,9 @@ module activationFn2
 float& in &perceptron2:out
 float out
 
-push &out
 push *in
 call softsign
-store
+store &out
 
 moduleEnd
 module perceptron3
@@ -158,7 +154,6 @@ const W1 6.94625
 const W2 6.64608
 const BIAS 6.05782
 
-push &out
 push *in1
 push W1
 mul
@@ -168,7 +163,7 @@ mul
 add
 push BIAS
 add
-store
+store &out
 moduleEnd
 module activationFn3
 ; @pos 231 -65
@@ -176,7 +171,6 @@ module activationFn3
 float& in &perceptron3:out
 int out
 
-push &out
 
 push *in
 call softsign
@@ -189,7 +183,7 @@ else
 push 0
 ifEnd int
 
-store
+store &out
 
 moduleEnd
 entryEnd

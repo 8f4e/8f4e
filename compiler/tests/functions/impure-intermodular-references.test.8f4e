@@ -12,6 +12,7 @@ push &source:value
 push &source:value
 load
 add 1
+swap
 store
 push &source:0
 load

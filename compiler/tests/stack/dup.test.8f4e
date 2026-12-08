@@ -61,6 +61,7 @@ dup
 load
 assertEqual 17
 push 23
+swap
 store
 push value
 assertEqual 23

@@ -11,11 +11,11 @@ function onMidiEvent
 param int status
 param int data1
 param int data2
-push &output:note
 push data1
+push &output:note
 store
-push &output:velocity
 push data2
+push &output:velocity
 store
 functionEnd
 
@@ -27,34 +27,32 @@ int note 16
 int velocity 32
 int pointer &left
 
-push &pointer
 push &left
-store
+store &pointer
 loop 128
 push pointer
 push note
 castToFloat
 div 128.0
+swap
 store
-push &pointer
 push pointer
 add 4
-store
+store &pointer
 loopEnd
 
-push &pointer
 push &right
-store
+store &pointer
 loop 128
 push pointer
 push velocity
 castToFloat
 div -128.0
+swap
 store
-push &pointer
 push pointer
 add 4
-store
+store &pointer
 loopEnd
 moduleEnd
 entryEnd

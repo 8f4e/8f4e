@@ -75,6 +75,17 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
+              "value": "value",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
               "value": "buffer",
             },
           ],
@@ -94,17 +105,6 @@
         {
           "arguments": [],
           "instruction": "add",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "value",
-            },
-          ],
-          "instruction": "push",
         },
         {
           "arguments": [],
@@ -193,6 +193,17 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
+              "value": "value",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
               "value": "buffer",
             },
           ],
@@ -229,17 +240,6 @@
         {
           "arguments": [],
           "instruction": "add",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "value",
-            },
-          ],
-          "instruction": "push",
         },
         {
           "arguments": [],

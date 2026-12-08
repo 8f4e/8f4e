@@ -296,8 +296,8 @@ function onMidi
 #export onMidi
 #impure
 param int status
-push &received:status
 push status
+push &received:status
 store
 functionEnd`);
 	await vi.waitFor(() => expect(editor.state.compiler.result.memoryPlan.modules.received).toBeDefined(), {

@@ -14,13 +14,12 @@ int sum
 
 push 9
 loop count
-push &sum
 push sum
 loopIndex
 add
-store
-push &count
+store &sum
 push 0
+push &count
 store
 loopEnd
 assertEqual 9

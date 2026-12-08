@@ -43,8 +43,8 @@ describe('compiler options and injected block parser', () => {
 entry main
 module optionSurface
 int output
-push &output
 push 1
+push &output
 store
 moduleEnd
 entryEnd

@@ -13,12 +13,11 @@ float* buffer
 int* length
 float out
 
-push &out
 push *in
 push buffer
 push *length
 call nearestValue
-store
+store &out
 
 moduleEnd
 entryEnd

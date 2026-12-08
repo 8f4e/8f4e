@@ -148,12 +148,11 @@ param float* dst
 param float* src
 param float gain
 
-push dst
 push src
 loadFloat
 push gain
 mul
-store
+store dst
 functionEnd
 ```
 

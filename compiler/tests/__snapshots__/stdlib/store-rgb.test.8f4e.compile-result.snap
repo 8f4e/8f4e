@@ -58,17 +58,6 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "pixel",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
               "value": "color",
             },
           ],
@@ -89,10 +78,6 @@
           "instruction": "shiftRightUnsigned",
         },
         {
-          "arguments": [],
-          "instruction": "store",
-        },
-        {
           "arguments": [
             {
               "referenceKind": "plain",
@@ -101,17 +86,7 @@
               "value": "pixel",
             },
           ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "isInteger": true,
-              "type": "literal",
-              "value": 1,
-            },
-          ],
-          "instruction": "add",
+          "instruction": "store",
         },
         {
           "arguments": [
@@ -139,8 +114,40 @@
           "instruction": "shiftRightUnsigned",
         },
         {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "pixel",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 1,
+            },
+          ],
+          "instruction": "add",
+        },
+        {
           "arguments": [],
           "instruction": "store",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "color",
+            },
+          ],
+          "instruction": "push",
         },
         {
           "arguments": [
@@ -162,17 +169,6 @@
             },
           ],
           "instruction": "add",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "color",
-            },
-          ],
-          "instruction": "push",
         },
         {
           "arguments": [],
@@ -325,18 +321,6 @@
             {
               "referenceKind": "memory-reference",
               "scope": "local",
-              "targetMemoryId": "first",
-              "type": "identifier",
-              "value": "&first",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "memory-reference",
-              "scope": "local",
               "targetMemoryId": "storage",
               "type": "identifier",
               "value": "&storage",
@@ -355,20 +339,16 @@
           "instruction": "add",
         },
         {
-          "arguments": [],
-          "instruction": "store",
-        },
-        {
           "arguments": [
             {
               "referenceKind": "memory-reference",
               "scope": "local",
-              "targetMemoryId": "next",
+              "targetMemoryId": "first",
               "type": "identifier",
-              "value": "&next",
+              "value": "&first",
             },
           ],
-          "instruction": "push",
+          "instruction": "store",
         },
         {
           "arguments": [
@@ -393,7 +373,15 @@
           "instruction": "add",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "next",
+              "type": "identifier",
+              "value": "&next",
+            },
+          ],
           "instruction": "store",
         },
         {

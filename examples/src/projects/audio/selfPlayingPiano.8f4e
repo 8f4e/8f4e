@@ -134,7 +134,6 @@ float maximum 86.0 ; @w
 float phase
 float out 64.5
 
-push &out
 push minimum
 push maximum
 call advancePhase &phase rateHz SAMPLE_RATE
@@ -142,7 +141,7 @@ call sine
 mul 0.5
 add 0.5
 call lerp
-store
+store &out
 moduleEnd
 entryEnd
 entry controls
@@ -165,10 +164,9 @@ int bpm 207 ; @w
 int remaining
 int out
 
-push &out
 push remaining
 equalToZero
-store
+store &out
 
 push &remaining
 push out
@@ -181,6 +179,7 @@ else
 push remaining
 ifEnd int
 sub 1
+swap
 store
 moduleEnd
 module sampleAndHold
@@ -192,9 +191,8 @@ float out 64.5
 
 push *beat
 if
-push &out
 push *in
-store
+store &out
 ifEnd
 moduleEnd
 entryEnd
@@ -218,14 +216,12 @@ push pitchClasses
 push previousPitchClasses
 equal
 exitIfTrue
-push &previousPitchClasses
 push pitchClasses
-store
+store &previousPitchClasses
 
 ; Make the list empty while rebuilding.
-push &noteCount
 push 0
-store
+store &noteCount
 push 0
 localSet count
 loop count(notes)
@@ -241,6 +237,7 @@ mul sizeof(notes)
 add
 loopIndex
 castToFloat
+swap
 store
 push count
 add 1
@@ -248,9 +245,8 @@ localSet count
 ifEnd
 loopEnd
 
-push &noteCount
 push count
-store
+store &noteCount
 moduleEnd
 entryEnd
 entry main
@@ -262,10 +258,9 @@ float& notes &octaveNotes:notes
 int& noteCount &octaveNotes:noteCount
 int out ; @watch
 
-push &out
 call nearestValue *in notes *noteCount
 castToInt
-store
+store &out
 moduleEnd
 module velocityLfo
 ; @pos 114 19
@@ -280,7 +275,6 @@ float maximum 109.0 ; @w
 float phase
 int out 64
 
-push &out
 push minimum
 push maximum
 call advancePhase &phase rateHz SAMPLE_RATE
@@ -290,7 +284,7 @@ add 0.5
 call lerp
 round
 castToInt
-store
+store &out
 moduleEnd
 group feltPiano
 ; @pos 134 0
@@ -342,19 +336,16 @@ local int length
 
 push *trigger
 if
-push &sampleAddress
 call mapSample *velocity *note
 localSet length
-store
-push &sampleLength
+store &sampleAddress
 push length
-store
-push &sampleEnd
+store &sampleLength
 push sampleAddress
 push length
 mul sizeof(*sampleAddress)
 add
-store
+store &sampleEnd
 ifEnd
 moduleEnd
 module velocityGain
@@ -369,11 +360,10 @@ float out
 
 push *trigger
 if
-push &out
 push *velocity
 castToFloat
 div 127.0
-store
+store &out
 ifEnd
 moduleEnd
 module player
@@ -393,24 +383,21 @@ float out
 
 push *trigger
 if
-push &playhead
 push *address
-store
+store &playhead
 ifEnd
 
 push playhead
 push *sampleEnd
 lessThan
 if
-push &out
 push *playhead
 castToFloat
 div max(*playhead)+1.0
-store
-push &playhead
+store &out
 push playhead
 add sizeof(*playhead)
-store
+store &playhead
 ifEnd
 moduleEnd
 module amplifier
@@ -420,17 +407,16 @@ float& in &player:out
 float& gain &velocityGain:out
 float out
 
-push &out
 push *in
 mul *gain
-store
+store &out
 moduleEnd
 module consumeTrigger
 ; @pos 182 0
 ; Clear the event after all voice
 ; modules have consumed it.
-push &inputs:trigger
 push 0
+push &inputs:trigger
 store
 moduleEnd
 entryEnd
@@ -465,6 +451,7 @@ map 13 &voice14:trigger
 map 14 &voice15:trigger
 map 15 &voice16:trigger
 mapEnd int
+swap
 store
 push note
 push voice
@@ -486,6 +473,7 @@ map 13 &voice14:note
 map 14 &voice15:note
 map 15 &voice16:note
 mapEnd int
+swap
 store
 push velocity
 push voice
@@ -507,6 +495,7 @@ map 13 &voice14:velocity
 map 14 &voice15:velocity
 map 15 &voice16:velocity
 mapEnd int
+swap
 store
 functionEnd
 constants polyphony
@@ -534,6 +523,7 @@ if
 call events
 push *trigger
 push 0
+swap
 store
 ifEnd
 call audio
@@ -563,18 +553,20 @@ push &voiceVelocity
 call selectVoice
 push voiceVelocity
 push **velocity
+swap
 store
 push voiceNote
 push **note
+swap
 store
 push voiceTrigger
 push 1
+swap
 store
-push &nextVoice
 push nextVoice
 add 1
 remainder VOICES
-store
+store &nextVoice
 moduleEnd
 entryEnd
 entry audio
@@ -746,7 +738,6 @@ float& in14 &voice14:out
 float& in15 &voice15:out
 float& in16 &voice16:out
 
-push &out
 push *in1
 add *in2
 add *in3
@@ -766,7 +757,7 @@ add *in16
 mul gain
 max -1.0
 min 1.0
-store
+store &out
 moduleEnd
 entryEnd
 templateEnd
@@ -939,20 +930,19 @@ int pointer &buffer
 
 push pointer
 push *in
+swap
 store
 
-push &pointer
 push pointer
 add sizeof(buffer)
-store
+store &pointer
 
 push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 moduleEnd
 entryEnd

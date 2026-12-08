@@ -62,11 +62,13 @@ It can only be used inside a `module`.
 #### Examples
 
 ```
+int stopFlag
+int updated
 push stopFlag
 exitIfTrue
 
 push 1
-store
+store &updated
 ```
 
 ### else
@@ -138,11 +140,10 @@ loop
  push 10
  equal
  branchIfTrue 1
- push &counter
  push counter
  push 1
  add
- store
+ store &counter
 loopEnd
 ```
 
@@ -151,11 +152,10 @@ Loop with an explicit cap of 32 iterations:
 ```
 int counter
 loop 32
- push &counter
  push counter
  push 1
  add
- store
+ store &counter
 loopEnd
 ```
 
@@ -215,11 +215,12 @@ Using it as an array index:
 ```
 float[] buffer 16
 
-loop
+loop 16
+ push 0.0
  push &buffer
  loopIndex
+ mul sizeof(buffer)
  add
- push 0.0
  store
 loopEnd
 ```
@@ -323,7 +324,6 @@ Lowering uses branchless WebAssembly `select` instructions. Rows are emitted in 
 ```
 int keycode
 int output
-push &output
 push keycode
 mapBegin int
   map 65 1
@@ -331,7 +331,7 @@ mapBegin int
   map 67 3
   default 0
 mapEnd int
-store
+store &output
 ```
 
 Mixed input/output types:
@@ -339,11 +339,10 @@ Mixed input/output types:
 ```
 int keycode
 float output
-push &output
 push keycode
 mapBegin int
   map 0 0.5
   map 1 1.0
 mapEnd float
-store
+store &output
 ```

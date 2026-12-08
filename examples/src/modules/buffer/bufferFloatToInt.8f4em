@@ -10,13 +10,11 @@ int[] buffer 16 ; size
 int length
 int pointer
 
-push &length
 push *lengthIn
-store
+store &length
 
-push &pointer
 push 0
-store
+store &pointer
 
 loop
 ; Calculate destination
@@ -39,6 +37,7 @@ loadFloat ; value from src
 round
 castToInt
 
+swap
 store ; value to dst
 
 ; Guard
@@ -50,11 +49,10 @@ greaterOrEqual
 branchIfTrue 1
 
 ; Increment buffer pointer
-push &pointer
 push pointer
 push 1
 add
-store
+store &pointer
 loopEnd
 
 moduleEnd

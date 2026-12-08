@@ -21,40 +21,37 @@ div
 greaterThan
 if
 ; Increment pointer
-push &bufferPointer
 push bufferPointer
 push sizeof(buffer)
 add
-store
+store &bufferPointer
 
 ; Wrap pointer
 push bufferPointer
 push end(buffer)
 greaterOrEqual
 if
-push &bufferPointer
 push &buffer
-store
+store &bufferPointer
 ifEnd
 
 ; Load sample into buffer
 push bufferPointer
 push *in
+swap
 store
 
 ; Reset counter
-push &_counter
 push 0
-store
+store &_counter
 
 ifEnd
 
 ; Increment counter
-push &_counter
 push _counter
 push 1
 add
-store
+store &_counter
 
 moduleEnd
 entryEnd

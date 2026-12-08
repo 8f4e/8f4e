@@ -91,9 +91,8 @@ push max(*unsignedByte)-min(*unsignedByte)
 assertEqual 255
 
 ; Target contents remain mutable.
-push signal
 push 2.5
-store
+store signal
 push *signal
 assertEqual 2.5
 

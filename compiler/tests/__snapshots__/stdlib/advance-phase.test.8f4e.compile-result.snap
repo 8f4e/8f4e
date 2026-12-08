@@ -104,17 +104,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "phase",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "dereferenceDepth": 1,
               "referenceKind": "memory-pointer",
               "scope": "local",
@@ -175,7 +164,14 @@
           "instruction": "add",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "phase",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -213,17 +209,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "phase",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "dereferenceDepth": 1,
               "referenceKind": "memory-pointer",
               "scope": "local",
@@ -246,7 +231,14 @@
           "instruction": "sub",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "phase",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -519,11 +511,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "phase",
-              "type": "identifier",
-              "value": "&phase",
+              "isInteger": false,
+              "type": "literal",
+              "value": 3.141592653589793,
             },
           ],
           "instruction": "push",
@@ -531,9 +521,11 @@
         {
           "arguments": [
             {
-              "isInteger": false,
-              "type": "literal",
-              "value": 3.141592653589793,
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "phase",
+              "type": "identifier",
+              "value": "&phase",
             },
           ],
           "instruction": "push",
@@ -652,11 +644,10 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
+              "referenceKind": "plain",
               "scope": "local",
-              "targetMemoryId": "previous",
               "type": "identifier",
-              "value": "&previous",
+              "value": "phase",
             },
           ],
           "instruction": "push",
@@ -664,10 +655,11 @@
         {
           "arguments": [
             {
-              "referenceKind": "plain",
+              "referenceKind": "memory-reference",
               "scope": "local",
+              "targetMemoryId": "previous",
               "type": "identifier",
-              "value": "phase",
+              "value": "&previous",
             },
           ],
           "instruction": "push",
@@ -726,18 +718,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "wraps",
-              "type": "identifier",
-              "value": "&wraps",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
@@ -757,7 +737,15 @@
           "instruction": "add",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "wraps",
+              "type": "identifier",
+              "value": "&wraps",
+            },
+          ],
           "instruction": "store",
         },
         {

@@ -1,10 +1,12 @@
 import { WASM_IF } from '@8f4e/compiler-wasm-utils';
+import { wasmLocalGet, wasmLocalSet } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
 
 import createInstructionCompilerTestContext, {
 	compileInstructionForTest,
 	createStackFacts,
 } from '../../tests/testUtils';
+import { i32const } from '../operations';
 import store from './store';
 
 describe('store instruction compiler', () => {
@@ -21,18 +23,24 @@ describe('store instruction compiler', () => {
 			context,
 			createStackFacts({
 				consumedOperands: [
+					{ kind: 'value', valueType: 'int' },
 					{
 						kind: 'address',
 						valueType: 'int',
 						address: { safeAccessByteWidth: width },
 						pointsTo: { baseType, pointerDepth: 1 },
 					},
-					{ kind: 'value', valueType: 'int' },
 				],
 			})
 		);
 
-		expect(context.instructions).toEqual([{ kind: 'memoryAccess', opcode, alignment, offset: 0 }]);
+		expect(context.instructions).toEqual([
+			...wasmLocalSet(0),
+			...wasmLocalSet(1),
+			...wasmLocalGet(0),
+			...wasmLocalGet(1),
+			{ kind: 'memoryAccess', opcode, alignment, offset: 0 },
+		]);
 	});
 
 	it('stores to a safe memory address', () => {
@@ -44,6 +52,7 @@ describe('store instruction compiler', () => {
 			context,
 			createStackFacts({
 				consumedOperands: [
+					{ kind: 'value', valueType: 'int', isNonZero: false },
 					{
 						kind: 'address',
 						valueType: 'int',
@@ -57,7 +66,6 @@ describe('store instruction compiler', () => {
 							},
 						},
 					},
-					{ kind: 'value', valueType: 'int', isNonZero: false },
 				],
 			})
 		);
@@ -65,6 +73,29 @@ describe('store instruction compiler', () => {
 		expect({
 			instructions: context.instructions,
 		}).toMatchSnapshot();
+	});
+
+	it('uses one temporary when the safe address is an adjacent constant', () => {
+		const context = createInstructionCompilerTestContext();
+		context.instructions.push(...i32const(12));
+		compileInstructionForTest(
+			store,
+			{ diagnosticSource: { kind: 'document' }, lineNumber: 1, instruction: 'store', arguments: [] },
+			context,
+			createStackFacts({
+				consumedOperands: [
+					{ kind: 'value', valueType: 'float64' },
+					{ kind: 'address', valueType: 'int', address: { safeAccessByteWidth: 8 } },
+				],
+			})
+		);
+
+		expect(context.instructions).toEqual([
+			...wasmLocalSet(0),
+			...i32const(12),
+			...wasmLocalGet(0),
+			{ kind: 'memoryAccess', opcode: 57, alignment: 3, offset: 0 },
+		]);
 	});
 
 	it('stores to an unsafe memory address with a bounds guard', () => {
@@ -96,6 +127,7 @@ describe('store instruction compiler', () => {
 			context,
 			createStackFacts({
 				consumedOperands: [
+					{ kind: 'value', valueType: 'float64', isNonZero: false },
 					{
 						kind: 'address',
 						valueType: 'int',
@@ -109,7 +141,6 @@ describe('store instruction compiler', () => {
 							},
 						},
 					},
-					{ kind: 'value', valueType: 'float64', isNonZero: false },
 				],
 			})
 		);
@@ -128,6 +159,7 @@ describe('store instruction compiler', () => {
 			context,
 			createStackFacts({
 				consumedOperands: [
+					{ kind: 'value', valueType: 'float', isNonZero: false },
 					{
 						kind: 'address',
 						valueType: 'int',
@@ -141,7 +173,6 @@ describe('store instruction compiler', () => {
 							},
 						},
 					},
-					{ kind: 'value', valueType: 'float', isNonZero: false },
 				],
 			})
 		);
@@ -159,8 +190,8 @@ describe('store instruction compiler', () => {
 			context,
 			createStackFacts({
 				consumedOperands: [
-					{ kind: 'value', valueType: 'int', isNonZero: false },
 					{ kind: 'value', valueType: 'float64', isNonZero: false },
+					{ kind: 'value', valueType: 'int', isNonZero: false },
 				],
 			})
 		);
@@ -178,8 +209,8 @@ describe('store instruction compiler', () => {
 			context,
 			createStackFacts({
 				consumedOperands: [
-					{ kind: 'address', valueType: 'int', isNonZero: false, address: { safeAccessByteWidth: 4 } },
 					{ kind: 'value', valueType: 'int', isNonZero: false },
+					{ kind: 'address', valueType: 'int', isNonZero: false, address: { safeAccessByteWidth: 4 } },
 				],
 			})
 		);

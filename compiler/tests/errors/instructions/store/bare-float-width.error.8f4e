@@ -1,0 +1,10 @@
+8f4e/v1
+
+entry main
+module writer
+float64 wide
+push 1.0
+push &wide
+store
+moduleEnd
+entryEnd

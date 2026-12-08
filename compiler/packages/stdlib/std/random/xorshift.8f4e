@@ -8,29 +8,26 @@ function xorshift
 ; @param seed Address of mutable seed; zero stays zero.
 param int* seed
 
-push seed
 push *seed
 push *seed
 push 13
 shiftLeft
 xor
-store
+store seed
 
-push seed
 push *seed
 push *seed
 push 17
 shiftRightUnsigned
 xor
-store
+store seed
 
-push seed
 push *seed
 push *seed
 push 5
 shiftLeft
 xor
-store
+store seed
 
 push *seed
 

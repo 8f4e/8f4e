@@ -73,12 +73,12 @@ module resettableDefaults
 int[] scratch 4
 int marker 123
 
-push &scratch
 push 99
+push &scratch
 store
 
-push &marker
 push 456
+push &marker
 store
 moduleEnd
 entryEnd

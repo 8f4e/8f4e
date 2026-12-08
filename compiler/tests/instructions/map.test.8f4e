@@ -16,8 +16,8 @@ module mapIntIntAssertions
 ; zero.
 int input
 
-push &input
 push 1
+push &input
 store
 push input
 mapBegin int
@@ -27,8 +27,8 @@ map 3 300
 mapEnd int
 assertEqual 100
 
-push &input
 push 2
+push &input
 store
 push input
 mapBegin int
@@ -38,8 +38,8 @@ map 3 300
 mapEnd int
 assertEqual 200
 
-push &input
 push 3
+push &input
 store
 push input
 mapBegin int
@@ -49,8 +49,8 @@ map 3 300
 mapEnd int
 assertEqual 300
 
-push &input
 push 99
+push &input
 store
 push input
 mapBegin int
@@ -67,8 +67,8 @@ module mapCharLiteralAssertions
 ; values.
 int input
 
-push &input
 push 65
+push &input
 store
 push input
 mapBegin int
@@ -76,8 +76,8 @@ map "A" "B"
 mapEnd int
 assertEqual 66
 
-push &input
 push 66
+push &input
 store
 push input
 mapBegin int
@@ -91,8 +91,8 @@ module mapDefaultAssertions
 ; when no row matches.
 int input
 
-push &input
 push 1
+push &input
 store
 push input
 mapBegin int
@@ -101,8 +101,8 @@ default 999
 mapEnd int
 assertEqual 10
 
-push &input
 push 0
+push &input
 store
 push input
 mapBegin int
@@ -111,8 +111,8 @@ default 999
 mapEnd int
 assertEqual 999
 
-push &input
 push 42
+push &input
 store
 push input
 mapBegin int
@@ -127,8 +127,8 @@ module mapIntFloatAssertions
 ; outputs.
 int input
 
-push &input
 push 0
+push &input
 store
 push input
 mapBegin int
@@ -137,8 +137,8 @@ map 1 1.5
 mapEnd float
 assertEqual 0.5
 
-push &input
 push 1
+push &input
 store
 push input
 mapBegin int
@@ -147,8 +147,8 @@ map 1 1.5
 mapEnd float
 assertEqual 1.5
 
-push &input
 push 2
+push &input
 store
 push input
 mapBegin int
@@ -163,8 +163,8 @@ module mapFloatFloatAssertions
 ; outputs.
 float input
 
-push &input
 push 0.5
+push &input
 store
 push input
 mapBegin float
@@ -173,8 +173,8 @@ map 1.5 20.0
 mapEnd float
 assertEqual 10.0
 
-push &input
 push 1.5
+push &input
 store
 push input
 mapBegin float
@@ -183,8 +183,8 @@ map 1.5 20.0
 mapEnd float
 assertEqual 20.0
 
-push &input
 push 0.0
+push &input
 store
 push input
 mapBegin float
@@ -199,8 +199,8 @@ module mapImplicitDefaultAssertions
 ; zero default.
 int input
 
-push &input
 push 7
+push &input
 store
 push input
 mapBegin int
@@ -208,8 +208,8 @@ map 7 42
 mapEnd int
 assertEqual 42
 
-push &input
 push 0
+push &input
 store
 push input
 mapBegin int
@@ -225,8 +225,8 @@ module mapImplicitKeyAssertions
 ; key.
 int input
 
-push &input
 push 0
+push &input
 store
 push input
 mapBegin int
@@ -236,8 +236,8 @@ map 300
 mapEnd int
 assertEqual 100
 
-push &input
 push 2
+push &input
 store
 push input
 mapBegin int
@@ -247,8 +247,8 @@ map 300
 mapEnd int
 assertEqual 300
 
-push &input
 push 9
+push &input
 store
 push input
 mapBegin int
@@ -266,8 +266,8 @@ module mapImplicitKeyMixedRowsAssertions
 ; implicit rows.
 int input
 
-push &input
 push 2
+push &input
 store
 push input
 mapBegin int
@@ -277,8 +277,8 @@ map 30
 mapEnd int
 assertEqual 30
 
-push &input
 push 9
+push &input
 store
 push input
 mapBegin int
@@ -295,8 +295,8 @@ module mapImplicitFloatKeyAssertions
 ; index.
 float input
 
-push &input
 push 1.0
+push &input
 store
 push input
 mapBegin float

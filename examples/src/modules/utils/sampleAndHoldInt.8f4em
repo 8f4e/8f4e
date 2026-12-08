@@ -18,9 +18,8 @@ int out
 push *trigger
 call risingEdge &previousTrigger
 if
-push &out
 push *in
-store
+store &out
 ifEnd
 
 moduleEnd

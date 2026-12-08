@@ -201,6 +201,7 @@ push mono
 push ROW_BYTES-1
 add
 push lastSeed
+swap
 store
 
 push mono

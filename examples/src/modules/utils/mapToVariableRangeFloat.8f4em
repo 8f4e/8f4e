@@ -14,7 +14,6 @@ float& outRangeMin &min
 float& outRangeMax &max
 float out
 
-push &out
 push *in
 push IN_RANGE_MIN
 sub
@@ -29,7 +28,7 @@ sub
 mul
 push *outRangeMin
 add
-store
+store &out
 
 moduleEnd
 entryEnd

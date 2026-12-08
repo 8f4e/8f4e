@@ -17,9 +17,8 @@ int _offset
 int out
 
 ; Default output low every cycle.
-push &out
 push 0
-store
+store &out
 
 push *trigger
 call risingEdge &previousTrigger
@@ -31,17 +30,15 @@ push _offset
 add
 load
 if
-push &out
 push 1
-store
+store &out
 ifEnd
 
  ; Advance by element size
-push &_offset
 push _offset
 push sizeof(bufferIn)
 add
-store
+store &_offset
 
  ; Wrap when element address
 push bufferIn
@@ -50,9 +47,8 @@ add
 push bufferEndIn
 greaterOrEqual
 if
-push &_offset
 push 0
-store
+store &_offset
 ifEnd
 ifEnd
 

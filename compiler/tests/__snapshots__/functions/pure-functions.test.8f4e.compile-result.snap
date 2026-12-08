@@ -901,7 +901,7 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "address",
+              "value": "value",
             },
           ],
           "instruction": "push",
@@ -912,13 +912,9 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "value",
+              "value": "address",
             },
           ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [],
           "instruction": "store",
         },
         {

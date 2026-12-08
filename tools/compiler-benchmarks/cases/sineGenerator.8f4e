@@ -126,16 +126,16 @@ int pointer &buffer
 ; in the buffer
 push pointer
 push *in
+swap
 store
 
 ; Increment the buffer
 ; pointer by the
 ; buffer word size
-push &pointer
 push pointer
 push sizeof(buffer)
 add
-store
+store &pointer
 
 ; Reset the buffer pointer
 ; when it reaches the end
@@ -144,9 +144,8 @@ push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd
@@ -163,7 +162,6 @@ use math
 
 ; Advance phase by
 ; TAU * frequency / SAMPLE_RATE
-push &phase
 push phase
 push TAU
 push *frequency
@@ -173,22 +171,20 @@ castToFloat
 ensureNonZero
 div
 add
-store
+store &phase
 
 ; Wrap phase when it exceeds PI
 push phase
 push PI
 greaterThan
 if
-push &phase
 push NEG_PI
-store
+store &phase
 ifEnd
 
-push &out
 push phase
 call sine
-store
+store &out
 
 moduleEnd
 module projectConfig

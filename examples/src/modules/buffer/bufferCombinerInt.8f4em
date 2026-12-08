@@ -15,16 +15,14 @@ int length
 int bufferPointer
 
 ; Calculate combined length
-push &length
 push *lengthA
 push *lengthB
 add
-store
+store &length
 
 ; Reset buffer pointer
-push &bufferPointer
 push 0
-store
+store &bufferPointer
 
 loop
 ; Guard
@@ -63,14 +61,14 @@ add
 ifEnd int
 
 load ; value from src
+swap
 store ; value in dst
 
 ; Increment buffer pointer
-push &bufferPointer
 push bufferPointer
 push 1
 add
-store
+store &bufferPointer
 loopEnd
 
 moduleEnd

@@ -193,6 +193,8 @@ function formatSemanticMessage(
 			return 'Stack elements do not match function return signature. (' + code + ')';
 		case ErrorCode.TYPE_MISMATCH:
 			return 'Type mismatch. (' + code + ')';
+		case ErrorCode.INVALID_STORE_DESTINATION:
+			return 'An inline store destination must be a local memory address or a declared pointer binding. (' + code + ')';
 		case ErrorCode.MEMORY_ACCESS_IN_PURE_FUNCTION:
 			return 'Memory declarations are not allowed in functions. (' + code + ')';
 		case ErrorCode.IMPURE_DIRECTIVE_REQUIRED_FOR_MEMORY_IO:

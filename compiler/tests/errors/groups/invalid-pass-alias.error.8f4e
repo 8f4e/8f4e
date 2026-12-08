@@ -10,6 +10,7 @@ module output
 int value
 push &value
 call PARENT_HELPER
+swap
 store
 moduleEnd
 entryEnd

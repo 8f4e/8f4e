@@ -59,21 +59,21 @@ param int status
 param int data1
 param int data2
 
-push &lastMidiEvent:status
 push status
+push &lastMidiEvent:status
 store
 
-push &lastMidiEvent:channel
 push status
 call midiChannel
+push &lastMidiEvent:channel
 store
 
-push &lastMidiEvent:data1
 push data1
+push &lastMidiEvent:data1
 store
 
-push &lastMidiEvent:data2
 push data2
+push &lastMidiEvent:data2
 store
 
 functionEnd

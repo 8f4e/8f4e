@@ -332,17 +332,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "readIndex",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "dereferenceDepth": 1,
               "referenceKind": "memory-pointer",
               "scope": "local",
@@ -383,7 +372,14 @@
           "instruction": "remainder",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "readIndex",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -493,6 +489,17 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
+              "value": "value",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
               "value": "buffer",
             },
           ],
@@ -533,30 +540,8 @@
           "instruction": "add",
         },
         {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "value",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
           "arguments": [],
           "instruction": "store",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "writeIndex",
-            },
-          ],
-          "instruction": "push",
         },
         {
           "arguments": [
@@ -601,7 +586,14 @@
           "instruction": "remainder",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "writeIndex",
+            },
+          ],
           "instruction": "store",
         },
         {

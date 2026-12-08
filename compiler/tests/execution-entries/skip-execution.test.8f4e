@@ -41,22 +41,20 @@ module activeEntryModule
 ; @pos 15 7
 int counter 0
 
-push &counter
 push counter
 push 1
 add
-store
+store &counter
 moduleEnd
 module skippedEntryModule
 ; @pos 15 19
 #skipExecution
 int counter 3
 
-push &counter
 push counter
 push 1
 add
-store
+store &counter
 moduleEnd
 entryEnd
 

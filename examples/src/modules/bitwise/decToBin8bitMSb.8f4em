@@ -20,9 +20,8 @@ int bitPointer 0
 const HIGH 1
 const LOW 0
 
-push &bitPointer
 push 0
-store
+store &bitPointer
 
 loop
  ; Exit loop if bitPointer
@@ -50,14 +49,14 @@ else
 push LOW
 ifEnd int
 
+swap
 store
 
  ; Increment bitPointer
-push &bitPointer
 push bitPointer
 push 1
 add
-store
+store &bitPointer
 
 loopEnd
 

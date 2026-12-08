@@ -877,9 +877,8 @@ entry test
 module moveTowardsExamples
 float value 0.0
 
-push &value
 call moveTowards value 1.0 0.25
-store
+store &value
 ; value: 0.25
 moduleEnd
 entryEnd
@@ -1137,15 +1136,10 @@ float damping 1.0
 float s1
 float s2
 float out
-push &out
 call tptLowPass input g damping s1 s2
-push &s2
-swap
-store
-push &s1
-swap
-store
-store
+store &s2
+store &s1
+store &out
 moduleEnd
 entryEnd
 ```
@@ -1186,22 +1180,17 @@ float y1
 float y2
 float out
 
-push &out
 call biquad input 0.25 0.5 0.25 0.0 0.0 x1 x2 y1 y2
-store
+store &out
 
-push &x2
 push x1
-store
-push &x1
+store &x2
 push input
-store
-push &y2
+store &x1
 push y1
-store
-push &y1
+store &y2
 push out
-store
+store &y1
 moduleEnd
 entryEnd
 ```
@@ -1577,16 +1566,14 @@ int* trigger
 int previousTrigger
 int out
 
-push &out
 push 0
-store
+store &out
 
 push *trigger
 call risingEdge &previousTrigger
 if
- push &out
  push 1
- store
+ store &out
 ifEnd
 moduleEnd
 entryEnd
@@ -1735,10 +1722,9 @@ float* input
 float previousInput
 int changed
 
-push &changed
 push *input
 call hasChanged &previousInput
-store
+store &changed
 moduleEnd
 entryEnd
 ```
@@ -1767,22 +1753,19 @@ module lcgExample
 int seed 69420
 int value
 
-push &value
 push &seed
 call lcg
-store
+store &value
 ; value: 16539
 
-push &value
 push &seed
 call lcg
-store
+store &value
 ; value: 64830
 
-push &value
 push &seed
 call lcg
-store
+store &value
 ; value: 33669
 moduleEnd
 entryEnd
@@ -1814,22 +1797,19 @@ module xorshiftExample
 int seed 69420
 int value
 
-push &value
 push &seed
 call xorshift
-store
+store &value
 ; value: 494363678
 
-push &value
 push &seed
 call xorshift
-store
+store &value
 ; value: -814792604
 
-push &value
 push &seed
 call xorshift
-store
+store &value
 ; value: -887510667
 moduleEnd
 entryEnd

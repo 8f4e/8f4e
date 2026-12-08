@@ -21,8 +21,8 @@ push **readPointer
 localSet value
 push value
 if
-push *readPointer
 push 0
+push *readPointer
 store
 call advancePointer readPointer buffer itemCount
 ifEnd

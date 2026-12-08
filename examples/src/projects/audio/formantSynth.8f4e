@@ -166,24 +166,21 @@ int out
 
 ; Count samples until one 
 ; second has passed.
-push &counter
 push counter
 push 1
 add
-store
+store &counter
 
 ; High for exactly one sample.
-push &out
 push counter
 push SAMPLE_RATE
 equal
-store
+store &out
 
 push out
 if
-push &counter
 push 0
-store
+store &counter
 ifEnd
 
 moduleEnd
@@ -198,28 +195,25 @@ int& trigger &clock:out
 int prev
 float out ; @w
 
-push &out
 push *in
-store
+store &out
 
 push *trigger
 push &prev
 call risingEdge
 if 
-push &in
 push in
 push 4
 add
-store
+store &in
 ifEnd
 
 push in
 push start
 greaterThan
 if
-push &in
 push end
-store
+store &in
 ifEnd
 
 moduleEnd
@@ -234,28 +228,25 @@ int& trigger &clock:out
 int prev
 float out ; @w
 
-push &out
 push *in
-store
+store &out
 
 push *trigger
 push &prev
 call risingEdge
 if 
-push &in
 push in
 push 4
 add
-store
+store &in
 ifEnd
 
 push in
 push start
 greaterThan
 if
-push &in
 push end
-store
+store &in
 ifEnd
 
 moduleEnd
@@ -271,28 +262,25 @@ float out
 use math
 
 ; Advance phase in radians.
-push &phase
 push phase
 call hzToRadians *frequency SAMPLE_RATE
 add
-store
+store &phase
 
 ; Wrap phase when it exceeds PI
 push phase
 push PI
 greaterThan
 if
-push &phase
 push NEG_PI
-store
+store &phase
 ifEnd
 
 ; Sawtooth wave: phase / PI
-push &out
 push phase
 push PI
 div
-store
+store &out
 
 moduleEnd
 module sequencer3
@@ -306,28 +294,25 @@ int& trigger &clock:out
 int prev
 float out ; @w
 
-push &out
 push *in
-store
+store &out
 
 push *trigger
 push &prev
 call risingEdge
 if 
-push &in
 push in
 push 4
 add
-store
+store &in
 ifEnd
 
 push in
 push start
 greaterThan
 if
-push &in
 push end
-store
+store &in
 ifEnd
 
 moduleEnd
@@ -348,17 +333,15 @@ float band
 ; @slider &damping 0.02 0.5 0.005
 
 ; low = low + freq * band
-push &low
 push low
 push *freq
 push band
 mul
 add
-store
+store &low
 
 ; Keep band's destination 
 ; and old value below high.
-push &band
 push band
 
 ; high = input - low - damping * band
@@ -374,7 +357,7 @@ sub
 push *freq
 mul
 add
-store
+store &band
 
 moduleEnd
 module resonantLowPassFilter2
@@ -394,17 +377,15 @@ float band
 ; @slider &damping 0.02 0.5 0.005
 
 ; low = low + freq * band
-push &low
 push low
 push *freq
 push band
 mul
 add
-store
+store &low
 
 ; Keep band's destination 
 ; and old value below high.
-push &band
 push band
 
 ; high = input - low - damping * band
@@ -420,7 +401,7 @@ sub
 push *freq
 mul
 add
-store
+store &band
 
 moduleEnd
 module resonantLowPassFilter3
@@ -440,17 +421,15 @@ float band
 ; @slider &damping 0.02 0.5 0.005
 
 ; low = low + freq * band
-push &low
 push low
 push *freq
 push band
 mul
 add
-store
+store &low
 
 ; Keep band's destination 
 ; and old value below high.
-push &band
 push band
 
 ; high = input - low - damping * band
@@ -466,7 +445,7 @@ sub
 push *freq
 mul
 add
-store
+store &band
 
 moduleEnd
 module mixer
@@ -489,7 +468,6 @@ float gain3 0.25
 
 float out
 
-push &out
 push *formant1
 push gain1
 mul
@@ -504,7 +482,7 @@ add
 push 2.0
 div
 
-store
+store &out
 
 moduleEnd
 module audioout
@@ -526,16 +504,16 @@ push pointer
 push *in
 push 0.5
 mul
+swap
 store
 
 ; Increment the buffer
 ; pointer by the
 ; buffer word size
-push &pointer
 push pointer
 push sizeof(buffer)
 add
-store
+store &pointer
 
 ; Reset the buffer pointer
 ; when it reaches the end
@@ -544,9 +522,8 @@ push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd

@@ -12,11 +12,10 @@ module checks
 int count 5
 push count
 assertEqual 9
-push &count
 push count
 push 1
 add
-store
+store &count
 push 1
 assert
 moduleEnd

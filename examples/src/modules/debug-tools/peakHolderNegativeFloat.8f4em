@@ -13,9 +13,8 @@ push *in
 push out
 lessThan
 if
-push &out
 push *in
-store
+store &out
 ifEnd
 
 moduleEnd

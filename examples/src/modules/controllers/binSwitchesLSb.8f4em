@@ -25,16 +25,14 @@ int bit7
 int bitPointer
 int out
 
-push &bitPointer
 push 0
-store
+store &bitPointer
 
 ; @watch out
 
 ; Clear bits
-push &out
 push 0
-store
+store &out
 
 loop
 ; Exit loop if bitPointer
@@ -55,21 +53,19 @@ load
 push 1
 greaterOrEqual
 if
-push &out
 push out
 push 0b00000001
 push bitPointer
 shiftLeft
 or
-store
+store &out
 ifEnd
 
 ; Increment bitPointer
-push &bitPointer
 push bitPointer
 push 1
 add
-store
+store &bitPointer
 
 loopEnd
 

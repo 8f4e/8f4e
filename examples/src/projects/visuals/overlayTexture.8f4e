@@ -48,11 +48,10 @@ module frameCounter
 ; @pos 100 -30
 
 int frame ; @w
-push &frame
 push frame
 push 1
 add 
-store
+store &frame
 
 moduleEnd
 module screen

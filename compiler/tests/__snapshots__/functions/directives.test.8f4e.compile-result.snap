@@ -81,7 +81,7 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "address",
+              "value": "value",
             },
           ],
           "instruction": "push",
@@ -92,13 +92,9 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "value",
+              "value": "address",
             },
           ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [],
           "instruction": "store",
         },
         {
@@ -312,11 +308,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "value",
-              "type": "identifier",
-              "value": "&value",
+              "isInteger": true,
+              "type": "literal",
+              "value": 999,
             },
           ],
           "instruction": "push",
@@ -324,9 +318,11 @@
         {
           "arguments": [
             {
-              "isInteger": true,
-              "type": "literal",
-              "value": 999,
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "value",
+              "type": "identifier",
+              "value": "&value",
             },
           ],
           "instruction": "push",

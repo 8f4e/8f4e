@@ -109,6 +109,21 @@
           "instruction": "add",
         },
         {
+          "arguments": [],
+          "instruction": "loadFloat",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "value",
+            },
+          ],
+          "instruction": "add",
+        },
+        {
           "arguments": [
             {
               "referenceKind": "plain",
@@ -145,21 +160,6 @@
         },
         {
           "arguments": [],
-          "instruction": "add",
-        },
-        {
-          "arguments": [],
-          "instruction": "loadFloat",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "value",
-            },
-          ],
           "instruction": "add",
         },
         {

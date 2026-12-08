@@ -15,7 +15,6 @@ float clamped
 int lutAddress
 float out
 
-push &clamped
 push *in
 push 0.0
 lessThan
@@ -31,9 +30,8 @@ else
 push *in
 ifEnd float
 ifEnd float
-store
+store &clamped
 
-push &lutAddress
 push clamped
 push LUT_MAX_INDEX
 mul
@@ -42,9 +40,8 @@ push LUT_WORD_SIZE
 mul
 push lutFirst
 add
-store
+store &lutAddress
 
-push &out
 push lutAddress
 loadFloat
 push LUT_MIN
@@ -52,7 +49,7 @@ sub
 push LUT_RANGE
 ensureNonZero
 div
-store
+store &out
 
 moduleEnd
 module expLUT

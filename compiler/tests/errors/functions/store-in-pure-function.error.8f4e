@@ -10,7 +10,7 @@ function invalid
 ; memory writes.
 param int* x
 param int y
-push x
 push y
+push x
 store
 functionEnd

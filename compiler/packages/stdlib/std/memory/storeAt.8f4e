@@ -9,13 +9,12 @@ param int index
 ; @param value Integer value to store.
 param int value
 
+push value
 push buffer
 push index
 push sizeof(*buffer)
 mul
 add
-
-push value
 store
 
 functionEnd
@@ -32,10 +31,10 @@ param int index
 ; - byte.
 param int value
 
+push value
 push buffer
 push index
 add
-push value
 store
 
 functionEnd

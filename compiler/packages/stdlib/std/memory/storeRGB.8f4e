@@ -9,21 +9,20 @@ param int8u* pixel
 ; @param color Packed 0xRRGGBB; high byte ignored.
 param int color
 
-push pixel
 push color
 push 16
 shiftRightUnsigned
-store
+store pixel
 
-push pixel
-add 1
 push color
 push 8
 shiftRightUnsigned
+push pixel
+add 1
 store
 
+push color
 push pixel
 add 2
-push color
 store
 functionEnd

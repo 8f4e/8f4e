@@ -138,9 +138,8 @@ int counter
 
 ; @watch counter
 
-push &out
 push 0
-store
+store &out
 
 push counter
 push SAMPLE_RATE
@@ -151,19 +150,16 @@ ensureNonZero
 div
 greaterThan
 if
-push &counter
 push 0
-store
-push &out
+store &counter
 push 1
-store
+store &out
 ifEnd
 
-push &counter
 push counter
 push 1
 add
-store
+store &counter
 
 moduleEnd
 module lcg
@@ -178,7 +174,6 @@ int seed 69420
 
 float out ; @w
 
-push &seed
 push MULTIPLIER
 push seed
 mul
@@ -186,15 +181,14 @@ push INCREMENT
 add
 push MODULUS
 remainder
-store
+store &seed
 
-push &out
 push seed
 castToFloat
 push MODULUS
 castToFloat
 div 
-store
+store &out
 
 moduleEnd
 module posLFO
@@ -212,12 +206,10 @@ use math
 push 0 ; *reset
 call risingEdge &previousReset
 if
-push &phase
 push NEG_PI
-store
+store &phase
 ifEnd
 
-push &out
 push &phase
 push *frequency
 push SAMPLE_RATE
@@ -225,7 +217,7 @@ call advancePhase
 ; You can swap this call
 ; with any periodic function
 call triangle
-store
+store &out
 
 moduleEnd
 module sampleAndHold
@@ -239,9 +231,8 @@ float out ; @w
 push *trigger
 call risingEdge &previousTrigger
 if
-push &out
 push *in
-store
+store &out
 ifEnd
 
 moduleEnd
@@ -256,7 +247,6 @@ float& spread &controlValues:spread
 
 float out ; @w
 
-push &out
 push *position
 push *modulation
 push *width
@@ -267,15 +257,14 @@ push *spread
 mul
 add
 abs
-store
+store &out
 
 push out
 push 1.0
 greaterThan
 if 
-push &out
 push 0.0
-store
+store &out
 ifEnd
 
 moduleEnd
@@ -312,14 +301,12 @@ push &buffer
 add
 localSet sampleAddress
 
-push &playhead
 push sampleAddress
-store
+store &playhead
 
 ; Interpolate sample at
 ; fractional playhead position
 ; write it to output
-push &out
 push sampleAddress
 push &buffer
 push count(buffer)
@@ -331,7 +318,7 @@ castToFloat
 div
 push 8.0
 div
-store
+store &out
 
 moduleEnd
 module controlValues
@@ -363,7 +350,6 @@ float frequency 0.5
 float phase
 float out
 
-push &out
 push &phase
 push frequency
 push SAMPLE_RATE
@@ -377,7 +363,7 @@ add
 push 2.0
 div
 
-store
+store &out
 
 moduleEnd
 module modulatedDelayTap
@@ -400,7 +386,6 @@ const MOD_BASE_OFFSET
 const MOD_DEPTH 
 - 60.0*CLOUDS_RATIO
 
-push &out
 ; pointer + 
 ; int((10 + mod * 60) * ratio) * sizeof(*buffer)
 push *pointer
@@ -427,7 +412,7 @@ add
 call fract
 
 call readInterpolated
-store
+store &out
 
 moduleEnd
 module delayOffsetWriter
@@ -458,6 +443,7 @@ push buffer
 push count(*buffer)
 call wrapPointer
 push *in
+swap
 store
 
 moduleEnd
@@ -486,18 +472,18 @@ mul
 add
 localSet writeValue
 
-push &out
 push *pointer
 push writeValue
 push *diffusion
 mul
 sub
-store
+store &out
 
 ; Store the allpass
 ; write value
 push pointer
 push writeValue
+swap
 store 
 
 ; Advance and wrap
@@ -535,17 +521,17 @@ add
 localSet writeValue
 
 ; delayed - writeValue * gain
-push &out
 push *pointer
 push writeValue
 push *diffusion
 mul
 sub
-store
+store &out
 
 ; Store allpass write value
 push pointer
 push writeValue
+swap
 store 
 
 ; Advance circular buffer pointer
@@ -582,17 +568,17 @@ add
 localSet writeValue
 
 ; delayed - writeValue * gain
-push &out
 push *pointer
 push writeValue
 push *diffusion
 mul
 sub
-store
+store &out
 
 ; Store allpass write value
 push pointer
 push writeValue
+swap
 store 
 
 ; Advance circular buffer pointer
@@ -629,17 +615,17 @@ add
 localSet writeValue
 
 ; delayed - writeValue * gain
-push &out
 push *pointer
 push writeValue
 push *diffusion
 mul
 sub
-store
+store &out
 
 ; Store allpass write value
 push pointer
 push writeValue
+swap
 store 
 
 ; Advance circular buffer pointer
@@ -663,9 +649,8 @@ float* pointer &buffer
 
 ; @wave &buffer count(buffer) pointer
 
-push &out
 push *pointer
-store
+store &out
 
 moduleEnd
 module tank1DelayLfo
@@ -679,7 +664,6 @@ float frequency 0.3
 float phase
 float out
 
-push &out
 push &phase
 push frequency
 push SAMPLE_RATE
@@ -693,7 +677,7 @@ add
 push 2.0
 div
 
-store
+store &out
 
 moduleEnd
 module tank1ModulatedTap
@@ -713,7 +697,6 @@ float out
 const MOD_BASE_OFFSET 4680.0*CLOUDS_RATIO
 const MOD_DEPTH 100.0*CLOUDS_RATIO
 
-push &out
 ; pointer + 
 ; int((4680 + mod * 100) * ratio) * sizeof(*buffer)
 push *pointer
@@ -740,7 +723,7 @@ add
 call fract
 
 call readInterpolated
-store
+store &out
 
 moduleEnd
 module tank2DelayRead
@@ -757,9 +740,8 @@ float* pointer &buffer
 
 ; @wave &buffer count(buffer) pointer
 
-push &out
 push *pointer
-store
+store &out
 
 moduleEnd
 module tank1Mixer
@@ -771,13 +753,12 @@ float& decay
 - &controlValues:decay
 float out
 
-push &out
 push *in1
 push *in2
 push *decay
 mul
 add
-store
+store &out
 
 moduleEnd
 module tank2Mixer
@@ -789,13 +770,12 @@ float& decay
 - &controlValues:decay
 float out
 
-push &out
 push *in1
 push *in2
 push *decay
 mul
 add
-store
+store &out
 
 moduleEnd
 module tank1Damping
@@ -806,7 +786,6 @@ float& damping
 - &controlValues:damping
 float out
 
-push &out
 push out
 push *in
 push out
@@ -814,7 +793,7 @@ sub
 push *damping
 mul
 add
-store
+store &out
 
 moduleEnd
 module tank2Damping
@@ -825,7 +804,6 @@ float& damping
 - &controlValues:damping
 float out
 
-push &out
 push out
 push *in
 push out
@@ -833,7 +811,7 @@ sub
 push *damping
 mul
 add
-store
+store &out
 
 moduleEnd
 module tank1AllpassA
@@ -864,7 +842,6 @@ add
 localSet writeValue
 
 ; delayed + writeValue * gain
-push &out
 push *pointer
 push writeValue
 push *diffusion
@@ -872,11 +849,12 @@ push -1.0
 mul
 mul
 sub
-store
+store &out
 
 ; Store allpass write value
 push pointer
 push writeValue
+swap
 store 
 
 ; Advance circular buffer pointer
@@ -912,17 +890,17 @@ add
 localSet writeValue
 
 ; delayed - writeValue * gain
-push &out
 push *pointer
 push writeValue
 push *diffusion
 mul
 sub
-store
+store &out
 
 ; Store allpass write value
 push pointer
 push writeValue
+swap
 store 
 
 ; Advance circular buffer pointer
@@ -958,17 +936,17 @@ add
 localSet writeValue
 
 ; delayed - writeValue * gain
-push &out
 push *pointer
 push writeValue
 push *diffusion
 mul
 sub
-store
+store &out
 
 ; Store allpass write value
 push pointer
 push writeValue
+swap
 store 
 
 ; Advance circular buffer pointer
@@ -1006,7 +984,6 @@ add
 localSet writeValue
 
 ; delayed + writeValue * gain
-push &out
 push *pointer
 push writeValue
 push *diffusion
@@ -1014,11 +991,12 @@ push -1.0
 mul
 mul
 sub
-store
+store &out
 
 ; Store allpass write value
 push pointer
 push writeValue
+swap
 store 
 
 ; Advance circular buffer pointer
@@ -1039,6 +1017,7 @@ float& in &tank1AllpassB:out
 
 push *pointer
 push *in
+swap
 store
 
 push pointer
@@ -1058,6 +1037,7 @@ float& in &tank2AllpassB:out
 
 push *pointer
 push *in
+swap
 store
 
 push pointer
@@ -1075,7 +1055,6 @@ float& wet &tank1AllpassB:out
 float& amount &controlValues:amount
 float out
 
-push &out
 push *dry
 push 1.0
 push *amount
@@ -1085,7 +1064,7 @@ push *wet
 push *amount
 mul
 add
-store
+store &out
 
 moduleEnd
 module tank2OutputMix
@@ -1097,7 +1076,6 @@ float& wet &tank2AllpassB:out
 float& amount &controlValues:amount
 float out
 
-push &out
 push *dry
 push 1.0
 push *amount
@@ -1107,7 +1085,7 @@ push *wet
 push *amount
 mul
 add
-store
+store &out
 
 moduleEnd
 module audiooutL
@@ -1125,15 +1103,15 @@ float* pointer &buffer
 ; in the buffer
 push pointer
 push *in
+swap
 store
 
 ; Increment the buffer 
 ; pointer by the word size
-push &pointer
 push pointer
 push sizeof(buffer) 
 add
-store
+store &pointer
 
 ; Reset the buffer pointer
 ; when it reaches the end
@@ -1142,9 +1120,8 @@ push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd
@@ -1163,15 +1140,15 @@ float* pointer &buffer
 ; in the buffer
 push pointer
 push *in
+swap
 store
 
 ; Increment the buffer 
 ; pointer by the word size
-push &pointer
 push pointer
 push sizeof(buffer) 
 add
-store
+store &pointer
 
 ; Reset the buffer pointer
 ; when it reaches the end
@@ -1180,9 +1157,8 @@ push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd

@@ -43,11 +43,9 @@ moduleEnd
 module activeModule
 int value 0
 push value
-push value
-load
 push 1
 add
-store
+store &value
 moduleEnd
 
 ; Skipped module - memory is initialized but cycle code doesn't run
@@ -84,9 +82,8 @@ function writeSample
 #impure
 param float* dst
 param float value
-push dst
 push value
-store
+store dst
 functionEnd
 ```
 

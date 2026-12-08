@@ -19,11 +19,10 @@ push 10
 equal
 branchIfTrue 1
 
-push &counter
 push counter
 push 1
 add
-store
+store &counter
 loopEnd
 
 push counter
@@ -37,11 +36,10 @@ module loopCapAssertions
 ; cap
 int counter
 loop
-push &counter
 push counter
 push 1
 add
-store
+store &counter
 loopEnd
 
 push counter

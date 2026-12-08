@@ -36,10 +36,9 @@ float phase 0.0
 float increment FREQUENCY/SAMPLE_RATE
 
 ; Update phase
-push &phase
 push phase
 add increment
-store
+store &phase
 moduleEnd
 entryEnd
 ```

@@ -16,9 +16,8 @@ entry init
 module setup
 int& stateInitialized &state:initialized
 
-push stateInitialized
 push 7
-store
+store stateInitialized
 moduleEnd
 entryEnd
 
@@ -28,11 +27,10 @@ int& stateMainCalls &state:mainCalls
 int& nestedCount &nested:count
 int& dormantRan &dormant:ran
 
-push stateMainCalls
 push *stateMainCalls
 push 1
 add
-store
+store stateMainCalls
 loop 3
 call gate
 loopEnd
@@ -48,11 +46,10 @@ module state
 int count
 int mainCalls
 int initialized
-push &count
 push count
 push 1
 add
-store
+store &count
 moduleEnd
 
 group nested
@@ -62,20 +59,18 @@ entry main
 module state
 int count
 int initialized
-push &count
 push count
 push 5
 add
-store
+store &count
 moduleEnd
 entryEnd
 entry init
 module setup
 int& stateInitialized &state:initialized
 
-push stateInitialized
 push 11
-store
+store stateInitialized
 moduleEnd
 entryEnd
 groupEnd
@@ -87,8 +82,8 @@ expose ran &state:ran
 entry foo
 module state
 int ran
-push &ran
 push 99
+push &ran
 store
 moduleEnd
 entryEnd
@@ -128,11 +123,10 @@ entryEnd
 entry gate
 module state
 int count
-push &count
 push count
 push 2
 add
-store
+store &count
 moduleEnd
 entryEnd
 groupEnd

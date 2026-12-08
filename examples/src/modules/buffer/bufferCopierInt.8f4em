@@ -10,13 +10,11 @@ int[] buffer 16 ; max size
 int length
 int pointer
 
-push &length
 push *lengthIn
-store
+store &length
 
-push &pointer
 push 0
-store
+store &pointer
 
 loop
 ; Guard
@@ -49,14 +47,14 @@ load ; value from src
 ; the values
 ; =-=-=-=-=-=-=-=-=-=-=
 
+swap
 store ; value to dst
 
 ; Increment buffer pointer
-push &pointer
 push pointer
 push 1
 add
-store
+store &pointer
 loopEnd
 
 moduleEnd

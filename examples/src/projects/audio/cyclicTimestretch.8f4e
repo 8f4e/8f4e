@@ -68,7 +68,6 @@ sub
 localSet fadeStart
 
 ; Calculate current playhead
-push &playhead
 push sourceStart
 castToInt
 push cyclePosition
@@ -79,17 +78,16 @@ push sizeof(buffer)
 mul
 push &buffer
 add
-store
+store &playhead
 
 ; Read sample at playhead
 ; write it to output.
-push &out
 push playhead
 load8s
 castToFloat
 push 127.0
 div
-store
+store &out
 
 ; Crossfade into the next fragment
 ; near the end of the cycle.
@@ -97,7 +95,6 @@ push cyclePosition
 push fadeStart
 greaterOrEqual
 if
-push &out
 push out
 push &buffer
 push sourceStart
@@ -118,47 +115,43 @@ push cycleLength
 push fadeLength
 call crossfadeAmount
 call lerp
-store
+store &out
 ifEnd
 
 ; Advance output cycle position.
-push &cyclePosition
 push cyclePosition
 push 1
 add
-store
+store &cyclePosition
 
 push cyclePosition
 push cycleLength
 greaterOrEqual
 if
-push &cyclePosition
 push fadeLength
-store
+store &cyclePosition
 
 ; Advance source by less than one cycle
 ; for stretch > 1, or skip ahead for
 ; stretch < 1.
-push &sourceStart
 push sourceStart
 push cycleLength
 push fadeLength
 push stretch
 call sourceStep
 add
-store
+store &sourceStart
 
 push sourceStart
 push count(buffer)
 castToFloat
 greaterOrEqual
 if
-push &sourceStart
 push sourceStart
 push count(buffer)
 castToFloat
 sub
-store
+store &sourceStart
 ifEnd
 ifEnd
 
@@ -179,7 +172,6 @@ const EXPONENT CUTOFF_TERM/SAMPLE_RATE
 const DECAY E^EXPONENT
 const COEFFICIENT 1-DECAY
 
-push &out
 push state
 push *in
 push state
@@ -187,11 +179,10 @@ sub
 push COEFFICIENT
 mul
 add
-store
+store &out
 
-push &state
 push out
-store
+store &state
 
 moduleEnd
 module audioout
@@ -209,15 +200,15 @@ float* pointer &buffer
 ; in the buffer
 push pointer
 push *in
+swap
 store
 
 ; Increment the buffer
 ; pointer by the word size
-push &pointer
 push pointer
 push sizeof(buffer)
 add
-store
+store &pointer
 
 ; Reset the buffer pointer
 ; when it reaches the end
@@ -226,9 +217,8 @@ push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd

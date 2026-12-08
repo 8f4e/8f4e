@@ -18,20 +18,18 @@ push trigger
 push 0
 greaterThan
 if
-push remainingSamples
 push duration
-store
+store remainingSamples
 ifEnd
 
 push *remainingSamples
 push 0
 greaterThan
 if
-push remainingSamples
 push *remainingSamples
 push 1
 sub
-store
+store remainingSamples
 push 1
 else
 push 0
@@ -59,20 +57,18 @@ push trigger
 push 0.0
 greaterThan
 if
-push remainingSamples
 push duration
-store
+store remainingSamples
 ifEnd
 
 push *remainingSamples
 push 0
 greaterThan
 if
-push remainingSamples
 push *remainingSamples
 push 1
 sub
-store
+store remainingSamples
 push 1
 else
 push 0

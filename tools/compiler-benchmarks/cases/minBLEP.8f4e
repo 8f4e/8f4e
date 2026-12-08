@@ -71,6 +71,7 @@ loadFloat
 
 push value
 add
+swap
 store
 
 functionEnd
@@ -249,15 +250,15 @@ float* pointer &buffer
 ; in the buffer
 push pointer
 push *in
+swap
 store
 
 ; Increment the buffer
 ; pointer by the word size
-push &pointer
 push pointer
 push sizeof(buffer)
 add
-store
+store &pointer
 
 ; Reset the buffer pointer
 ; when it reaches the end
@@ -266,9 +267,8 @@ push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd
@@ -287,7 +287,6 @@ const EXPONENT CUTOFF_TERM/SAMPLE_RATE
 const DECAY E^EXPONENT
 const COEFFICIENT 1-DECAY
 
-push &out
 push state
 push *in
 push state
@@ -295,11 +294,10 @@ sub
 push COEFFICIENT
 mul
 add
-store
+store &out
 
-push &state
 push out
-store
+store &state
 
 moduleEnd
 module blepSmoother
@@ -338,20 +336,18 @@ ifEnd
 
 ; Read the correction sample
 ; at the current ring position.
-push &correction
 push &blepBuffer
 push index
 call blepQueuePtr
 loadFloat
-store
+store &correction
 
 ; Mix the raw sample with the
 ; current BLEP correction.
-push &out
 push *raw
 push correction
 add
-store
+store &out
 
 ; Clear the consumed correction
 ; at the current ring position.
@@ -359,15 +355,15 @@ push &blepBuffer
 push index
 call blepQueuePtr
 push 0.0
+swap
 store
 
 ; Advance the ring position
 ; for the next output sample.
-push &index
 push index
 push 1
 call wrapAdd32
-store
+store &index
 
 moduleEnd
 module minBLEPLUT
@@ -644,7 +640,6 @@ float& volOriginal &params:volOriginal
 float& volSmoothed &params:volSmoothed
 float out
 
-push &out
 push *originalIn
 push *volOriginal
 mul
@@ -652,7 +647,7 @@ push *smoothedIn
 push *volSmoothed
 mul
 add
-store
+store &out
 
 moduleEnd
 module notes
@@ -739,33 +734,29 @@ float out
 
 ; Capture the current read position
 ; before advancing the playhead.
-push &readPosition
 push position
-store
+store &readPosition
 
 ; Calculate read address from float position
-push &playhead
 push readPosition
 castToInt
 push sample
 add
-store
+store &playhead
 
 ; Read sample at playhead
 ; write it to output
-push &out
 push *playhead
 castToFloat
 push 64.0
 div
-store
+store &out
 
 ; Advance the float position
-push &position
 push position
 push *increment
 add
-store
+store &position
 
 ; Reset position
 ; when it reaches buffer end
@@ -774,9 +765,8 @@ castToInt
 push 128
 greaterOrEqual
 if
-push &position
 push 0.0
-store
+store &position
 ifEnd
 
 moduleEnd
@@ -795,15 +785,13 @@ float& in &pcmPlayer:out
 float previous 0.0
 float out
 
-push &out
 push previous
 push *in
 sub
-store
+store &out
 
-push &previous
 push *in
-store
+store &previous
 
 moduleEnd
 module scopeOriginal
@@ -823,21 +811,20 @@ float* pointer &buffer
 
 push pointer
 push *in
+swap
 store
 
-push &pointer
 push pointer
 push sizeof(buffer)
 add
-store
+store &pointer
 
 push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd
@@ -857,21 +844,20 @@ float* pointer &buffer
 
 push pointer
 push *in
+swap
 store
 
-push &pointer
 push pointer
 push sizeof(buffer)
 add
-store
+store &pointer
 
 push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd

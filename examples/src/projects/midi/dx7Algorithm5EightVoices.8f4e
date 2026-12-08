@@ -224,22 +224,18 @@ localSet event
 push event
 and 0xff
 localSet kind
-push &on
 push kind
 push ON
 equal
-store
-push &off
+store &on
 push kind
 push OFF
 equal
-store
-push &allOff
+store &off
 push kind
 push ALL_OFF
 equal
-store
-push &pedal
+store &allOff
 push kind
 push PEDAL_DOWN
 equal
@@ -247,31 +243,27 @@ push kind
 push PEDAL_UP
 equal
 sub
-store
+store &pedal
 push event
 if
-push &channel
 push event
 shiftRightUnsigned 8
 and 0xff
-store
-push &note
+store &channel
 push event
 shiftRightUnsigned 16
 and 0xff
-store
+store &note
 ; The synth treats this as an opaque,
 ; nonzero note identity.
-push &key
 push event
 shiftRightUnsigned 8
 and 0xffff
 add 1
-store
-push &velocity
+store &key
 push event
 shiftRightUnsigned 24
-store
+store &velocity
 ifEnd
 moduleEnd
 module midiToFrequency
@@ -283,9 +275,8 @@ float out
 
 push *on
 if
-push &out
 call midiNoteToHz *note
-store
+store &out
 ifEnd
 moduleEnd
 group dx7
@@ -938,12 +929,11 @@ use dx7EnvelopeFields
 int*& settings &dx7Settings:in
 int out
 
-push &out
 push *key
 call loadAt *settings RATE_SCALING
 mul
 shiftRight 3
-store
+store &out
 moduleEnd
 module dx7KeyboardLevelScaling
 ; @pos 110 0
@@ -953,7 +943,6 @@ use dx7EnvelopeFields
 int*& settings &dx7Settings:in
 int out
 ; @hide
-push &out
 push *key
 call loadAt *settings BREAKPOINT
 call loadAt *settings LEFT_DEPTH
@@ -961,7 +950,7 @@ call loadAt *settings RIGHT_DEPTH
 call loadAt *settings LEFT_CURVE
 call loadAt *settings RIGHT_CURVE
 call dx7LevelScale
-store
+store &out
 moduleEnd
 module dx7OutputLevel
 ; @pos 175 0
@@ -978,14 +967,12 @@ local int level
 call loadAt *settings OUTPUT_LEVEL
 call dx7Level
 localSet level
-push &base
 push level
 shiftLeft 5
 sub 4256
 castToFloat
-store
+store &base
 
-push &out
 push *velocityCurve
 call loadAt *settings VELOCITY_SENSITIVITY
 mul
@@ -1001,7 +988,7 @@ add
 max 0
 sub 4256
 castToFloat
-store
+store &out
 moduleEnd
 module envelope4Stage
 ; @pos 250 0
@@ -1016,15 +1003,13 @@ int out 3
 
 push *trigger
 if
-push &out
 push 0
-store
+store &out
 else
 push *release
 if
-push &out
 push 3
-store
+store &out
 else
 push *value
 push *target
@@ -1034,10 +1019,9 @@ push 2
 lessThan
 and
 if
-push &out
 push out
 add 1
-store
+store &out
 ifEnd
 ifEnd
 ifEnd
@@ -1058,7 +1042,6 @@ shiftRight 6
 add *scaling
 min 63
 localSet qrate
-push &out
 push qrate
 and 3
 add 4
@@ -1074,7 +1057,7 @@ mul 44100.0
 push SAMPLE_RATE
 castToFloat
 div
-store
+store &out
 moduleEnd
 module dx7Target
 ; @pos 370 0
@@ -1085,7 +1068,6 @@ int*& settings &dx7Settings:in
 float* offset &dx7OutputLevel:out
 float out
 
-push &out
 push *settings
 push *stage
 add LEVELS
@@ -1096,7 +1078,7 @@ shiftLeft 6
 castToFloat
 add *offset
 max 16.0
-store
+store &out
 moduleEnd
 module dx7Curve
 ; @pos 430 0
@@ -1108,27 +1090,23 @@ float* rate &dx7Rate:out
 float current
 float step
 
-push &current
 push *in
-store
-push &step
+store &current
 push *rate
-store
+store &step
 push *target
 push *in
 greaterThan
 if
-push &current
 push *in
 max 1716.0
 min *target
-store
-push &step
+store &current
 push 4256.0
 sub current
 div 256.0
 mul *rate
-store
+store &step
 ifEnd
 moduleEnd
 module envelopeRamp
@@ -1139,9 +1117,8 @@ float* target &dx7Target:out
 float* step &dx7Curve:step
 float out
 
-push &out
 call moveTowards *in *target *step
-store
+store &out
 moduleEnd
 module dx7AmplitudeModulation
 ; @pos 550 0
@@ -1161,6 +1138,7 @@ map 2 0.460510
 map 3 1.0
 mapEnd float
 mul *in
+swap
 store
 moduleEnd
 module dx7Gain
@@ -1171,7 +1149,6 @@ float* offset &dx7OutputLevel:base
 float* attenuation &dx7AmplitudeModulation:out
 float out
 
-push &out
 push *in
 push 16.0
 greaterThan
@@ -1186,7 +1163,7 @@ call exp2
 else
 push 0.0
 ifEnd float
-store
+store &out
 moduleEnd
 entryEnd
 templateEnd
@@ -1240,9 +1217,8 @@ greaterThan
 if
 call wrapDx7Phase angle
 localSet angle
-push phase
 push angle
-store
+store phase
 ifEnd
 push angle
 functionEnd float
@@ -1541,26 +1517,22 @@ push current
 push previous
 notEqual
 localSet changed
-push &trigger
 push current
 and 128
 push 0
 notEqual
 and changed
-store
-push &release
+store &trigger
 push current
 and 128
 equalToZero
 and changed
-store
-push &velocity
+store &release
 push current
 and 127
-store
-push &previous
+store &velocity
 push current
-store
+store &previous
 moduleEnd
 module voiceInput
 ; @pos 254 19
@@ -1582,22 +1554,17 @@ push frequency
 push latchedFrequency
 notEqual
 if
-push &rateKey
 call frequencyToRateKey frequency
-store
+store &rateKey
 ifEnd
-push &latchedFrequency
 push frequency
-store
-push &latchedTrigger
+store &latchedFrequency
 push *trigger
-store
-push &latchedRelease
+store &latchedTrigger
 push *release
-store
+store &latchedRelease
 
 ; Send key sync through the oscillator wires.
-push &reset
 push latchedTrigger
 push 0
 notEqual
@@ -1605,7 +1572,7 @@ push keySync
 push 0
 notEqual
 and
-store
+store &reset
 
 moduleEnd
 module velocityCapture
@@ -1618,12 +1585,10 @@ int velocityCurve -1
 ; Capture velocity only on note-on.
 push *trigger
 if
-push &latchedVelocity
 push *velocity
-store
-push &velocityCurve
+store &latchedVelocity
 call dx7VelocityCurve latchedVelocity
-store
+store &velocityCurve
 ifEnd
 
 moduleEnd
@@ -1913,15 +1878,12 @@ float frequencyHz
 int noteOn
 int noteOff
 ; @hide
-push &frequencyHz
 push *frequency
-store
-push &noteOn
+store &frequencyHz
 push *trigger
-store
-push &noteOff
+store &noteOn
 push *release
-store
+store &noteOff
 moduleEnd
 module keyboardKey
 ; @pos 50 0
@@ -1939,15 +1901,13 @@ push 0
 equal
 or
 if
-push &out
 call frequencyToKey *frequency
 add TRANSPOSE_SEMITONES
 max 0
 min 127
-store
-push &initialized
+store &out
 push 1
-store
+store &initialized
 ifEnd
 moduleEnd
 module lfo
@@ -1974,14 +1934,12 @@ local float saw
 ; @hide
 push *trigger
 if
-push &delayPhase
 push 0
-store
+store &delayPhase
 push sync
 if
-push &phase
 push 536870912
-store
+store &phase
 ifEnd
 ifEnd
 
@@ -1993,31 +1951,27 @@ div
 round
 castToInt
 localSet increment
-push &phase
 push phase
 add increment
 and 1073741823
-store
+store &phase
 push phase
 push increment
 lessThan
 if
-push &randomState
 push randomState
 mul 179
 add 17
 and 255
-store
-push &held
+store &randomState
 push randomState
 xor 128
 add 1
 castToFloat
 div 256.0
-store
+store &held
 ifEnd
 
-push &out
 push wave
 push 0
 equal
@@ -2092,10 +2046,9 @@ ifEnd float
 ifEnd float
 ifEnd float
 
-store
+store &out
 
 ; The DX7 delay has a hold followed by a fade-in.
-push &delayGain
 push delay
 if
 push 99
@@ -2118,7 +2071,6 @@ and 65408
 max 128
 localSet delayRate
 ifEnd
-push &delayPhase
 push delayRate
 castToFloat
 mul 6297606.0
@@ -2129,7 +2081,7 @@ round
 castToInt
 add delayPhase
 min 1073741824
-store
+store &delayPhase
 push delayPhase
 castToFloat
 div 1073741824.0
@@ -2139,7 +2091,7 @@ max 0.0
 else
 push 1.0
 ifEnd float
-store
+store &delayGain
 moduleEnd
 module pitchEnvelope
 ; @pos 160 0
@@ -2163,36 +2115,30 @@ push initialized
 push 0
 equal
 if
-push &out
 call loadAt &levels 3
 call pitchLevel
 castToFloat
 div 32.0
-store
-push &initialized
+store &out
 push 1
-store
+store &initialized
 ifEnd
 push *trigger
 if
-push &stage
 push 0
-store
+store &stage
 else
 push *release
 if
-push &stage
 push 3
-store
+store &stage
 ifEnd
 ifEnd
-push &target
 call loadAt &levels stage
 call pitchLevel
 castToFloat
 div 32.0
-store
-push &step
+store &target
 call loadAt &rates stage
 call pitchRate
 castToFloat
@@ -2200,10 +2146,9 @@ div 21.3
 push SAMPLE_RATE
 castToFloat
 div
-store
-push &out
+store &step
 call moveTowards out target step
-store
+store &out
 push out
 push target
 equal
@@ -2212,10 +2157,9 @@ push 2
 lessThan
 and
 if
-push &stage
 push stage
 add 1
-store
+store &stage
 ifEnd
 moduleEnd
 module pitchModulation
@@ -2253,6 +2197,7 @@ mul
 mul *delay
 add *envelope
 call exp2
+swap
 store
 moduleEnd
 module amplitudeModulation
@@ -2266,7 +2211,6 @@ float* delay &lfo:delayGain
 int depth LFO_AMPLITUDE_DEPTH
 float out
 ; @hide
-push &out
 push depth
 if
 push depth
@@ -2282,7 +2226,7 @@ mul *delay
 else
 push 0.0
 ifEnd float
-store
+store &out
 moduleEnd
 entryEnd
 groupEnd
@@ -2439,13 +2383,11 @@ float level OP2_GAIN
 ; Reset before advancing this sample.
 push *reset
 if
-push &phase
 push 0.0
-store
+store &phase
 ifEnd
 
 ; Advance and wrap without losing overshoot.
-push &out
 push &phase
 push *frequency
 mul ratio
@@ -2458,7 +2400,7 @@ call advanceDx7Phase
 call sine
 mul *amplitude
 mul level
-store
+store &out
 
 moduleEnd
 module modulator4
@@ -2480,13 +2422,11 @@ float level OP4_GAIN
 ; Reset before advancing this sample.
 push *reset
 if
-push &phase
 push 0.0
-store
+store &phase
 ifEnd
 
 ; Advance and wrap without losing overshoot.
-push &out
 push &phase
 push *frequency
 mul ratio
@@ -2499,7 +2439,7 @@ call advanceDx7Phase
 call sine
 mul *amplitude
 mul level
-store
+store &out
 
 moduleEnd
 module modulator6
@@ -2526,19 +2466,15 @@ const TAU 6.283185307179586
 ; Reset before advancing this sample.
 push *reset
 if
-push &phase
 push 0.0
-store
-push &out
+store &phase
 push 0.0
-store
-push &previousOut
+store &out
 push 0.0
-store
+store &previousOut
 ifEnd
 
 ; Advance and wrap without losing overshoot.
-push &out
 push &phase
 push *frequency
 mul ratio
@@ -2582,10 +2518,9 @@ mul *amplitude
 mul level
 
 ; Save n-1 before publishing the new output.
-push &previousOut
 push out
-store
-store
+store &previousOut
+store &out
 
 moduleEnd
 group envelope1 use dx7Envelope
@@ -2686,13 +2621,11 @@ float* amplitudeMod &envelope1:out
 ; Reset before advancing this sample.
 push *reset
 if
-push &phase
 push 0.0
-store
+store &phase
 ifEnd
 
 ; Advance and wrap without losing overshoot.
-push &out
 push &phase
 push *frequency
 mul ratio
@@ -2706,7 +2639,7 @@ add *phaseMod
 call dx7Sine
 mul *amplitudeMod
 mul level
-store
+store &out
 
 moduleEnd
 module carrier3
@@ -2729,13 +2662,11 @@ float* amplitudeMod &envelope3:out
 ; Reset before advancing this sample.
 push *reset
 if
-push &phase
 push 0.0
-store
+store &phase
 ifEnd
 
 ; Advance and wrap without losing overshoot.
-push &out
 push &phase
 push *frequency
 mul ratio
@@ -2749,7 +2680,7 @@ add *phaseMod
 call dx7Sine
 mul *amplitudeMod
 mul level
-store
+store &out
 
 moduleEnd
 module carrier5
@@ -2772,13 +2703,11 @@ float level OP5_GAIN
 ; Reset before advancing this sample.
 push *reset
 if
-push &phase
 push 0.0
-store
+store &phase
 ifEnd
 
 ; Advance and wrap without losing overshoot.
-push &out
 push &phase
 push *frequency
 mul ratio
@@ -2792,7 +2721,7 @@ add *phaseMod
 call dx7Sine
 mul *amplitude
 mul level
-store
+store &out
 
 moduleEnd
 module mixer
@@ -2805,7 +2734,6 @@ float* in2 &carrier3:out
 float* in3 &carrier5:out
 float out
 
-push &out
 push *in1
 mul MIX1_GAIN
 push *in2
@@ -2816,7 +2744,7 @@ mul MIX5_GAIN
 add
 ; Headroom for three attack peaks.
 mul OUTPUT_GAIN
-store
+store &out
 
 moduleEnd
 module limiter
@@ -2824,11 +2752,10 @@ module limiter
 float* in &mixer:out
 float out
 
-push &out
 push *in
 max -1.0
 min 1.0
-store
+store &out
 moduleEnd
 entryEnd
 templateEnd
@@ -2858,10 +2785,10 @@ map 5 &voice6:frequency
 map 6 &voice7:frequency
 map 7 &voice8:frequency
 mapEnd int
+swap
 store
-push event
 call voiceEventAddress voice
-store
+store event
 functionEnd
 function voiceEventAddress
 ; @pos 254 -22
@@ -2951,17 +2878,18 @@ call storeAt held nextVoice 1
 
 push frequencyTarget
 push **frequency
+swap
 store
 ; Publish after the frequency.
 push eventTarget
 call encodeNoteEvent *eventTarget **velocity
+swap
 store
 
-push &nextVoice
 push nextVoice
 add 1
 remainder VOICES
-store
+store &nextVoice
 ifEnd
 moduleEnd
 module sustain
@@ -3045,9 +2973,11 @@ if
 push &eventTarget
 loopIndex
 call voiceEventAddress
+swap
 store
 push eventTarget
 call encodeNoteEvent *eventTarget 0
+swap
 store
 push keys
 loopIndex
@@ -3153,7 +3083,6 @@ float& in7 &voice7:out
 float& in8 &voice8:out
 float out
 
-push &out
 push *in1
 add *in2
 add *in3
@@ -3163,7 +3092,7 @@ add *in6
 add *in7
 add *in8
 mul 3.0/VOICES
-store
+store &out
 moduleEnd
 entryEnd
 groupEnd
@@ -3185,15 +3114,15 @@ int pointer &buffer
 ; in the buffer
 push pointer
 push *in
+swap
 store
 
 ; Increment the buffer
 ; pointer by the
 ; buffer word size
-push &pointer
 push pointer
 add sizeof(buffer)
-store
+store &pointer
 
 ; Reset the buffer pointer
 ; when it reaches the end
@@ -3202,9 +3131,8 @@ push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd

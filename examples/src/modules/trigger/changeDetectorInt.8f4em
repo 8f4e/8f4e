@@ -11,23 +11,20 @@ int& in &sh:out
 int trigOut
 int prevValue
 
-push &trigOut
 push LOW
-store
+store &trigOut
 
 push prevValue
 push *in
 equal
 if
 else
-push &trigOut
 push HIGH
-store
+store &trigOut
 ifEnd
 
-push &prevValue
 push *in
-store
+store &prevValue
 
 moduleEnd
 module sh

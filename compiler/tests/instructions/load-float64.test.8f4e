@@ -56,8 +56,8 @@ push &bits
 load
 assertEqual 1067450368
 
-push 65528
 push 2.5f64
+push 65528
 store
 
 push &precise

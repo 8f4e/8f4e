@@ -13,9 +13,8 @@ param int* previousValue
 push currentValue
 push *previousValue
 notEqual
-push previousValue
 push currentValue
-store
+store previousValue
 
 functionEnd int
 
@@ -35,8 +34,7 @@ push currentValue
 push previousValue
 loadFloat
 notEqual
-push previousValue
 push currentValue
-store
+store previousValue
 
 functionEnd int
