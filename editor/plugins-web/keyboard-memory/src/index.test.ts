@@ -5,10 +5,11 @@ import type { MemoryWriter } from '@8f4e/editor-state-types';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createKeyboardMemoryPlugin } from './index';
 
-async function setup(exposed = false) {
+async function setup(exposed = false, customSource?: string) {
 	const { project, compiled, memoryViews } = await compileTestProgram(
-		exposed
-			? `8f4e/v1
+		customSource ??
+			(exposed
+				? `8f4e/v1
 entry main
 group keyboard
 expose code &keys:code
@@ -21,18 +22,19 @@ moduleEnd
 entryEnd
 groupEnd
 entryEnd`
-			: `8f4e/v1
+				: `8f4e/v1
 entry main
 module keys
 int code
 int pressed
 moduleEnd
-entryEnd`
+entryEnd`)
 	);
 	const { store, state, install, publishCompileResult, dispose } = createPluginTestHarness({}, { gridSize: null });
 	onTestFinished(dispose);
-	const writeMemory = vi.fn<MemoryWriter>(({ byteAddress }, value) => {
-		memoryViews.int32[byteAddress / 4] = value;
+	const writeMemory = vi.fn<MemoryWriter>(({ byteAddress, valueType }, value) => {
+		const view = memoryViews[valueType];
+		view[byteAddress / view.BYTES_PER_ELEMENT] = value;
 	});
 	store.projectTransactions.load(project);
 	publishCompileResult(compiled, state.compilerInputRevision);
@@ -52,6 +54,8 @@ entryEnd`
 		inputTarget,
 		emit,
 		writeMemory,
+		memoryViews,
+		declarations,
 		code: () => memoryViews.int32[declarations.code.allocationUnitAddress],
 		pressed: () => memoryViews.int32[declarations.pressed.allocationUnitAddress],
 		uninstall,
@@ -146,5 +150,87 @@ entryEnd`);
 		expect(editor.store.getState().codeErrors['runtime-directives']).toContainEqual(
 			expect.objectContaining({ message: expect.stringContaining("unknown config path 'keyboard.keyCodeMemory'") })
 		);
+	});
+
+	it.each([
+		{
+			codeDecl: 'int8u[] code 4 0 61 62 63',
+			pressedDecl: 'int8u[] pressed 2 0 77',
+			codeView: 'uint8' as const,
+			pressedView: 'uint8' as const,
+			neighborCode: [61, 62, 63],
+			neighborPressed: [77],
+		},
+		{
+			codeDecl: 'int16u[] code 3 0 61 62',
+			pressedDecl: 'int16[] pressed 2 0 -5',
+			codeView: 'uint16' as const,
+			pressedView: 'int16' as const,
+			neighborCode: [61, 62],
+			neighborPressed: [-5],
+		},
+	])(
+		'writes only the declared element width for narrow integer targets ($codeDecl)',
+		async ({ codeDecl, pressedDecl, codeView, pressedView, neighborCode, neighborPressed }) => {
+			const editor = await setup(
+				false,
+				`8f4e/v1
+entry main
+module keys
+${codeDecl}
+${pressedDecl}
+moduleEnd
+entryEnd`
+			);
+			const codeViewArray = editor.memoryViews[codeView];
+			const pressedViewArray = editor.memoryViews[pressedView];
+			const codeIndex = editor.declarations.code.byteAddress / codeViewArray.BYTES_PER_ELEMENT;
+			const pressedIndex = editor.declarations.pressed.byteAddress / pressedViewArray.BYTES_PER_ELEMENT;
+
+			editor.emit('keydown', 'KeyA');
+			expect(editor.writeMemory).toHaveBeenCalledWith(
+				{ byteAddress: editor.declarations.code.byteAddress, valueType: codeView },
+				4
+			);
+			expect(editor.writeMemory).toHaveBeenCalledWith(
+				{ byteAddress: editor.declarations.pressed.byteAddress, valueType: pressedView },
+				1
+			);
+			expect(codeViewArray[codeIndex]).toBe(4);
+			expect(Array.from(codeViewArray.slice(codeIndex + 1, codeIndex + 1 + neighborCode.length))).toEqual(neighborCode);
+			expect(pressedViewArray[pressedIndex]).toBe(1);
+			expect(Array.from(pressedViewArray.slice(pressedIndex + 1, pressedIndex + 1 + neighborPressed.length))).toEqual(
+				neighborPressed
+			);
+
+			editor.emit('keyup', 'KeyA');
+			expect(pressedViewArray[pressedIndex]).toBe(0);
+			expect(Array.from(pressedViewArray.slice(pressedIndex + 1, pressedIndex + 1 + neighborPressed.length))).toEqual(
+				neighborPressed
+			);
+			editor.dispose();
+		}
+	);
+
+	it.each([
+		'float code\nfloat pressed',
+		'float64 code\nfloat64 pressed',
+		'int target 0\nint* code &target\nint* pressed &target',
+	])('ignores non-integer and pointer targets:\n%s', async declarations => {
+		const editor = await setup(
+			false,
+			`8f4e/v1
+entry main
+module keys
+${declarations}
+moduleEnd
+entryEnd`
+		);
+		editor.writeMemory.mockClear();
+		editor.emit('keydown', 'KeyA');
+		editor.emit('keyup', 'KeyA');
+		editor.emit('blur');
+		expect(editor.writeMemory).not.toHaveBeenCalled();
+		editor.dispose();
 	});
 });
