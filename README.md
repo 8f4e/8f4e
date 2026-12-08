@@ -301,9 +301,19 @@ Thanks to everyone who has contributed to 8f4e.
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Ahub-mayank">🔀 1</a></sub>
 </td>
 <td align="center" valign="top" width="25%">
+<a href="https://github.com/mehmetalikaner"><img src="https://github.com/mehmetalikaner.png?size=96" width="72" alt="@mehmetalikaner"><br><sub><b>Mehmet Ali Kaner</b></sub></a><br>
+<sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Amehmetalikaner">🔀 1</a></sub>
+</td>
+<td align="center" valign="top" width="25%">
 <a href="https://github.com/Prisha38"><img src="https://github.com/Prisha38.png?size=96" width="72" alt="@Prisha38"><br><sub><b>Prisha</b></sub></a><br>
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3APrisha38">🔀 1</a></sub>
 </td>
+<td align="center" valign="top" width="25%">
+<a href="https://github.com/ryzetv7505"><img src="https://github.com/ryzetv7505.png?size=96" width="72" alt="@ryzetv7505"><br><sub><b>RyZe</b></sub></a><br>
+<sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Aryzetv7505">🔀 1</a></sub>
+</td>
+</tr>
+<tr>
 <td align="center" valign="top" width="25%">
 <a href="https://github.com/satyam0777"><img src="https://github.com/satyam0777.png?size=96" width="72" alt="@satyam0777"><br><sub><b>Satyam Prajapati</b></sub></a><br>
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Asatyam0777">🔀 1</a></sub>
