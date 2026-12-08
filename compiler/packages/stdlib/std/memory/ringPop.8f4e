@@ -18,11 +18,10 @@ push sizeof(*buffer)
 mul
 add
 load
-push readIndex
 push *readIndex
 add 1
 push itemCount
 ensureNonZero
 remainder
-store
+store readIndex
 functionEnd int

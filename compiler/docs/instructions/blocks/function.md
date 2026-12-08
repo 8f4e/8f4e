@@ -148,12 +148,11 @@ param float* dst
 param float* src
 param float gain
 
-push dst
 push src
 loadFloat
 push gain
 mul
-store
+store dst
 functionEnd
 ```
 
@@ -358,3 +357,5 @@ functionEnd int int
   types are not interchangeable, and pointer base types and depths must match
 - Return types are specified as space-separated type names after `functionEnd`
 - Signature types include `int`, `float`, `float64`, and pointer types over `int`, `int8`, `int8u`, `int16`, `int16u`, `float`, and `float64`, with one or two `*` suffixes.
+- The address of an `int**` slot has three pointer levels. It can address the slot in a memory operation such as `store`.
+  Passing or returning that address in a function is a compile error.

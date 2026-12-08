@@ -70,24 +70,21 @@ float* pointer &buffer
 ; @plot &buffer count(buffer)
 
 ; Read the next input sample.
-push &out
 push *pointer
-store
+store &out
 
 ; Advance within the input block.
-push &pointer
 push pointer
 push sizeof(buffer)
 add
-store
+store &pointer
 
 push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd
@@ -116,23 +113,22 @@ if
 ; Record the current input sample.
 push writeHead
 push *in
+swap
 store
 
 ; Move to the next sample slot.
-push &writeHead
 push writeHead
 push sizeof(buffer)
 add
-store
+store &writeHead
 
 ; Wrap after the final slot.
 push writeHead
 push end(buffer)
 greaterOrEqual
 if
-push &writeHead
 push &buffer
-store
+store &writeHead
 ifEnd
 
 ifEnd
@@ -151,25 +147,22 @@ float out
 ; @watch head
 
 ; Read from the circular recording.
-push &out
 push *head
-store
+store &out
 
 ; Advance one sample.
-push &head
 push head
 push sizeof(*buffer)
 add
-store
+store &head
 
 ; Wrap independently of the writer.
 push head
 push end(*buffer)
 greaterOrEqual
 if
-push &head
 push buffer
-store
+store &head
 ifEnd
 
 moduleEnd
@@ -186,21 +179,20 @@ float* pointer &buffer
 ; Send playback to both outputs.
 push pointer
 push *in
+swap
 store
 
-push &pointer
 push pointer
 push sizeof(buffer)
 add
-store
+store &pointer
 
 push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd

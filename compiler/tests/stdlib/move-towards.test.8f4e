@@ -40,12 +40,10 @@ float rising
 float falling 1.0
 
 loop 10
-push &rising
 call moveTowards rising 1.0 0.3
-store
-push &falling
+store &rising
 call moveTowards falling -1.0 0.3
-store
+store &falling
 loopEnd
 
 push rising

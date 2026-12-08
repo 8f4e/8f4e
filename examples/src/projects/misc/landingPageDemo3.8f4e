@@ -66,20 +66,18 @@ int& start &memories:foo1
 int& end &memories:foo5
 
 ; Increment the pointer by 4:
-push &pointer
 push pointer
 push 4
 add
-store
+store &pointer
 
 ; Wrap the pointer:
 push pointer
 push end
 greaterThan
 if
-push &pointer
 push start
-store
+store &pointer
 ifEnd
 
 

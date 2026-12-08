@@ -12,8 +12,7 @@ param int* cursor
 push buffer
 add *cursor
 load8u
-push cursor
 push *cursor
 add 1
-store
+store cursor
 functionEnd int

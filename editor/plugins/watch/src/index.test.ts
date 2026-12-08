@@ -146,14 +146,12 @@ describe('watch plugin', () => {
 					'int second 11',
 					'int* pointer &first',
 					'; @watch *pointer',
-					'push &pointer',
 					'push &second',
-					'store',
-					'push &second',
+					'store &pointer',
 					'push second',
 					'push 1',
 					'add',
-					'store',
+					'store &second',
 					'moduleEnd',
 				],
 				{ mode }
@@ -193,9 +191,8 @@ describe('watch plugin', () => {
 			`${type}[] second 2 3 4`,
 			`${type}* pointer &first`,
 			`; @watch ${expression}`,
-			'push &pointer',
 			'push &second',
-			'store',
+			'store &pointer',
 			'moduleEnd',
 		]);
 		test.runCycle();
@@ -213,9 +210,8 @@ describe('watch plugin', () => {
 			'int8u[] first 2 1 2',
 			'int8u[] second 2 3 4',
 			'int8u* pointer &first ; @watch 0x*[1]',
-			'push &pointer',
 			'push &second',
-			'store',
+			'store &pointer',
 			'moduleEnd',
 		]);
 		test.render();

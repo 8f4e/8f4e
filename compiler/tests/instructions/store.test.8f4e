@@ -17,8 +17,8 @@ module intStoreAssertions
 int dest
 int src 42
 
-push &dest
 push src
+push &dest
 store
 
 push dest
@@ -31,8 +31,8 @@ module floatStoreAssertions
 float dest
 float src 3.14
 
-push &dest
 push src
+push &dest
 store
 
 push dest
@@ -46,8 +46,8 @@ module float64StoreAssertions
 float64 dest
 float64 src 1.5
 
-push &dest
 push src
+push &dest
 store
 
 push dest

@@ -13,7 +13,6 @@ int8[] range8 1
 
 ; @watch out
 
-push &out
 push out
 castToFloat
 push *frequency
@@ -28,7 +27,7 @@ castToFloat
 mul
 add
 castToInt
-store
+store &out
 
 push out
 push max(range8)
@@ -36,9 +35,8 @@ push min(range8)
 sub
 greaterThan
 if
-push &out
 push 0
-store
+store &out
 ifEnd
 
 moduleEnd

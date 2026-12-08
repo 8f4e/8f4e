@@ -280,6 +280,7 @@ function isReferenceValuePosition(line: CompilerASTLine, index: number): boolean
 		: spec?.argumentTypes;
 	return (
 		rule === 'pushValue' ||
+		rule === 'storeDestination' ||
 		rule === 'compileTimeValue' ||
 		rule === 'mapValue' ||
 		rule === 'loopBound' ||

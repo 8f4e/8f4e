@@ -24,8 +24,8 @@ module zeroConditionContinues
 int output
 push 0
 exitIfTrue
-push &output
 push 1
+push &output
 store
 push output
 assertEqual 1
@@ -37,8 +37,8 @@ module nonzeroConditionExits
 int output
 push 1
 exitIfTrue
-push &output
 push 1
+push &output
 store
 moduleEnd
 module laterModuleContinues

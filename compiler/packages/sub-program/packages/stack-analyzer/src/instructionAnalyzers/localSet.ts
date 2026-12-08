@@ -1,6 +1,7 @@
 import { getError } from '@8f4e/compiler-diagnostics';
 import type { CompilationContext, CompilerASTLine, ResolvedLocalSetLine, Stack } from '@8f4e/language-spec';
-import { ErrorCode, stackItemMatchesFunctionValueType } from '@8f4e/language-spec';
+import { ErrorCode } from '@8f4e/language-spec';
+import { requireFunctionValueType } from '../utils/requireFunctionValueType';
 import { consume } from './stack';
 
 /**
@@ -16,6 +17,7 @@ export function analyzeLocalSet(
 ): { consumed: Stack; produced: Stack } {
 	const consumed = consume(context, 1);
 	const operand = consumed[0];
+	const operandType = requireFunctionValueType(operand, line, context);
 	const localName = (line as ResolvedLocalSetLine).binding.id;
 	const local = context.locals[localName]!;
 
@@ -31,7 +33,7 @@ export function analyzeLocalSet(
 		throw getError(ErrorCode.MIXED_FLOAT_WIDTH, line, { symbol: context.codeBlockId });
 	}
 
-	if (!stackItemMatchesFunctionValueType(operand, (line as ResolvedLocalSetLine).binding.type)) {
+	if (operandType !== (line as ResolvedLocalSetLine).binding.type) {
 		throw getError(ErrorCode.TYPE_MISMATCH, line, { symbol: context.codeBlockId });
 	}
 

@@ -179,18 +179,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "counter",
-              "type": "identifier",
-              "value": "&counter",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
@@ -214,7 +202,15 @@
           "instruction": "add",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "counter",
+              "type": "identifier",
+              "value": "&counter",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -292,18 +288,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "expressionCounter",
-              "type": "identifier",
-              "value": "&expressionCounter",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
@@ -327,7 +311,15 @@
           "instruction": "add",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "expressionCounter",
+              "type": "identifier",
+              "value": "&expressionCounter",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -394,18 +386,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "counter",
-              "type": "identifier",
-              "value": "&counter",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
@@ -429,7 +409,15 @@
           "instruction": "add",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "counter",
+              "type": "identifier",
+              "value": "&counter",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -507,18 +495,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "counter",
-              "type": "identifier",
-              "value": "&counter",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
@@ -542,7 +518,15 @@
           "instruction": "add",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "counter",
+              "type": "identifier",
+              "value": "&counter",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -626,18 +610,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "counter",
-              "type": "identifier",
-              "value": "&counter",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
@@ -661,7 +633,15 @@
           "instruction": "add",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "counter",
+              "type": "identifier",
+              "value": "&counter",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -734,18 +714,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "counter",
-              "type": "identifier",
-              "value": "&counter",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
@@ -769,7 +737,15 @@
           "instruction": "add",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "counter",
+              "type": "identifier",
+              "value": "&counter",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -895,18 +871,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "outerCounter",
-              "type": "identifier",
-              "value": "&outerCounter",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
@@ -930,7 +894,15 @@
           "instruction": "add",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "outerCounter",
+              "type": "identifier",
+              "value": "&outerCounter",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -942,18 +914,6 @@
             },
           ],
           "instruction": "loop",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "innerCounter",
-              "type": "identifier",
-              "value": "&innerCounter",
-            },
-          ],
-          "instruction": "push",
         },
         {
           "arguments": [
@@ -981,7 +941,15 @@
           "instruction": "add",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "innerCounter",
+              "type": "identifier",
+              "value": "&innerCounter",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -1079,18 +1047,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "counter",
-              "type": "identifier",
-              "value": "&counter",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
@@ -1114,7 +1070,15 @@
           "instruction": "add",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "counter",
+              "type": "identifier",
+              "value": "&counter",
+            },
+          ],
           "instruction": "store",
         },
         {

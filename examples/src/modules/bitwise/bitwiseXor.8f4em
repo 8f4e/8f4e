@@ -9,11 +9,10 @@ int out  ;   )) xor |---
 int* in2 ; --+     .
          ;  //----'
 
-push &out
 push *in1
 push *in2
 xor
-store
+store &out
 
 moduleEnd
 entryEnd

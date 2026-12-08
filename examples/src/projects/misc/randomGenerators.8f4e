@@ -47,7 +47,6 @@ int seed 69420
 
 float out
 
-push &seed
 push MULTIPLIER
 push seed
 mul
@@ -55,15 +54,14 @@ push INCREMENT
 add
 push MODULUS
 remainder
-store
+store &seed
 
-push &out
 push seed
 castToFloat
 push MODULUS
 castToFloat
 div
-store
+store &out
 
 moduleEnd
 module scope
@@ -75,23 +73,22 @@ int bufferPointer &buffer
 
 ; @plot &buffer count(buffer)
 
-push &bufferPointer
 push bufferPointer
 push sizeof(buffer)
 add
-store
+store &bufferPointer
 
 push bufferPointer
 push end(buffer)
 greaterOrEqual
 if
-push &bufferPointer
 push &buffer
-store
+store &bufferPointer
 ifEnd
 
 push bufferPointer
 push *in
+swap
 store
 
 moduleEnd
@@ -112,7 +109,6 @@ module XORShift
 int seed 69420
 float out
 
-push &seed
 push seed
 push seed
 push 13
@@ -128,15 +124,14 @@ push seed
 push 5
 shiftLeft
 xor
-store
+store &seed
 
-push &out
 push seed
 castToFloat
 push max(seed)
 castToFloat
 div
-store
+store &out
 
 moduleEnd
 module scope2
@@ -148,23 +143,22 @@ int bufferPointer &buffer
 
 ; @plot &buffer count(buffer)
 
-push &bufferPointer
 push bufferPointer
 push sizeof(buffer)
 add
-store
+store &bufferPointer
 
 push bufferPointer
 push end(buffer)
 greaterOrEqual
 if
-push &bufferPointer
 push &buffer
-store
+store &bufferPointer
 ifEnd
 
 push bufferPointer
 push *in
+swap
 store
 
 moduleEnd

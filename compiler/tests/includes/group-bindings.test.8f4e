@@ -19,9 +19,8 @@ includesEnd
 entry main
 module calculation
 int result
-push &result
 call adjusted 10
-store
+store &result
 moduleEnd
 entryEnd
 groupEnd
@@ -36,9 +35,8 @@ includesEnd
 entry main
 module calculation
 int result
-push &result
 call adjusted 10
-store
+store &result
 moduleEnd
 entryEnd
 groupEnd

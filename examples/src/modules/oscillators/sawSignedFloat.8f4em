@@ -10,7 +10,6 @@ float default 0.5 ;Hz
 float& frequency &default
 float out
 
-push &out
 push out
 push *frequency
 push SAMPLE_RATE
@@ -18,15 +17,14 @@ castToFloat
 ensureNonZero
 div
 add
-store
+store &out
 
 push out
 push 1.0
 greaterThan
 if
-push &out
 push 0.0
-store
+store &out
 ifEnd
 
 moduleEnd

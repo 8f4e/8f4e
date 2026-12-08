@@ -175,10 +175,9 @@ groupEnd
 module controlFlowOperands
 int total
 loop 4
-push &total
 push total
 add 1
-store
+store &total
 loopEnd
 push total
 assertEqual 4
@@ -186,11 +185,10 @@ push total
 push 4
 equal
 if
-push &total
 push total
 mul
 - 2
-store
+store &total
 ifEnd
 push total
 assertEqual 8

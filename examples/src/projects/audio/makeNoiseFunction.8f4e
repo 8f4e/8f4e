@@ -268,11 +268,10 @@ module runGate
 float* in
 int out 1
 
-push &out
 push 1.0
 sub *in
 castToInt
-store
+store &out
 moduleEnd
 module triggerEdge
 ; @pos 1 16
@@ -281,10 +280,9 @@ float* in
 float previous 0.0
 int out 0
 
-push &out
 push *in
 call risingEdge &previous
-store
+store &out
 moduleEnd
 module phase
 ; @pos 59 6
@@ -306,9 +304,8 @@ equal
 push *rose
 and
 if
-push &out
 push 2
-store
+store &out
 ifEnd
 
 push out
@@ -317,9 +314,8 @@ equal
 push *fell
 and
 if
-push &out
 push 0
-store
+store &out
 ifEnd
 
 ; Ignore triggers while rising.
@@ -329,9 +325,8 @@ push 1
 notEqual
 and
 if
-push &out
 push 1
-store
+store &out
 ifEnd
 
 ; Restart only after a full cycle.
@@ -341,9 +336,8 @@ push *cycle
 castToInt
 and
 if
-push &out
 push 1
-store
+store &out
 ifEnd
 ifEnd
 moduleEnd
@@ -355,24 +349,21 @@ float* signal
 int& phase &phase:out
 float out 0.0
 
-push &out
 push *signal
-store
+store &out
 push *phase
 push 1
 equal
 if
-push &out
 push 1.0
-store
+store &out
 ifEnd
 push *phase
 push 2
 equal
 if
-push &out
 push 0.0
-store
+store &out
 ifEnd
 moduleEnd
 module distance
@@ -382,10 +373,9 @@ float& target &target:out
 float& signal &slew:out
 float out
 
-push &out
 push *target
 sub *signal
-store
+store &out
 moduleEnd
 module timeControl
 ; @pos 165 22
@@ -399,12 +389,10 @@ float* bothCV
 float riseRate
 float fallRate
 
-push &riseRate
 call functionRate *rise *riseCV *bothCV
-store
-push &fallRate
+store &riseRate
 call functionRate *fall *fallCV *bothCV
-store
+store &fallRate
 moduleEnd
 module curve
 ; @pos 228 14
@@ -426,7 +414,6 @@ push *fallRate
 ifEnd float
 localSet rate
 
-push &out
 push *distance
 abs
 call functionStep rate *response
@@ -439,7 +426,7 @@ else
 push 1.0
 ifEnd float
 mul
-store
+store &out
 moduleEnd
 module slew
 ; @pos 290 0
@@ -482,22 +469,19 @@ ifEnd float
 localSet next
 ifEnd
 
-push &residual
 push amount
 push next
 sub out
 sub
-store
-push &out
+store &residual
 push next
-store
+store &out
 push out
 push *target
 equal
 if
-push &residual
 push 0.0
-store
+store &residual
 ifEnd
 ifEnd
 moduleEnd
@@ -513,12 +497,10 @@ int reached 0
 int rose 0
 int fell 0
 
-push &reached
 push *signal
 push *target
 equal
-store
-push &rose
+store &reached
 push reached
 push *distance
 push 0.0
@@ -528,8 +510,7 @@ push 1
 equal
 or
 and
-store
-push &fell
+store &rose
 push reached
 push *distance
 push 0.0
@@ -539,7 +520,7 @@ push 2
 equal
 or
 and
-store
+store &fell
 moduleEnd
 module inverter
 ; @pos 345 46
@@ -547,10 +528,9 @@ module inverter
 float& in &slew:out
 float out 0.0
 
-push &out
 push *in
 mul -1.0
-store
+store &out
 moduleEnd
 module gates
 ; @pos 400 1
@@ -568,30 +548,26 @@ if
 push *distance
 notZero
 if
-push &eor
 push *distance
 push 0.0
 lessThan
 castToFloat
-store
+store &eor
 ifEnd
 push *rose
 if
-push &eor
 push 1.0
-store
+store &eor
 else
 push *fell
 if
-push &eor
 push 0.0
-store
+store &eor
 ifEnd
 ifEnd
-push &eoc
 push 1.0
 sub eor
-store
+store &eoc
 ifEnd
 moduleEnd
 entryEnd
@@ -621,28 +597,30 @@ int divider 0
 ; EOC / high through rise and idle
 ; @plot &endOfCycle count(endOfCycle) 0 1
 
-push &divider
 push divider
 add 1
-store
+store &divider
 push divider
 push 8
 greaterOrEqual
 if
-push &divider
 push 0
-store
+store &divider
 push signalPointer
 push *in
+swap
 store
 push invertedPointer
 push *inverse
+swap
 store
 push risePointer
 push *eor
+swap
 store
 push cyclePointer
 push *eoc
+swap
 store
 call advancePointer
 - &signalPointer &signal count(signal)

@@ -23,14 +23,14 @@ function onMidi
 param int status
 param int note
 param int velocity
-push &received:status
 push status
+push &received:status
 store
-push &received:note
 push note
+push &received:note
 store
-push &received:velocity
 push velocity
+push &received:velocity
 store
 functionEnd`;
 

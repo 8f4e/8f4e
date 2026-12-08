@@ -34,16 +34,11 @@ function getAddressPointeeMetadata(context: CompilationContext, address: Address
 		return undefined;
 	}
 
-	const pointerDepth = memoryItem.pointerDepth + 1;
-	if (pointerDepth > 2) {
-		return undefined;
-	}
-
 	const baseType = memoryItem.pointeeBaseType ?? getMemoryBaseType(memoryItem);
 
 	return {
 		baseType,
-		pointerDepth,
+		pointerDepth: memoryItem.pointerDepth + 1,
 	} satisfies PointeeMetadata;
 }
 

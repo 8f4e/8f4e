@@ -58,7 +58,6 @@ int memory
 
 ; Push the address of
 ; the memory onto the stack:
-push &memory
 ; Dereference the pointer
 ; and push the value onto
 ; the stack:
@@ -67,7 +66,7 @@ push *pointer
 ; takes a value and an address
 ; from the stack, then stores
 ; the value at that address.
-store
+store &memory
 
 moduleEnd
 module endpoint

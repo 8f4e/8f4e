@@ -84,15 +84,13 @@ int spanB
 
 ; BPM B = bpmA * ratioB / ratioA.
 ; Keep both terms in the phase math.
-push &incrementB
 push bpmA
 mul ratioB
-store
+store &incrementB
 
-push &spanB
 push spanA
 mul ratioA
-store
+store &spanB
 moduleEnd
 module phaseReset
 ; @pos 51 48
@@ -103,10 +101,9 @@ int previous -1
 int out
 
 ; Also pulse on the first sample.
-push &out
 push reset
 call risingEdge &previous
-store
+store &out
 moduleEnd
 module clockB
 ; @pos 104 40
@@ -119,25 +116,22 @@ int out
 ; Start a new beat on reset.
 push *reset
 if
-push &phase
 push *span
-store
+store &phase
 ifEnd
 
-push &out
 push phase
 push *span
 greaterOrEqual
-store
+store &out
 
 ; Advance and wrap the phase.
-push &phase
 push phase
 push out
 mul *span
 sub
 add *increment
-store
+store &phase
 moduleEnd
 module clockA
 ; @pos 107 -6
@@ -150,25 +144,22 @@ int out
 ; Start a new beat on reset.
 push *reset
 if
-push &phase
 push *span
-store
+store &phase
 ifEnd
 
-push &out
 push phase
 push *span
 greaterOrEqual
-store
+store &out
 
 ; Advance and wrap the phase.
-push &phase
 push phase
 push out
 mul *span
 sub
 add *increment
-store
+store &phase
 moduleEnd
 module snareA
 ; @pos 147 -6
@@ -183,9 +174,8 @@ int out
 ; Restart the sample on a pulse.
 push *trigger
 if
-push &playhead
 push &buffer
-store
+store &playhead
 ifEnd
 
 ; Play once to the end of the buffer.
@@ -193,14 +183,12 @@ push playhead
 push end(buffer)
 lessThan
 if
-push &out
 push *playhead
-store
+store &out
 
-push &playhead
 push playhead
 add sizeof(buffer)
-store
+store &playhead
 ifEnd
 moduleEnd
 module snareB
@@ -216,9 +204,8 @@ int out
 ; Restart the sample on a pulse.
 push *trigger
 if
-push &playhead
 push &buffer
-store
+store &playhead
 ifEnd
 
 ; Play once to the end of the buffer.
@@ -226,14 +213,12 @@ push playhead
 push end(buffer)
 lessThan
 if
-push &out
 push *playhead
-store
+store &out
 
-push &playhead
 push playhead
 add sizeof(buffer)
-store
+store &playhead
 ifEnd
 moduleEnd
 module audiooutL
@@ -252,14 +237,14 @@ add
 push *in
 castToFloat
 div 65536.0
+swap
 store
 
-push &position
 push position
 add 1
 push count(buffer)
 remainder
-store
+store &position
 moduleEnd
 module audiooutR
 ; @pos 203 40
@@ -277,13 +262,13 @@ add
 push *in
 castToFloat
 div 65536.0
+swap
 store
 
-push &position
 push position
 add 1
 push count(buffer)
 remainder
-store
+store &position
 moduleEnd
 entryEnd

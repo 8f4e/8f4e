@@ -464,17 +464,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "traceOrder",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "isInteger": true,
               "type": "literal",
               "value": 1,
@@ -483,7 +472,14 @@
           "instruction": "push",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "traceOrder",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -558,18 +554,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "count",
-              "type": "identifier",
-              "value": "&count",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
@@ -589,7 +573,15 @@
           "instruction": "add",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "count",
+              "type": "identifier",
+              "value": "&count",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -685,13 +677,24 @@
         {
           "arguments": [
             {
+              "referenceKind": "constant",
+              "scope": "local",
+              "type": "identifier",
+              "value": "STEP",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
               "value": "traceOrder",
             },
           ],
-          "instruction": "push",
+          "instruction": "store",
         },
         {
           "arguments": [
@@ -703,10 +706,6 @@
             },
           ],
           "instruction": "push",
-        },
-        {
-          "arguments": [],
-          "instruction": "store",
         },
         {
           "arguments": [
@@ -716,17 +715,6 @@
               "targetMemoryId": "out",
               "type": "identifier",
               "value": "&out",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "constant",
-              "scope": "local",
-              "type": "identifier",
-              "value": "STEP",
             },
           ],
           "instruction": "push",

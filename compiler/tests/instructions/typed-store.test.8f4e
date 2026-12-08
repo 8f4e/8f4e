@@ -13,10 +13,10 @@ function writeByte
 param int8u* buffer
 param int index
 param int value
+push value
 push buffer
 push index
 add
-push value
 store
 functionEnd
 
@@ -25,12 +25,12 @@ function writeShort
 param int16u* buffer
 param int index
 param int value
+push value
 push buffer
 push index
 push 2
 mul
 add
-push value
 store
 functionEnd
 
@@ -42,8 +42,8 @@ int8u* pointer &bytes
 
 ; A byte store truncates the value without
 ; overwriting the next three bytes.
-push &bytes
 push 0x1ff
+push &bytes
 store
 push &bytes
 load8u
@@ -64,8 +64,8 @@ add
 load8u
 assertEqual 68
 
-push &signedBytes
 push -129
+push &signedBytes
 store
 push &signedBytes
 load8s
@@ -106,8 +106,8 @@ module shortStoreAssertions
 int16u[] shorts 3 4369 8738 13107
 int16[] signedShorts 2 -2 -3
 
-push &shorts
 push 0x1ffff
+push &shorts
 store
 push &shorts
 load16u
@@ -123,8 +123,8 @@ add
 load16u
 assertEqual 13107
 
-push &signedShorts
 push -32769
+push &signedShorts
 store
 push &signedShorts
 load16s
@@ -161,11 +161,10 @@ int8u** slot &pointer
 
 ; The address of a byte pointer points at
 ; a four-byte pointer slot, not a pixel.
-push &pointer
 push &bytes
 push 256
 add
-store
+store &pointer
 push pointer
 push &bytes
 push 256
@@ -173,15 +172,13 @@ add
 sub
 assertEqual 0
 
-push slot
 push &bytes
-store
+store slot
 push pointer
 assertEqual &bytes
 
-push pointer
 push 255
-store
+store pointer
 push &bytes
 load8u
 assertEqual 255
@@ -200,11 +197,11 @@ int16u* shortPointer &shorts
 
 ; A byte store fits at the final byte of
 ; linear memory, even though a word does not.
+push 127
 push bytePointer
 push 1000000000
 add
 clampGlobalAddress 1
-push 127
 store
 push bytePointer
 push 1000000000
@@ -214,11 +211,11 @@ load8u
 assertEqual 127
 
 ; A short store fits in the final two bytes.
+push 0x1234
 push shortPointer
 push 1000000000
 add
 clampGlobalAddress 2
-push 0x1234
 store
 push shortPointer
 push 1000000000
@@ -229,11 +226,11 @@ assertEqual 4660
 
 ; A short store at the final single byte
 ; must skip the complete write.
+push 65535
 push shortPointer
 push 1000000000
 add
 clampGlobalAddress 1
-push 65535
 store
 push shortPointer
 push 1000000000

@@ -341,6 +341,7 @@ export type SemanticCallLine = Omit<CallLine, 'arguments'> & {
 
 export type ResolvedInlineOperandLine = Omit<InlineOperandLine, 'arguments'> & {
 	readonly arguments: readonly [];
+	readonly inlineStoreDestination?: true;
 };
 
 export type SemanticAssertEqualLine = AssertEqualLine & {

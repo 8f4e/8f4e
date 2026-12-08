@@ -12,7 +12,6 @@ const OUT_RANGE_MAX 127.0
 int* in
 int out
 
-push &out
 push *in
 castToFloat
 push IN_RANGE_MIN
@@ -29,7 +28,7 @@ mul
 push OUT_RANGE_MIN
 add
 castToInt
-store
+store &out
 
 moduleEnd
 entryEnd

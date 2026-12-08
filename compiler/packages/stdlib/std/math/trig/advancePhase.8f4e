@@ -14,7 +14,6 @@ param int sampleRate
 const PI 3.141592653589793
 const TAU 6.283185307179586
 
-push phase
 push *phase
 push TAU
 mul frequency
@@ -23,16 +22,15 @@ castToFloat
 ensureNonZero
 div
 add
-store
+store phase
 
 push *phase
 push PI
 greaterThan
 if
-push phase
 push *phase
 sub TAU
-store
+store phase
 ifEnd
 
 push *phase

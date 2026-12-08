@@ -4,8 +4,7 @@ entry main
 module main
 ; @pos 40 20
 int output
-push &output
 push 1
-store
+store &output
 moduleEnd
 entryEnd

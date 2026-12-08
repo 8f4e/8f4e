@@ -30,11 +30,10 @@ push *trigger
 call risingEdge &previousTrigger
 if
  ; Increment counter
-push &counter
 push counter
 push 1
 add
-store
+store &counter
 ifEnd
 
 ; Guard
@@ -42,12 +41,10 @@ push counter
 push *length
 greaterOrEqual
 if
-push &counter
 push 0
-store
+store &counter
 ifEnd
 
-push &out
  ; Calculate input address
 push &in0
 push counter
@@ -58,7 +55,7 @@ add
  ; Load value
 load
 load
-store
+store &out
 
 moduleEnd
 entryEnd

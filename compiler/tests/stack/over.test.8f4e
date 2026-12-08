@@ -49,6 +49,7 @@ push &value
 push 13
 over
 push 21
+swap
 store
 assertEqual 13
 load

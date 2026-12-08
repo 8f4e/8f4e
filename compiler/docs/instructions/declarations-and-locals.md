@@ -29,9 +29,8 @@ const HALF_MAX MAX/2
 const DOUBLE_MAX MAX*2
 const SCALED_SIZE round(MAX*1.5)
 int output
-push &output
 push MAX
-store
+store &output
 ```
 
 ### int
@@ -320,8 +319,8 @@ push min(*samples)
 ```
 
 A fixed reference reserves no memory and needs no runtime initialization. Its binding resolves after memory
-allocation. Dereferencing a scalar reference emits the target address followed by one typed load. The target contents remain mutable: pushing `signal`
-and a float value followed by `store` updates `oscillator:output`.
+allocation. Dereferencing a scalar reference emits the target address followed by one typed load. To update
+`oscillator:output`, push a float value and use `store signal`.
 
 Targets can be selected by name or by their zero-based declaration index: `&memories:0` selects the first memory
 declaration in `memories`, and `&this:0` selects the first in the current module. Indices count declarations,
@@ -358,14 +357,13 @@ drop
 push **selected  ; signed sample at the current address, typed int
 drop
 
-push selected
 push &sampleSelector:nextBuffer
-store            ; writes a four-byte pointer to current
+store selected   ; writes a four-byte pointer to current
 ```
 
 The first dereference reads one four-byte pointer word. The second follows that live pointer and reads an integer
 word, signed 16-bit value, or float32 value according to the declaration. With memory guards enabled, the compiler
-bounds-checks accesses through the live pointer. To write a sample, push `*selected` and a value, then use `store`.
+bounds-checks accesses through the live pointer. To write a sample, push the value and use `store *selected`.
 
 `sizeof(*selected)` is `4`, and `count(*selected)` is the number of pointer elements in the bound allocation.
 `end(*selected)` gives the end of that allocation. Supply the current buffer's length separately.

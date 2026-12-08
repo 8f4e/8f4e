@@ -58,12 +58,12 @@ int truthyInput 1
 int truthyOutput
 push truthyInput
 if
-push &truthyOutput
 push 1
+push &truthyOutput
 store
 else
-push &truthyOutput
 push -1
+push &truthyOutput
 store
 ifEnd
 push truthyOutput
@@ -73,12 +73,12 @@ int falsyInput 0
 int falsyOutput
 push falsyInput
 if
-push &falsyOutput
 push 1
+push &falsyOutput
 store
 else
-push &falsyOutput
 push -1
+push &falsyOutput
 store
 ifEnd
 push falsyOutput

@@ -14,14 +14,13 @@ push buffer
 push index
 mul sizeof(*buffer)
 add
+loadFloat
 
+add value
 push buffer
 push index
 mul sizeof(*buffer)
 add
-loadFloat
-
-add value
 store
 
 functionEnd

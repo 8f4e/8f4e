@@ -1,0 +1,14 @@
+{
+  "code": 87,
+  "domain": "semantic",
+  "instruction": "store",
+  "kind": "source",
+  "location": {
+    "kind": "block",
+    "lineNumber": 3,
+    "projectBlockId": 4,
+    "projectGroupPath": "",
+  },
+  "message": "An inline store destination must be a local memory address or a declared pointer binding. (87)",
+  "symbol": "writer",
+}

@@ -9,7 +9,6 @@ const LOW 0
 
 int out
 
-push &out
 push out
 push HIGH
 equal
@@ -18,7 +17,7 @@ push LOW
 else
 push HIGH
 ifEnd int
-store
+store &out
 
 moduleEnd
 entryEnd

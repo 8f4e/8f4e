@@ -992,9 +992,8 @@ int counter ; @w
 
 ; @watch counter
 
-push &out
 push 0
-store
+store &out
 
 push counter
 add 1
@@ -1010,19 +1009,16 @@ div
 
 greaterOrEqual
 if
-push &counter
 push 0
-store
+store &counter
 
-push &out
 push 1
-store
+store &out
 ifEnd
 
-push &counter
 push counter
 add 1
-store
+store &counter
 
 moduleEnd
 module rowClock
@@ -1034,9 +1030,8 @@ int ticks 6 ; @w
 int out
 int counter
 
-push &out
 push 0
-store
+store &out
 
 call risingEdge
 - *tick &previousTick
@@ -1047,18 +1042,15 @@ push ticks
 ensureNonZero
 greaterOrEqual
 if
-push &counter
 push 0
-store
+store &counter
 
-push &out
 push 1
-store
+store &out
 else
-push &counter
 push counter
 add 1
-store
+store &counter
 ifEnd
 ifEnd
 
@@ -1125,44 +1117,39 @@ int out ; @w
 push *trigger
 call risingEdge &previousTrigger
 if
-push &rowCounter
 push rowCounter
 push 1
 add
-store
+store &rowCounter
 ifEnd
 
 push rowCounter
 push 64
 equal
 if
-push &rowCounter
 push 0
-store
+store &rowCounter
 
-push &patternPointer
 push patternPointer
 push sizeof(*patternPointer)
 add
-store
+store &patternPointer
 ifEnd
 
 push patternPointer
 push end(patternOrder:)
 greaterOrEqual
 if
-push &patternPointer
 push &patternOrder:
-store
+store &patternPointer
 ifEnd
 
-push &out
 push rowCounter
 push *patternPointer
 push 64
 mul
 add
-store
+store &out
 
 moduleEnd
 module rowCount1
@@ -1172,9 +1159,8 @@ int out
 ; We can afford some reading
 ; and writing to memory
 ; for better aesthethics.
-push &out
 push *in
-store
+store &out
 moduleEnd
 module scope1
 ; @pos 27 -17
@@ -1184,23 +1170,22 @@ float[] buffer 64
 ; @hide
 int bufferPointer &buffer
 
-push &bufferPointer
 push bufferPointer
 push sizeof(buffer)
 add
-store
+store &bufferPointer
 
 push bufferPointer
 push end(buffer)
 greaterOrEqual
 if
-push &bufferPointer
 push &buffer
-store
+store &bufferPointer
 ifEnd
 
 push bufferPointer
 push *in
+swap
 store
 
 moduleEnd
@@ -1235,6 +1220,7 @@ push sizeof(_dat)
 mul
 add
 load
+swap
 store
 
 loopEnd
@@ -1248,23 +1234,22 @@ float[] buffer 64
 ; @hide
 int bufferPointer &buffer
 
-push &bufferPointer
 push bufferPointer
 push sizeof(buffer)
 add
-store
+store &bufferPointer
 
 push bufferPointer
 push end(buffer)
 greaterOrEqual
 if
-push &bufferPointer
 push &buffer
-store
+store &bufferPointer
 ifEnd
 
 push bufferPointer
 push *in
+swap
 store
 
 moduleEnd
@@ -1299,6 +1284,7 @@ push sizeof(_dat)
 mul
 add
 load
+swap
 store
 
 loopEnd
@@ -1312,23 +1298,22 @@ float[] buffer 64
 ; @hide
 int bufferPointer &buffer
 
-push &bufferPointer
 push bufferPointer
 push sizeof(buffer)
 add
-store
+store &bufferPointer
 
 push bufferPointer
 push end(buffer)
 greaterOrEqual
 if
-push &bufferPointer
 push &buffer
-store
+store &bufferPointer
 ifEnd
 
 push bufferPointer
 push *in
+swap
 store
 
 moduleEnd
@@ -1363,6 +1348,7 @@ push sizeof(_dat)
 mul
 add
 load
+swap
 store
 
 loopEnd
@@ -1376,23 +1362,22 @@ float[] buffer 64
 ; @hide
 int bufferPointer &buffer
 
-push &bufferPointer
 push bufferPointer
 push sizeof(buffer)
 add
-store
+store &bufferPointer
 
 push bufferPointer
 push end(buffer)
 greaterOrEqual
 if
-push &bufferPointer
 push &buffer
-store
+store &bufferPointer
 ifEnd
 
 push bufferPointer
 push *in
+swap
 store
 
 moduleEnd
@@ -1427,6 +1412,7 @@ push sizeof(_dat)
 mul
 add
 load
+swap
 store
 
 loopEnd
@@ -1437,9 +1423,8 @@ module rowCount2
 int& in &rowCounter:out
 int out
 
-push &out
 push *in
-store
+store &out
 
 moduleEnd
 module sampleOffset1
@@ -1449,9 +1434,8 @@ use mod
 int* row &rowBuffer1:
 int out ;@w
 int memory ;@w
-push &out
 push 0
-store
+store &out
 
 call maskEffect *row
 push SAMPLE_OFFSET
@@ -1460,19 +1444,16 @@ if
 call maskParam *row
 equalToZero
 if
-push &out
 push memory
-store
+store &out
 else
-push &memory
 call maskParam *row
 mul 256
-store
+store &memory
 
-push &out
 call maskParam *row
 mul 256
-store
+store &out
 ifEnd
 ifEnd
 
@@ -1485,9 +1466,8 @@ int* row &rowBuffer2:
 int out ;@w
 int memory ;@w
 
-push &out
 push 0
-store
+store &out
 
 call maskEffect *row
 push SAMPLE_OFFSET
@@ -1496,19 +1476,16 @@ if
 call maskParam *row
 equalToZero
 if
-push &out
 push memory
-store
+store &out
 else
-push &memory
 call maskParam *row
 mul 256
-store
+store &memory
 
-push &out
 call maskParam *row
 mul 256
-store
+store &out
 ifEnd
 ifEnd
 
@@ -1521,9 +1498,8 @@ int* row &rowBuffer3:
 int out ;@w
 int memory ;@w
 
-push &out
 push 0
-store
+store &out
 
 call maskEffect *row
 push SAMPLE_OFFSET
@@ -1532,19 +1508,16 @@ if
 call maskParam *row
 equalToZero
 if
-push &out
 push memory
-store
+store &out
 else
-push &memory
 call maskParam *row
 mul 256
-store
+store &memory
 
-push &out
 call maskParam *row
 mul 256
-store
+store &out
 ifEnd
 ifEnd
 
@@ -1557,9 +1530,8 @@ int* row &rowBuffer4:
 int out ;@w
 int memory ;@w
 
-push &out
 push 0
-store
+store &out
 
 call maskEffect *row
 push SAMPLE_OFFSET
@@ -1568,19 +1540,16 @@ if
 call maskParam *row
 equalToZero
 if
-push &out
 push memory
-store
+store &out
 else
-push &memory
 call maskParam *row
 mul 256
-store
+store &memory
 
-push &out
 call maskParam *row
 mul 256
-store
+store &out
 ifEnd
 ifEnd
 
@@ -1608,15 +1577,13 @@ call maskParam *row
 push 32
 greaterOrEqual
 if
-	push tempo
 	push *row
 	call maskParam
-	store
+	store tempo
 else
-	push ticks
 	push *row
 	call maskParam
-	store
+	store ticks
 ifEnd
 ifEnd
 
@@ -1644,13 +1611,11 @@ call maskParam *row
 push 32
 greaterOrEqual
 if
-push tempo
 call maskParam *row
-store
+store tempo
 else
-push ticks
 call maskParam *row
-store
+store ticks
 ifEnd
 ifEnd
 
@@ -1678,13 +1643,11 @@ call maskParam *row
 push 32
 greaterOrEqual
 if
-push tempo
 call maskParam *row
-store
+store tempo
 else
-push ticks
 call maskParam *row
-store
+store ticks
 ifEnd
 ifEnd
 
@@ -1712,13 +1675,11 @@ call maskParam *row
 push 32
 greaterOrEqual
 if
-push tempo
 call maskParam *row
-store
+store tempo
 else
-push ticks
 call maskParam *row
-store
+store ticks
 ifEnd
 ifEnd
 
@@ -1740,28 +1701,24 @@ int pendingRow
 
 ; @hide
 
-push &out
 push 0
-store
+store &out
 
 ; Capture the new row and
 ; replace any waiting note.
 push *rowStart
 if
-push &pendingRow
 push *row
-store
+store &pendingRow
 
 call maskSampleNumber pendingRow
 if
-push &selectedSampleNumber
 call maskSampleNumber pendingRow
-store
+store &selectedSampleNumber
 ifEnd
 
-push &targetTick
 call noteDelayTick pendingRow
-store
+store &targetTick
 ifEnd
 
 ; Clock outputs are already
@@ -1772,18 +1729,14 @@ push targetTick
 equal
 and
 if
-push &noteRow
 push pendingRow
-store
-push &sampleNumber
+store &noteRow
 push selectedSampleNumber
-store
-push &out
+store &sampleNumber
 push 1
-store
-push &targetTick
+store &out
 push -1
-store
+store &targetTick
 ifEnd
 
 moduleEnd
@@ -1804,28 +1757,24 @@ int pendingRow
 
 ; @hide
 
-push &out
 push 0
-store
+store &out
 
 ; Capture the new row and
 ; replace any waiting note.
 push *rowStart
 if
-push &pendingRow
 push *row
-store
+store &pendingRow
 
 call maskSampleNumber pendingRow
 if
-push &selectedSampleNumber
 call maskSampleNumber pendingRow
-store
+store &selectedSampleNumber
 ifEnd
 
-push &targetTick
 call noteDelayTick pendingRow
-store
+store &targetTick
 ifEnd
 
 ; Clock outputs are already
@@ -1836,18 +1785,14 @@ push targetTick
 equal
 and
 if
-push &noteRow
 push pendingRow
-store
-push &sampleNumber
+store &noteRow
 push selectedSampleNumber
-store
-push &out
+store &sampleNumber
 push 1
-store
-push &targetTick
+store &out
 push -1
-store
+store &targetTick
 ifEnd
 
 moduleEnd
@@ -1868,28 +1813,24 @@ int pendingRow
 
 ; @hide
 
-push &out
 push 0
-store
+store &out
 
 ; Capture the new row and
 ; replace any waiting note.
 push *rowStart
 if
-push &pendingRow
 push *row
-store
+store &pendingRow
 
 call maskSampleNumber pendingRow
 if
-push &selectedSampleNumber
 call maskSampleNumber pendingRow
-store
+store &selectedSampleNumber
 ifEnd
 
-push &targetTick
 call noteDelayTick pendingRow
-store
+store &targetTick
 ifEnd
 
 ; Clock outputs are already
@@ -1900,18 +1841,14 @@ push targetTick
 equal
 and
 if
-push &noteRow
 push pendingRow
-store
-push &sampleNumber
+store &noteRow
 push selectedSampleNumber
-store
-push &out
+store &sampleNumber
 push 1
-store
-push &targetTick
+store &out
 push -1
-store
+store &targetTick
 ifEnd
 
 moduleEnd
@@ -1932,28 +1869,24 @@ int pendingRow
 
 ; @hide
 
-push &out
 push 0
-store
+store &out
 
 ; Capture the new row and
 ; replace any waiting note.
 push *rowStart
 if
-push &pendingRow
 push *row
-store
+store &pendingRow
 
 call maskSampleNumber pendingRow
 if
-push &selectedSampleNumber
 call maskSampleNumber pendingRow
-store
+store &selectedSampleNumber
 ifEnd
 
-push &targetTick
 call noteDelayTick pendingRow
-store
+store &targetTick
 ifEnd
 
 ; Clock outputs are already
@@ -1964,18 +1897,14 @@ push targetTick
 equal
 and
 if
-push &noteRow
 push pendingRow
-store
-push &sampleNumber
+store &noteRow
 push selectedSampleNumber
-store
-push &out
+store &sampleNumber
 push 1
-store
-push &targetTick
+store &out
 push -1
-store
+store &targetTick
 ifEnd
 
 moduleEnd
@@ -1992,7 +1921,6 @@ call maskPeriod *row
 push 0
 greaterThan
 if
-push &out
 call maskPeriod *row
 castToFloat
 call sampleNumberToFinetune *sampleNumber
@@ -2000,7 +1928,7 @@ call modFinetune
 mul
 round
 castToInt
-store
+store &out
 ifEnd
 
 moduleEnd
@@ -2017,7 +1945,6 @@ call maskPeriod *row
 push 0
 greaterThan
 if
-push &out
 call maskPeriod *row
 castToFloat
 call sampleNumberToFinetune *sampleNumber
@@ -2025,7 +1952,7 @@ call modFinetune
 mul
 round
 castToInt
-store
+store &out
 ifEnd
 
 moduleEnd
@@ -2042,7 +1969,6 @@ call maskPeriod *row
 push 0
 greaterThan
 if
-push &out
 call maskPeriod *row
 castToFloat
 call sampleNumberToFinetune *sampleNumber
@@ -2050,7 +1976,7 @@ call modFinetune
 mul
 round
 castToInt
-store
+store &out
 ifEnd
 
 moduleEnd
@@ -2067,7 +1993,6 @@ call maskPeriod *row
 push 0
 greaterThan
 if
-push &out
 call maskPeriod *row
 castToFloat
 call sampleNumberToFinetune *sampleNumber
@@ -2075,7 +2000,7 @@ call modFinetune
 mul
 round
 castToInt
-store
+store &out
 ifEnd
 
 moduleEnd
@@ -2096,10 +2021,9 @@ int prevRowCounter
 call hasChanged
 - *rowCounter &prevRowCounter
 if
-push &out
 call rowVolumeAtRowStart
 - out *row
-store
+store &out
 ifEnd
 
 ; Apply volume slide only on
@@ -2110,17 +2034,15 @@ if
 call risingEdge
 - *tick &previousTick
 if
-push &out
 push out
 call rowVolumeSlideDelta *row
 add
-store
+store &out
 ifEnd
 ifEnd
 
-push &out
 call clamp out 0 64
-store
+store &out
 
 moduleEnd
 module volume2
@@ -2139,10 +2061,9 @@ int prevRowCounter
 call hasChanged
 - *rowCounter &prevRowCounter
 if
-push &out
 call rowVolumeAtRowStart
 - out *row
-store
+store &out
 ifEnd
 
 ; Apply volume slide only on
@@ -2153,17 +2074,15 @@ if
 call risingEdge
 - *tick &previousTick
 if
-push &out
 push out
 call rowVolumeSlideDelta *row
 add
-store
+store &out
 ifEnd
 ifEnd
 
-push &out
 call clamp out 0 64
-store
+store &out
 
 moduleEnd
 module volume3
@@ -2182,10 +2101,9 @@ int prevRowCounter
 call hasChanged
 - *rowCounter &prevRowCounter
 if
-push &out
 call rowVolumeAtRowStart
 - out *row
-store
+store &out
 ifEnd
 
 ; Apply volume slide only on
@@ -2196,17 +2114,15 @@ if
 call risingEdge
 - *tick &previousTick
 if
-push &out
 push out
 call rowVolumeSlideDelta *row
 add
-store
+store &out
 ifEnd
 ifEnd
 
-push &out
 call clamp out 0 64
-store
+store &out
 
 moduleEnd
 module volume4
@@ -2225,10 +2141,9 @@ int prevRowCounter
 call hasChanged
 - *rowCounter &prevRowCounter
 if
-push &out
 call rowVolumeAtRowStart
 - out *row
-store
+store &out
 ifEnd
 
 ; Apply volume slide only on
@@ -2239,17 +2154,15 @@ if
 call risingEdge
 - *tick &previousTick
 if
-push &out
 push out
 call rowVolumeSlideDelta *row
 add
-store
+store &out
 ifEnd
 ifEnd
 
-push &out
 call clamp out 0 64
-store
+store &out
 
 moduleEnd
 module samplePack1
@@ -2343,55 +2256,48 @@ float out; @w
 float _position
 int _playing
 
-push &sampleAddress
 push *sampleNumber
 call sampleNumberToAddr
-store
+store &sampleAddress
 
-push &sampleSize
 push *sampleNumber
 call sampleNumberToSize
-store
+store &sampleSize
 
 push *trigger
 call risingEdge &previousTrigger
 if
-push &_playing
 push 1
-store
-push &_position
+store &_playing
 push *offset
 castToFloat
-store
+store &_position
 ifEnd
 
 ; Calculate read address
-push &playhead
 push _position
 castToInt
 push sampleAddress
 add
-store
+store &playhead
 
 ; Read sample at playhead
 ; write it to output
-push &out
 push *playhead
 castToFloat
 push max(*sampleAddress) ; max value
 castToFloat
 div
-store
+store &out
 
 ; Advance the playhead
 push _playing
 if
-push &_position
 push _position
 push *period
 call period2Step
 add
-store
+store &_position
 ifEnd
 
 push *sampleNumber
@@ -2404,11 +2310,10 @@ call sampleNumberToRepeatEnd
 greaterThan
 and
 if
-push &_position
 push *sampleNumber
 call sampleNumberToRepeatOffset
 castToFloat
-store
+store &_position
 ifEnd
 
 ; Stop playing
@@ -2419,9 +2324,8 @@ push *sampleNumber
 call sampleNumberToSize
 greaterThan
 if
-push &_playing
 push 0
-store
+store &_playing
 ifEnd
 
 moduleEnd
@@ -2444,55 +2348,48 @@ float out ; @w
 float _position
 int _playing
 
-push &sampleAddress
 push *sampleNumber
 call sampleNumberToAddr
-store
+store &sampleAddress
 
-push &sampleSize
 push *sampleNumber
 call sampleNumberToSize
-store
+store &sampleSize
 
 push *trigger
 call risingEdge &previousTrigger
 if
-push &_playing
 push 1
-store
-push &_position
+store &_playing
 push *offset
 castToFloat
-store
+store &_position
 ifEnd
 
 ; Calculate read address
-push &playhead
 push _position
 castToInt
 push sampleAddress
 add
-store
+store &playhead
 
 ; Read sample at playhead
 ; write it to output
-push &out
 push *playhead
 castToFloat
 push max(*sampleAddress) ; max value
 castToFloat
 div
-store
+store &out
 
 ; Advance the playhead
 push _playing
 if
-push &_position
 push _position
 push *period
 call period2Step
 add
-store
+store &_position
 ifEnd
 
 push *sampleNumber
@@ -2505,11 +2402,10 @@ call sampleNumberToRepeatEnd
 greaterThan
 and
 if
-push &_position
 push *sampleNumber
 call sampleNumberToRepeatOffset
 castToFloat
-store
+store &_position
 ifEnd
 
 ; Stop playing
@@ -2520,9 +2416,8 @@ push *sampleNumber
 call sampleNumberToSize
 greaterThan
 if
-push &_playing
 push 0
-store
+store &_playing
 ifEnd
 
 moduleEnd
@@ -2545,55 +2440,48 @@ float out ; @w
 float _position
 int _playing
 
-push &sampleAddress
 push *sampleNumber
 call sampleNumberToAddr
-store
+store &sampleAddress
 
-push &sampleSize
 push *sampleNumber
 call sampleNumberToSize
-store
+store &sampleSize
 
 push *trigger
 call risingEdge &previousTrigger
 if
-push &_playing
 push 1
-store
-push &_position
+store &_playing
 push *offset
 castToFloat
-store
+store &_position
 ifEnd
 
 ; Calculate read address
-push &playhead
 push _position
 castToInt
 push sampleAddress
 add
-store
+store &playhead
 
 ; Read sample at playhead
 ; write it to output
-push &out
 push *playhead
 castToFloat
 push max(*sampleAddress)
 castToFloat
 div
-store
+store &out
 
 ; Advance the playhead
 push _playing
 if
-push &_position
 push _position
 push *period
 call period2Step
 add
-store
+store &_position
 ifEnd
 
 push *sampleNumber
@@ -2606,11 +2494,10 @@ call sampleNumberToRepeatEnd
 greaterThan
 and
 if
-push &_position
 push *sampleNumber
 call sampleNumberToRepeatOffset
 castToFloat
-store
+store &_position
 ifEnd
 
 ; Stop playing
@@ -2621,9 +2508,8 @@ push *sampleNumber
 call sampleNumberToSize
 greaterThan
 if
-push &_playing
 push 0
-store
+store &_playing
 ifEnd
 
 moduleEnd
@@ -2646,55 +2532,48 @@ float out ; @w
 float _position
 int _playing
 
-push &sampleAddress
 push *sampleNumber
 call sampleNumberToAddr
-store
+store &sampleAddress
 
-push &sampleSize
 push *sampleNumber
 call sampleNumberToSize
-store
+store &sampleSize
 
 push *trigger
 call risingEdge &previousTrigger
 if
-push &_playing
 push 1
-store
-push &_position
+store &_playing
 push *offset
 castToFloat
-store
+store &_position
 ifEnd
 
 ; Calculate read address
-push &playhead
 push _position
 castToInt
 push sampleAddress
 add
-store
+store &playhead
 
 ; Read sample at playhead
 ; write it to output
-push &out
 push *playhead
 castToFloat
 push max(*sampleAddress)
 castToFloat
 div
-store
+store &out
 
 ; Advance the playhead
 push _playing
 if
-push &_position
 push _position
 push *period
 call period2Step
 add
-store
+store &_position
 ifEnd
 
 push *sampleNumber
@@ -2707,11 +2586,10 @@ call sampleNumberToRepeatEnd
 greaterThan
 and
 if
-push &_position
 push *sampleNumber
 call sampleNumberToRepeatOffset
 castToFloat
-store
+store &_position
 ifEnd
 
 ; Stop playing
@@ -2722,9 +2600,8 @@ push *sampleNumber
 call sampleNumberToSize
 greaterThan
 if
-push &_playing
 push 0
-store
+store &_playing
 ifEnd
 
 moduleEnd
@@ -2734,13 +2611,12 @@ module amp1
 float& in &samplePlayer1:out
 int& volume &volume1:out
 float out ; @meter
-push &out
 push *in
 push *volume
 castToFloat
 div 72.0
 mul
-store
+store &out
 
 moduleEnd
 module amp2
@@ -2748,13 +2624,12 @@ module amp2
 float& in &samplePlayer2:out
 int& volume &volume2:out
 float out; @meter
-push &out
 push *in
 push *volume
 castToFloat
 div 72.0
 mul
-store
+store &out
 
 moduleEnd
 module amp3
@@ -2762,13 +2637,12 @@ module amp3
 float& in &samplePlayer3:out
 int& volume &volume3:out
 float out ; @meter
-push &out
 push *in
 push *volume
 castToFloat
 div 72.0
 mul
-store
+store &out
 
 moduleEnd
 module amp4
@@ -2776,13 +2650,12 @@ module amp4
 float& in &samplePlayer4:out
 int& volume &volume4:out
 float out; @meter
-push &out
 push *in
 push *volume
 castToFloat
 div 72.0
 mul
-store
+store &out
 
 moduleEnd
 module mixer
@@ -2795,7 +2668,6 @@ float& in4 &amp4:out
 float outL ; @meter
 float outR ; @meter
 
-push &outL
 push *in1
 add *in3
 div 2.0
@@ -2803,9 +2675,8 @@ push *in2
 add *in4
 div 3.5
 add
-store
+store &outL
 
-push &outR
 push *in2
 add *in4
 div 2.0
@@ -2814,7 +2685,7 @@ push *in1
 add *in3
 div 3.5
 add
-store
+store &outR
 
 moduleEnd
 module lowpassL
@@ -2824,9 +2695,8 @@ float out 0.0 ; @w
 
 use outputFilter
 
-push &out
 call lerp out *in COEFFICIENT
-store
+store &out
 
 moduleEnd
 module lowpassR
@@ -2836,9 +2706,8 @@ float out 0.0 ; @w
 
 use outputFilter
 
-push &out
 call lerp out *in COEFFICIENT
-store
+store &out
 
 moduleEnd
 module audiooutL
@@ -2854,15 +2723,15 @@ int pointer &buffer
 ; in the buffer
 push pointer
 push *in
+swap
 store
 
 ; Increment the buffer
 ; pointer with the word size
-push &pointer
 push pointer
 push sizeof(buffer)
 add
-store
+store &pointer
 
 ; Reset the buffer pointer
 ; when it reaches the end
@@ -2871,9 +2740,8 @@ push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd
@@ -2890,15 +2758,15 @@ int pointer &buffer
 ; in the buffer
 push pointer
 push *in
+swap
 store
 
 ; Increment the buffer
 ; pointer with the word size
-push &pointer
 push pointer
 push sizeof(buffer)
 add
-store
+store &pointer
 
 ; Reset the buffer pointer
 ; when it reaches the end
@@ -2907,9 +2775,8 @@ push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd

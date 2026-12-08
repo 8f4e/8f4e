@@ -49,9 +49,8 @@ test('dereferenced watch follows runtime pointer changes without selection', asy
 			'int second 12',
 			'int* pointer &first',
 			'; @watch *pointer',
-			'push &pointer',
 			'push &second',
-			'store',
+			'store &pointer',
 			'moduleEnd',
 		],
 		{ mode: 'view' }

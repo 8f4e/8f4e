@@ -23,9 +23,8 @@ localSet slot
 push *slot
 equalToZero
 if
-push slot
 push value
-store
+store slot
 call advancePointer writePointer buffer itemCount
 ifEnd
 functionEnd

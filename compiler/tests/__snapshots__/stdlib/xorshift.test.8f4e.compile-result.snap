@@ -38,17 +38,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "seed",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "dereferenceDepth": 1,
               "referenceKind": "memory-pointer",
               "scope": "local",
@@ -91,10 +80,6 @@
           "instruction": "xor",
         },
         {
-          "arguments": [],
-          "instruction": "store",
-        },
-        {
           "arguments": [
             {
               "referenceKind": "plain",
@@ -103,7 +88,7 @@
               "value": "seed",
             },
           ],
-          "instruction": "push",
+          "instruction": "store",
         },
         {
           "arguments": [
@@ -150,10 +135,6 @@
           "instruction": "xor",
         },
         {
-          "arguments": [],
-          "instruction": "store",
-        },
-        {
           "arguments": [
             {
               "referenceKind": "plain",
@@ -162,7 +143,7 @@
               "value": "seed",
             },
           ],
-          "instruction": "push",
+          "instruction": "store",
         },
         {
           "arguments": [
@@ -209,7 +190,14 @@
           "instruction": "xor",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "seed",
+            },
+          ],
           "instruction": "store",
         },
         {

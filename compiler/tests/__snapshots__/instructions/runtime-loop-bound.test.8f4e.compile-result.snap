@@ -214,18 +214,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "sum",
-              "type": "identifier",
-              "value": "&sum",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
@@ -243,8 +231,26 @@
           "instruction": "add",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "sum",
+              "type": "identifier",
+              "value": "&sum",
+            },
+          ],
           "instruction": "store",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 0,
+            },
+          ],
+          "instruction": "push",
         },
         {
           "arguments": [
@@ -254,16 +260,6 @@
               "targetMemoryId": "count",
               "type": "identifier",
               "value": "&count",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "isInteger": true,
-              "type": "literal",
-              "value": 0,
             },
           ],
           "instruction": "push",

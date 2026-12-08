@@ -25,31 +25,29 @@ mul
 add
 localSet writeValue
 
-push &out
 push *pointer
 push writeValue
 push ALLPASS_GAIN
 mul
 sub
-store
+store &out
 
 push pointer
 push writeValue
+swap
 store
 
-push &pointer
 push pointer
 push sizeof(pointer)
 add
-store
+store &pointer
 
 push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd

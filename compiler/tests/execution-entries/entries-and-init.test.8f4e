@@ -51,11 +51,10 @@ module auxEntryCounter
 ; @pos 16 6
 int value 0
 
-push &value
 push value
 push 2
 add
-store
+store &value
 moduleEnd
 entryEnd
 
@@ -64,11 +63,10 @@ module mainEntryCounter
 ; @pos 16 39
 int value 0
 
-push &value
 push value
 push 1
 add
-store
+store &value
 moduleEnd
 entryEnd
 
@@ -77,8 +75,8 @@ module userInitEntryCounter
 ; @pos 71 6
 int value 0
 
-push &value
 push 7
+push &value
 store
 moduleEnd
 entryEnd

@@ -84,13 +84,13 @@ add
 localSet outputPixel
 
 loop 3
-push outputPixel
-loopIndex
-add
 push firstSample
 loopIndex
 add
 call resolveChannel sourceStride amount
+push outputPixel
+loopIndex
+add
 store
 loopEnd
 loopEnd

@@ -74,7 +74,6 @@ int& in2 &setButton:out ; --+    .
                         ;   '---'
 ; @watch out
 
-push &out
 push *in1
 push *in2
 add
@@ -85,7 +84,7 @@ push 1
 else
 push 0
 ifEnd int
-store
+store &out
 
 moduleEnd
 module norGate
@@ -98,7 +97,6 @@ int& in2 &resetButton:out ; --+    .
                           ;   '---'
 ; @watch out
 
-push &out
 push *in1
 push *in2
 add
@@ -109,7 +107,7 @@ push 1
 else
 push 0
 ifEnd int
-store
+store &out
 
 moduleEnd
 module scope
@@ -121,23 +119,22 @@ int bufferPointer &buffer
 
 ; @plot &buffer count(buffer) -1 2
 
-push &bufferPointer
 push bufferPointer
 push sizeof(buffer)
 add
-store
+store &bufferPointer
 
 push bufferPointer
 push end(buffer)
 greaterOrEqual
 if
-push &bufferPointer
 push &buffer
-store
+store &bufferPointer
 ifEnd
 
 push bufferPointer
 push *in
+swap
 store
 
 moduleEnd
@@ -162,7 +159,6 @@ module negate
 int& in &buttons:reset
 int out
 
-push &out
 push *in
 push 0
 equal
@@ -171,7 +167,7 @@ push 1
 else
 push 0
 ifEnd int
-store
+store &out
 
 moduleEnd
 module orGate
@@ -183,7 +179,6 @@ int out               ;   ) OR  |---
 int& in2 &buttons:set ; --+    .
                       ;   '---'
 
-push &out
 push *in1
 push *in2
 add
@@ -194,7 +189,7 @@ push 1
 else
 push 0
 ifEnd int
-store
+store &out
 
 moduleEnd
 module andGate
@@ -206,7 +201,6 @@ int out              ;   | AND |---
 int& in2 &negate:out ; --+    .
                      ;   '---'
 
-push &out
 push *in1
 push *in2
 mul
@@ -217,7 +211,7 @@ push 1
 else
 push 0
 ifEnd int
-store
+store &out
 
 moduleEnd
 module scope2
@@ -229,23 +223,22 @@ int bufferPointer &buffer
 
 ; @plot &buffer count(buffer) -1 2
 
-push &bufferPointer
 push bufferPointer
 push sizeof(buffer)
 add
-store
+store &bufferPointer
 
 push bufferPointer
 push end(buffer)
 greaterOrEqual
 if
-push &bufferPointer
 push &buffer
-store
+store &bufferPointer
 ifEnd
 
 push bufferPointer
 push *in
+swap
 store
 
 moduleEnd

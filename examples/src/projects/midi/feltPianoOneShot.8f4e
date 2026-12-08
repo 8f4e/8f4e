@@ -143,20 +143,17 @@ local int event
 call queuePop 
 - &readPointer &events count(events)
 localSet event
-push &trigger
 push event
 notZero
-store
+store &trigger
 push event
 if
-push &note
 push event
 and 0xffff
-store
-push &velocity
+store &note
 push event
 shiftRightUnsigned 16
-store
+store &velocity
 ifEnd
 moduleEnd
 group feltPiano
@@ -209,19 +206,16 @@ local int length
 
 push *trigger
 if
-push &sampleAddress
 call mapSample *velocity *note
 localSet length
-store
-push &sampleLength
+store &sampleAddress
 push length
-store
-push &sampleEnd
+store &sampleLength
 push sampleAddress
 push length
 mul sizeof(*sampleAddress)
 add
-store
+store &sampleEnd
 ifEnd
 moduleEnd
 module velocityGain
@@ -236,11 +230,10 @@ float out
 
 push *trigger
 if
-push &out
 push *velocity
 castToFloat
 div 127.0
-store
+store &out
 ifEnd
 moduleEnd
 module player
@@ -260,24 +253,21 @@ float out
 
 push *trigger
 if
-push &playhead
 push *address
-store
+store &playhead
 ifEnd
 
 push playhead
 push *sampleEnd
 lessThan
 if
-push &out
 push *playhead
 castToFloat
 div max(*playhead)+1.0
-store
-push &playhead
+store &out
 push playhead
 add sizeof(*playhead)
-store
+store &playhead
 ifEnd
 moduleEnd
 module amplifier
@@ -287,17 +277,16 @@ float& in &player:out
 float& gain &velocityGain:out
 float out
 
-push &out
 push *in
 mul *gain
-store
+store &out
 moduleEnd
 module consumeTrigger
 ; @pos 182 0
 ; Clear the event after all voice
 ; modules have consumed it.
-push &inputs:trigger
 push 0
+push &inputs:trigger
 store
 moduleEnd
 entryEnd
@@ -332,6 +321,7 @@ map 13 &voice14:trigger
 map 14 &voice15:trigger
 map 15 &voice16:trigger
 mapEnd int
+swap
 store
 push note
 push voice
@@ -353,6 +343,7 @@ map 13 &voice14:note
 map 14 &voice15:note
 map 15 &voice16:note
 mapEnd int
+swap
 store
 push velocity
 push voice
@@ -374,6 +365,7 @@ map 13 &voice14:velocity
 map 14 &voice15:velocity
 map 15 &voice16:velocity
 mapEnd int
+swap
 store
 functionEnd
 constants polyphony
@@ -399,9 +391,8 @@ int*& trigger &eventInputs:trigger
 push **trigger
 if
 call events
-push *trigger
 push 0
-store
+store *trigger
 ifEnd
 call audio
 moduleEnd
@@ -430,18 +421,18 @@ push &voiceVelocity
 call selectVoice
 push voiceVelocity
 push **velocity
+swap
 store
 push voiceNote
 push **note
+swap
 store
-push voiceTrigger
 push 1
-store
-push &nextVoice
+store voiceTrigger
 push nextVoice
 add 1
 remainder VOICES
-store
+store &nextVoice
 moduleEnd
 entryEnd
 entry audio
@@ -613,7 +604,6 @@ float& in14 &voice14:out
 float& in15 &voice15:out
 float& in16 &voice16:out
 
-push &out
 push *in1
 add *in2
 add *in3
@@ -633,7 +623,7 @@ add *in16
 mul gain
 max -1.0
 min 1.0
-store
+store &out
 moduleEnd
 entryEnd
 templateEnd
@@ -806,20 +796,19 @@ int pointer &buffer
 
 push pointer
 push *in
+swap
 store
 
-push &pointer
 push pointer
 add sizeof(buffer)
-store
+store &pointer
 
 push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 moduleEnd
 entryEnd

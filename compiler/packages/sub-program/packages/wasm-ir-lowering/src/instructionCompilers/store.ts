@@ -1,13 +1,18 @@
 import type { ASTLineBase, InstructionCompiler } from '@8f4e/language-spec';
 import {
+	BASE_TYPE_METADATA,
 	BYTE_MEMORY_ACCESS_WIDTH,
 	DOUBLE_WORD_MEMORY_ACCESS_WIDTH,
+	functionValueTypeToLocalMetadata,
 	getInstructionSpec,
 	HALF_WORD_MEMORY_ACCESS_WIDTH,
+	wasmLocalGet as localGet,
+	wasmLocalSet as localSet,
 	WORD_MEMORY_ACCESS_WIDTH,
 } from '@8f4e/language-spec';
+import { allocateLocal } from '../localStorage';
 import { f32store, f64store, i32store, i32store8, i32store16 } from '../operations';
-import { guardedStore, isSafeMemoryAccess } from './utils/memoryAccessGuard';
+import { guardedStoreFromLocals, isSafeMemoryAccess } from './utils/memoryAccessGuard';
 import { saveByteCode } from './utils/saveByteCode';
 
 type StoreLine = ASTLineBase<'store', []>;
@@ -18,20 +23,13 @@ type StoreLine = ASTLineBase<'store', []>;
  */
 const store: InstructionCompiler<StoreLine> = (line, context, facts) => {
 	const operation = getInstructionSpec(line.instruction).effects.memory;
-	const operand2Address = facts.stackAnalysis.consumedOperands[operation.addressOperandIndex];
-	const operand1Value = facts.stackAnalysis.consumedOperands[operation.valueOperandIndex];
-	const valueIsInteger = operand1Value.valueType === 'int';
-	const valueIsFloat64 = operand1Value.valueType === 'float64';
-	const pointee = operand2Address.kind === 'address' ? operand2Address.pointsTo : undefined;
-	const baseType = pointee?.pointerDepth === 1 ? pointee.baseType : undefined;
-	const integerAccessByteWidth =
-		baseType === 'int8' || baseType === 'int8u'
-			? BYTE_MEMORY_ACCESS_WIDTH
-			: baseType === 'int16' || baseType === 'int16u'
-				? HALF_WORD_MEMORY_ACCESS_WIDTH
-				: WORD_MEMORY_ACCESS_WIDTH;
-	const accessByteWidth = valueIsInteger
-		? integerAccessByteWidth
+	const address = facts.stackAnalysis.consumedOperands[operation.addressOperandIndex];
+	const value = facts.stackAnalysis.consumedOperands[operation.valueOperandIndex];
+	const valueIsInteger = value.valueType === 'int';
+	const valueIsFloat64 = value.valueType === 'float64';
+	const pointee = address.kind === 'address' ? address.pointsTo : undefined;
+	const accessByteWidth = pointee
+		? BASE_TYPE_METADATA[pointee.pointerDepth > 1 ? 'pointer' : pointee.baseType].wordSize
 		: valueIsFloat64
 			? DOUBLE_WORD_MEMORY_ACCESS_WIDTH
 			: WORD_MEMORY_ACCESS_WIDTH;
@@ -44,18 +42,26 @@ const store: InstructionCompiler<StoreLine> = (line, context, facts) => {
 		: valueIsFloat64
 			? f64store()
 			: f32store();
-	if (!context.enableMemoryGuards || isSafeMemoryAccess(operand2Address, accessByteWidth, context.minimumMemoryBytes)) {
-		return saveByteCode(context, instructions);
+	const needsGuard =
+		context.enableMemoryGuards && !isSafeMemoryAccess(address, accessByteWidth, context.minimumMemoryBytes);
+	const valueType = functionValueTypeToLocalMetadata(value.valueType);
+	const lastInstruction = context.instructions.at(-1);
+	if (!needsGuard && typeof lastInstruction === 'object' && lastInstruction.kind === 'i32.const') {
+		// A constant address can be emitted after saving the value without changing evaluation order.
+		context.instructions.pop();
+		const valueLocal = allocateLocal(context, valueType);
+		return saveByteCode(context, [...localSet(valueLocal), lastInstruction, ...localGet(valueLocal), ...instructions]);
 	}
-
-	return saveByteCode(
-		context,
-		guardedStore(context, {
-			value: operand1Value,
-			accessByteWidth,
-			storeByteCode: instructions,
-		})
-	);
+	const addressLocal = allocateLocal(context, { isInteger: true });
+	const valueLocal = allocateLocal(context, valueType);
+	return saveByteCode(context, [
+		// 8f4e takes the address from the top of the stack. Wasm needs the value on top.
+		...localSet(addressLocal),
+		...localSet(valueLocal),
+		...(needsGuard
+			? guardedStoreFromLocals(context, addressLocal, valueLocal, accessByteWidth, instructions)
+			: [...localGet(addressLocal), ...localGet(valueLocal), ...instructions]),
+	]);
 };
 
 export default store;

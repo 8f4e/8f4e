@@ -247,7 +247,7 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "slot",
+              "value": "next",
             },
           ],
           "instruction": "push",
@@ -258,13 +258,9 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "next",
+              "value": "slot",
             },
           ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [],
           "instruction": "store",
         },
         {
@@ -793,17 +789,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "array",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "referenceKind": "intermodular-reference",
               "scope": "intermodule",
               "targetMemoryId": "first",
@@ -815,7 +800,14 @@
           "instruction": "push",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "array",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -847,6 +839,19 @@
         {
           "arguments": [
             {
+              "referenceKind": "intermodular-reference",
+              "scope": "intermodule",
+              "targetMemoryId": "second",
+              "targetModuleId": "source",
+              "type": "identifier",
+              "value": "&source:second",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
               "left": {
                 "referenceKind": "plain",
                 "scope": "local",
@@ -860,19 +865,6 @@
                 "value": 4,
               },
               "type": "compile_time_expression",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "intermodular-reference",
-              "scope": "intermodule",
-              "targetMemoryId": "second",
-              "targetModuleId": "source",
-              "type": "identifier",
-              "value": "&source:second",
             },
           ],
           "instruction": "push",
@@ -1027,17 +1019,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "selected",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "referenceKind": "intermodular-reference",
               "scope": "intermodule",
               "targetMemoryId": "first",
@@ -1049,7 +1030,14 @@
           "instruction": "push",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "selected",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -1143,19 +1131,6 @@
         {
           "arguments": [
             {
-              "dereferenceDepth": 1,
-              "referenceKind": "memory-pointer",
-              "scope": "local",
-              "targetMemoryId": "selected",
-              "type": "identifier",
-              "value": "*selected",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "isInteger": true,
               "type": "literal",
               "value": -1,
@@ -1164,7 +1139,16 @@
           "instruction": "push",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "dereferenceDepth": 1,
+              "referenceKind": "memory-pointer",
+              "scope": "local",
+              "targetMemoryId": "selected",
+              "type": "identifier",
+              "value": "*selected",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -1315,19 +1299,6 @@
         {
           "arguments": [
             {
-              "dereferenceDepth": 1,
-              "referenceKind": "memory-pointer",
-              "scope": "local",
-              "targetMemoryId": "selected",
-              "type": "identifier",
-              "value": "*selected",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "isInteger": true,
               "type": "literal",
               "value": 99,
@@ -1336,7 +1307,16 @@
           "instruction": "push",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "dereferenceDepth": 1,
+              "referenceKind": "memory-pointer",
+              "scope": "local",
+              "targetMemoryId": "selected",
+              "type": "identifier",
+              "value": "*selected",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -1399,19 +1379,6 @@
         {
           "arguments": [
             {
-              "dereferenceDepth": 1,
-              "referenceKind": "memory-pointer",
-              "scope": "local",
-              "targetMemoryId": "selected",
-              "type": "identifier",
-              "value": "*selected",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "isInteger": true,
               "type": "literal",
               "value": 99,
@@ -1420,7 +1387,16 @@
           "instruction": "push",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "dereferenceDepth": 1,
+              "referenceKind": "memory-pointer",
+              "scope": "local",
+              "targetMemoryId": "selected",
+              "type": "identifier",
+              "value": "*selected",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -1460,19 +1436,6 @@
         {
           "arguments": [
             {
-              "dereferenceDepth": 1,
-              "referenceKind": "memory-pointer",
-              "scope": "local",
-              "targetMemoryId": "selected",
-              "type": "identifier",
-              "value": "*selected",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "isInteger": true,
               "type": "literal",
               "value": -314,
@@ -1481,7 +1444,16 @@
           "instruction": "push",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "dereferenceDepth": 1,
+              "referenceKind": "memory-pointer",
+              "scope": "local",
+              "targetMemoryId": "selected",
+              "type": "identifier",
+              "value": "*selected",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -1574,6 +1546,10 @@
         },
         {
           "arguments": [],
+          "instruction": "swap",
+        },
+        {
+          "arguments": [],
           "instruction": "store",
         },
         {
@@ -1663,6 +1639,10 @@
             },
           ],
           "instruction": "push",
+        },
+        {
+          "arguments": [],
+          "instruction": "swap",
         },
         {
           "arguments": [],
@@ -1773,19 +1753,6 @@
         {
           "arguments": [
             {
-              "dereferenceDepth": 1,
-              "referenceKind": "memory-pointer",
-              "scope": "local",
-              "targetMemoryId": "signal",
-              "type": "identifier",
-              "value": "*signal",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "isInteger": false,
               "type": "literal",
               "value": 1.25,
@@ -1794,7 +1761,16 @@
           "instruction": "push",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "dereferenceDepth": 1,
+              "referenceKind": "memory-pointer",
+              "scope": "local",
+              "targetMemoryId": "signal",
+              "type": "identifier",
+              "value": "*signal",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -2005,9 +1981,9 @@
             {
               "referenceKind": "memory-reference",
               "scope": "local",
-              "targetMemoryId": "selected",
+              "targetMemoryId": "second",
               "type": "identifier",
-              "value": "&selected",
+              "value": "&second",
             },
           ],
           "instruction": "push",
@@ -2017,9 +1993,9 @@
             {
               "referenceKind": "memory-reference",
               "scope": "local",
-              "targetMemoryId": "second",
+              "targetMemoryId": "selected",
               "type": "identifier",
-              "value": "&second",
+              "value": "&selected",
             },
           ],
           "instruction": "push",

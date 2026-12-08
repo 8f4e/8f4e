@@ -288,8 +288,8 @@ entry main
 module processor
 int* input
 int rendered
-push &rendered
 push *input
+push &rendered
 store
 moduleEnd
 entryEnd
@@ -301,8 +301,8 @@ groupEnd
 module observed
 int& input &outer:out
 int value
-push &value
 push *input
+push &value
 store
 moduleEnd
 entryEnd`)
@@ -362,8 +362,8 @@ groupEnd
 module observed
 int& input &outer:out
 int value
-push &value
 push *input
+push &value
 store
 moduleEnd
 entryEnd`);

@@ -31,14 +31,12 @@ module screen
 ${padded ? 'int padding 0' : ''}
 int rgba 0
 int frames 0
-push &frames
 push frames
 push 1
 add
-store
-push &rgba
+store &frames
 push ${pixel}
-store
+store &rgba
 moduleEnd
 entryEnd`
 	);
@@ -537,14 +535,13 @@ module screen
 ; @pos 4 4
 int first 0x44332211
 int second 0x88776655
-int8u* pointer &first
-int8u** address &pointer
+int* pointer &first
+int** address &pointer
 int frames 0
 ; @textureUpload ${addressSource} rgba 1 1
 ; @texture ${addressSource} 16 1 1
-push &pointer
 push &second
-store
+store &pointer
 moduleEnd
 entryEnd`,
 		});
@@ -573,18 +570,16 @@ int second 0x88776655
 ; @texture simulation:current 16 1 1
 moduleEnd
 module simulation
-int8u* current &screen:first
+int* current &screen:first
 push current
 push &screen:first
 equal
 if
-push &current
 push &screen:second
-store
+store &current
 else
-push &current
 push &screen:first
-store
+store &current
 ifEnd
 moduleEnd
 entryEnd`,

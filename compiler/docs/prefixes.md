@@ -43,9 +43,8 @@ push head
 push end(*samples)
 greaterOrEqual
 if
-push &head
 push samples
-store
+store &head
 ifEnd
 ```
 

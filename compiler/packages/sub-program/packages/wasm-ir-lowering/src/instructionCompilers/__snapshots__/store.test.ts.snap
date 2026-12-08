@@ -4,6 +4,22 @@ exports[`store instruction compiler > stores to a safe memory address 1`] = `
 {
   "instructions": [
     {
+      "binding": 0,
+      "kind": "local.set",
+    },
+    {
+      "binding": 1,
+      "kind": "local.set",
+    },
+    {
+      "binding": 0,
+      "kind": "local.get",
+    },
+    {
+      "binding": 1,
+      "kind": "local.get",
+    },
+    {
       "alignment": 2,
       "kind": "memoryAccess",
       "offset": 0,
@@ -17,11 +33,11 @@ exports[`store instruction compiler > stores to an unsafe memory address with a 
 {
   "instructions": [
     {
-      "binding": 1,
+      "binding": 0,
       "kind": "local.set",
     },
     {
-      "binding": 0,
+      "binding": 1,
       "kind": "local.set",
     },
     {

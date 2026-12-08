@@ -302,18 +302,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "rising",
-              "type": "identifier",
-              "value": "&rising",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
@@ -339,20 +327,16 @@
           "instruction": "call",
         },
         {
-          "arguments": [],
-          "instruction": "store",
-        },
-        {
           "arguments": [
             {
               "referenceKind": "memory-reference",
               "scope": "local",
-              "targetMemoryId": "falling",
+              "targetMemoryId": "rising",
               "type": "identifier",
-              "value": "&falling",
+              "value": "&rising",
             },
           ],
-          "instruction": "push",
+          "instruction": "store",
         },
         {
           "arguments": [
@@ -382,7 +366,15 @@
           "instruction": "call",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "falling",
+              "type": "identifier",
+              "value": "&falling",
+            },
+          ],
           "instruction": "store",
         },
         {

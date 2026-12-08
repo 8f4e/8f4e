@@ -71,12 +71,11 @@ module circleCalc
 use math
 int radius 5
 float circumference 0.0
-push circumference
 push radius
 castToFloat
 push TAU
 mul
-store
+store &circumference
 moduleEnd
 ```
 

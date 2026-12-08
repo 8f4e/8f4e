@@ -5,19 +5,10 @@ import type {
 	FunctionValueType,
 	SemanticCallLine,
 	Stack,
-	StackItem,
 } from '@8f4e/language-spec';
-import {
-	createFunctionId,
-	ErrorCode,
-	functionValueTypeToStackItem,
-	stackItemToFunctionValueType,
-} from '@8f4e/language-spec';
+import { createFunctionId, ErrorCode, functionValueTypeToStackItem } from '@8f4e/language-spec';
+import { requireFunctionValueType } from '../utils/requireFunctionValueType';
 import { consume, produce } from './stack';
-
-function stackItemsToFunctionId(functionName: string, stackItems: readonly StackItem[]): string {
-	return createFunctionId(functionName, stackItems.map(stackItemToFunctionValueType));
-}
 
 function formatFunctionCallSignature(functionName: string, parameters: readonly FunctionValueType[]): string {
 	return `${functionName}(${parameters.join(', ')})`;
@@ -33,12 +24,12 @@ function resolveTargetFunction(line: SemanticCallLine, context: CompilationConte
 	}
 
 	const operands = context.stack.slice(context.stack.length - arity);
-	const exactMatch = functionRegistry.byId[stackItemsToFunctionId(functionName, operands)];
+	const inferredParameterTypes = operands.map(operand => requireFunctionValueType(operand, line, context));
+	const exactMatch = functionRegistry.byId[createFunctionId(functionName, inferredParameterTypes)];
 	if (exactMatch) {
 		return exactMatch;
 	}
 
-	const inferredParameterTypes = operands.map(stackItemToFunctionValueType);
 	const availableOverloadSignatures = Object.values(functionRegistry.byId)
 		.filter(functionMetadata => functionMetadata.name === functionName)
 		.map(functionMetadata =>

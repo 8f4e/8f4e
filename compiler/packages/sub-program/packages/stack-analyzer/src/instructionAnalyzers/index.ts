@@ -11,10 +11,10 @@ import { getInstructionSpec } from '@8f4e/language-spec';
 import { analyzeAssertEqual } from './assertEqual';
 import { analyzeCall } from './call';
 import { analyzeExitIfTrue, analyzeLoop } from './controlFlow';
-import { analyzeFunctionEnd } from './functionEnd';
+import { analyzeFunctionEnd, validateEarlyReturnPointerDepth } from './functionEnd';
 import { analyzeLocalSet } from './localSet';
 import { analyzeMapEnd } from './mapEnd';
-import { analyzeClampAddress, analyzeLoadFloat } from './memory';
+import { analyzeClampAddress, analyzeLoadFloat, analyzeStore } from './memory';
 import { analyzeAbs } from './numeric/abs';
 import { analyzeAdd } from './numeric/add';
 import { analyzeAnd } from './numeric/and';
@@ -87,6 +87,8 @@ export function analyzeByInstruction(
 			return analyzeClampAddress(line, context);
 		case 'loadFloat':
 			return analyzeLoadFloat(context);
+		case 'store':
+			return analyzeStore(line, context);
 		case 'localSet':
 			return analyzeLocalSet(line, context);
 		case 'loop':
@@ -95,6 +97,9 @@ export function analyzeByInstruction(
 			return analyzeExitIfTrue(line, context);
 		case 'functionEnd':
 			return { consumed: analyzeFunctionEnd(line, context), produced: [] };
+		case 'return':
+			validateEarlyReturnPointerDepth(line, context);
+			return analyzeFromSpec(line, context, getInstructionSpec('return'))!;
 		case 'call':
 			return analyzeCall(line as SemanticCallLine, context);
 		case 'mapEnd':

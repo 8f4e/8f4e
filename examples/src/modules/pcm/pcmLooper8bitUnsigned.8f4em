@@ -9,15 +9,13 @@ int playhead &buffer
 float out
 
 ; Advance the playhead
-push &playhead
 push playhead
 push sizeof(buffer)
 add
-store
+store &playhead
 
 ; Read sample at playhead
 ; write it to output
-push &out
 push playhead
 load8u
 castToFloat
@@ -28,7 +26,7 @@ castToFloat
 div
 push 0.5
 sub
-store
+store &out
 
 ; Reset playhead
 ; when reaches buffer end
@@ -36,9 +34,8 @@ push playhead
 push end(buffer)
 greaterOrEqual
 if
-push &playhead
 push &buffer
-store
+store &playhead
 ifEnd
 
 moduleEnd

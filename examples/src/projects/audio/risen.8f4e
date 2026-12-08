@@ -27,9 +27,8 @@ param int* previousValue
 push currentValue
 push *previousValue
 notEqual
-push previousValue
 push currentValue
-store
+store previousValue
 functionEnd int
 
 constants env
@@ -265,9 +264,8 @@ int counter
 
 ; @w counter
 
-push &out
 push 0
-store
+store &out
 
 push counter
 push 1
@@ -278,18 +276,15 @@ ensureNonZero
 div
 greaterOrEqual
 if
-push &counter
 push 0
-store
-push &out
+store &counter
 push 1
-store
+store &out
 else
-push &counter
 push counter
 push 1
 add
-store
+store &counter
 ifEnd
 
 moduleEnd
@@ -389,25 +384,22 @@ push yad
 call hasChanged &prevYad
 if
 ; Load note
-push &note
 push *yad
 push 0xff000000
 and
 push 24
 shiftRight
-store
+store &note
 
 ; Load note start delta t
-push &noteStart
 push *yad
 push 0x00ff0000
 and
 push 16
 shiftRight
-store
+store &noteStart
 
 ; Load note end delta t
-push &noteEnd
 push *yad
 push 0x0000ff00
 and
@@ -419,28 +411,25 @@ push *yad
 push 0x000000ff
 and
 add
-store
+store &noteEnd
 ifEnd
 
 ; Decrement the counters
 push *tick
 call risingEdge &previousTick
 if
-push &noteStart
 push noteStart
 push 1
 sub
-store
-push &noteEnd
+store &noteStart
 push noteEnd
 push 1
 sub
-store
+store &noteEnd
 ifEnd
 
 ; Set noteOn based on
 ; noteStart
-push &noteOn
 push note
 push 0
 greaterThan
@@ -448,7 +437,7 @@ push noteStart
 push 0
 lessOrEqual
 mul
-store
+store &noteOn
 
 ; Increment the yad
 ; if the note ended
@@ -456,11 +445,10 @@ push noteEnd
 push 0
 lessOrEqual
 if
-push &yad
 push yad
 push 4
 add
-store
+store &yad
 ifEnd
 
 ; Wrap the yad
@@ -468,9 +456,8 @@ push yad
 push end
 greaterOrEqual
 if
-push &yad
 push start
-store
+store &yad
 ifEnd
 
 moduleEnd
@@ -613,14 +600,12 @@ int[] notes 1
 int noteCount 1
 ; @piano &notes &noteCount 0
 ; @watch notes[0]
-push &noteCount
 push 1
-store
-push &notes
+store &noteCount
 push *note
 push 24
 remainder
-store
+store &notes
 moduleEnd
 module midiToFreq
 ; @pos 36 6
@@ -632,17 +617,15 @@ float out
 
 ; @w out
 
-push &note
 push start
 push *in
 push 4
 mul
 add
-store
+store &note
 
-push &out
 push *note
-store
+store &out
 
 moduleEnd
 module adsrEnv
@@ -670,12 +653,10 @@ int	previousTrigger
 push	*trigger
 call	risingEdge &previousTrigger
 if
-push	&_state
 push	ATTACK
-store
-push	&_counter
+store &_state
 push	attackTime
-store
+store &_counter
 ifEnd
 
 ; ATTACK math
@@ -687,7 +668,6 @@ push	0
 greaterThan
 and
 if
-push	&out
 push	1.0
 push	_counter
 castToFloat
@@ -696,7 +676,7 @@ castToFloat
 ensureNonZero
 div
 sub
-store
+store &out
 ifEnd
 
 ; Transition from ATTACK to
@@ -708,12 +688,10 @@ push	ATTACK
 equal
 and
 if ; End of attack
-push	&_state
 push	DECAY
-store
-push	&_counter
+store &_state
 push	decayTime
-store
+store &_counter
 ifEnd
 
 ; DECAY math
@@ -725,7 +703,6 @@ push    0
 greaterThan
 and
 if
-push	&out
 push	sustainLevel
 push	_counter
 castToFloat
@@ -738,7 +715,7 @@ push	sustainLevel
 sub
 mul
 add
-store
+store &out
 ifEnd
 
 ; Transition from DECAY
@@ -750,9 +727,8 @@ push	_counter
 equalToZero
 and
 if
-push	&_state
 push	SUSTAIN
-store
+store &_state
 ifEnd
 
 ; SUSTAIN math
@@ -764,9 +740,8 @@ push    0
 greaterThan
 and
 if
-push    &out
 push    sustainLevel
-store
+store &out
 ifEnd
 
 ; Transition from SUSTAIN to
@@ -778,12 +753,10 @@ push	*trigger
 equalToZero
 and
 if
-push	&_state
 push	RELEASE
-store
-push	&_counter
+store &_state
 push	releaseTime
-store
+store &_counter
 ifEnd
 
 ; RELEASE math
@@ -795,7 +768,6 @@ push	0
 greaterThan
 and
 if
-push	&out
 push	_counter
 castToFloat
 push	releaseTime
@@ -804,7 +776,7 @@ ensureNonZero
 div
 push	sustainLevel
 mul
-store
+store &out
 ifEnd
 
 ; Decrement and wrap counter
@@ -812,11 +784,10 @@ push	_counter
 push	0
 greaterThan
 if
-push	&_counter
 push	_counter
 push	1
 sub
-store
+store &_counter
 ifEnd
 
 moduleEnd
@@ -833,7 +804,6 @@ float& ampMod &adsrEnv:out
 
 ; Advance phase by
 ; TAU * frequency / SAMPLE_RATE
-push &phase
 push phase
 push TAU
 push *frequency
@@ -845,16 +815,15 @@ castToFloat
 ensureNonZero
 div
 add
-store
+store &phase
 
 ; Wrap phase when it exceeds PI
 push phase
 push PI
 greaterThan
 if
-push &phase
 push NEG_PI
-store
+store &phase
 ifEnd
 
 push &out
@@ -864,6 +833,7 @@ push phase
 call sin
 push *ampMod
 mul
+swap
 store
 
 moduleEnd
@@ -882,7 +852,6 @@ use math
 
 ; Advance phase by
 ; TAU * frequency / SAMPLE_RATE
-push &phase
 push phase
 push TAU
 push *frequency
@@ -894,16 +863,15 @@ castToFloat
 ensureNonZero
 div
 add
-store
+store &phase
 
 ; Wrap phase when it exceeds PI
 push phase
 push PI
 greaterThan
 if
-push &phase
 push NEG_PI
-store
+store &phase
 ifEnd
 
 push &out
@@ -915,6 +883,7 @@ add
 call sin
 push *ampMod
 mul
+swap
 store
 
 moduleEnd
@@ -931,28 +900,27 @@ float[] buffer SIZE
 int bufferPointer &buffer
 
 ; Compute reverb output
-push &out
 push bufferPointer
 loadFloat
 push FEEDBACK
 mul
 push *in
 add
-store
+store &out
 
 ; Store the new sample
 ; in the buffer
 push bufferPointer
 push &out
 loadFloat
+swap
 store
 
 ; Advance buffer pointer
-push &bufferPointer
 push bufferPointer
 push sizeof(bufferPointer)
 add
-store
+store &bufferPointer
 
 ; Wrap buffer pointer back
 ; to start when reaches end
@@ -960,9 +928,8 @@ push bufferPointer
 push end(buffer)
 greaterOrEqual
 if
-push &bufferPointer
 push &buffer
-store
+store &bufferPointer
 ifEnd
 
 moduleEnd
@@ -985,16 +952,16 @@ push pointer
 push *in
 push 0.7
 mul
+swap
 store
 
 ; Increment the buffer
 ; pointer by the
 ; buffer word size
-push &pointer
 push pointer
 push sizeof(buffer)
 add
-store
+store &pointer
 
 ; Reset the buffer pointer
 ; when it reaches the end
@@ -1003,9 +970,8 @@ push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd

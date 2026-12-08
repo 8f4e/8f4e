@@ -384,11 +384,10 @@ noteEnd
 entry main
 module counter
 int count 0
-push &count
 push count
 push 1
 add
-store
+store &count
 moduleEnd
 entryEnd
 entry test

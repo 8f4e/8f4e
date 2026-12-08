@@ -15,14 +15,12 @@ int8u[] storage 8 0xa5 0xcc 0xcc 0xcc 0xcc 0xcc 0xcc 0x5a
 int8u* first &storage
 int8u* next &storage
 
-push &first
 push &storage
 add 1
-store
-push &next
+store &first
 push &storage
 add 4
-store
+store &next
 
 call storeRGB first 0x123456
 push &storage

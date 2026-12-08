@@ -32,10 +32,9 @@ entry main
 module counter
 use local
 int count 1
-push &count
 push count
 add 1
-store
+store &count
 push count
 assertEqual EXPECTED
 moduleEnd
@@ -46,9 +45,8 @@ entryEnd
 entry main
 module processor
 int value
-push &value
 call scale value
-store
+store &value
 moduleEnd
 group nested use inner
 pass local

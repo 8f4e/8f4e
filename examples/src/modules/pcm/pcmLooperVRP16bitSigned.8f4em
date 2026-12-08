@@ -27,18 +27,16 @@ int& startPos &defStartPos
 push *reset
 call risingEdge &previousReset
 if
-push &playhead
 push *startPos
 castToFloat
-store
+store &playhead
 ifEnd
 
 ; Playhead increments
-push &playhead
 push playhead
 push *speed
 add
-store
+store &playhead
 
 ; Resets when it reaches end
 push playhead
@@ -46,14 +44,12 @@ castToInt
 push *length
 greaterThan
 if
-push &playhead
-push 0
-store
+push 0.0
+store &playhead
 ifEnd
 
 ; Load value from buffer
 ; and save it to the output
-push &out
 push playhead
 castToInt
 push sizeof(buffer)
@@ -67,7 +63,7 @@ push max(buffer)
 castToFloat
 ensureNonZero
 div
-store
+store &out
 
 moduleEnd
 entryEnd

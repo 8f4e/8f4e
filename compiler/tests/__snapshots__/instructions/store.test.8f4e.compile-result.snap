@@ -46,11 +46,10 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
+              "referenceKind": "plain",
               "scope": "local",
-              "targetMemoryId": "dest",
               "type": "identifier",
-              "value": "&dest",
+              "value": "src",
             },
           ],
           "instruction": "push",
@@ -58,10 +57,11 @@
         {
           "arguments": [
             {
-              "referenceKind": "plain",
+              "referenceKind": "memory-reference",
               "scope": "local",
+              "targetMemoryId": "dest",
               "type": "identifier",
-              "value": "src",
+              "value": "&dest",
             },
           ],
           "instruction": "push",
@@ -223,11 +223,10 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
+              "referenceKind": "plain",
               "scope": "local",
-              "targetMemoryId": "dest",
               "type": "identifier",
-              "value": "&dest",
+              "value": "src",
             },
           ],
           "instruction": "push",
@@ -235,10 +234,11 @@
         {
           "arguments": [
             {
-              "referenceKind": "plain",
+              "referenceKind": "memory-reference",
               "scope": "local",
+              "targetMemoryId": "dest",
               "type": "identifier",
-              "value": "src",
+              "value": "&dest",
             },
           ],
           "instruction": "push",
@@ -319,11 +319,10 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
+              "referenceKind": "plain",
               "scope": "local",
-              "targetMemoryId": "dest",
               "type": "identifier",
-              "value": "&dest",
+              "value": "src",
             },
           ],
           "instruction": "push",
@@ -331,10 +330,11 @@
         {
           "arguments": [
             {
-              "referenceKind": "plain",
+              "referenceKind": "memory-reference",
               "scope": "local",
+              "targetMemoryId": "dest",
               "type": "identifier",
-              "value": "src",
+              "value": "&dest",
             },
           ],
           "instruction": "push",

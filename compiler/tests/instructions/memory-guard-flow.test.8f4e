@@ -5,11 +5,10 @@ module source
 int value 42
 int* pointer &value
 
-push &pointer
 push -1
-store
-push 0
+store &pointer
 push 19
+push 0
 store
 
 push pointer
@@ -30,8 +29,8 @@ push pointer
 call readLoop
 assertEqual 0
 
-push 100
 push 73
+push 100
 store
 push 1
 call conditionalFill

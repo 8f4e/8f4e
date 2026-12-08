@@ -30,11 +30,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
+              "isInteger": true,
+              "type": "literal",
+              "value": 65,
             },
           ],
           "instruction": "push",
@@ -42,9 +40,11 @@
         {
           "arguments": [
             {
-              "isInteger": true,
-              "type": "literal",
-              "value": 65,
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
             },
           ],
           "instruction": "push",
@@ -112,11 +112,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
+              "isInteger": true,
+              "type": "literal",
+              "value": 66,
             },
           ],
           "instruction": "push",
@@ -124,9 +122,11 @@
         {
           "arguments": [
             {
-              "isInteger": true,
-              "type": "literal",
-              "value": 66,
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
             },
           ],
           "instruction": "push",
@@ -226,11 +226,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
+              "isInteger": true,
+              "type": "literal",
+              "value": 1,
             },
           ],
           "instruction": "push",
@@ -238,9 +236,11 @@
         {
           "arguments": [
             {
-              "isInteger": true,
-              "type": "literal",
-              "value": 1,
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
             },
           ],
           "instruction": "push",
@@ -316,18 +316,6 @@
             },
           ],
           "instruction": "assertEqual",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
-            },
-          ],
-          "instruction": "push",
         },
         {
           "arguments": [
@@ -340,6 +328,18 @@
           "instruction": "push",
         },
         {
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
           "arguments": [],
           "instruction": "store",
         },
@@ -414,11 +414,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
+              "isInteger": true,
+              "type": "literal",
+              "value": 42,
             },
           ],
           "instruction": "push",
@@ -426,9 +424,11 @@
         {
           "arguments": [
             {
-              "isInteger": true,
-              "type": "literal",
-              "value": 42,
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
             },
           ],
           "instruction": "push",
@@ -650,11 +650,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
+              "isInteger": false,
+              "type": "literal",
+              "value": 0.5,
             },
           ],
           "instruction": "push",
@@ -662,9 +660,11 @@
         {
           "arguments": [
             {
-              "isInteger": false,
-              "type": "literal",
-              "value": 0.5,
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
             },
           ],
           "instruction": "push",
@@ -749,11 +749,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
+              "isInteger": false,
+              "type": "literal",
+              "value": 1.5,
             },
           ],
           "instruction": "push",
@@ -761,9 +759,11 @@
         {
           "arguments": [
             {
-              "isInteger": false,
-              "type": "literal",
-              "value": 1.5,
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
             },
           ],
           "instruction": "push",
@@ -844,18 +844,6 @@
             },
           ],
           "instruction": "assertEqual",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
-            },
-          ],
-          "instruction": "push",
         },
         {
           "arguments": [
@@ -863,6 +851,18 @@
               "isInteger": false,
               "type": "literal",
               "value": 0,
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
             },
           ],
           "instruction": "push",
@@ -979,11 +979,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
+              "isInteger": true,
+              "type": "literal",
+              "value": 7,
             },
           ],
           "instruction": "push",
@@ -991,9 +989,11 @@
         {
           "arguments": [
             {
-              "isInteger": true,
-              "type": "literal",
-              "value": 7,
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
             },
           ],
           "instruction": "push",
@@ -1063,11 +1063,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
+              "isInteger": true,
+              "type": "literal",
+              "value": 0,
             },
           ],
           "instruction": "push",
@@ -1075,9 +1073,11 @@
         {
           "arguments": [
             {
-              "isInteger": true,
-              "type": "literal",
-              "value": 0,
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
             },
           ],
           "instruction": "push",
@@ -1179,11 +1179,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
+              "isInteger": false,
+              "type": "literal",
+              "value": 1,
             },
           ],
           "instruction": "push",
@@ -1191,9 +1189,11 @@
         {
           "arguments": [
             {
-              "isInteger": false,
-              "type": "literal",
-              "value": 1,
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
             },
           ],
           "instruction": "push",
@@ -1300,11 +1300,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
+              "isInteger": true,
+              "type": "literal",
+              "value": 0,
             },
           ],
           "instruction": "push",
@@ -1312,9 +1310,11 @@
         {
           "arguments": [
             {
-              "isInteger": true,
-              "type": "literal",
-              "value": 0,
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
             },
           ],
           "instruction": "push",
@@ -1395,18 +1395,6 @@
             },
           ],
           "instruction": "assertEqual",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
-            },
-          ],
-          "instruction": "push",
         },
         {
           "arguments": [
@@ -1419,6 +1407,18 @@
           "instruction": "push",
         },
         {
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
           "arguments": [],
           "instruction": "store",
         },
@@ -1498,11 +1498,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
+              "isInteger": true,
+              "type": "literal",
+              "value": 9,
             },
           ],
           "instruction": "push",
@@ -1510,9 +1508,11 @@
         {
           "arguments": [
             {
-              "isInteger": true,
-              "type": "literal",
-              "value": 9,
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
             },
           ],
           "instruction": "push",
@@ -1629,11 +1629,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
+              "isInteger": true,
+              "type": "literal",
+              "value": 2,
             },
           ],
           "instruction": "push",
@@ -1641,9 +1639,11 @@
         {
           "arguments": [
             {
-              "isInteger": true,
-              "type": "literal",
-              "value": 2,
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
             },
           ],
           "instruction": "push",
@@ -1733,11 +1733,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
+              "isInteger": true,
+              "type": "literal",
+              "value": 9,
             },
           ],
           "instruction": "push",
@@ -1745,9 +1743,11 @@
         {
           "arguments": [
             {
-              "isInteger": true,
-              "type": "literal",
-              "value": 9,
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
             },
           ],
           "instruction": "push",
@@ -1869,11 +1869,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
+              "isInteger": true,
+              "type": "literal",
+              "value": 0,
             },
           ],
           "instruction": "push",
@@ -1881,9 +1879,11 @@
         {
           "arguments": [
             {
-              "isInteger": true,
-              "type": "literal",
-              "value": 0,
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
             },
           ],
           "instruction": "push",
@@ -1968,11 +1968,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
+              "isInteger": true,
+              "type": "literal",
+              "value": 1,
             },
           ],
           "instruction": "push",
@@ -1980,9 +1978,11 @@
         {
           "arguments": [
             {
-              "isInteger": true,
-              "type": "literal",
-              "value": 1,
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
             },
           ],
           "instruction": "push",
@@ -2063,18 +2063,6 @@
             },
           ],
           "instruction": "assertEqual",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
-            },
-          ],
-          "instruction": "push",
         },
         {
           "arguments": [
@@ -2082,6 +2070,18 @@
               "isInteger": true,
               "type": "literal",
               "value": 2,
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
             },
           ],
           "instruction": "push",
@@ -2198,11 +2198,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
+              "isInteger": true,
+              "type": "literal",
+              "value": 1,
             },
           ],
           "instruction": "push",
@@ -2210,9 +2208,11 @@
         {
           "arguments": [
             {
-              "isInteger": true,
-              "type": "literal",
-              "value": 1,
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
             },
           ],
           "instruction": "push",
@@ -2312,11 +2312,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
+              "isInteger": true,
+              "type": "literal",
+              "value": 2,
             },
           ],
           "instruction": "push",
@@ -2324,9 +2322,11 @@
         {
           "arguments": [
             {
-              "isInteger": true,
-              "type": "literal",
-              "value": 2,
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
             },
           ],
           "instruction": "push",
@@ -2426,11 +2426,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
+              "isInteger": true,
+              "type": "literal",
+              "value": 3,
             },
           ],
           "instruction": "push",
@@ -2438,9 +2436,11 @@
         {
           "arguments": [
             {
-              "isInteger": true,
-              "type": "literal",
-              "value": 3,
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
             },
           ],
           "instruction": "push",
@@ -2536,18 +2536,6 @@
             },
           ],
           "instruction": "assertEqual",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "input",
-              "type": "identifier",
-              "value": "&input",
-            },
-          ],
-          "instruction": "push",
         },
         {
           "arguments": [
@@ -2555,6 +2543,18 @@
               "isInteger": true,
               "type": "literal",
               "value": 99,
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "input",
+              "type": "identifier",
+              "value": "&input",
             },
           ],
           "instruction": "push",

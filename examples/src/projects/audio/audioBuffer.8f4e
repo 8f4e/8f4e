@@ -97,29 +97,26 @@ float out
 use math
 
 ; Advance phase in radians.
-push &phase
 push phase
 call hzToRadians 
 - *frequency SAMPLE_RATE
 add
-store
+store &phase
 
 ; Wrap phase when it exceeds PI
 push phase
 push PI
 greaterThan
 if
-push &phase
 push NEG_PI
-store
+store &phase
 ifEnd
 
-push &out
 push phase
 ; You can swap this call
 ; with any periodic function
 call sine
-store
+store &out
 
 moduleEnd
 module audioout
@@ -141,16 +138,16 @@ push pointer
 push *in
 push 0.5
 mul
+swap
 store
 
 ; Increment the buffer
 ; pointer by the
 ; buffer word size
-push &pointer
 push pointer
 push sizeof(buffer)
 add
-store
+store &pointer
 
 ; Reset the buffer pointer
 ; when it reaches the end
@@ -159,9 +156,8 @@ push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd

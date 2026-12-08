@@ -1,0 +1,14 @@
+8f4e/v1
+
+entry main
+module slots
+int value
+int* pointer &value
+int** slot &pointer
+moduleEnd
+entryEnd
+
+function addressAsInt
+#impure
+push &slots:slot
+functionEnd int

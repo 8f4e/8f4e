@@ -220,7 +220,7 @@ entryEnd
 			readInt: 'param int address\npush address\nload\nfunctionEnd int',
 			readFloat: 'param int address\npush address\nloadFloat\nfunctionEnd float',
 			readPointer: 'param int* address\npush *address\nfunctionEnd int',
-			writeInt: 'param int address\npush address\npush 42\nstore\nfunctionEnd',
+			writeInt: 'param int address\npush 42\npush address\nstore\nfunctionEnd',
 			writeByte: 'param int address\npush 42\npush address\nstoreBytes 1\nfunctionEnd',
 			copyMemory: 'param int address\npush address\npush 0\nmemoryCopy 4\nfunctionEnd',
 		};

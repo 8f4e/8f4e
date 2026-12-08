@@ -1,0 +1,11 @@
+8f4e/v1
+
+entry main
+module writer
+int target
+int* pointer &target
+int** selected &pointer
+push &target
+store &selected
+moduleEnd
+entryEnd

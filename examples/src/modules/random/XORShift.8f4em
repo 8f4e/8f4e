@@ -7,7 +7,6 @@ module XORShift
 int seed 69420
 float out
 
-push &seed
 push seed
 push seed
 push 13
@@ -23,15 +22,14 @@ push seed
 push 5
 shiftLeft
 xor
-store
+store &seed
 
-push &out
 push seed
 castToFloat
 push max(seed)
 castToFloat
 div
-store
+store &out
 
 moduleEnd
 entryEnd

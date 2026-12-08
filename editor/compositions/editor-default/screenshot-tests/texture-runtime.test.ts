@@ -34,11 +34,10 @@ int8u[] rgb 18 255 0 0 0 255 0 0 0 255 255 255 0 0 255 255 255 0 255
 int8u[] mono 6 0 128 255 255 128 0
 int8u[] bits 4 170 128 85 64
 int frames 0
-push &frames
 push frames
 push 1
 add
-store
+store &frames
 moduleEnd
 entryEnd`;
 

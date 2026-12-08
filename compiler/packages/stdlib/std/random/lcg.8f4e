@@ -13,7 +13,6 @@ const MODULUS 65536
 const MULTIPLIER_MOD 26125
 const INCREMENT_MOD 62303
 
-push seed
 push *seed
 push MODULUS
 ensureNonZero
@@ -30,7 +29,7 @@ add
 push MODULUS
 ensureNonZero
 remainder
-store
+store seed
 
 push *seed
 

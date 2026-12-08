@@ -201,8 +201,8 @@ entry init
 module resetCounter
 int& counterValue &counter:value
 
-push counterValue
 push 99
+push counterValue
 store
 moduleEnd
 entryEnd
@@ -211,8 +211,8 @@ module counter
 int value 7
 push value
 assertEqual 7
-push &value
 push 11
+push &value
 store
 moduleEnd
 entryEnd`);

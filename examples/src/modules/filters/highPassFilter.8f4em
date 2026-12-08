@@ -9,7 +9,6 @@ float out
 
 float alpha 0.1
 
-push &out
 push *in
 push out
 push alpha
@@ -21,7 +20,7 @@ mul
 sub
 add
 sub
-store
+store &out
 
 moduleEnd
 module vca

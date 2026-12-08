@@ -13,9 +13,8 @@ param int* previousGate
 push gate
 push *previousGate
 greaterThan
-push previousGate
 push gate
-store
+store previousGate
 
 functionEnd int
 
@@ -35,8 +34,7 @@ push gate
 push previousGate
 loadFloat
 greaterThan
-push previousGate
 push gate
-store
+store previousGate
 
 functionEnd int

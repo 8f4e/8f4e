@@ -14,28 +14,27 @@ float[] buffer SIZE
 int bufferPointer &buffer
 
 ; Compute reverb output
-push &out
 push bufferPointer
 loadFloat
 push FEEDBACK
 mul
 push *in
 add
-store
+store &out
 
 ; Store the new sample
 ; in the buffer
 push bufferPointer
 push &out
 loadFloat
+swap
 store
 
 ; Advance buffer pointer
-push &bufferPointer
 push bufferPointer
 push sizeof(bufferPointer)
 add
-store
+store &bufferPointer
 
 ; Wrap buffer pointer back
 ; to start when reaches end
@@ -43,9 +42,8 @@ push bufferPointer
 push end(buffer)
 greaterOrEqual
 if
-push &bufferPointer
 push &buffer
-store
+store &bufferPointer
 ifEnd
 
 moduleEnd

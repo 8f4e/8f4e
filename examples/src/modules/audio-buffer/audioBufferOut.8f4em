@@ -17,15 +17,15 @@ int pointer &buffer
 ; in the buffer
 push pointer
 push *in
+swap
 store
 
 ; Increment the buffer
 ; pointer by the word size
-push &pointer
 push pointer
 push sizeof(buffer)
 add
-store
+store &pointer
 
 ; Reset the buffer pointer
 ; when it reaches the end
@@ -34,9 +34,8 @@ push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd

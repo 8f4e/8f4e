@@ -12,7 +12,6 @@ import {
 } from '@8f4e/compiler-wasm-utils';
 import {
 	type CodegenContext,
-	functionValueTypeToLocalMetadata,
 	wasmLocalGet as localGet,
 	wasmLocalSet as localSet,
 	type StackItem,
@@ -27,12 +26,6 @@ type GuardedLoadOptions = {
 	accessByteWidth: number;
 	resultType: NumericWasmValueType;
 	loadByteCode: WasmIRInstruction[];
-};
-
-type GuardedStoreOptions = {
-	value: StackItem;
-	accessByteWidth: number;
-	storeByteCode: WasmIRInstruction[];
 };
 
 /**
@@ -111,30 +104,6 @@ export function guardedLoadWithLocal(
 		...localSet(addressLocalIndex),
 		...addressWithinMemoryBounds(context, addressLocalIndex, accessByteWidth),
 		...ifelse(resultType, [...localGet(addressLocalIndex), ...loadByteCode], zeroValue(resultType)),
-	];
-}
-
-/**
- * Builds a guarded store that skips writing when the address is out of bounds.
- *
- * @param context - Compilation context used by the operation.
- * @param options - Compiler options for this compilation pass.
- * @returns The computed result.
- */
-export function guardedStore(context: CodegenContext, options: GuardedStoreOptions): WasmIRInstruction[] {
-	const addressLocalIndex = allocateLocal(context, { isInteger: true });
-	const valueLocalIndex = allocateLocal(context, functionValueTypeToLocalMetadata(options.value.valueType));
-
-	return [
-		...localSet(valueLocalIndex),
-		...localSet(addressLocalIndex),
-		...guardedStoreFromLocals(
-			context,
-			addressLocalIndex,
-			valueLocalIndex,
-			options.accessByteWidth,
-			options.storeByteCode
-		),
 	];
 }
 

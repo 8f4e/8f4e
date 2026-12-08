@@ -30,12 +30,10 @@ const	RELEASE 4
 push	*trigger
 call risingEdge &previousTrigger
 if
-push	&_state
 push	ATTACK
-store
-push	&_counter
+store &_state
 push	attackTime
-store
+store &_counter
 ifEnd
 
 ; ATTACK math
@@ -47,7 +45,6 @@ push	0
 greaterThan
 and
 if
-push	&out
 push	1.0
 push	_counter
 castToFloat
@@ -56,7 +53,7 @@ castToFloat
 ensureNonZero
 div
 sub
-store
+store &out
 ifEnd
 
 ; Transition from ATTACK to
@@ -68,12 +65,10 @@ push	ATTACK
 equal
 and
 if ; End of attack
-push	&_state
 push	DECAY
-store
-push	&_counter
+store &_state
 push	decayTime
-store
+store &_counter
 ifEnd
 
 ; DECAY math
@@ -85,7 +80,6 @@ push    0
 greaterThan
 and
 if
-push	&out
 push	sustainLevel
 push	_counter
 castToFloat
@@ -98,7 +92,7 @@ push	sustainLevel
 sub
 mul
 add
-store
+store &out
 ifEnd
 
 ; Transition from DECAY
@@ -110,9 +104,8 @@ push	_counter
 equalToZero
 and
 if
-push	&_state
 push	SUSTAIN
-store
+store &_state
 ifEnd
 
 ; SUSTAIN math
@@ -124,9 +117,8 @@ push    0
 greaterThan
 and
 if
-push    &out
 push    sustainLevel
-store
+store &out
 ifEnd
 
 ; Transition from SUSTAIN to
@@ -138,12 +130,10 @@ push	*trigger
 equalToZero
 and
 if
-push	&_state
 push	RELEASE
-store
-push	&_counter
+store &_state
 push	releaseTime
-store
+store &_counter
 ifEnd
 
 ; RELEASE math
@@ -155,7 +145,6 @@ push	0
 greaterThan
 and
 if
-push	&out
 push	_counter
 castToFloat
 push	releaseTime
@@ -164,7 +153,7 @@ ensureNonZero
 div
 push	sustainLevel
 mul
-store
+store &out
 ifEnd
 
 ; Decrement and wrap counter
@@ -172,11 +161,10 @@ push	_counter
 push	0
 greaterThan
 if
-push	&_counter
 push	_counter
 push	1
 sub
-store
+store &_counter
 ifEnd
 
 moduleEnd

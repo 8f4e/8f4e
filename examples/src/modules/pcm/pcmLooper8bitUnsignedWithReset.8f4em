@@ -17,7 +17,6 @@ int previousReset
 
 ; Read sample at playhead
 ; write it to output
-push &out
 push playhead
 load8u
 castToFloat
@@ -28,14 +27,13 @@ castToFloat
 div
 push 0.5
 sub
-store
+store &out
 
 ; Advance the playhead
-push &playhead
 push playhead
 push sizeof(buffer)
 add
-store
+store &playhead
 
 ; Reset playhead
 ; when reaches buffer end
@@ -47,11 +45,10 @@ push *reset
 call risingEdge &previousReset
 or
 if
-push &playhead
 push &buffer
 push startPos
 add
-store
+store &playhead
 ifEnd
 
 moduleEnd

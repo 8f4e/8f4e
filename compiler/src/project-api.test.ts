@@ -47,7 +47,7 @@ const relocatedProject: ProjectObjectModel = {
 			type: 'module',
 			id: 1,
 			entry: 'main',
-			code: ['module relocated', 'int input 7', 'int output', 'push &output', 'push input', 'store', 'moduleEnd'],
+			code: ['module relocated', 'int input 7', 'int output', 'push input', 'push &output', 'store', 'moduleEnd'],
 		},
 	],
 

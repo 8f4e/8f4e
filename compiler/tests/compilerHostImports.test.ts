@@ -17,9 +17,9 @@ int output
 push 41
 call record
 
-push &output
 push 41
 call addOne
+push &output
 store
 moduleEnd
 entryEnd

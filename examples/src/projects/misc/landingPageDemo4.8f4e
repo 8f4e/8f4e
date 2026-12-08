@@ -57,28 +57,24 @@ push count
 push 32
 greaterThan
 if
-push &out
 push 1.0
-store
+store &out
 else
-push &out
 push -1.0
-store
+store &out
 ifEnd
 
-push &count
 push count
 push 1
 add
-store
+store &count
 
 push count
 push 64
 greaterThan
 if
-push &count
 push 0
-store
+store &count
 ifEnd
 
 moduleEnd
@@ -97,7 +93,6 @@ float alpha 0.04
 
 ; @slider &alpha 0 0.3
 
-push &out
 push alpha
 push *in
 mul
@@ -107,7 +102,7 @@ sub
 push out
 mul
 add
-store
+store &out
 
 moduleEnd
 module scope
@@ -123,16 +118,16 @@ float* pointer &buffer
 ; in the buffer
 push pointer
 push *in
+swap
 store
 
 ; Increment the buffer
 ; pointer by the
 ; buffer word size
-push &pointer
 push pointer
 push sizeof(buffer)
 add
-store
+store &pointer
 
 ; Reset the buffer pointer
 ; when it reaches the end
@@ -141,9 +136,8 @@ push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd

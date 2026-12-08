@@ -93,12 +93,11 @@ describe('compileAndUpdateMemory execution entries', () => {
 module setup
 int base ${baseDefault}
 int derived 0
-push &derived
 push &base
 load
 push 1
 add
-store
+store &derived
 moduleEnd
 `
 				.trim()
@@ -152,9 +151,8 @@ push 1.0
 assertEqual 2.0
 push 1.0f64
 assertEqual 2.0f64
-push &ran
 push 1
-store
+store &ran
 moduleEnd`.split('\n'),
 				},
 			],
@@ -201,9 +199,9 @@ moduleEnd`.split('\n'),
 describe('compileAndUpdateMemory live code updates', () => {
 	it('preserves live memory when reordering module replacements', async () => {
 		const project = createInput([
-			{ code: 'module voice\nint out\npush &out\npush out\nadd 1\nstore\nmoduleEnd'.split('\n') },
+			{ code: 'module voice\nint out\npush out\nadd 1\nstore &out\nmoduleEnd'.split('\n') },
 			{ code: 'module sentinel\nint value 7\nmoduleEnd'.split('\n') },
-			{ code: 'module voice\nint out\npush &out\npush out\nmul 2\nadd 1\nstore\nmoduleEnd'.split('\n') },
+			{ code: 'module voice\nint out\npush out\nmul 2\nadd 1\nstore &out\nmoduleEnd'.split('\n') },
 		]);
 		const run = async (result: CompileAndUpdateMemoryResult) => {
 			const { instance } = await WebAssembly.instantiate(new Uint8Array(result.codeBuffer), {

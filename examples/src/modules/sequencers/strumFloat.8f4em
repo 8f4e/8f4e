@@ -22,9 +22,8 @@ int counter 10000
 push *trigger
 call risingEdge &previousTrigger
 if
-push &counter
 push 0
-store
+store &counter
 ifEnd
 
 push *clock
@@ -34,7 +33,6 @@ push counter
 push *lengthIn
 lessThan
 if
-push &out
 
   ; Calculate address
 push bufferIn
@@ -44,23 +42,20 @@ mul
 add
 
 loadFloat
-store
+store &out
 
   ; Increment counter
-push &counter
 push counter
 push 1
 add
-store
+store &counter
 
-push &trigOut
 push 1
-store
+store &trigOut
 ifEnd
 else
-push &trigOut
 push 0
-store
+store &trigOut
 ifEnd
 
 moduleEnd

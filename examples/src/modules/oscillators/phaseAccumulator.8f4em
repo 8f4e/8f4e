@@ -13,7 +13,6 @@ use env
 
 ; Advance phase by
 ; TAU * frequency / SAMPLE_RATE
-push &phase
 push phase
 push TAU
 push *frequency
@@ -23,24 +22,22 @@ castToFloat
 ensureNonZero
 div
 add
-store
+store &phase
 
 ; Wrap phase when it exceeds PI
 push phase
 push PI
 greaterThan
 if
-push &phase
 push NEG_PI
-store
+store &phase
 ifEnd
 
-push &out
 push phase
 ; You can swap this call
 ; with any periodic function
 call sine
-store
+store &out
 
 moduleEnd
 entryEnd

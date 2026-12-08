@@ -1,0 +1,14 @@
+{
+  "code": 19,
+  "domain": "semantic",
+  "instruction": "store",
+  "kind": "source",
+  "location": {
+    "kind": "block",
+    "lineNumber": 5,
+    "projectBlockId": 4,
+    "projectGroupPath": "",
+  },
+  "message": "Type mismatch. (19)",
+  "symbol": "writer",
+}

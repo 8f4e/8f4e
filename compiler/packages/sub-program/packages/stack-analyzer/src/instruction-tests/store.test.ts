@@ -1,53 +1,32 @@
-import type { CompilerASTLine } from '@8f4e/language-spec';
+import type { CompilerASTLine, StackItem } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
 import createStackAnalyzerTestContext from '../../tests/testUtils';
 import { analyzeInstruction } from '../analyzeInstruction';
 
+const store: CompilerASTLine = {
+	diagnosticSource: { kind: 'document' },
+	lineNumber: 1,
+	instruction: 'store',
+	arguments: [],
+};
+
 describe('store stack analysis', () => {
-	it('emits f64.store (opcode 57) for float64 value at safe address', () => {
+	it('consumes the address on top and the value beneath it', () => {
 		const context = createStackAnalyzerTestContext();
-		context.stack.push(
-			{
-				kind: 'address',
-				valueType: 'int',
-				isNonZero: false,
-				address: {
-					safeRange: {
-						source: 'memory-start',
-						byteAddress: 0,
-						safeByteLength: 8,
-						memoryId: 0,
-					},
-				},
-			},
-			{ kind: 'value', valueType: 'float64', isNonZero: false }
-		);
+		const value: StackItem = { kind: 'value', valueType: 'float64' };
+		const address: StackItem = { kind: 'value', valueType: 'int' };
+		context.stack.push(value, address);
 
-		analyzeInstruction(
-			{ diagnosticSource: { kind: 'document' }, lineNumber: 3, instruction: 'store', arguments: [] } as CompilerASTLine,
-			context
-		);
+		const facts = analyzeInstruction(store, context);
 
-		// F64_STORE opcode
-		// no F32_STORE
-		// no I32_STORE
+		expect(facts.stackAnalysis.consumedOperands).toEqual([value, address]);
 		expect(context.stack).toHaveLength(0);
 	});
 
-	it('emits f64.store for float64 value at unsafe address', () => {
+	it('rejects a floating-point address', () => {
 		const context = createStackAnalyzerTestContext();
-		context.stack.push(
-			{ kind: 'value', valueType: 'int', isNonZero: false },
-			{ kind: 'value', valueType: 'float64', isNonZero: false }
-		);
+		context.stack.push({ kind: 'value', valueType: 'int' }, { kind: 'value', valueType: 'float' });
 
-		analyzeInstruction(
-			{ diagnosticSource: { kind: 'document' }, lineNumber: 5, instruction: 'store', arguments: [] } as CompilerASTLine,
-			context
-		);
-
-		// F64_STORE opcode
-		// no F32_STORE
-		expect(context.stack).toHaveLength(0);
+		expect(() => analyzeInstruction(store, context)).toThrow('Type mismatch.');
 	});
 });

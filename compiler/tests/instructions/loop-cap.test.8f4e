@@ -13,11 +13,10 @@ module defaultLoopCapAssertions
 ; compiler default cap.
 int counter
 loop
-push &counter
 push counter
 push 1
 add
-store
+store &counter
 loopEnd
 
 push counter
@@ -31,11 +30,10 @@ module directiveLoopCapAssertions
 #loopCap 500
 int counter
 loop
-push &counter
 push counter
 push 1
 add
-store
+store &counter
 loopEnd
 
 push counter
@@ -47,11 +45,10 @@ module explicitLoopCapAssertions
 ; the default cap.
 int counter
 loop 32
-push &counter
 push counter
 push 1
 add
-store
+store &counter
 loopEnd
 
 push counter
@@ -65,11 +62,10 @@ module constantLoopCapAssertions
 const LOOP_COUNT 32
 int counter
 loop LOOP_COUNT
-push &counter
 push counter
 push 1
 add
-store
+store &counter
 loopEnd
 
 push counter
@@ -78,11 +74,10 @@ assertEqual 32
 const FRAMES 16
 int expressionCounter
 loop FRAMES*2
-push &expressionCounter
 push expressionCounter
 push 1
 add
-store
+store &expressionCounter
 loopEnd
 
 push expressionCounter
@@ -95,11 +90,10 @@ module explicitCapOverridesDirectiveAssertions
 #loopCap 500
 int counter
 loop 12
-push &counter
 push counter
 push 1
 add
-store
+store &counter
 loopEnd
 
 push counter
@@ -112,18 +106,16 @@ module nestedLoopCapAssertions
 int outerCounter
 int innerCounter
 loop 5
-push &outerCounter
 push outerCounter
 push 1
 add
-store
+store &outerCounter
 
 loop 3
-push &innerCounter
 push innerCounter
 push 1
 add
-store
+store &innerCounter
 loopEnd
 loopEnd
 
@@ -139,11 +131,10 @@ module zeroLoopCapAssertions
 ; on the first guard check.
 int counter
 loop 0
-push &counter
 push counter
 push 1
 add
-store
+store &counter
 loopEnd
 
 push counter

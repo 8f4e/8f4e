@@ -197,32 +197,27 @@ localSet event
 push event
 and 0xff
 localSet kind
-push &on
 push kind
 push ON
 equal
-store
-push &off
+store &on
 push kind
 push OFF
 equal
-store
-push &allOff
+store &off
 push kind
 push ALL_OFF
 equal
-store
+store &allOff
 push event
 if
-push &note
 push event
 shiftRightUnsigned 8
 and 0xff
-store
-push &velocity
+store &note
 push event
 shiftRightUnsigned 16
-store
+store &velocity
 ifEnd
 moduleEnd
 group feltPiano
@@ -271,28 +266,24 @@ param int* releasing
 
 push on
 if
-push level
 push 1.0
-store
-push releasing
+store level
 push 0
-store
+store releasing
 ifEnd
 push off
 if
-push releasing
 push 1
-store
+store releasing
 ifEnd
 
 push *level
 push *releasing
 if
-push level
 push *level
 sub step
 max 0.0
-store
+store level
 ifEnd
 functionEnd float
 entry main
@@ -324,19 +315,16 @@ local int length
 
 push *trigger
 if
-push &sampleAddress
 call mapSample *velocity *note
 localSet length
-store
-push &sampleLength
+store &sampleAddress
 push length
-store
-push &sampleEnd
+store &sampleLength
 push sampleAddress
 push length
 mul sizeof(*sampleAddress)
 add
-store
+store &sampleEnd
 ifEnd
 moduleEnd
 module envelope
@@ -356,14 +344,12 @@ int releasing
 
 push *trigger
 if
-push &velocityGain
 push *velocity
 castToFloat
 div 127.0
-store
+store &velocityGain
 ifEnd
 
-push &out
 push *trigger
 push *release
 push 1.0
@@ -372,7 +358,7 @@ push &level
 push &releasing
 call holdRelease
 mul velocityGain
-store
+store &out
 moduleEnd
 module player
 ; @pos 150 0
@@ -391,24 +377,21 @@ float out
 
 push *trigger
 if
-push &playhead
 push *address
-store
+store &playhead
 ifEnd
 
 push playhead
 push *sampleEnd
 lessThan
 if
-push &out
 push *playhead
 castToFloat
 div max(*playhead)+1.0
-store
-push &playhead
+store &out
 push playhead
 add sizeof(*playhead)
-store
+store &playhead
 ifEnd
 moduleEnd
 module amplifier
@@ -419,20 +402,19 @@ float& in &player:out
 float& gain &envelope:out
 float out
 
-push &out
 push *in
 mul *gain
-store
+store &out
 moduleEnd
 module consumeEvents
 ; @pos 250 0
 ; Clear events after all voice
 ; modules have consumed them.
+push 0
 push &inputs:on
-push 0
 store
-push &inputs:off
 push 0
+push &inputs:off
 store
 moduleEnd
 entryEnd
@@ -467,6 +449,7 @@ map 13 &voice14:on
 map 14 &voice15:on
 map 15 &voice16:on
 mapEnd int
+swap
 store
 push off
 push voice
@@ -488,10 +471,10 @@ map 13 &voice14:off
 map 14 &voice15:off
 map 15 &voice16:off
 mapEnd int
+swap
 store
-push note
 call voiceNoteAddress voice
-store
+store note
 functionEnd
 function voiceNoteAddress
 ; @pos 350 -50
@@ -551,6 +534,7 @@ map 13 &voice14:velocity
 map 14 &voice15:velocity
 map 15 &voice16:velocity
 mapEnd int
+swap
 store
 functionEnd
 constants polyphony
@@ -648,21 +632,20 @@ call selectVoice
 ; off, then publish on last.
 push voiceVelocity
 push **velocity
+swap
 store
 push voiceNote
 push **note
+swap
 store
-push voiceOff
 push 0
-store
-push voiceOn
+store voiceOff
 push 1
-store
-push &nextVoice
+store voiceOn
 push nextVoice
 add 1
 remainder VOICES
-store
+store &nextVoice
 ifEnd
 moduleEnd
 entryEnd
@@ -680,15 +663,12 @@ or **off
 or **allOff
 if
 call events
-push *on
 push 0
-store
-push *off
+store *on
 push 0
-store
-push *allOff
+store *off
 push 0
-store
+store *allOff
 ifEnd
 call audio
 moduleEnd
@@ -824,15 +804,12 @@ push &voiceOn
 push &voiceOff
 push &voiceNote
 call selectVoiceControls
-push voiceNote
 push 0
-store
-push voiceOff
+store voiceNote
 push 1
-store
-push voiceOn
+store voiceOff
 push 0
-store
+store voiceOn
 ifEnd
 loopEnd
 ifEnd
@@ -911,7 +888,6 @@ float& in14 &voice14:out
 float& in15 &voice15:out
 float& in16 &voice16:out
 
-push &out
 push *in1
 add *in2
 add *in3
@@ -931,7 +907,7 @@ add *in16
 mul gain
 max -1.0
 min 1.0
-store
+store &out
 moduleEnd
 entryEnd
 templateEnd
@@ -1108,20 +1084,19 @@ int pointer &buffer
 
 push pointer
 push *in
+swap
 store
 
-push &pointer
 push pointer
 add sizeof(buffer)
-store
+store &pointer
 
 push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 moduleEnd
 entryEnd

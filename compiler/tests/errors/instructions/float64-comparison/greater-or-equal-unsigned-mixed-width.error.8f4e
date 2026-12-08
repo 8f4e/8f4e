@@ -14,6 +14,7 @@ push &output
 push left
 push right
 greaterOrEqualUnsigned
+swap
 store
 moduleEnd
 entryEnd

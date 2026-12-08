@@ -19,7 +19,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             ],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
             "instruction": "module",
@@ -36,7 +36,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             ],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
             "instruction": "use",
@@ -61,7 +61,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             ],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
             "instruction": "float&",
@@ -84,7 +84,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             ],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
             "instruction": "float[]",
@@ -108,7 +108,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             ],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
             "instruction": "int",
@@ -125,7 +125,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             ],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
             "instruction": "push",
@@ -144,7 +144,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             ],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
             "instruction": "push",
@@ -160,7 +160,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             ],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
             "instruction": "push",
@@ -170,7 +170,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             "arguments": [],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
             "instruction": "mul",
@@ -180,29 +180,21 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             "arguments": [],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
-            "instruction": "store",
+            "instruction": "swap",
             "lineNumber": 19,
           },
           {
-            "arguments": [
-              {
-                "referenceKind": "memory-reference",
-                "scope": "local",
-                "targetMemoryId": "pointer",
-                "type": "identifier",
-                "value": "&pointer",
-              },
-            ],
+            "arguments": [],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
-            "instruction": "push",
-            "lineNumber": 24,
+            "instruction": "store",
+            "lineNumber": 20,
           },
           {
             "arguments": [
@@ -215,7 +207,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             ],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
             "instruction": "push",
@@ -233,7 +225,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             ],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
             "instruction": "push",
@@ -243,17 +235,25 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             "arguments": [],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
             "instruction": "add",
             "lineNumber": 27,
           },
           {
-            "arguments": [],
+            "arguments": [
+              {
+                "referenceKind": "memory-reference",
+                "scope": "local",
+                "targetMemoryId": "pointer",
+                "type": "identifier",
+                "value": "&pointer",
+              },
+            ],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
             "instruction": "store",
@@ -270,7 +270,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             ],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
             "instruction": "push",
@@ -289,7 +289,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             ],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
             "instruction": "push",
@@ -299,7 +299,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             "arguments": [],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
             "instruction": "greaterOrEqual",
@@ -309,34 +309,16 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             "arguments": [],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
             "ifBlock": {
               "hasElse": false,
-              "matchingIfEndIndex": 22,
+              "matchingIfEndIndex": 21,
               "resultTypes": [],
             },
             "instruction": "if",
             "lineNumber": 36,
-          },
-          {
-            "arguments": [
-              {
-                "referenceKind": "memory-reference",
-                "scope": "local",
-                "targetMemoryId": "pointer",
-                "type": "identifier",
-                "value": "&pointer",
-              },
-            ],
-            "diagnosticSource": {
-              "kind": "block",
-              "projectBlockId": 125,
-              "projectGroupPath": "",
-            },
-            "instruction": "push",
-            "lineNumber": 37,
           },
           {
             "arguments": [
@@ -350,27 +332,35 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             ],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
             "instruction": "push",
+            "lineNumber": 37,
+          },
+          {
+            "arguments": [
+              {
+                "referenceKind": "memory-reference",
+                "scope": "local",
+                "targetMemoryId": "pointer",
+                "type": "identifier",
+                "value": "&pointer",
+              },
+            ],
+            "diagnosticSource": {
+              "kind": "block",
+              "projectBlockId": 122,
+              "projectGroupPath": "",
+            },
+            "instruction": "store",
             "lineNumber": 38,
           },
           {
             "arguments": [],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
-              "projectGroupPath": "",
-            },
-            "instruction": "store",
-            "lineNumber": 39,
-          },
-          {
-            "arguments": [],
-            "diagnosticSource": {
-              "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
             "ifEndBlock": {
@@ -378,17 +368,17 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
               "resultTypes": [],
             },
             "instruction": "ifEnd",
-            "lineNumber": 40,
+            "lineNumber": 39,
           },
           {
             "arguments": [],
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 125,
+              "projectBlockId": 122,
               "projectGroupPath": "",
             },
             "instruction": "moduleEnd",
-            "lineNumber": 42,
+            "lineNumber": 41,
           },
         ],
         "moduleLine": {
@@ -402,13 +392,13 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
           ],
           "diagnosticSource": {
             "kind": "block",
-            "projectBlockId": 125,
+            "projectBlockId": 122,
             "projectGroupPath": "",
           },
           "instruction": "module",
           "lineNumber": 0,
         },
-        "projectBlockId": 125,
+        "projectBlockId": 122,
         "sourceIdentity": {
           "codeBlockId": "audioout",
           "projectGroupPath": "",
@@ -600,24 +590,6 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
           {
             "arguments": [
               {
-                "referenceKind": "memory-reference",
-                "scope": "local",
-                "targetMemoryId": "phase",
-                "type": "identifier",
-                "value": "&phase",
-              },
-            ],
-            "diagnosticSource": {
-              "kind": "block",
-              "projectBlockId": 88,
-              "projectGroupPath": "",
-            },
-            "instruction": "push",
-            "lineNumber": 12,
-          },
-          {
-            "arguments": [
-              {
                 "referenceKind": "plain",
                 "scope": "local",
                 "type": "identifier",
@@ -630,7 +602,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
               "projectGroupPath": "",
             },
             "instruction": "push",
-            "lineNumber": 13,
+            "lineNumber": 12,
           },
           {
             "arguments": [
@@ -661,7 +633,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
               "projectGroupPath": "",
             },
             "instruction": "call",
-            "lineNumber": 14,
+            "lineNumber": 13,
           },
           {
             "arguments": [],
@@ -671,17 +643,25 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
               "projectGroupPath": "",
             },
             "instruction": "add",
-            "lineNumber": 16,
+            "lineNumber": 15,
           },
           {
-            "arguments": [],
+            "arguments": [
+              {
+                "referenceKind": "memory-reference",
+                "scope": "local",
+                "targetMemoryId": "phase",
+                "type": "identifier",
+                "value": "&phase",
+              },
+            ],
             "diagnosticSource": {
               "kind": "block",
               "projectBlockId": 88,
               "projectGroupPath": "",
             },
             "instruction": "store",
-            "lineNumber": 17,
+            "lineNumber": 16,
           },
           {
             "arguments": [
@@ -698,7 +678,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
               "projectGroupPath": "",
             },
             "instruction": "push",
-            "lineNumber": 20,
+            "lineNumber": 19,
           },
           {
             "arguments": [
@@ -715,7 +695,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
               "projectGroupPath": "",
             },
             "instruction": "push",
-            "lineNumber": 21,
+            "lineNumber": 20,
           },
           {
             "arguments": [],
@@ -725,7 +705,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
               "projectGroupPath": "",
             },
             "instruction": "greaterThan",
-            "lineNumber": 22,
+            "lineNumber": 21,
           },
           {
             "arguments": [],
@@ -736,10 +716,27 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             },
             "ifBlock": {
               "hasElse": false,
-              "matchingIfEndIndex": 19,
+              "matchingIfEndIndex": 17,
               "resultTypes": [],
             },
             "instruction": "if",
+            "lineNumber": 22,
+          },
+          {
+            "arguments": [
+              {
+                "referenceKind": "constant",
+                "scope": "local",
+                "type": "identifier",
+                "value": "NEG_PI",
+              },
+            ],
+            "diagnosticSource": {
+              "kind": "block",
+              "projectBlockId": 88,
+              "projectGroupPath": "",
+            },
+            "instruction": "push",
             "lineNumber": 23,
           },
           {
@@ -757,35 +754,8 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
               "projectBlockId": 88,
               "projectGroupPath": "",
             },
-            "instruction": "push",
-            "lineNumber": 24,
-          },
-          {
-            "arguments": [
-              {
-                "referenceKind": "constant",
-                "scope": "local",
-                "type": "identifier",
-                "value": "NEG_PI",
-              },
-            ],
-            "diagnosticSource": {
-              "kind": "block",
-              "projectBlockId": 88,
-              "projectGroupPath": "",
-            },
-            "instruction": "push",
-            "lineNumber": 25,
-          },
-          {
-            "arguments": [],
-            "diagnosticSource": {
-              "kind": "block",
-              "projectBlockId": 88,
-              "projectGroupPath": "",
-            },
             "instruction": "store",
-            "lineNumber": 26,
+            "lineNumber": 24,
           },
           {
             "arguments": [],
@@ -795,29 +765,11 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
               "projectGroupPath": "",
             },
             "ifEndBlock": {
-              "matchingIfIndex": 15,
+              "matchingIfIndex": 14,
               "resultTypes": [],
             },
             "instruction": "ifEnd",
-            "lineNumber": 27,
-          },
-          {
-            "arguments": [
-              {
-                "referenceKind": "memory-reference",
-                "scope": "local",
-                "targetMemoryId": "out",
-                "type": "identifier",
-                "value": "&out",
-              },
-            ],
-            "diagnosticSource": {
-              "kind": "block",
-              "projectBlockId": 88,
-              "projectGroupPath": "",
-            },
-            "instruction": "push",
-            "lineNumber": 29,
+            "lineNumber": 25,
           },
           {
             "arguments": [
@@ -834,7 +786,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
               "projectGroupPath": "",
             },
             "instruction": "push",
-            "lineNumber": 30,
+            "lineNumber": 27,
           },
           {
             "arguments": [
@@ -851,17 +803,25 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
               "projectGroupPath": "",
             },
             "instruction": "call",
-            "lineNumber": 33,
+            "lineNumber": 30,
           },
           {
-            "arguments": [],
+            "arguments": [
+              {
+                "referenceKind": "memory-reference",
+                "scope": "local",
+                "targetMemoryId": "out",
+                "type": "identifier",
+                "value": "&out",
+              },
+            ],
             "diagnosticSource": {
               "kind": "block",
               "projectBlockId": 88,
               "projectGroupPath": "",
             },
             "instruction": "store",
-            "lineNumber": 34,
+            "lineNumber": 31,
           },
           {
             "arguments": [],
@@ -871,7 +831,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
               "projectGroupPath": "",
             },
             "instruction": "moduleEnd",
-            "lineNumber": 36,
+            "lineNumber": 33,
           },
         ],
         "moduleLine": {
@@ -950,7 +910,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
       },
     },
   },
-  "compiledWasm": "AGFzbQEAAAABBAFgAAACEQEEaG9zdAZtZW1vcnkCAwEBAwQDAAAAByADDGluaXREZWZhdWx0cwAABG1haW4AAQZidWZmZXIAAgwBAQroAgMXAEEAQQBBkAT8CwBBgARBAEEI/AgAAAuoAgcBfwF9AX0BfwF9AX0BfUGIBEGIBCoCAEGEBCoCAEGA9wIhAyECIAJD2w/JQJQgA7IhBCAEQwAAAABbBEBDAACAPyEECyAElZI4AgBBiAQqAgBD2w9JQF4EQEGIBEPbD0nAOAIAC0GMBEGIBCoCACEFQwAAAAAhBiAFQ9sPyT9eBEBD2w9JQCAFkyEFCyAFQ9sPyT9DAACAv5RdBEBD2w9JQEMAAIC/lCAFkyEFCyAFIAWUIQYgBkPRDFC5lEOIiAg8kiAGlEOrqiq+kiAGlEMAAIA/kiAFlDgCAEGABCgCAEGMBCoCAEMAAAA/lCEBIQAgAEH8/wNNBEAgACABOAIABQtBgARBgAQoAgBBBGo2AgBBgAQoAgBBgAROBEBBgARBADYCAAsLJAEBf0EAIQACQANAIABBgAFOBEAMAgsgAEEBaiEAEAEMAAsLCwsLAQEIAAAAAAAA3EM=",
+  "compiledWasm": "AGFzbQEAAAABBAFgAAACEQEEaG9zdAZtZW1vcnkCAwEBAwQDAAAAByADDGluaXREZWZhdWx0cwAABG1haW4AAQZidWZmZXIAAgwBAQqoAwMXAEEAQQBBkAT8CwBBgARBAEEI/AgAAAvoAg4BfQF9AX0BfwF9AX8BfQF/AX8BfQF/AX0BfQF9QwAAAAAhAUMAAAAAIQJBiAQqAgBBhAQqAgBBgPcCIQohCSAJQ9sPyUCUIAqyIQsgC0MAAAAAWwRAQwAAgD8hCwsgC5WSIQBBiAQgADgCAEGIBCoCAEPbD0lAXgRAQ9sPScAhAUGIBCABOAIAC0GIBCoCACEMQwAAAAAhDSAMQ9sPyT9eBEBD2w9JQCAMkyEMCyAMQ9sPyT9DAACAv5RdBEBD2w9JQEMAAIC/lCAMkyEMCyAMIAyUIQ0gDUPRDFC5lEOIiAg8kiANlEOrqiq+kiANlEMAAIA/kiAMlCECQYwEIAI4AgBBACEHQQAhCEGABCgCAEGMBCoCAEMAAAA/lCEEIQMgBCADIQUhBiAFQfz/A00EQCAFIAY4AgAFC0GABCgCAEEEaiEHQYAEIAc2AgBBgAQoAgBBgAROBEBBACEIQYAEIAg2AgALCyQBAX9BACEAAkADQCAAQYABTgRADAILIABBAWohABABDAALCwsLCwEBCAAAAAAAANxD",
   "constants": [
     {
       "code": [
@@ -1011,29 +971,26 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
         "use math",
         "",
         "; Advance phase in radians.",
-        "push &phase",
         "push phase",
         "call hzToRadians ",
         "- *frequency SAMPLE_RATE",
         "add",
-        "store",
+        "store &phase",
         "",
         "; Wrap phase when it exceeds PI",
         "push phase",
         "push PI",
         "greaterThan",
         "if",
-        "push &phase",
         "push NEG_PI",
-        "store",
+        "store &phase",
         "ifEnd",
         "",
-        "push &out",
         "push phase",
         "; You can swap this call",
         "; with any periodic function",
         "call sine",
-        "store",
+        "store &out",
         "",
         "moduleEnd",
       ],
@@ -1062,16 +1019,16 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
         "push *in",
         "push 0.5",
         "mul",
+        "swap",
         "store",
         "",
         "; Increment the buffer",
         "; pointer by the",
         "; buffer word size",
-        "push &pointer",
         "push pointer",
         "push sizeof(buffer)",
         "add",
-        "store",
+        "store &pointer",
         "",
         "; Reset the buffer pointer",
         "; when it reaches the end",
@@ -1080,15 +1037,14 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
         "push end(buffer)",
         "greaterOrEqual",
         "if",
-        "push &pointer",
         "push &buffer",
-        "store",
+        "store &pointer",
         "ifEnd",
         "",
         "moduleEnd",
       ],
       "entry": "main",
-      "id": 125,
+      "id": 122,
       "type": "module",
     },
   ],
@@ -1188,7 +1144,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
               ],
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 125,
+                "projectBlockId": 122,
                 "projectGroupPath": "",
               },
               "instruction": "float[]",
@@ -1229,7 +1185,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
               ],
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 125,
+                "projectBlockId": 122,
                 "projectGroupPath": "",
               },
               "instruction": "int",
@@ -1273,7 +1229,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
               ],
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 125,
+                "projectBlockId": 122,
                 "projectGroupPath": "",
               },
               "instruction": "float[]",
@@ -1314,7 +1270,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
               ],
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 125,
+                "projectBlockId": 122,
                 "projectGroupPath": "",
               },
               "instruction": "int",
@@ -1588,7 +1544,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
               ],
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 125,
+                "projectBlockId": 122,
                 "projectGroupPath": "",
               },
               "instruction": "float[]",
@@ -1629,7 +1585,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
               ],
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 125,
+                "projectBlockId": 122,
                 "projectGroupPath": "",
               },
               "instruction": "int",
@@ -1673,7 +1629,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
               ],
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 125,
+                "projectBlockId": 122,
                 "projectGroupPath": "",
               },
               "instruction": "float[]",
@@ -1714,7 +1670,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
               ],
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 125,
+                "projectBlockId": 122,
                 "projectGroupPath": "",
               },
               "instruction": "int",

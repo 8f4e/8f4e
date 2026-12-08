@@ -24,8 +24,8 @@ entryEnd
 entry initDefaults
 module state
 int value 7
-push &value
 push 9
+push &value
 store
 moduleEnd
 entryEnd

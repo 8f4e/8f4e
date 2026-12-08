@@ -128,12 +128,9 @@
         {
           "arguments": [
             {
-              "dereferenceDepth": 1,
-              "referenceKind": "memory-pointer",
-              "scope": "local",
-              "targetMemoryId": "readPointer",
-              "type": "identifier",
-              "value": "*readPointer",
+              "isInteger": true,
+              "type": "literal",
+              "value": 0,
             },
           ],
           "instruction": "push",
@@ -141,9 +138,12 @@
         {
           "arguments": [
             {
-              "isInteger": true,
-              "type": "literal",
-              "value": 0,
+              "dereferenceDepth": 1,
+              "referenceKind": "memory-pointer",
+              "scope": "local",
+              "targetMemoryId": "readPointer",
+              "type": "identifier",
+              "value": "*readPointer",
             },
           ],
           "instruction": "push",
@@ -365,7 +365,7 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "slot",
+              "value": "value",
             },
           ],
           "instruction": "push",
@@ -376,13 +376,9 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "value",
+              "value": "slot",
             },
           ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [],
           "instruction": "store",
         },
         {
@@ -557,17 +553,6 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "pointer",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
               "value": "buffer",
             },
           ],
@@ -676,7 +661,14 @@
           "instruction": "add",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "pointer",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -818,17 +810,6 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "pointer",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
               "value": "buffer",
             },
           ],
@@ -937,7 +918,14 @@
           "instruction": "add",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "pointer",
+            },
+          ],
           "instruction": "store",
         },
         {

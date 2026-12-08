@@ -10,23 +10,22 @@ int bufferPointer &buffer
 
 ; @plot &buffer count(buffer)
 
-push &bufferPointer
 push bufferPointer
 push sizeof(buffer)
 add
-store
+store &bufferPointer
 
 push bufferPointer
 push end(buffer)
 greaterOrEqual
 if
-push &bufferPointer
 push &buffer
-store
+store &bufferPointer
 ifEnd
 
 push bufferPointer
 push *in
+swap
 store
 
 moduleEnd

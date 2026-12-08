@@ -18,11 +18,10 @@ int counter
 push *trigger
 call risingEdge &previousTrigger
 if
-push &counter
 push counter
 push 1
 add
-store
+store &counter
 ifEnd
 
 push counter
@@ -32,13 +31,11 @@ remainder
 push 0
 equal
 if
-push &out
 push *trigger
-store
+store &out
 else
-push &out
 push 0
-store
+store &out
 ifEnd
 
 moduleEnd

@@ -9,7 +9,6 @@ module sigmoid
 float* in
 float out
 
-push &out
 push *in
 push *in
 abs
@@ -17,7 +16,7 @@ push 1.0
 add
 ensureNonZero
 div
-store
+store &out
 
 moduleEnd
 entryEnd

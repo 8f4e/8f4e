@@ -97,18 +97,6 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "observed",
-              "type": "identifier",
-              "value": "&observed",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
               "dereferenceDepth": 1,
               "referenceKind": "memory-pointer",
               "scope": "local",
@@ -120,20 +108,20 @@
           "instruction": "push",
         },
         {
-          "arguments": [],
-          "instruction": "store",
-        },
-        {
           "arguments": [
             {
               "referenceKind": "memory-reference",
               "scope": "local",
-              "targetMemoryId": "metadata",
+              "targetMemoryId": "observed",
               "type": "identifier",
-              "value": "&metadata",
+              "value": "&observed",
             },
           ],
           "instruction": "push",
+        },
+        {
+          "arguments": [],
+          "instruction": "store",
         },
         {
           "arguments": [
@@ -156,6 +144,18 @@
                 "value": "sizeof(*groupedValue)",
               },
               "type": "compile_time_expression",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "metadata",
+              "type": "identifier",
+              "value": "&metadata",
             },
           ],
           "instruction": "push",

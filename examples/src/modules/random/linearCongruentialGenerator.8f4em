@@ -13,7 +13,6 @@ int seed 69420
 
 float out
 
-push &seed
 push MULTIPLIER
 push seed
 mul
@@ -21,15 +20,14 @@ push INCREMENT
 add
 push MODULUS
 remainder
-store
+store &seed
 
-push &out
 push seed
 castToFloat
 push MODULUS
 castToFloat
 div
-store
+store &out
 
 moduleEnd
 entryEnd

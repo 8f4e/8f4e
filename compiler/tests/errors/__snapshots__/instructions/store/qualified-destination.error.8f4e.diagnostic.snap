@@ -1,0 +1,13 @@
+{
+  "code": 2,
+  "domain": "syntax",
+  "instruction": "store",
+  "kind": "source",
+  "location": {
+    "kind": "block",
+    "lineNumber": 2,
+    "projectBlockId": 8,
+    "projectGroupPath": "",
+  },
+  "message": "Invalid destination for store: expected a local memory address or a declared pointer binding.",
+}

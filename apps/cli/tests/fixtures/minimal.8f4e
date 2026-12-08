@@ -3,8 +3,7 @@
 entry main
 module main
 int output
-push &output
 push 1
-store
+store &output
 moduleEnd
 entryEnd

@@ -30,12 +30,10 @@ const	RELEASE 4
 push	**trigger
 call	risingEdge previousTrigger
 if
-push	_state
 push	ATTACK
-store
-push	_counter
+store _state
 push	*attackTime
-store
+store _counter
 ifEnd
 
 ; ATTACK math
@@ -47,7 +45,6 @@ push	0
 greaterThan
 and
 if
-push	out
 push	1.0
 push	*_counter
 castToFloat
@@ -56,7 +53,7 @@ castToFloat
 ensureNonZero
 div
 sub
-store
+store out
 ifEnd
 
 ; Transition from ATTACK to
@@ -68,12 +65,10 @@ push	ATTACK
 equal
 and
 if ; End of attack
-push	_state
 push	DECAY
-store
-push	_counter
+store _state
 push	*decayTime
-store
+store _counter
 ifEnd
 
 ; DECAY math
@@ -85,7 +80,6 @@ push 0
 greaterThan
 and
 if
-push	out
 push	*sustainLevel
 push	*_counter
 castToFloat
@@ -98,7 +92,7 @@ push	*sustainLevel
 sub
 mul
 add
-store
+store out
 ifEnd
 
 ; Transition from DECAY
@@ -110,12 +104,10 @@ push	*_counter
 equalToZero
 and
 if
-push	_state
 push	RELEASE
-store
-push	_counter
+store _state
 push	*releaseTime
-store
+store _counter
 ifEnd
 
 ; RELEASE math
@@ -127,7 +119,6 @@ push	0
 greaterThan
 and
 if
-push	out
 push	*_counter
 castToFloat
 push	*releaseTime
@@ -136,7 +127,7 @@ ensureNonZero
 div
 push	*sustainLevel
 mul
-store
+store out
 ifEnd
 
 ; Decrement and wrap counter
@@ -144,11 +135,10 @@ push	*_counter
 push	0
 greaterThan
 if
-push	_counter
 push	*_counter
 push	1
 sub
-store
+store _counter
 ifEnd
 
 functionEnd
@@ -457,12 +447,11 @@ module janko
 ; @group janko
 int& in &keyboard:keyCode; Keycode
 int out ; MIDI note number
-push &out
 push *in
 call jankoMap
 
 ; @watch out
-store
+store &out
 moduleEnd
 module midiNote2Freq
 ; @pos 251 43
@@ -473,14 +462,13 @@ float out
 
 ; @watch out
 
-push &out
 push notes
 push *in
 push 4
 mul
 add
-load
-store
+loadFloat
+store &out
 
 moduleEnd
 module midiLUT
@@ -729,7 +717,6 @@ float& amplitude &adsrEnv4:out
 float level 0.89
 
 ; @hide
-push &out
 push &phase
 push *frequency
 mul ratio
@@ -742,7 +729,7 @@ push *amplitude
 mul
 push level
 mul
-store
+store &out
 
 moduleEnd
 module modulator6
@@ -757,7 +744,6 @@ float& amplitude &adsrEnv6:out
 float level 0.79
 
 ; @hide
-push &out
 push &phase
 push *frequency
 mul ratio
@@ -770,7 +756,7 @@ push *amplitude
 mul
 push level
 mul
-store
+store &out
 
 moduleEnd
 module modulator2
@@ -785,7 +771,6 @@ float& amplitude &adsrEnv2:out
 float level 0.58
 
 ; @hide
-push &out
 push &phase
 push *frequency
 mul ratio
@@ -798,7 +783,7 @@ push *amplitude
 mul
 push level
 mul
-store
+store &out
 
 moduleEnd
 group adsrEnv1 use adsrEnvelope
@@ -860,7 +845,6 @@ float& amplitudeMod &adsrEnv1:out
 
 ; @hide
 
-push &out
 push &phase
 push *frequency
 mul ratio
@@ -875,7 +859,7 @@ push *amplitudeMod
 mul
 push level
 mul
-store
+store &out
 
 moduleEnd
 module carrier3
@@ -892,7 +876,6 @@ float& amplitudeMod &adsrEnv3:out
 
 ; @hide
 
-push &out
 push &phase
 push *frequency
 mul ratio
@@ -907,7 +890,7 @@ push *amplitudeMod
 mul
 push level
 mul
-store
+store &out
 
 moduleEnd
 module carrier5
@@ -924,7 +907,6 @@ float level 0.99
 
 ; @hide
 
-push &out
 push &phase
 push *frequency
 mul ratio
@@ -939,7 +921,7 @@ push *amplitude
 mul
 push level
 mul
-store
+store &out
 
 moduleEnd
 module mixer
@@ -950,7 +932,6 @@ float& in2 &carrier3:out
 float& in3 &carrier5:out
 float out
 
-push &out
 push *in1
 push 0.5
 mul
@@ -964,7 +945,7 @@ mul
 add
 push 0.7
 mul
-store
+store &out
 
 moduleEnd
 module limiter
@@ -972,9 +953,8 @@ module limiter
 float& in &mixer:out
 float out
 
-push &out
 call clamp *in -1.0 1.0
-store
+store &out
 
 moduleEnd
 module audioout
@@ -993,16 +973,16 @@ int pointer &buffer
 ; in the buffer
 push pointer
 push *in
+swap
 store
 
 ; Increment the buffer
 ; pointer by the
 ; buffer word size
-push &pointer
 push pointer
 push sizeof(buffer)
 add
-store
+store &pointer
 
 ; Reset the buffer pointer
 ; when it reaches the end
@@ -1011,9 +991,8 @@ push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd

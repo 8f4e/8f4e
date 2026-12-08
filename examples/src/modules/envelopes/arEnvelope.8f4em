@@ -25,44 +25,39 @@ int attacking 0
 push *trigger
 call risingEdge &previousTrigger
 if
-push &attacking
 push 1
-store
+store &attacking
 ifEnd
 
 push attacking
 push 0
 greaterThan
 if
-push &out
 push out
 push *attackRate
 add
-store
+store &out
 else
-push &out
 push out
 push *releaseRate
 sub
-store
+store &out
 ifEnd
 
 push out
 push 1.0
 greaterThan
 if
-push &attacking
 push 0
-store
+store &attacking
 ifEnd
 
 push out
 push 0.0
 lessThan
 if
-push &out
 push 0.0
-store
+store &out
 ifEnd
 
 moduleEnd

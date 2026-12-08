@@ -200,12 +200,10 @@ int8u[] out ROW_BYTES
 ; @textureUpload &out 1bit 128 1
 ; @texture &out 2 128 1
 
-push &tick
 push running
-store
-push &reset
+store &tick
 push 0
-store
+store &reset
 
 push initialized
 equalToZero
@@ -222,23 +220,19 @@ push &out
 push ROW_BYTES-1
 add
 push seed
+swap
 store
 
-push &frame
 push 0
-store
-push &initialized
+store &frame
 push 1
-store
-push &tick
+store &initialized
 push 1
-store
-push &reset
+store &tick
 push 1
-store
-push &restart
+store &reset
 push 0
-store
+store &restart
 else
 push running
 if
@@ -248,11 +242,10 @@ push &out
 push feedback
 memoryCopy ROW_BYTES
 
-push &frame
 push frame
 push 1
 add
-store
+store &frame
 ifEnd
 ifEnd
 moduleEnd

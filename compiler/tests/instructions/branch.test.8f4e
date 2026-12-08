@@ -24,8 +24,8 @@ module branchAssertions
 int output
 block
 branch 0
-push &output
 push 1
+push &output
 store
 blockEnd
 

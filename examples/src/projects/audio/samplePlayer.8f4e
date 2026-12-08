@@ -81,20 +81,18 @@ float out
 
 ; Read sample at playhead
 ; write it to output
-push &out
 push *playhead
 castToFloat
 push max(buffer)
 castToFloat
 div
-store
+store &out
 
 ; Advance the playhead
-push &playhead
 push playhead
 push sizeof(buffer)
 add
-store
+store &playhead
 
 ; Reset playhead
 ; when reaches buffer end
@@ -102,9 +100,8 @@ push playhead
 push end(buffer)
 greaterOrEqual
 if
-push &playhead
 push &buffer
-store
+store &playhead
 ifEnd
 
 moduleEnd
@@ -123,15 +120,15 @@ float* pointer &buffer
 ; in the buffer
 push pointer
 push *in
+swap
 store
 
 ; Increment the buffer
 ; pointer by the word size
-push &pointer
 push pointer
 push sizeof(buffer)
 add
-store
+store &pointer
 
 ; Reset the buffer pointer
 ; when it reaches the end
@@ -140,9 +137,8 @@ push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd

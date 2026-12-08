@@ -16,10 +16,9 @@ describe('resolveStdlibInclude', () => {
 				'entry main',
 				'module consumer',
 				'float result',
-				'push &result',
 				`push ${input}`,
 				`call ${fn}`,
-				'store',
+				'store &result',
 				'moduleEnd',
 				'entryEnd',
 			].join('\n')

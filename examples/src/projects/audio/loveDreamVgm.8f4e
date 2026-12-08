@@ -131,9 +131,8 @@ int8u** data &inputs:data
 int out
 int& cursor &playhead:cursor
 
-push &out
 call readAndAdvance *data cursor
-store
+store &out
 moduleEnd
 
 module ymWrite
@@ -191,9 +190,8 @@ push *opcode
 push 0x4f
 equal
 if
-push &out
 call readAndAdvance *data cursor
-store
+store &out
 ifEnd
 moduleEnd
 
@@ -208,12 +206,11 @@ push *opcode
 push 0x61
 equal
 if
-push remaining
 call readAndAdvance *data cursor
 call readAndAdvance *data cursor
 shiftLeft 8
 or
-store
+store remaining
 ifEnd
 moduleEnd
 
@@ -226,17 +223,15 @@ push *opcode
 push 0x62
 equal
 if
-push remaining
 push 735
-store
+store remaining
 ifEnd
 push *opcode
 push 0x63
 equal
 if
-push remaining
 push 882
-store
+store remaining
 ifEnd
 moduleEnd
 
@@ -253,11 +248,10 @@ push 0x7f
 lessOrEqual
 and
 if
-push remaining
 push *opcode
 and 15
 add 1
-store
+store remaining
 ifEnd
 moduleEnd
 
@@ -274,13 +268,11 @@ equal
 if
 push *loopPoint
 if
-push cursor
 push *loopPoint
-store
+store cursor
 else
-push ended
 push 1
-store
+store ended
 ifEnd
 ifEnd
 moduleEnd
@@ -320,7 +312,6 @@ load8u
 notZero
 and
 if
-push &start
 call readU32 *data 0x34
 if
 call readU32 *data 0x34
@@ -328,11 +319,9 @@ add 0x34
 else
 push 0x40
 ifEnd int
-store
-push cursor
+store &start
 push start
-store
-push &loopPoint
+store cursor
 call readU32 *data 0x1c
 if
 call readU32 *data 0x1c
@@ -340,16 +329,13 @@ add 0x1c
 else
 push 0
 ifEnd int
-store
-push &ymClock
+store &loopPoint
 call readU32 *data 0x2c
-store
-push &psgClock
+store &ymClock
 call readU32 *data 0x0c
-store
-push &ready
+store &psgClock
 push 1
-store
+store &ready
 ifEnd
 moduleEnd
 
@@ -373,36 +359,28 @@ push previousRestart
 equalToZero
 and
 if
-push cursor
 push *start
-store
-push &ended
+store cursor
 push 0
-store
-push remaining
+store &ended
 push 0
-store
-push clockPhase
+store remaining
 push 0
-store
-push clockTicks
+store clockPhase
 push 0
-store
-push elapsed
+store clockTicks
 push 0
-store
+store elapsed
 ifEnd
-push &previousRestart
 push **restart
-store
-push &running
+store &previousRestart
 push **playing
 push *ready
 and
 push ended
 equalToZero
 and
-store
+store &running
 moduleEnd
 
 module waitCounter
@@ -414,14 +392,12 @@ int elapsed
 
 push *running
 if
-push &remaining
 push remaining
 sub *ticks
-store
-push &elapsed
+store &remaining
 push elapsed
 add *ticks
-store
+store &elapsed
 ifEnd
 moduleEnd
 
@@ -451,16 +427,12 @@ int ticks
 
 push *running
 if
-push &ticks
 call advanceClock phase 44100 SAMPLE_RATE
-push &phase
-swap
-store
-store
+store &phase
+store &ticks
 else
-push &ticks
 push 0
-store
+store &ticks
 ifEnd
 moduleEnd
 
@@ -469,11 +441,10 @@ module position
 int& elapsed &waitCounter:elapsed
 float seconds ; @watch
 
-push &seconds
 push *elapsed
 castToFloat
 div 44100.0
-store
+store &seconds
 moduleEnd
 entryEnd
 groupEnd
@@ -485,12 +456,10 @@ int& psgClock &vgmPlayer:psgClock
 int& ymTarget &ym2612:clock
 int& psgTarget &psg:clock
 
-push ymTarget
 push *ymClock
-store
-push psgTarget
+store ymTarget
 push *psgClock
-store
+store psgTarget
 moduleEnd
 entryEnd
 
@@ -642,14 +611,13 @@ equal
 if
 return
 ifEnd
-push command
 push writes
 add WRITE_DATA_INDEX*4
 push WRITE_CAPACITY
 push writes
 add WRITE_READ_INDEX*4
 call ringPop
-store
+store command
 call applyWrite
 loopEnd
 functionEnd
@@ -662,14 +630,12 @@ int& in &registerBus:command
 int address
 int value
 
-push &address
 push *in
 shiftRightUnsigned 8
-store
-push &value
+store &address
 push *in
 and 0xff
-store
+store &value
 moduleEnd
 
 module registerStore
@@ -703,10 +669,9 @@ push FNUM_HIGH+2
 lessOrEqual
 and
 if
-push &high
 push *value
 and 0x3f
-store
+store &high
 ifEnd
 push register
 push FNUM_LOW
@@ -841,24 +806,18 @@ int sustainLevel
 int releaseRate
 int totalLevel
 
-push &attackRate
 call loadAt in 0
-store
-push &decayRate
+store &attackRate
 call loadAt in 1
-store
-push &sustainRate
+store &decayRate
 call loadAt in 2
-store
-push &sustainLevel
+store &sustainRate
 call loadAt in 3
-store
-push &releaseRate
+store &sustainLevel
 call loadAt in 4
-store
-push &totalLevel
+store &releaseRate
 call loadAt in 5
-store
+store &totalLevel
 moduleEnd
 
 module envelopeStage
@@ -873,15 +832,13 @@ int out 3
 
 push *trigger
 if
-push &out
 push 0
-store
+store &out
 else
 push *release
 if
-push &out
 push 3
-store
+store &out
 else
 push *value
 push *target
@@ -891,10 +848,9 @@ push 2
 lessThan
 and
 if
-push &out
 push out
 add 1
-store
+store &out
 ifEnd
 ifEnd
 ifEnd
@@ -910,7 +866,6 @@ int* sustain &envelopeSettings:sustainRate
 int* release &envelopeSettings:releaseRate
 float out
 
-push &out
 push *stage
 equalToZero
 if
@@ -935,7 +890,7 @@ ifEnd int
 ifEnd int
 ifEnd int
 call envelopeRateStep
-store
+store &out
 moduleEnd
 
 module envelopeTarget
@@ -945,7 +900,6 @@ int* stage &envelopeStage:out
 int* sustainLevel &envelopeSettings:sustainLevel
 float out 1023.0
 
-push &out
 push *stage
 equalToZero
 if
@@ -969,7 +923,7 @@ else
 push 1023.0
 ifEnd float
 ifEnd float
-store
+store &out
 moduleEnd
 
 module envelopeCurve
@@ -984,15 +938,13 @@ float* rate &envelopeRate:out
 float current 1023.0
 float step
 
-push &current
 push **trigger
 if
 push 1023.0
 else
 push *previous
 ifEnd float
-store
-push &step
+store &current
 push *stage
 equalToZero
 if
@@ -1010,7 +962,7 @@ ifEnd float
 else
 push *rate
 ifEnd float
-store
+store &step
 moduleEnd
 
 module envelopeRamp
@@ -1022,9 +974,8 @@ float* target &envelopeTarget:out
 float* step &envelopeCurve:step
 float out 1023.0
 
-push &out
 call moveTowards *current *target *step
-store
+store &out
 push *stage
 equalToZero
 push out
@@ -1032,9 +983,8 @@ push 1.0
 lessOrEqual
 and
 if
-push &out
 push 0.0
-store
+store &out
 ifEnd
 moduleEnd
 
@@ -1046,7 +996,6 @@ float* attenuation &envelopeRamp:out
 int* totalLevel &envelopeSettings:totalLevel
 float out
 
-push &out
 push *attenuation
 push 1023.0
 lessThan
@@ -1062,7 +1011,7 @@ call dbToGain
 else
 push 0.0
 ifEnd float
-store
+store &out
 moduleEnd
 entryEnd
 templateEnd
@@ -1083,13 +1032,12 @@ int** keyEvents
 int operator
 int out
 
-push &out
 push *keyEvents
 push *channel
 mul 4
 add operator
 call loadAt
-store
+store &out
 moduleEnd
 module edge
 ; @pos 80 0
@@ -1099,15 +1047,13 @@ int previous
 int trigger
 int release
 
-push &trigger
 push *in
 and 1
 push *in
 push previous
 notEqual
 and
-store
-push &release
+store &trigger
 push *in
 and 1
 equalToZero
@@ -1115,10 +1061,9 @@ push *in
 push previous
 notEqual
 and
-store
-push &previous
+store &release
 push *in
-store
+store &previous
 moduleEnd
 entryEnd
 templateEnd
@@ -1231,7 +1176,6 @@ param int multiple
 param float phaseMod
 ; @hide
 
-push phase
 push *phase
 push multiple
 if
@@ -1247,7 +1191,7 @@ castToFloat
 div
 add
 call wrapRegisterPhase
-store
+store phase
 push *phase
 add phaseMod
 call wrapRegisterPhase
@@ -1287,15 +1231,12 @@ int keycode
 float clockUnit
 int& noteCodes &pitchTables:noteCodes
 
-push &packed
 call loadAt *frequencies *channel
-store
-push &clockUnit
+store &packed
 push **clock
 castToFloat
 div 150994944.0
-store
-push &out
+store &clockUnit
 push packed
 and 0x7ff
 castToFloat
@@ -1308,8 +1249,7 @@ and 7
 shiftLeft
 castToFloat
 mul
-store
-push &keycode
+store &out
 push packed
 shiftRightUnsigned 11
 and 7
@@ -1320,7 +1260,7 @@ shiftRightUnsigned 7
 and 15
 call loadAt
 or
-store
+store &keycode
 moduleEnd
 
 module pitchModulation
@@ -1333,7 +1273,6 @@ int8u** registers &inputs:registers
 float out
 float& pmsCents &pitchTables:pmsCents
 
-push &out
 push pmsCents
 call readChannelRegister *registers *channel 0xb4
 and 7
@@ -1344,7 +1283,7 @@ mul **lfo
 div 1200.0
 call exp2
 mul *frequency
-store
+store &out
 moduleEnd
 
 group gate1 use ym2612OperatorGate
@@ -1404,18 +1343,15 @@ int algorithm
 int feedback
 int pan
 
-push &algorithm
 call readChannelRegister *registers *channel 0xb0
 and 7
-store
-push &feedback
+store &algorithm
 call readChannelRegister *registers *channel 0xb0
 shiftRightUnsigned 3
 and 7
-store
-push &pan
+store &feedback
 call readChannelRegister *registers *channel 0xb4
-store
+store &pan
 moduleEnd
 
 module operatorSettings1
@@ -1427,15 +1363,13 @@ int multiple
 int detune
 int[] envelope 6
 
-push &multiple
 call readChannelRegister *registers *channel 48
 and 15
-store
-push &detune
+store &multiple
 call readChannelRegister *registers *channel 48
 shiftRightUnsigned 4
 and 7
-store
+store &detune
 push &envelope
 push 0
 call readChannelRegister *registers *channel 80
@@ -1478,15 +1412,13 @@ int multiple
 int detune
 int[] envelope 6
 
-push &multiple
 call readChannelRegister *registers *channel 56
 and 15
-store
-push &detune
+store &multiple
 call readChannelRegister *registers *channel 56
 shiftRightUnsigned 4
 and 7
-store
+store &detune
 push &envelope
 push 0
 call readChannelRegister *registers *channel 88
@@ -1529,15 +1461,13 @@ int multiple
 int detune
 int[] envelope 6
 
-push &multiple
 call readChannelRegister *registers *channel 52
 and 15
-store
-push &detune
+store &multiple
 call readChannelRegister *registers *channel 52
 shiftRightUnsigned 4
 and 7
-store
+store &detune
 push &envelope
 push 0
 call readChannelRegister *registers *channel 84
@@ -1580,15 +1510,13 @@ int multiple
 int detune
 int[] envelope 6
 
-push &multiple
 call readChannelRegister *registers *channel 60
 and 15
-store
-push &detune
+store &multiple
 call readChannelRegister *registers *channel 60
 shiftRightUnsigned 4
 and 7
-store
+store &detune
 push &envelope
 push 0
 call readChannelRegister *registers *channel 92
@@ -1680,11 +1608,10 @@ float* clockUnit &frequency:clockUnit
 int* table &pitchTables:detuneBase
 float out
 
-push &out
 push *frequency
 call registerDetune *keycode *detune *clockUnit table
 add
-store
+store &out
 moduleEnd
 
 module operatorPitch2
@@ -1696,11 +1623,10 @@ float* clockUnit &frequency:clockUnit
 int* table &pitchTables:detuneBase
 float out
 
-push &out
 push *frequency
 call registerDetune *keycode *detune *clockUnit table
 add
-store
+store &out
 moduleEnd
 
 module operatorPitch3
@@ -1712,11 +1638,10 @@ float* clockUnit &frequency:clockUnit
 int* table &pitchTables:detuneBase
 float out
 
-push &out
 push *frequency
 call registerDetune *keycode *detune *clockUnit table
 add
-store
+store &out
 moduleEnd
 
 module operatorPitch4
@@ -1728,11 +1653,10 @@ float* clockUnit &frequency:clockUnit
 int* table &pitchTables:detuneBase
 float out
 
-push &out
 push *frequency
 call registerDetune *keycode *detune *clockUnit table
 add
-store
+store &out
 moduleEnd
 
 module operator1
@@ -1749,17 +1673,13 @@ float previousSample
 
 push *trigger
 if
-push &phase
 push 0.0
-store
-push &out
+store &phase
 push 0.0
-store
-push &previousSample
+store &out
 push 0.0
-store
+store &previousSample
 ifEnd
-push &out
 push &phase
 push *frequency
 push *multiple
@@ -1777,12 +1697,11 @@ mul 0.098174770424681
 else
 push 0.0
 ifEnd float
-push &previousSample
 push out
-store
+store &previousSample
 call registerOscillator
 mul *amplitude
-store
+store &out
 moduleEnd
 
 module operator3
@@ -1798,12 +1717,10 @@ float out
 
 push *trigger
 if
-push &phase
 push 0.0
-store
+store &phase
 ifEnd
 
-push &out
 push &phase
 push *frequency
 push *multiple
@@ -1826,7 +1743,7 @@ ifEnd float
 mul 25.132741228718345
 call registerOscillator
 mul *amplitude
-store
+store &out
 moduleEnd
 
 module operator2
@@ -1843,12 +1760,10 @@ float out
 
 push *trigger
 if
-push &phase
 push 0.0
-store
+store &phase
 ifEnd
 
-push &out
 push &phase
 push *frequency
 push *multiple
@@ -1886,7 +1801,7 @@ ifEnd float
 mul 25.132741228718345
 call registerOscillator
 mul *amplitude
-store
+store &out
 moduleEnd
 
 module operator4
@@ -1904,12 +1819,10 @@ float out
 
 push *trigger
 if
-push &phase
 push 0.0
-store
+store &phase
 ifEnd
 
-push &out
 push &phase
 push *frequency
 push *multiple
@@ -1954,7 +1867,7 @@ ifEnd float
 mul 25.132741228718345
 call registerOscillator
 mul *amplitude
-store
+store &out
 moduleEnd
 
 module carrierMixer
@@ -1967,7 +1880,6 @@ float* in3 &operator3:out
 float* in4 &operator4:out
 float out
 
-push &out
 push *algorithm
 push 4
 lessThan
@@ -2000,7 +1912,7 @@ ifEnd float
 ifEnd float
 ifEnd float
 mul 0.8
-store
+store &out
 moduleEnd
 
 module mixer
@@ -2012,23 +1924,20 @@ float out
 float outL
 float outR
 
-push &out
 push *in
-store
-push &outL
+store &out
 push *pan
 and 0x80
 notZero
 castToFloat
 mul *in
-store
-push &outR
+store &outL
 push *pan
 and 0x40
 notZero
 castToFloat
 mul *in
-store
+store &outR
 moduleEnd
 entryEnd
 templateEnd
@@ -2078,7 +1987,6 @@ localSet control
 push control
 and 8
 if
-push &phase
 push &rates
 push control
 and 7
@@ -2089,30 +1997,26 @@ push SAMPLE_RATE
 castToFloat
 div
 add phase
-store
+store &phase
 push phase
 push 1.0
 greaterOrEqual
 if
-push &phase
 push phase
 sub 1.0
-store
+store &phase
 ifEnd
-push &out
 push phase
 sub 0.5
 abs
 mul -4.0
 add 1.0
-store
+store &out
 else
-push &phase
 push 0.25
-store
-push &out
+store &phase
 push 0.0
-store
+store &out
 ifEnd
 moduleEnd
 
@@ -2243,7 +2147,6 @@ float& r4 &channel4:outR
 float& r5 &channel5:outR
 float& r6 &channel6:outR
 
-push &left
 push *l1
 add *l2
 add *l3
@@ -2251,9 +2154,8 @@ add *l4
 add *l5
 add *l6
 mul 1.0/CHANNELS
-store
+store &left
 
-push &right
 push *r1
 add *r2
 add *r3
@@ -2261,7 +2163,7 @@ add *r4
 add *r5
 add *r6
 mul 1.0/CHANNELS
-store
+store &right
 moduleEnd
 entryEnd
 groupEnd
@@ -2314,13 +2216,12 @@ equal
 if
 return
 ifEnd
-push command
 push writes
 add 8
 push 512
 push writes
 call ringPop
-store
+store command
 call applyWrite
 loopEnd
 functionEnd
@@ -2353,11 +2254,10 @@ int out
 push *in
 and 128
 if
-push &out
 push *in
 shiftRightUnsigned 4
 and 7
-store
+store &out
 ifEnd
 moduleEnd
 
@@ -2436,14 +2336,12 @@ push *register
 push 6
 equal
 if
-push &out
 push *value
 and 7
-store
-push &reset
+store &out
 push reset
 add 1
-store
+store &reset
 ifEnd
 moduleEnd
 entryEnd
@@ -2462,9 +2360,8 @@ int* periods
 int channel
 int out
 
-push &out
 call loadAt periods channel
-store
+store &out
 moduleEnd
 
 module oscillator
@@ -2479,7 +2376,6 @@ float out
 
 push *period
 if
-push &phase
 push phase
 push *clock
 castToFloat
@@ -2492,16 +2388,14 @@ push SAMPLE_RATE
 castToFloat
 div
 add
-store
+store &phase
 ifEnd
-push &phase
 push phase
 push phase
 castToInt
 castToFloat
 sub
-store
-push &out
+store &phase
 push phase
 push 0.5
 lessThan
@@ -2510,7 +2404,7 @@ push 1.0
 else
 push -1.0
 ifEnd float
-store
+store &out
 moduleEnd
 entryEnd
 templateEnd
@@ -2582,7 +2476,6 @@ int* control &noiseControl:out
 int* periods &tonePeriods:out
 int out 16
 
-push &out
 push *control
 and 3
 push 3
@@ -2595,7 +2488,7 @@ push *control
 and 3
 shiftLeft
 ifEnd int
-store
+store &out
 moduleEnd
 
 module noiseClock
@@ -2610,7 +2503,6 @@ int out
 
 push *period
 if
-push &phase
 push phase
 push *clock
 castToFloat
@@ -2623,18 +2515,16 @@ push SAMPLE_RATE
 castToFloat
 div
 add
-store
+store &phase
 ifEnd
-push &out
 push phase
 castToInt
-store
-push &phase
+store &out
 push phase
 push out
 castToFloat
 sub
-store
+store &phase
 moduleEnd
 
 module noiseShiftRegister
@@ -2652,15 +2542,12 @@ push *reset
 push previousReset
 notEqual
 if
-push &state
 push 32768
-store
-push &previousReset
+store &state
 push *reset
-store
+store &previousReset
 ifEnd
 loop *ticks
-push &state
 push state
 shiftRightUnsigned 1
 push *control
@@ -2678,15 +2565,14 @@ and 1
 ifEnd int
 shiftLeft 15
 or
-store
+store &state
 loopEnd
-push &out
 push state
 and 1
 mul 2
 sub 1
 castToFloat
-store
+store &out
 moduleEnd
 
 module gains
@@ -2698,22 +2584,18 @@ float tone2
 float tone3
 float noise
 
-push &tone1
 call loadAt levels 0
 call psgAttenuation
-store
-push &tone2
+store &tone1
 call loadAt levels 1
 call psgAttenuation
-store
-push &tone3
+store &tone2
 call loadAt levels 2
 call psgAttenuation
-store
-push &noise
+store &tone3
 call loadAt levels 3
 call psgAttenuation
-store
+store &noise
 moduleEnd
 
 module mixer
@@ -2729,7 +2611,6 @@ float* gain3 &gains:tone3
 float* gain4 &gains:noise
 float out
 
-push &out
 push *tone1
 mul *gain1
 push *tone2
@@ -2742,7 +2623,7 @@ push *noise
 mul *gain4
 add
 mul 0.1
-store
+store &out
 moduleEnd
 entryEnd
 groupEnd
@@ -2758,7 +2639,6 @@ int& playing &playback:playing
 float left
 float right
 
-push &left
 push *ymL
 push *psg
 mul 0.5
@@ -2767,8 +2647,7 @@ mul 0.9
 push *playing
 castToFloat
 mul
-store
-push &right
+store &left
 push *ymR
 push *psg
 mul 0.5
@@ -2777,7 +2656,7 @@ mul 0.9
 push *playing
 castToFloat
 mul
-store
+store &right
 moduleEnd
 
 module audioout
@@ -2795,17 +2674,18 @@ push index
 mul sizeof(left)
 add
 push *inL
+swap
 store
 push &right
 push index
 mul sizeof(right)
 add
 push *inR
+swap
 store
-push &index
 push index
 add 1
 remainder AUDIO_BUFFER_SIZE
-store
+store &index
 moduleEnd
 entryEnd

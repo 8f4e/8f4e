@@ -12,7 +12,6 @@ float out
 
 float alpha 0.1
 
-push &out
 push alpha
 push *in
 mul
@@ -22,7 +21,7 @@ sub
 push out
 mul
 add
-store
+store &out
 
 moduleEnd
 entryEnd

@@ -266,8 +266,8 @@ functionEnd int
 entry test
 module checks
 int output 17
-push &output
 call helper 3
+push &output
 store
 push output
 assertEqual 6

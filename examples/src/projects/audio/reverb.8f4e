@@ -96,20 +96,18 @@ float out
 
 ; Read sample at playhead
 ; write it to output
-push &out
 push *playhead
 castToFloat
 push max(buffer)
 castToFloat
 div
-store
+store &out
 
 ; Advance the playhead
-push &playhead
 push playhead
 push sizeof(buffer)
 add
-store
+store &playhead
 
 ; Reset playhead
 ; when reaches buffer end
@@ -117,9 +115,8 @@ push playhead
 push end(buffer)
 greaterOrEqual
 if
-push &playhead
 push &buffer
-store
+store &playhead
 ifEnd
 
 moduleEnd
@@ -184,6 +181,7 @@ sub
 
 push *pointer
 push writeValue
+swap
 store
 call advancePointer
 - pointer buffer itemCount
@@ -204,9 +202,8 @@ module reverbInput
 float* in
 float out
 
-push &out
 push *in
-store
+store &out
 
 moduleEnd
 module controlValues
@@ -231,7 +228,6 @@ float frequency 0.5
 float phase
 float out
 
-push &out
 call advancePhase
 - &phase frequency
 - SAMPLE_RATE
@@ -242,7 +238,7 @@ call cosine
 add 1.0
 div 2.0
 
-store
+store &out
 
 moduleEnd
 module modulatedDelayTap
@@ -265,7 +261,6 @@ const MOD_BASE_OFFSET
 const MOD_DEPTH
 - 60.0*CLOUDS_RATIO
 
-push &out
 ; pointer +
 ; int((10 + mod * 60) * ratio)
 ; * sizeof(*buffer)
@@ -290,7 +285,7 @@ add
 call fract
 
 call readInterpolated
-store
+store &out
 
 moduleEnd
 module delayOffsetWriter
@@ -319,6 +314,7 @@ add
 call wrapPointer
 - buffer count(*buffer)
 push *in
+swap
 store
 
 moduleEnd
@@ -338,11 +334,10 @@ float& diffusion
 
 ; @wave2 &buffer count(buffer) pointer
 
-push &out
 call allpassStep
 - *in *diffusion &buffer &pointer
 - count(buffer)
-store
+store &out
 
 moduleEnd
 module allpassDiffuser2
@@ -361,11 +356,10 @@ float& diffusion
 
 ; @wave2 &buffer count(buffer) pointer
 
-push &out
 call allpassStep
 - *in *diffusion &buffer &pointer
 - count(buffer)
-store
+store &out
 
 moduleEnd
 module allpassDiffuser3
@@ -384,11 +378,10 @@ float& diffusion
 
 ; @wave2 &buffer count(buffer) pointer
 
-push &out
 call allpassStep
 - *in *diffusion &buffer &pointer
 - count(buffer)
-store
+store &out
 
 moduleEnd
 module allpassDiffuser4
@@ -407,11 +400,10 @@ float& diffusion
 
 ; @wave2 &buffer count(buffer) pointer
 
-push &out
 call allpassStep
 - *in *diffusion &buffer &pointer
 - count(buffer)
-store
+store &out
 
 moduleEnd
 module tank1DelayRead
@@ -428,9 +420,8 @@ float* pointer &buffer
 
 ; @wave &buffer count(buffer) pointer
 
-push &out
 push *pointer
-store
+store &out
 
 moduleEnd
 module tank1DelayLfo
@@ -444,7 +435,6 @@ float frequency 0.3
 float phase
 float out
 
-push &out
 call advancePhase
 - &phase frequency
 - SAMPLE_RATE
@@ -455,7 +445,7 @@ call cosine
 add 1.0
 div 2.0
 
-store
+store &out
 
 moduleEnd
 module tank1ModulatedTap
@@ -475,7 +465,6 @@ float out
 const MOD_BASE_OFFSET 4680.0*CLOUDS_RATIO
 const MOD_DEPTH 100.0*CLOUDS_RATIO
 
-push &out
 ; pointer +
 ; int((4680 + mod * 100) * ratio)
 ; * sizeof(*buffer)
@@ -500,7 +489,7 @@ add
 call fract
 
 call readInterpolated
-store
+store &out
 
 moduleEnd
 module tank2DelayRead
@@ -517,9 +506,8 @@ float* pointer &buffer
 
 ; @wave &buffer count(buffer) pointer
 
-push &out
 push *pointer
-store
+store &out
 
 moduleEnd
 module tank1Mixer
@@ -531,12 +519,11 @@ float& decay
 - &controlValues:decay
 float out
 
-push &out
 push *in1
 push *in2
 mul *decay
 add
-store
+store &out
 
 moduleEnd
 module tank2Mixer
@@ -548,12 +535,11 @@ float& decay
 - &controlValues:decay
 float out
 
-push &out
 push *in1
 push *in2
 mul *decay
 add
-store
+store &out
 
 moduleEnd
 module tank2Damping
@@ -564,10 +550,9 @@ float& damping
 - &controlValues:damping
 float out
 
-push &out
 call lerp
 - out *in *damping
-store
+store &out
 
 moduleEnd
 module tank1Damping
@@ -578,10 +563,9 @@ float& damping
 - &controlValues:damping
 float out
 
-push &out
 call lerp
 - out *in *damping
-store
+store &out
 
 moduleEnd
 module tank2AllpassA
@@ -599,11 +583,10 @@ float& diffusion
 - &controlValues:diffusion
 
 ; @wave &buffer count(buffer) pointer
-push &out
 call allpassStep
 - *in *diffusion &buffer &pointer
 - count(buffer)
-store
+store &out
 
 moduleEnd
 module tank1AllpassA
@@ -621,13 +604,12 @@ float& diffusion
 - &controlValues:diffusion
 
 ; @wave &buffer count(buffer) pointer
-push &out
 push *in
 push *diffusion
 mul -1.0
 call allpassStep
 - &buffer &pointer count(buffer)
-store
+store &out
 
 moduleEnd
 module tank2AllpassB
@@ -645,13 +627,12 @@ float& diffusion
 - &controlValues:diffusion
 
 ; @wave2 &buffer count(buffer) pointer
-push &out
 push *in
 push *diffusion
 mul -1.0
 call allpassStep
 - &buffer &pointer count(buffer)
-store
+store &out
 
 moduleEnd
 module tank1AllpassB
@@ -669,11 +650,10 @@ float& diffusion
 - &controlValues:diffusion
 
 ; @wave &buffer count(buffer) pointer
-push &out
 call allpassStep
 - *in *diffusion &buffer &pointer
 - count(buffer)
-store
+store &out
 
 moduleEnd
 module tank2DelayWrite
@@ -687,6 +667,7 @@ float& in &tank2AllpassB:out
 
 push *pointer
 push *in
+swap
 store
 
 call advancePointer
@@ -704,6 +685,7 @@ float& in &tank1AllpassB:out
 
 push *pointer
 push *in
+swap
 store
 
 call advancePointer
@@ -719,9 +701,8 @@ float& wet &tank1AllpassB:out
 float& amount &controlValues:amount
 float out
 
-push &out
 call lerp *dry *wet *amount
-store
+store &out
 
 moduleEnd
 module tank2OutputMix
@@ -733,9 +714,8 @@ float& wet &tank2AllpassB:out
 float& amount &controlValues:amount
 float out
 
-push &out
 call lerp *dry *wet *amount
-store
+store &out
 
 moduleEnd
 entryEnd
@@ -755,15 +735,15 @@ float* pointer &buffer
 ; in the buffer
 push pointer
 push *in
+swap
 store
 
 ; Increment the buffer
 ; pointer by the word size
-push &pointer
 push pointer
 push sizeof(buffer)
 add
-store
+store &pointer
 
 ; Reset the buffer pointer
 ; when it reaches the end
@@ -772,9 +752,8 @@ push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd
@@ -793,15 +772,15 @@ float* pointer &buffer
 ; in the buffer
 push pointer
 push *in
+swap
 store
 
 ; Increment the buffer
 ; pointer by the word size
-push &pointer
 push pointer
 push sizeof(buffer)
 add
-store
+store &pointer
 
 ; Reset the buffer pointer
 ; when it reaches the end
@@ -810,9 +789,8 @@ push pointer
 push end(buffer)
 greaterOrEqual
 if
-push &pointer
 push &buffer
-store
+store &pointer
 ifEnd
 
 moduleEnd

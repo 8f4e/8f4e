@@ -962,25 +962,6 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "outputPixel",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [],
-          "instruction": "loopIndex",
-        },
-        {
-          "arguments": [],
-          "instruction": "add",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
               "value": "firstSample",
             },
           ],
@@ -1016,6 +997,25 @@
             },
           ],
           "instruction": "call",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "outputPixel",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [],
+          "instruction": "loopIndex",
+        },
+        {
+          "arguments": [],
+          "instruction": "add",
         },
         {
           "arguments": [],
@@ -3847,18 +3847,6 @@
             {
               "referenceKind": "memory-reference",
               "scope": "local",
-              "targetMemoryId": "pixels",
-              "type": "identifier",
-              "value": "&pixels",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "memory-reference",
-              "scope": "local",
               "targetMemoryId": "destination",
               "type": "identifier",
               "value": "&destination",
@@ -3877,7 +3865,15 @@
           "instruction": "add",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "pixels",
+              "type": "identifier",
+              "value": "&pixels",
+            },
+          ],
           "instruction": "store",
         },
         {

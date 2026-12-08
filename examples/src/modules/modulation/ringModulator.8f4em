@@ -13,7 +13,6 @@ float phase
 use math
 use env
 
-push &phase
 push phase
 push TAU
 push *freq
@@ -23,23 +22,21 @@ castToFloat
 ensureNonZero
 div
 add
-store
+store &phase
 
 push phase
 push PI
 greaterThan
 if
-push &phase
 push NEG_PI
-store
+store &phase
 ifEnd
 
-push &out
 push *in
 push phase
 call sine
 mul
-store
+store &out
 
 moduleEnd
 module osc

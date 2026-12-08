@@ -1,0 +1,12 @@
+8f4e/v1
+
+entry main
+module slots
+int value
+int* pointer &value
+int** slot &pointer
+local int address
+push &slot
+localSet address
+moduleEnd
+entryEnd

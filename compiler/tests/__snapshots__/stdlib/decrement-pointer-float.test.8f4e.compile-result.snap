@@ -131,17 +131,6 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "pointer",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
               "value": "buffer",
             },
           ],
@@ -250,7 +239,14 @@
           "instruction": "add",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "pointer",
+            },
+          ],
           "instruction": "store",
         },
         {
@@ -392,17 +388,6 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "pointer",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
               "value": "buffer",
             },
           ],
@@ -511,7 +496,14 @@
           "instruction": "add",
         },
         {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "pointer",
+            },
+          ],
           "instruction": "store",
         },
         {

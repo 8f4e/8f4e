@@ -69,16 +69,14 @@ This guarantees one-cycle pulses even for consecutive `1` values in the pattern.
 Bad (gate-like behavior):
 ```text
 ; out stays high if source stays high
-push &out
 push currentStepValue
-store
+store &out
 ```
 
 Good (pulse behavior):
 ```text
-push &out
 push 0
-store
+store &out
 
 int previousTrigger
 push *trigger
@@ -87,9 +85,8 @@ if
  ; only pulse on edge and active step
  push stepValue
  if
-  push &out
   push 1
-  store
+  store &out
  ifEnd
 ifEnd
 ```
@@ -159,17 +156,15 @@ if
  push 0
  lessOrEqual
  if
-  push &_index
   push 0
-  store
+  store &_index
  else
   push _index
   push *lengthIn
   greaterOrEqual
   if
-   push &_index
    push 0
-   store
+   store &_index
   ifEnd
   ; ...real work...
  ifEnd
@@ -185,11 +180,10 @@ call risingEdge &previousTrigger
 if
  ; ...real work...
 
- push &_offset
  push _offset
  push sizeof(bufferIn)
  add
- store
+ store &_offset
 
  ; single wrap condition to keep loop/sequence bounded
  push bufferIn
@@ -198,9 +192,8 @@ if
  push *bufferEndIn
  greaterOrEqual
  if
-  push &_offset
   push 0
-  store
+  store &_offset
  ifEnd
 ifEnd
 ```
