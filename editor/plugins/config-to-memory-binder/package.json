@@ -1,6 +1,6 @@
 {
   "name": "@8f4e/editor-plugin-config-to-memory-binder",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "private": true,
   "description": "Bind binary configuration values to runtime memory",
   "type": "module",
