@@ -1,0 +1,30 @@
+function ringPush
+#export
+#impure
+; @doc Writes one word at an indexed ring cursor and
+; - advances it, including when the word is zero.
+; @param buffer Start of the integer ring buffer.
+param int* buffer
+; @param itemCount Positive buffer length in elements.
+param int itemCount
+; @param writeIndex Address of a cursor in
+; - 0..itemCount-1; caller ensures space is available.
+param int* writeIndex
+; @param value Word to enqueue; all int values are valid.
+param int value
+
+push buffer
+push *writeIndex
+push sizeof(*buffer)
+mul
+add
+push value
+store
+push writeIndex
+push *writeIndex
+add 1
+push itemCount
+ensureNonZero
+remainder
+store
+functionEnd

@@ -72,6 +72,10 @@ contract and tested approximation bounds.
 
 ## Audio helpers
 
+`std/audio/dbToGain` converts amplitude decibels to linear gain. Zero dB gives unity; negative values attenuate.
+It uses the existing `exp2` approximation, including its exponent range, so the result is limited to `2^-24..64`.
+Keep device-specific attenuation steps and mute values in the caller.
+
 `std/audio/hzToRadians` converts a finite frequency in Hz to radians per sample, taking a positive integer sample
 rate explicitly. It supports signed frequencies and does not read project environment constants.
 
@@ -87,6 +91,14 @@ See the [biquad reference](../../docs/standard-library.md#stdaudiobiquad) for ar
 
 See the [audio helper reference](../../docs/standard-library.md#stdaudiohztoradians) for signatures, return order,
 and an example that stores the next states in module memory.
+
+## Integer clocks
+
+`std/time/advanceClock` takes a phase remainder, source tick rate and output sample rate, returning elapsed ticks
+and the next remainder on the stack. It performs no memory IO and reads no environment constants. The caller owns
+state, pause and reset behavior. Supply a non-negative tick rate, positive sample rate and a phase in
+`0..sampleRate-1`; `phase + tickRate` must fit in a signed integer. Preserving the remainder keeps integer timing
+exact across sample rates and supports more than one tick per sample.
 
 ## RGB colors
 
@@ -127,6 +139,9 @@ the first slot and then the second with ordinary stores. See the
 `std/memory/loadAt` and `std/memory/storeAt` accept both `int*` and `int8u*` buffers. Their index is an element
 index; unsigned-byte loads return integers from 0 to 255, and byte stores retain the low eight bits of the value.
 
+`std/memory/readAndAdvance` reads an unsigned byte at a caller-owned index and increments that index. Pass an
+`int8u*` buffer and the address of a valid integer cursor. It does not wrap at the end of the buffer.
+
 The following helpers support row-major byte buffers:
 
 | Include | Signature | Behavior |
@@ -140,6 +155,16 @@ perform IO and carry `#impure`; coordinate conversion is pure.
 Use the built-in [fill instruction](../../docs/instructions/memory.md#fill) to initialize byte ranges directly.
 Its stack order is destination address, byte value, then byte count. It uses WebAssembly `memory.fill` and repeats
 the low eight bits of the value.
+
+## Indexed rings
+
+`std/memory/ringPush` and `std/memory/ringPop` use a caller-owned integer index and support every integer value,
+including zero. Both accept an integer buffer, its positive element count and the address of the relevant cursor.
+Push also takes the value; pop returns the consumed word without clearing its slot. Cursors advance modulo the
+element count. Callers ensure space before pushing and data before popping; the helpers do not check availability.
+
+For a FIFO whose equal read and write indices mean empty, reserve one slot to distinguish empty from full. The
+existing `queuePush` and `queuePop` keep their separate zero-marked FIFO contract.
 
 ## Packed binary grids
 

@@ -1,0 +1,19 @@
+function readAndAdvance
+#export
+#impure
+; @doc Reads one unsigned byte and advances its cursor.
+; @returns The byte value in 0..255.
+; @param buffer Start of the byte buffer.
+param int8u* buffer
+; @param cursor Address of a valid byte index; updated
+; - to the following index without wrapping.
+param int* cursor
+
+push buffer
+add *cursor
+load8u
+push cursor
+push *cursor
+add 1
+store
+functionEnd int
