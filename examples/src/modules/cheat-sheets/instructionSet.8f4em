@@ -72,7 +72,8 @@ constants instructionSet
 ; load16s	Load a signed 16-bit value from memory.
 ; load16u	Load an unsigned 16-bit value from memory.
 ; loadFloat	Load a float value from memory.
-; store	Store the top stack value into memory.
+; store	Pop the address, then the value to write.
+; 	`-> With an inline destination, pop only the value.
 ; storeBytes	Store byte data into memory.
 ; init	Initialize memory from compile-time data.
 ;

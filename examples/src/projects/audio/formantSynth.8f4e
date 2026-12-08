@@ -340,8 +340,7 @@ mul
 add
 store &low
 
-; Keep band's destination 
-; and old value below high.
+; Keep the old band value below high.
 push band
 
 ; high = input - low - damping * band
@@ -384,8 +383,7 @@ mul
 add
 store &low
 
-; Keep band's destination 
-; and old value below high.
+; Keep the old band value below high.
 push band
 
 ; high = input - low - damping * band
@@ -428,8 +426,7 @@ mul
 add
 store &low
 
-; Keep band's destination 
-; and old value below high.
+; Keep the old band value below high.
 push band
 
 ; high = input - low - damping * band

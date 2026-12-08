@@ -481,10 +481,8 @@ store &out
 
 ; Store the allpass
 ; write value
-push pointer
 push writeValue
-swap
-store 
+store pointer
 
 ; Advance and wrap
 ; circular buffer pointer
@@ -529,10 +527,8 @@ sub
 store &out
 
 ; Store allpass write value
-push pointer
 push writeValue
-swap
-store 
+store pointer
 
 ; Advance circular buffer pointer
 push &pointer
@@ -576,10 +572,8 @@ sub
 store &out
 
 ; Store allpass write value
-push pointer
 push writeValue
-swap
-store 
+store pointer
 
 ; Advance circular buffer pointer
 push &pointer
@@ -623,10 +617,8 @@ sub
 store &out
 
 ; Store allpass write value
-push pointer
 push writeValue
-swap
-store 
+store pointer
 
 ; Advance circular buffer pointer
 push &pointer
@@ -852,10 +844,8 @@ sub
 store &out
 
 ; Store allpass write value
-push pointer
 push writeValue
-swap
-store 
+store pointer
 
 ; Advance circular buffer pointer
 push &pointer
@@ -898,10 +888,8 @@ sub
 store &out
 
 ; Store allpass write value
-push pointer
 push writeValue
-swap
-store 
+store pointer
 
 ; Advance circular buffer pointer
 push &pointer
@@ -944,10 +932,8 @@ sub
 store &out
 
 ; Store allpass write value
-push pointer
 push writeValue
-swap
-store 
+store pointer
 
 ; Advance circular buffer pointer
 push &pointer
@@ -994,10 +980,8 @@ sub
 store &out
 
 ; Store allpass write value
-push pointer
 push writeValue
-swap
-store 
+store pointer
 
 ; Advance circular buffer pointer
 push &pointer

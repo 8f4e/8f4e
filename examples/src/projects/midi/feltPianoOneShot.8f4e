@@ -301,7 +301,6 @@ param int** trigger
 param int** note
 param int** velocity
 
-push trigger
 push voice
 mapBegin int
 map 0 &voice1:trigger
@@ -321,9 +320,7 @@ map 13 &voice14:trigger
 map 14 &voice15:trigger
 map 15 &voice16:trigger
 mapEnd int
-swap
-store
-push note
+store trigger
 push voice
 mapBegin int
 map 0 &voice1:note
@@ -343,9 +340,7 @@ map 13 &voice14:note
 map 14 &voice15:note
 map 15 &voice16:note
 mapEnd int
-swap
-store
-push velocity
+store note
 push voice
 mapBegin int
 map 0 &voice1:velocity
@@ -365,8 +360,7 @@ map 13 &voice14:velocity
 map 14 &voice15:velocity
 map 15 &voice16:velocity
 mapEnd int
-swap
-store
+store velocity
 functionEnd
 constants polyphony
 ; @pos 157 76

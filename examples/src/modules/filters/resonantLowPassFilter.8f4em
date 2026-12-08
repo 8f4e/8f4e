@@ -26,8 +26,7 @@ mul
 add
 store &out
 
-; Keep band's destination 
-; and old value below high.
+; Keep the previous band value below high.
 push band
 
 ; high = input - low - damping * band

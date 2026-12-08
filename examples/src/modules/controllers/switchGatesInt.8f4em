@@ -76,16 +76,13 @@ swap
 store
 
 else
-  ; Prepare out address
+  ; Set out to 0
+push 0
 push &out0
 push pointer
 push sizeof(out0)
 mul
 add
-
-  ; Set out to 0
-push 0
-swap
 store
 ifEnd
 loopEnd
