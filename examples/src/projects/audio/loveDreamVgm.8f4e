@@ -448,16 +448,14 @@ use outerEnv
 int& running &transport:running
 int phase
 int ticks
-local int nextPhase
 
 push *running
 if
 push &ticks
 call advanceClock phase 44100 SAMPLE_RATE
-localSet nextPhase
-store
 push &phase
-push nextPhase
+swap
+store
 store
 else
 push &ticks

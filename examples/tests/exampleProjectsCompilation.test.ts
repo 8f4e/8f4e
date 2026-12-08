@@ -15,8 +15,10 @@ const exampleProjects = [
 ] as const;
 
 const additionalProjects = [
+	'projects/audio/filterBank.8f4e',
 	'projects/audio/formantSynth.8f4e',
 	'projects/audio/keyboardController6OperatorFMSynth.8f4e',
+	'projects/audio/loveDreamVgm.8f4e',
 	'projects/audio/makeNoiseFunction.8f4e',
 	'projects/audio/minBLEP.8f4e',
 	'benchmarks/fmSynth.8f4e',

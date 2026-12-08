@@ -3,6 +3,8 @@
 The 8f4e toolchain ships a small standard library of reusable 8f4e functions.
 Standard library functions are included by source id, then called like ordinary functions.
 
+Stack operations [`dup`, `swap` and `over`](instructions/stack.md#dup) are native instructions and need no include.
+
 ## Include syntax
 
 Add an `includes` block near the top of the project, after the `8f4e/v1` header and before entries or other document blocks.
@@ -64,8 +66,6 @@ include std/memory/storeAt
 include std/memory/storeBitAt2D
 include std/memory/storeRGB
 include std/memory/wrapPointer
-include std/stack/dup
-include std/stack/swap
 include std/time/advanceClock
 includesEnd
 
@@ -129,59 +129,6 @@ even when the project renames or overrides a direct import.
 
 For example, `std/math/fastSigmoid` imports `std/math/softsign` in its source, so a project can include
 `std/math/fastSigmoid` on its own. The compiler reports missing dependencies and cycles at their declaration sites.
-
-## `std/stack/dup`
-
-Provides `dup`, which duplicates the top stack value.
-
-Available overloads:
-
-- `dup(int value) -> int int`
-- `dup(float value) -> float float`
-
-Examples:
-
-```8f4e
-includes
-include std/stack/dup
-includesEnd
-
-entry test
-module dupExamples
-push 42
-call dup
-; stack: 42, 42
-moduleEnd
-entryEnd
-```
-
-## `std/stack/swap`
-
-Provides `swap`, which exchanges the top two stack values.
-
-Available overloads:
-
-- `swap(int first, int second) -> int int`
-- `swap(int first, float second) -> float int`
-- `swap(float first, int second) -> int float`
-- `swap(float first, float second) -> float float`
-
-Examples:
-
-```8f4e
-includes
-include std/stack/swap
-includesEnd
-
-entry test
-module swapExamples
-push 1
-push 2.5
-call swap
-; stack: 2.5, 1
-moduleEnd
-entryEnd
-```
 
 ## `std/memory/wrapPointer`
 
@@ -1190,20 +1137,14 @@ float damping 1.0
 float s1
 float s2
 float out
-local float nextS1
-local float nextS2
-
 push &out
 call tptLowPass input g damping s1 s2
-localSet nextS2
-localSet nextS1
-store
-
-push &s1
-push nextS1
-store
 push &s2
-push nextS2
+swap
+store
+push &s1
+swap
+store
 store
 moduleEnd
 entryEnd

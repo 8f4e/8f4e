@@ -52,6 +52,7 @@ import shiftLeft from './shiftLeft';
 import shiftRight from './shiftRight';
 import shiftRightUnsigned from './shiftRightUnsigned';
 import sqrt from './sqrt';
+import stackShuffle from './stackShuffle';
 import store from './store';
 import storeBytes from './storeBytes';
 import sub from './sub';
@@ -107,6 +108,9 @@ const instructions = {
 	castToFloat,
 	castToFloat64,
 	drop,
+	dup: stackShuffle,
+	swap: stackShuffle,
+	over: stackShuffle,
 	clearStack,
 	abs,
 	equal,

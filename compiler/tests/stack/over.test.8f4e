@@ -1,0 +1,64 @@
+8f4e/v1
+
+note
+; @config testRuntime.enabled true
+noteEnd
+
+function divideByNonZero
+param int divisor
+push 24
+push divisor
+ensureNonZero
+push 5
+over
+div
+drop
+div
+functionEnd int
+
+function copyPointer
+param float64* pointer
+param int number
+push pointer
+push number
+over
+functionEnd float64* int float64*
+
+entry test
+module mixedScalars
+push 99
+push 1.0000000000000002f64
+push 3.25
+over
+assertEqual 1.0000000000000002f64
+assertEqual 3.25
+assertEqual 1.0000000000000002f64
+assertEqual 99
+
+call divideByNonZero 3
+assertEqual 8
+call divideByNonZero 0
+assertEqual 24
+moduleEnd
+
+module pointers
+int value
+float64 precise 1.0000000000000002f64
+
+push &value
+push 13
+over
+push 21
+store
+assertEqual 13
+load
+assertEqual 21
+
+call copyPointer &precise 7
+loadFloat
+assertEqual 1.0000000000000002f64
+assertEqual 7
+loadFloat
+assertEqual 1.0000000000000002f64
+moduleEnd
+entryEnd

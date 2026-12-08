@@ -1,6 +1,6 @@
 {
   "functionAst": {
-    "swap__float__float": {
+    "divideByNonZero__int": {
       "lines": [
         {
           "arguments": [
@@ -8,7 +8,7 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "swap",
+              "value": "divideByNonZero",
             },
           ],
           "instruction": "function",
@@ -19,30 +19,13 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "float",
+              "value": "int",
             },
             {
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "first",
-            },
-          ],
-          "instruction": "param",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "float",
-            },
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "second",
+              "value": "divisor",
             },
           ],
           "instruction": "param",
@@ -50,10 +33,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "second",
+              "isInteger": true,
+              "type": "literal",
+              "value": 24,
             },
           ],
           "instruction": "push",
@@ -64,10 +46,26 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "first",
+              "value": "divisor",
             },
           ],
           "instruction": "push",
+        },
+        {
+          "arguments": [],
+          "instruction": "ensureNonZero",
+        },
+        {
+          "arguments": [],
+          "instruction": "dup",
+        },
+        {
+          "arguments": [],
+          "instruction": "drop",
+        },
+        {
+          "arguments": [],
+          "instruction": "div",
         },
         {
           "arguments": [
@@ -75,22 +73,16 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "float",
-            },
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "float",
+              "value": "int",
             },
           ],
           "instruction": "functionEnd",
         },
       ],
-      "name": "swap",
+      "name": "divideByNonZero",
       "type": "function",
     },
-    "swap__float__int": {
+    "duplicateBytePointer__int8u_p": {
       "lines": [
         {
           "arguments": [
@@ -98,7 +90,7 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "swap",
+              "value": "duplicateBytePointer",
             },
           ],
           "instruction": "function",
@@ -109,30 +101,13 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "float",
+              "value": "int8u*",
             },
             {
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "first",
-            },
-          ],
-          "instruction": "param",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "int",
-            },
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "second",
+              "value": "value",
             },
           ],
           "instruction": "param",
@@ -143,10 +118,14 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "second",
+              "value": "value",
             },
           ],
           "instruction": "push",
+        },
+        {
+          "arguments": [],
+          "instruction": "dup",
         },
         {
           "arguments": [
@@ -154,294 +133,56 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "first",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "int",
+              "value": "int8u*",
             },
             {
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "float",
+              "value": "int8u*",
             },
           ],
           "instruction": "functionEnd",
         },
       ],
-      "name": "swap",
-      "type": "function",
-    },
-    "swap__int__float": {
-      "lines": [
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "swap",
-            },
-          ],
-          "instruction": "function",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "int",
-            },
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "first",
-            },
-          ],
-          "instruction": "param",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "float",
-            },
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "second",
-            },
-          ],
-          "instruction": "param",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "second",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "first",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "float",
-            },
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "int",
-            },
-          ],
-          "instruction": "functionEnd",
-        },
-      ],
-      "name": "swap",
-      "type": "function",
-    },
-    "swap__int__int": {
-      "lines": [
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "swap",
-            },
-          ],
-          "instruction": "function",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "int",
-            },
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "first",
-            },
-          ],
-          "instruction": "param",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "int",
-            },
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "second",
-            },
-          ],
-          "instruction": "param",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "second",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "first",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "int",
-            },
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "int",
-            },
-          ],
-          "instruction": "functionEnd",
-        },
-      ],
-      "name": "swap",
+      "name": "duplicateBytePointer",
       "type": "function",
     },
   },
   "functionOverview": {
-    "swap__float__float": {
-      "id": "swap__float__float",
+    "divideByNonZero__int": {
+      "id": "divideByNonZero__int",
       "signature": {
         "parameters": [
           {
-            "name": "first",
-            "type": "float",
-          },
-          {
-            "name": "second",
-            "type": "float",
-          },
-        ],
-        "returns": [
-          "float",
-          "float",
-        ],
-      },
-    },
-    "swap__float__int": {
-      "id": "swap__float__int",
-      "signature": {
-        "parameters": [
-          {
-            "name": "first",
-            "type": "float",
-          },
-          {
-            "name": "second",
+            "name": "divisor",
             "type": "int",
           },
         ],
         "returns": [
-          "int",
-          "float",
-        ],
-      },
-    },
-    "swap__int__float": {
-      "id": "swap__int__float",
-      "signature": {
-        "parameters": [
-          {
-            "name": "first",
-            "type": "int",
-          },
-          {
-            "name": "second",
-            "type": "float",
-          },
-        ],
-        "returns": [
-          "float",
           "int",
         ],
       },
     },
-    "swap__int__int": {
-      "id": "swap__int__int",
+    "duplicateBytePointer__int8u_p": {
+      "id": "duplicateBytePointer__int8u_p",
       "signature": {
         "parameters": [
           {
-            "name": "first",
-            "type": "int",
-          },
-          {
-            "name": "second",
-            "type": "int",
+            "name": "value",
+            "type": "int8u*",
           },
         ],
         "returns": [
-          "int",
-          "int",
+          "int8u*",
+          "int8u*",
         ],
       },
     },
   },
   "moduleAst": {
-    "swapAssertions": {
-      "id": "swapAssertions",
+    "pointers": {
+      "id": "pointers",
       "lines": [
         {
           "arguments": [
@@ -449,7 +190,234 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "swapAssertions",
+              "value": "pointers",
+            },
+          ],
+          "instruction": "module",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "value",
+            },
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 17,
+            },
+          ],
+          "instruction": "int",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "bytes",
+            },
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 1,
+            },
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 200,
+            },
+          ],
+          "instruction": "int8u[]",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "cursor",
+            },
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "bytes",
+              "type": "identifier",
+              "value": "&bytes",
+            },
+          ],
+          "instruction": "int8u*",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "value",
+              "type": "identifier",
+              "value": "&value",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [],
+          "instruction": "dup",
+        },
+        {
+          "arguments": [],
+          "instruction": "load",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 17,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 23,
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [],
+          "instruction": "store",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "value",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 23,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "duplicateBytePointer",
+            },
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "bytes",
+              "type": "identifier",
+              "value": "&bytes",
+            },
+          ],
+          "instruction": "call",
+        },
+        {
+          "arguments": [],
+          "instruction": "load8u",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 200,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [],
+          "instruction": "load8u",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 200,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "cursor",
+              "type": "identifier",
+              "value": "&cursor",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [],
+          "instruction": "dup",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "cursor",
+              "type": "identifier",
+              "value": "&cursor",
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "cursor",
+              "type": "identifier",
+              "value": "&cursor",
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [],
+          "instruction": "moduleEnd",
+        },
+      ],
+      "type": "module",
+    },
+    "scalarValues": {
+      "id": "scalarValues",
+      "lines": [
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "scalarValues",
             },
           ],
           "instruction": "module",
@@ -459,7 +427,7 @@
             {
               "isInteger": true,
               "type": "literal",
-              "value": 1,
+              "value": 99,
             },
           ],
           "instruction": "push",
@@ -469,10 +437,158 @@
             {
               "isInteger": true,
               "type": "literal",
-              "value": 2,
+              "value": -7,
             },
           ],
           "instruction": "push",
+        },
+        {
+          "arguments": [],
+          "instruction": "dup",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": -7,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": -7,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 99,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": false,
+              "type": "literal",
+              "value": 1.25,
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [],
+          "instruction": "dup",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": false,
+              "type": "literal",
+              "value": 1.25,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": false,
+              "type": "literal",
+              "value": 1.25,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "isFloat64": true,
+              "isInteger": false,
+              "type": "literal",
+              "value": 1.0000000000000002,
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [],
+          "instruction": "dup",
+        },
+        {
+          "arguments": [
+            {
+              "isFloat64": true,
+              "isInteger": false,
+              "type": "literal",
+              "value": 1.0000000000000002,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "isFloat64": true,
+              "isInteger": false,
+              "type": "literal",
+              "value": 1.0000000000000002,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "type": "string_literal",
+              "value": "AZ",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [],
+          "instruction": "dup",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 90,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 90,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 65,
+            },
+          ],
+          "instruction": "assertEqual",
         },
         {
           "arguments": [
@@ -480,50 +596,25 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "swap",
+              "value": "divideByNonZero",
             },
-          ],
-          "instruction": "call",
-        },
-        {
-          "arguments": [
-            {
-              "isInteger": true,
-              "type": "literal",
-              "value": 1,
-            },
-          ],
-          "instruction": "assertEqual",
-        },
-        {
-          "arguments": [
-            {
-              "isInteger": true,
-              "type": "literal",
-              "value": 2,
-            },
-          ],
-          "instruction": "assertEqual",
-        },
-        {
-          "arguments": [
             {
               "isInteger": true,
               "type": "literal",
               "value": 3,
             },
           ],
-          "instruction": "push",
+          "instruction": "call",
         },
         {
           "arguments": [
             {
-              "isInteger": false,
+              "isInteger": true,
               "type": "literal",
-              "value": 4.5,
+              "value": 8,
             },
           ],
-          "instruction": "push",
+          "instruction": "assertEqual",
         },
         {
           "arguments": [
@@ -531,7 +622,12 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "swap",
+              "value": "divideByNonZero",
+            },
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 0,
             },
           ],
           "instruction": "call",
@@ -541,119 +637,7 @@
             {
               "isInteger": true,
               "type": "literal",
-              "value": 3,
-            },
-          ],
-          "instruction": "assertEqual",
-        },
-        {
-          "arguments": [
-            {
-              "isInteger": false,
-              "type": "literal",
-              "value": 4.5,
-            },
-          ],
-          "instruction": "assertEqual",
-        },
-        {
-          "arguments": [
-            {
-              "isInteger": false,
-              "type": "literal",
-              "value": 5.5,
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "isInteger": true,
-              "type": "literal",
-              "value": 6,
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "swap",
-            },
-          ],
-          "instruction": "call",
-        },
-        {
-          "arguments": [
-            {
-              "isInteger": false,
-              "type": "literal",
-              "value": 5.5,
-            },
-          ],
-          "instruction": "assertEqual",
-        },
-        {
-          "arguments": [
-            {
-              "isInteger": true,
-              "type": "literal",
-              "value": 6,
-            },
-          ],
-          "instruction": "assertEqual",
-        },
-        {
-          "arguments": [
-            {
-              "isInteger": false,
-              "type": "literal",
-              "value": 7.25,
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "isInteger": false,
-              "type": "literal",
-              "value": 8.75,
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "swap",
-            },
-          ],
-          "instruction": "call",
-        },
-        {
-          "arguments": [
-            {
-              "isInteger": false,
-              "type": "literal",
-              "value": 7.25,
-            },
-          ],
-          "instruction": "assertEqual",
-        },
-        {
-          "arguments": [
-            {
-              "isInteger": false,
-              "type": "literal",
-              "value": 8.75,
+              "value": 24,
             },
           ],
           "instruction": "assertEqual",
@@ -667,21 +651,70 @@
     },
   },
   "moduleMemory": {
-    "swapAssertions": {
+    "pointers": {
+      "memory": {
+        "bytes": {
+          "allocationUnitAddress": 2,
+          "allocationUnitCount": 1,
+          "byteAddress": 8,
+          "default": {
+            "0": 200,
+          },
+          "elementWordSize": 1,
+          "hasExplicitDefault": true,
+          "id": 1,
+          "isInteger": true,
+          "isUnsigned": true,
+          "numberOfElements": 1,
+          "pointerDepth": 0,
+          "type": "int8u",
+        },
+        "cursor": {
+          "allocationUnitAddress": 3,
+          "allocationUnitCount": 1,
+          "byteAddress": 12,
+          "default": 8,
+          "elementWordSize": 4,
+          "hasExplicitDefault": true,
+          "id": 2,
+          "isInteger": true,
+          "isUnsigned": false,
+          "numberOfElements": 1,
+          "pointeeBaseType": "int8u",
+          "pointeeElementCount": 1,
+          "pointerDepth": 1,
+          "type": "int8u*",
+        },
+        "value": {
+          "allocationUnitAddress": 1,
+          "allocationUnitCount": 1,
+          "byteAddress": 4,
+          "default": 17,
+          "elementWordSize": 4,
+          "hasExplicitDefault": true,
+          "id": 0,
+          "isInteger": true,
+          "isUnsigned": false,
+          "numberOfElements": 1,
+          "pointerDepth": 0,
+          "type": "int",
+        },
+      },
+    },
+    "scalarValues": {
       "memory": {},
     },
   },
   "overview": {
     "compiledFunctions": [
-      "swap__float__float",
-      "swap__float__int",
-      "swap__int__float",
-      "swap__int__int",
+      "divideByNonZero__int",
+      "duplicateBytePointer__int8u_p",
     ],
     "compiledModules": [
-      "swapAssertions",
+      "pointers",
+      "scalarValues",
     ],
-    "requiredMemoryBytes": 4,
+    "requiredMemoryBytes": 16,
     "wasmExports": [
       "initDefaults",
       "main",
