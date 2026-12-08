@@ -6391,5 +6391,41 @@
 				}
 			}
 		}
+	},
+	{
+		"commit": "5ff1b5cecb47467fd8b16a18be182561e36801a4",
+		"recordedAt": "2026-12-08T10:24:28.219Z",
+		"coverage": {
+			"documented": 6,
+			"total": 261,
+			"percentage": 2.3,
+			"byKind": {
+				"type": {
+					"documented": 0,
+					"total": 22,
+					"percentage": 0
+				},
+				"variable": {
+					"documented": 0,
+					"total": 20,
+					"percentage": 0
+				},
+				"function": {
+					"documented": 6,
+					"total": 65,
+					"percentage": 9.2
+				},
+				"property-signature": {
+					"documented": 0,
+					"total": 144,
+					"percentage": 0
+				},
+				"class-method": {
+					"documented": 0,
+					"total": 10,
+					"percentage": 0
+				}
+			}
+		}
 	}
 ]

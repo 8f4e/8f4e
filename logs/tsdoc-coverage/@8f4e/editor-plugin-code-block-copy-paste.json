@@ -1618,5 +1618,26 @@
 				}
 			}
 		}
+	},
+	{
+		"commit": "5ff1b5cecb47467fd8b16a18be182561e36801a4",
+		"recordedAt": "2026-12-08T10:24:28.219Z",
+		"coverage": {
+			"documented": 0,
+			"total": 8,
+			"percentage": 0,
+			"byKind": {
+				"function": {
+					"documented": 0,
+					"total": 3,
+					"percentage": 0
+				},
+				"property-signature": {
+					"documented": 0,
+					"total": 5,
+					"percentage": 0
+				}
+			}
+		}
 	}
 ]
