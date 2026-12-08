@@ -91,7 +91,7 @@ function resolveProducedStackItemNonZero(
 }
 
 function resolveStackProducedItem(consumed: Stack, spec: StackProducedItemSpec): StackItem {
-	if (spec.kind === 'copy') return { ...consumed[spec.inputIndex] };
+	if (spec.kind === 'copy') return consumed[spec.inputIndex];
 
 	const input = consumed[spec.inputIndex ?? 0];
 

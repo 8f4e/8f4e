@@ -21,7 +21,7 @@ describe('structural stack metadata', () => {
 		{ instruction: 'dup', operands: [address], order: [0, 0] },
 		{ instruction: 'swap', operands: [number, address], order: [1, 0] },
 		{ instruction: 'over', operands: [address, number], order: [0, 1, 0] },
-	] as const)('preserves complete value and pointer facts through $instruction', ({ instruction, operands, order }) => {
+	] as const)('reuses immutable value and pointer facts through $instruction', ({ instruction, operands, order }) => {
 		const context = createStackAnalyzerTestContext();
 		const previous: StackItem = { kind: 'value', valueType: 'int', knownValue: 0, isNonZero: false };
 		context.stack.push(previous, ...operands);
@@ -34,5 +34,9 @@ describe('structural stack metadata', () => {
 		expect(facts.stackAnalysis.producedStackItems).toEqual(produced);
 		expect(facts.stackAnalysis.stackBefore).toEqual([previous, ...operands]);
 		expect(context.stack).toEqual([previous, ...produced]);
+		for (const [index, operand] of produced.entries()) {
+			expect(facts.stackAnalysis.producedStackItems[index]).toBe(operand);
+			expect(context.stack[index + 1]).toBe(operand);
+		}
 	});
 });
