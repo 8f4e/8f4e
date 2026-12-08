@@ -1,0 +1,2875 @@
+8f4e/v1
+
+constants env
+; @pos 0 0
+const SAMPLE_RATE 48000
+const AUDIO_BUFFER_SIZE 128
+constantsEnd
+
+constants assets
+; @pos 80 -81
+const VGM_SIZE 136251
+constantsEnd
+
+note audio
+; @pos 224 -60
+; @config audioRuntime.enabled true
+; @config audioRuntime.sampleRate 48000
+; @config audioRuntime.audioOutBufferLAddress audioout:left
+; @config audioRuntime.audioOutBufferRAddress audioout:right
+; @config export.fileName loveDreamVgm
+noteEnd
+
+note music
+; @pos 304 -95
+; Love Dream (Maniac Ending), Thunder Force IV.
+; Music by Toshiharu Yamanishi, 1992.
+; The VGM is loaded as bytes and interpreted in 8f4e.
+; Register writes feed the YM2612 and PSG groups.
+; The clock converts VGM's 44100 ticks/sec to the audio rate.
+; Open vgmPlayer to follow the command and timing flow.
+; FM synthesis is approximate; this is a playable demonstration.
+; @load bin.vgm https://static.8f4e.com/assets/vgz/love-dream.vgm
+; @size bin.vgm VGM_SIZE
+noteEnd
+
+function buffer
+; @pos 80 -45
+#export buffer
+use env
+loop AUDIO_BUFFER_SIZE
+call main
+loopEnd
+functionEnd
+
+entry main
+module playback
+; @pos 80 -20
+int playing 1
+; @switch &playing
+int restart
+; @button &restart
+float& seconds &vgmPlayer:seconds
+; @watch *seconds
+int& ended &vgmPlayer:ended
+; @watch *ended
+moduleEnd
+
+module vgmData
+; @pos 80 0
+; @home left
+use assets
+int8u[] bytes VGM_SIZE
+; @bind bin.vgm &bytes
+moduleEnd
+
+group vgmPlayer
+; @pos 144 0
+expose data &inputs:data
+expose playing &inputs:playing
+expose restart &inputs:restart
+expose ymWrites &inputs:ymWrites
+expose psgWrites &inputs:psgWrites
+expose ymClock &header:ymClock
+expose psgClock &header:psgClock
+expose cursor &playhead:cursor
+expose ended &transport:ended
+expose seconds &position:seconds
+init &data &vgmData:bytes
+init &playing &playback:playing
+init &restart &playback:restart
+init &ymWrites &ym2612:writes
+init &psgWrites &psg:writes
+pass env outerEnv
+pass assets
+pass writeYm2612
+pass writePsg
+
+includes
+; @pos -100 -18
+include std/memory/loadAt
+includesEnd
+
+function readU32
+; @pos -100 0
+#impure
+param int8u* data
+param int offset
+
+call loadAt data offset
+push data
+push offset
+add 1
+call loadAt
+shiftLeft 8
+or
+push data
+push offset
+add 2
+call loadAt
+shiftLeft 16
+or
+push data
+push offset
+add 3
+call loadAt
+shiftLeft 24
+or
+functionEnd int
+
+function nextByte
+; @pos -100 40
+#impure
+param int8u* data
+param int* cursor
+
+call loadAt data *cursor
+push cursor
+push *cursor
+add 1
+store
+functionEnd int
+
+function readCommands
+; @pos -100 66
+#impure
+use assets
+param int* remaining
+param int* ended
+
+loop VGM_SIZE
+call command
+push remaining
+load
+push 0
+greaterThan
+push ended
+load
+or
+if
+return
+ifEnd
+loopEnd
+functionEnd
+
+entry command
+module opcode
+; @pos 0 100
+int8u** data &inputs:data
+int out
+int& cursor &playhead:cursor
+
+push &out
+call nextByte *data cursor
+store
+moduleEnd
+
+module ymWrite
+; @pos 64 100
+int& opcode &opcode:out
+int8u** data &inputs:data
+int*& writes &inputs:ymWrites
+int& cursor &playhead:cursor
+
+push *opcode
+push 0x52
+equal
+push *opcode
+push 0x53
+equal
+or
+if
+push *writes
+call nextByte *data cursor
+push *opcode
+sub 0x52
+shiftLeft 8
+or
+call nextByte *data cursor
+call writeYm2612
+ifEnd
+moduleEnd
+
+module psgWrite
+; @pos 64 140
+int& opcode &opcode:out
+int8u** data &inputs:data
+int*& writes &inputs:psgWrites
+int& cursor &playhead:cursor
+
+push *opcode
+push 0x50
+equal
+if
+push *writes
+call nextByte *data cursor
+call writePsg
+ifEnd
+moduleEnd
+
+module stereoByte
+; @pos 64 170
+; This Genesis track writes FF: all Game Gear routes enabled.
+int& opcode &opcode:out
+int8u** data &inputs:data
+int out 0xff
+int& cursor &playhead:cursor
+
+push *opcode
+push 0x4f
+equal
+if
+push &out
+call nextByte *data cursor
+store
+ifEnd
+moduleEnd
+
+module sampleWait
+; @pos 152 100
+int& opcode &opcode:out
+int8u** data &inputs:data
+int& remaining &waitCounter:remaining
+int& cursor &playhead:cursor
+
+push *opcode
+push 0x61
+equal
+if
+push remaining
+call nextByte *data cursor
+call nextByte *data cursor
+shiftLeft 8
+or
+store
+ifEnd
+moduleEnd
+
+module frameWait
+; @pos 152 130
+int& opcode &opcode:out
+int& remaining &waitCounter:remaining
+
+push *opcode
+push 0x62
+equal
+if
+push remaining
+push 735
+store
+ifEnd
+push *opcode
+push 0x63
+equal
+if
+push remaining
+push 882
+store
+ifEnd
+moduleEnd
+
+module shortWait
+; @pos 152 166
+int& opcode &opcode:out
+int& remaining &waitCounter:remaining
+
+push *opcode
+push 0x70
+greaterOrEqual
+push *opcode
+push 0x7f
+lessOrEqual
+and
+if
+push remaining
+push *opcode
+and 15
+add 1
+store
+ifEnd
+moduleEnd
+
+module endOfData
+; @pos 232 100
+int& opcode &opcode:out
+int& loopPoint &header:loopPoint
+int& cursor &playhead:cursor
+int& ended &transport:ended
+
+push *opcode
+push 0x66
+equal
+if
+push *loopPoint
+if
+push cursor
+push *loopPoint
+store
+else
+push ended
+push 1
+store
+ifEnd
+ifEnd
+moduleEnd
+entryEnd
+
+entry main
+module inputs
+; @pos 0 0
+; @home left
+int8u* data
+int* playing
+int* restart
+int* ymWrites
+int* psgWrites
+moduleEnd
+
+module playhead
+; @pos 0 20
+int cursor 64 ; @watch
+moduleEnd
+
+module header
+; @pos 64 0
+; Wait for @bind to populate the buffer, then read the header.
+int8u** data &inputs:data
+int ready
+int start 64
+int loopPoint
+int ymClock
+int psgClock
+int& cursor &playhead:cursor
+
+push ready
+equalToZero
+push *data
+load8u
+notZero
+and
+if
+push &start
+call readU32 *data 0x34
+if
+call readU32 *data 0x34
+add 0x34
+else
+push 0x40
+ifEnd int
+store
+push cursor
+push start
+store
+push &loopPoint
+call readU32 *data 0x1c
+if
+call readU32 *data 0x1c
+add 0x1c
+else
+push 0
+ifEnd int
+store
+push &ymClock
+call readU32 *data 0x2c
+store
+push &psgClock
+call readU32 *data 0x0c
+store
+push &ready
+push 1
+store
+ifEnd
+moduleEnd
+
+module transport
+; @pos 144 0
+int*& playing &inputs:playing
+int*& restart &inputs:restart
+int& ready &header:ready
+int& start &header:start
+int previousRestart
+int ended ; @watch
+int running
+int& cursor &playhead:cursor
+int& remaining &waitCounter:remaining
+int& clockPhase &vgmClock:phase
+int& clockTicks &vgmClock:ticks
+int& elapsed &waitCounter:elapsed
+
+push **restart
+push previousRestart
+equalToZero
+and
+if
+push cursor
+push *start
+store
+push &ended
+push 0
+store
+push remaining
+push 0
+store
+push clockPhase
+push 0
+store
+push clockTicks
+push 0
+store
+push elapsed
+push 0
+store
+ifEnd
+push &previousRestart
+push **restart
+store
+push &running
+push **playing
+push *ready
+and
+push ended
+equalToZero
+and
+store
+moduleEnd
+
+module waitCounter
+; @pos 212 0
+int& running &transport:running
+int& ticks &vgmClock:ticks
+int remaining
+int elapsed
+
+push *running
+if
+push &remaining
+push remaining
+sub *ticks
+store
+push &elapsed
+push elapsed
+add *ticks
+store
+ifEnd
+moduleEnd
+
+module scheduler
+; @pos 276 0
+int& running &transport:running
+int& remaining &waitCounter:remaining
+int& ended &transport:ended
+
+push *running
+push *remaining
+push 0
+lessOrEqual
+and
+if
+call readCommands remaining ended
+ifEnd
+moduleEnd
+
+module vgmClock
+; @pos 344 0
+; Integer phase keeps the 44100 Hz timeline exact at any rate.
+use outerEnv
+int& running &transport:running
+int phase
+int ticks
+
+push *running
+if
+push &phase
+push phase
+add 44100
+store
+push &ticks
+push phase
+div SAMPLE_RATE
+store
+push &phase
+push phase
+remainder SAMPLE_RATE
+store
+else
+push &ticks
+push 0
+store
+ifEnd
+moduleEnd
+
+module position
+; @pos 344 48
+int& elapsed &waitCounter:elapsed
+float seconds ; @watch
+
+push &seconds
+push *elapsed
+castToFloat
+div 44100.0
+store
+moduleEnd
+entryEnd
+groupEnd
+
+module chipClocks
+; @pos 204 0
+int& ymClock &vgmPlayer:ymClock
+int& psgClock &vgmPlayer:psgClock
+int& ymTarget &ym2612:clock
+int& psgTarget &psg:clock
+
+push ymTarget
+push *ymClock
+store
+push psgTarget
+push *psgClock
+store
+moduleEnd
+entryEnd
+
+
+
+constants ym2612Registers
+; @pos 0 -95
+; Native addresses; bank 1 adds BANK1 to the register.
+const BANK1 0x100
+const REGISTER_COUNT 512
+const CHANNELS 6
+const OPERATORS 4
+const WRITE_READ_INDEX 0
+const WRITE_WRITE_INDEX 1
+const WRITE_DATA_INDEX 2
+const WRITE_CAPACITY 1024
+const WRITE_WORDS WRITE_CAPACITY+WRITE_DATA_INDEX
+const LFO 0x22
+const TIMER_A_HIGH 0x24
+const TIMER_A_LOW 0x25
+const TIMER_B 0x26
+const MODE_TIMERS 0x27
+const KEY_ON 0x28
+const DAC_DATA 0x2a
+const DAC_ENABLE 0x2b
+const MULT_DETUNE 0x30
+const TOTAL_LEVEL 0x40
+const RATE_ATTACK 0x50
+const AM_DECAY 0x60
+const SUSTAIN_RATE 0x70
+const SUSTAIN_RELEASE 0x80
+const SSG_EG 0x90
+const FNUM_LOW 0xa0
+const FNUM_HIGH 0xa4
+const SPECIAL_FNUM_LOW 0xa8
+const SPECIAL_FNUM_HIGH 0xac
+const ALGORITHM_FEEDBACK 0xb0
+const PANNING_MODULATION 0xb4
+const S1 0
+const S2 8
+const S3 4
+const S4 12
+const ALL_OPERATORS 0xf0
+const LEFT 0x80
+const RIGHT 0x40
+constantsEnd
+
+includes
+; @pos 80 -67
+include std/memory/loadAt
+include std/memory/storeAt
+includesEnd
+
+function ym2612ChannelAddress
+; @pos 144 -50
+; Combine a register family/slot with a channel number 0..5.
+use ym2612Registers
+param int channel
+param int register
+
+push channel
+div 3
+mul BANK1
+push channel
+remainder 3
+add
+add register
+functionEnd int
+
+function writeYm2612
+; @pos 144 -95
+#impure
+; Queue one ordered write for the next audio sample.
+; The bus holds at most 1023 pending writes.
+; Address: bank*256 + native register, 0..511.
+; Caller supplies address 0..511 and value 0..255.
+use ym2612Registers
+param int* writes
+param int address
+param int value
+local int cursor
+; @hide
+
+call loadAt writes WRITE_WRITE_INDEX
+localSet cursor
+push writes
+push cursor
+add WRITE_DATA_INDEX
+push address
+shiftLeft 8
+push value
+or
+call storeAt
+push writes
+push WRITE_WRITE_INDEX
+push cursor
+add 1
+remainder WRITE_CAPACITY
+call storeAt
+functionEnd
+
+entry main
+group ym2612
+; @pos 264 0
+; Six-channel FM with native register addressing.
+; Submit writes with writeYm2612; registers is the shadow.
+expose registers &registerState:bytes
+expose writes &registerBus:writes
+expose clock &registerState:clock
+expose outL &output:left
+expose outR &output:right
+pass env outerEnv
+pass ym2612Registers
+
+note interface
+; @pos 0 -45
+; The register shadow has 512 bytes: two 256-byte banks.
+; Use BANK1+register for channels 4..6.
+; Operator slots are S1=0, S2=8, S3=4, S4=12.
+; Channel offsets within a bank are 0, 1 and 2.
+; For example, BANK1+TOTAL_LEVEL+S2+1 is channel 5 op 2.
+; Queue writes through writeYm2612 to preserve order.
+; Direct shadow edits do not perform command side effects.
+; Key-on and frequency latches are updated by queued writes.
+; A repeated key-on keeps an already-on operator running.
+noteEnd
+
+note implementation
+; @pos 88 -45
+; Implemented: normal FM frequency, MULT, TL, AR, DR,
+; SR, SL, RR, key-on per operator, all eight algorithms,
+; feedback, detune, pitch LFO and left/right enables.
+; Oscillators, envelope timing and feedback are approximate.
+; Other registers are retained in the shadow for inspection.
+; Rate scaling, amplitude LFO, SSG-EG, timers/CSM, channel 3
+; special synthesis, PCM and DAC distortion are not modeled.
+; The clock input defaults to the NTSC Genesis clock.
+noteEnd
+
+includes
+; @pos -110 -18
+include std/memory/loadAt
+include std/memory/storeAt
+includesEnd
+
+function processWrites
+; @pos -110 0
+#impure
+; Dispatch each write through the visible applyWrite entry.
+use ym2612Registers
+param int* writes
+param int* command
+local int cursor
+; @hide
+
+loop WRITE_CAPACITY
+call loadAt writes WRITE_READ_INDEX
+localSet cursor
+push cursor
+call loadAt writes WRITE_WRITE_INDEX
+equal
+if
+return
+ifEnd
+push command
+push writes
+push cursor
+add WRITE_DATA_INDEX
+call loadAt
+store
+push writes
+push WRITE_READ_INDEX
+push cursor
+add 1
+remainder WRITE_CAPACITY
+call storeAt
+call applyWrite
+loopEnd
+functionEnd
+
+entry applyWrite
+module commandDecoder
+; @pos 0 125
+; Split one packed write into address and value wires.
+int& in &registerBus:command
+int address
+int value
+
+push &address
+push *in
+shiftRightUnsigned 8
+store
+push &value
+push *in
+and 0xff
+store
+moduleEnd
+
+module registerStore
+; @pos 80 125
+; Record the last byte written at each native address.
+int& address &commandDecoder:address
+int& value &commandDecoder:value
+int8u& bytes &registerState:bytes
+
+call storeAt bytes *address *value
+moduleEnd
+
+module frequencyLatch
+; @pos 160 125
+; All channels share a high latch; a low write commits pitch.
+use ym2612Registers
+int& address &commandDecoder:address
+int& value &commandDecoder:value
+int high
+int[] out CHANNELS
+local int register
+
+push *address
+and 0xff
+localSet register
+push register
+push FNUM_HIGH
+greaterOrEqual
+push register
+push FNUM_HIGH+2
+lessOrEqual
+and
+if
+push &high
+push *value
+and 0x3f
+store
+ifEnd
+push register
+push FNUM_LOW
+greaterOrEqual
+push register
+push FNUM_LOW+2
+lessOrEqual
+and
+if
+push &out
+push *address
+shiftRightUnsigned 8
+mul 3
+push register
+sub FNUM_LOW
+add
+push high
+shiftLeft 8
+or *value
+call storeAt
+ifEnd
+moduleEnd
+
+module keyOn
+; @pos 240 125
+; Each operator keeps its gate and transition counter.
+use ym2612Registers
+int& address &commandDecoder:address
+int& value &commandDecoder:value
+int[] events CHANNELS*OPERATORS
+local int channel
+local int index
+local int previous
+local int gate
+
+push *address
+push KEY_ON
+equal
+if
+push *value
+and 3
+localSet channel
+push channel
+push 3
+notEqual
+if
+push *value
+and 4
+if
+push channel
+add 3
+localSet channel
+ifEnd
+loop OPERATORS
+push channel
+mul OPERATORS
+loopIndex
+add
+localSet index
+call loadAt &events index
+localSet previous
+push *value
+shiftRightUnsigned 4
+loopIndex
+shiftRightUnsigned
+and 1
+localSet gate
+push previous
+and 1
+push gate
+notEqual
+if
+push &events
+push index
+push previous
+add 2
+and 0x7ffffffe
+or gate
+call storeAt
+ifEnd
+loopEnd
+ifEnd
+ifEnd
+moduleEnd
+entryEnd
+
+template ym2612RegisterVoice
+template ym2612Envelope
+includes
+; @pos -100 -18
+include std/math/exp2
+include std/math/moveTowards
+include std/memory/loadAt
+includesEnd
+
+function envelopeRateStep
+; @pos -100 0
+; Approximate OPN rate law in attenuation units/sample.
+; Two raw rate steps double the envelope speed.
+; Zero holds attack, decay, or sustain indefinitely.
+use outerEnv
+param int rate
+; @hide
+
+push rate
+if
+push rate
+castToFloat
+div 2.0
+sub 10.0
+call exp2
+mul 1024.0
+push SAMPLE_RATE
+castToFloat
+div
+else
+push 0.0
+ifEnd float
+functionEnd float
+
+entry main
+module envelopeSettings
+; @pos 0 0
+; @home left
+; A live AR, DR, SR, SL, RR, TL register record.
+int* in
+int attackRate
+int decayRate
+int sustainRate
+int sustainLevel
+int releaseRate
+int totalLevel
+
+push &attackRate
+call loadAt in 0
+store
+push &decayRate
+call loadAt in 1
+store
+push &sustainRate
+call loadAt in 2
+store
+push &sustainLevel
+call loadAt in 3
+store
+push &releaseRate
+call loadAt in 4
+store
+push &totalLevel
+call loadAt in 5
+store
+moduleEnd
+
+module envelopeStage
+; @pos 80 0
+; Trigger takes priority; note-off selects release.
+; Completed ramps advance on the following sample.
+int* trigger
+int* release
+float* value &envelopeRamp:out
+float* target &envelopeTarget:out
+int out 3
+
+push *trigger
+if
+push &out
+push 0
+store
+else
+push *release
+if
+push &out
+push 3
+store
+else
+push *value
+push *target
+equal
+push out
+push 2
+lessThan
+and
+if
+push &out
+push out
+add 1
+store
+ifEnd
+ifEnd
+ifEnd
+moduleEnd
+
+module envelopeRate
+; @pos 160 0
+; Choose the active raw rate; RR becomes an odd rate.
+int* stage &envelopeStage:out
+int* attack &envelopeSettings:attackRate
+int* decay &envelopeSettings:decayRate
+int* sustain &envelopeSettings:sustainRate
+int* release &envelopeSettings:releaseRate
+float out
+
+push &out
+push *stage
+equalToZero
+if
+push *attack
+else
+push *stage
+push 1
+equal
+if
+push *decay
+else
+push *stage
+push 2
+equal
+if
+push *sustain
+else
+push *release
+mul 2
+add 1
+ifEnd int
+ifEnd int
+ifEnd int
+call envelopeRateStep
+store
+moduleEnd
+
+module envelopeTarget
+; @pos 240 0
+; SL 0..14 is 0..42 dB; SL 15 means 93 dB.
+int* stage &envelopeStage:out
+int* sustainLevel &envelopeSettings:sustainLevel
+float out 1023.0
+
+push &out
+push *stage
+equalToZero
+if
+push 0.0
+else
+push *stage
+push 1
+equal
+if
+push *sustainLevel
+push 15
+equal
+if
+push 992.0
+else
+push *sustainLevel
+mul 32
+castToFloat
+ifEnd float
+else
+push 1023.0
+ifEnd float
+ifEnd float
+store
+moduleEnd
+
+module envelopeCurve
+; @pos 320 0
+; Fresh attacks start silent; other stages continue the ramp.
+; Attack falls exponentially in logarithmic attenuation.
+int** trigger &envelopeStage:trigger
+int* stage &envelopeStage:out
+int* attack &envelopeSettings:attackRate
+float* previous &envelopeRamp:out
+float* rate &envelopeRate:out
+float current 1023.0
+float step
+
+push &current
+push **trigger
+if
+push 1023.0
+else
+push *previous
+ifEnd float
+store
+push &step
+push *stage
+equalToZero
+if
+push *attack
+push 31
+equal
+if
+push 1023.0
+else
+push current
+add 1.0
+mul *rate
+div 16.0
+ifEnd float
+else
+push *rate
+ifEnd float
+store
+moduleEnd
+
+module envelopeRamp
+; @pos 400 0
+; Move toward the selected attenuation without overshoot.
+int* stage &envelopeStage:out
+float* current &envelopeCurve:current
+float* target &envelopeTarget:out
+float* step &envelopeCurve:step
+float out 1023.0
+
+push &out
+call moveTowards *current *target *step
+store
+push *stage
+equalToZero
+push out
+push 1.0
+lessOrEqual
+and
+if
+push &out
+push 0.0
+store
+ifEnd
+moduleEnd
+
+module envelopeGain
+; @pos 480 0
+; Internal units are 0.09375 dB; TL steps are 0.75 dB.
+; Convert logarithmic attenuation to linear amplitude.
+float* attenuation &envelopeRamp:out
+int* totalLevel &envelopeSettings:totalLevel
+float out
+
+push &out
+push *attenuation
+push 1023.0
+lessThan
+if
+push *attenuation
+mul 0.09375
+push *totalLevel
+castToFloat
+mul 0.75
+add
+div -6.020599913279624
+call exp2
+else
+push 0.0
+ifEnd float
+store
+moduleEnd
+entryEnd
+templateEnd
+
+
+template ym2612OperatorGate
+includes
+; @pos -80 -18
+include std/memory/loadAt
+includesEnd
+entry main
+module event
+; @pos 0 0
+; @home left
+; Select one operator's packed counter and gate.
+int* channel
+int** keyEvents
+int operator
+int out
+
+push &out
+push *keyEvents
+push *channel
+mul 4
+add operator
+call loadAt
+store
+moduleEnd
+module edge
+; @pos 80 0
+; Stable gate writes preserve the current envelope.
+int* in &event:out
+int previous
+int trigger
+int release
+
+push &trigger
+push *in
+and 1
+push *in
+push previous
+notEqual
+and
+store
+push &release
+push *in
+and 1
+equalToZero
+push *in
+push previous
+notEqual
+and
+store
+push &previous
+push *in
+store
+moduleEnd
+entryEnd
+templateEnd
+
+includes
+; @pos -110 -125
+include std/memory/loadAt
+include std/memory/storeAt
+include std/math/trig/sine
+include std/math/exp2
+includesEnd
+
+function readChannelRegister
+; @pos -110 -105
+#impure
+; A bank holds channels 0..2; the second bank holds 3..5.
+param int8u* registers
+param int channel
+param int address
+; @hide
+
+push registers
+push channel
+div 3
+mul 256
+add address
+push channel
+remainder 3
+add
+call loadAt
+functionEnd int
+
+function registerDetune
+; @pos -110 -70
+#impure
+; OPN detune is a small signed phase step before MULT.
+; The key code selects its octave and note-dependent size.
+param int keycode
+param int detune
+param float clockUnit
+param int* table
+local int magnitude
+local int sum
+; @hide
+
+push detune
+and 3
+localSet magnitude
+push magnitude
+if
+push keycode
+shiftRightUnsigned 2
+add 9
+push magnitude
+push 3
+equal
+push magnitude
+and 2
+or
+add
+localSet sum
+push table
+push sum
+and 1
+shiftLeft 2
+push keycode
+and 3
+or
+call loadAt
+push 9
+push sum
+shiftRightUnsigned 1
+sub
+shiftRightUnsigned
+castToFloat
+mul clockUnit
+push detune
+and 4
+if
+push -1.0
+else
+push 1.0
+ifEnd float
+mul
+else
+push 0.0
+ifEnd float
+functionEnd float
+
+function wrapRegisterPhase
+; @pos -110 5
+param float angle
+; @hide
+
+push angle
+push angle
+div 6.283185307179586
+round
+mul 6.283185307179586
+sub
+functionEnd float
+
+function registerOscillator
+; @pos -110 34
+#impure
+use outerEnv
+param float* phase
+param float frequency
+param int multiple
+param float phaseMod
+; @hide
+
+push phase
+push *phase
+push multiple
+if
+push multiple
+castToFloat
+else
+push 0.5
+ifEnd float
+mul frequency
+mul 6.283185307179586
+push SAMPLE_RATE
+castToFloat
+div
+add
+call wrapRegisterPhase
+store
+push *phase
+add phaseMod
+call wrapRegisterPhase
+call sine
+functionEnd float
+
+entry main
+module inputs
+; @pos 0 0
+; @home left
+; One channel from a shared YM2612 register file.
+int channel
+int8u* registers
+int* keyEvents
+int* frequencies
+int* clock
+float* lfo
+moduleEnd
+
+module pitchTables
+; @pos 80 -110
+; Raw PMS depths in cents and OPN detune/key-code tables.
+float[] pmsCents 8 0.0 3.4 6.7 10.0 14.0 20.0 40.0 80.0
+int[] detuneBase 8 16 17 19 20 22 24 27 29
+int[] noteCodes 16 0 0 0 0 0 0 0 1 2 3 3 3 3 3 3 3
+moduleEnd
+
+module frequency
+; @pos 80 -84
+; Packed BLOCK/FNUM with the caller-supplied chip clock.
+int& channel &inputs:channel
+int*& frequencies &inputs:frequencies
+int*& clock &inputs:clock
+float out
+int packed
+int keycode
+float clockUnit
+int& noteCodes &pitchTables:noteCodes
+
+push &packed
+call loadAt *frequencies *channel
+store
+push &clockUnit
+push **clock
+castToFloat
+div 150994944.0
+store
+push &out
+push packed
+and 0x7ff
+castToFloat
+mul clockUnit
+mul 0.5
+push 1
+push packed
+shiftRightUnsigned 11
+and 7
+shiftLeft
+castToFloat
+mul
+store
+push &keycode
+push packed
+shiftRightUnsigned 11
+and 7
+shiftLeft 2
+push noteCodes
+push packed
+shiftRightUnsigned 7
+and 15
+call loadAt
+or
+store
+moduleEnd
+
+module pitchModulation
+; @pos 160 -66
+; One shared chip LFO, with this channel's live PMS depth.
+float* frequency &frequency:out
+float** lfo &inputs:lfo
+int& channel &inputs:channel
+int8u** registers &inputs:registers
+float out
+float& pmsCents &pitchTables:pmsCents
+
+push &out
+push pmsCents
+call readChannelRegister *registers *channel 0xb4
+and 7
+mul 4
+add
+loadFloat
+mul **lfo
+div 1200.0
+call exp2
+mul *frequency
+store
+moduleEnd
+
+group gate1 use ym2612OperatorGate
+; @pos 80 0
+expose channel &event:channel
+expose keyEvents &event:keyEvents
+expose operator &event:operator
+expose trigger &edge:trigger
+expose release &edge:release
+init &channel &inputs:channel
+init &keyEvents &inputs:keyEvents
+init &operator 0
+groupEnd
+
+group gate2 use ym2612OperatorGate
+; @pos 80 160
+expose channel &event:channel
+expose keyEvents &event:keyEvents
+expose operator &event:operator
+expose trigger &edge:trigger
+expose release &edge:release
+init &channel &inputs:channel
+init &keyEvents &inputs:keyEvents
+init &operator 1
+groupEnd
+
+group gate3 use ym2612OperatorGate
+; @pos 80 80
+expose channel &event:channel
+expose keyEvents &event:keyEvents
+expose operator &event:operator
+expose trigger &edge:trigger
+expose release &edge:release
+init &channel &inputs:channel
+init &keyEvents &inputs:keyEvents
+init &operator 2
+groupEnd
+
+group gate4 use ym2612OperatorGate
+; @pos 80 240
+expose channel &event:channel
+expose keyEvents &event:keyEvents
+expose operator &event:operator
+expose trigger &edge:trigger
+expose release &edge:release
+init &channel &inputs:channel
+init &keyEvents &inputs:keyEvents
+init &operator 3
+groupEnd
+
+module channelSettings
+; @pos 160 -110
+; Algorithm, operator feedback, and stereo enables.
+int& channel &inputs:channel
+int8u** registers &inputs:registers
+int algorithm
+int feedback
+int pan
+
+push &algorithm
+call readChannelRegister *registers *channel 0xb0
+and 7
+store
+push &feedback
+call readChannelRegister *registers *channel 0xb0
+shiftRightUnsigned 3
+and 7
+store
+push &pan
+call readChannelRegister *registers *channel 0xb4
+store
+moduleEnd
+
+module operatorSettings1
+; @pos 160 0
+; Live operator 1: MULT/DT and AR, DR, SR, SL, RR, TL.
+int& channel &inputs:channel
+int8u** registers &inputs:registers
+int multiple
+int detune
+int[] envelope 6
+
+push &multiple
+call readChannelRegister *registers *channel 48
+and 15
+store
+push &detune
+call readChannelRegister *registers *channel 48
+shiftRightUnsigned 4
+and 7
+store
+push &envelope
+push 0
+call readChannelRegister *registers *channel 80
+and 31
+call storeAt
+push &envelope
+push 1
+call readChannelRegister *registers *channel 96
+and 31
+call storeAt
+push &envelope
+push 2
+call readChannelRegister *registers *channel 112
+and 31
+call storeAt
+push &envelope
+push 3
+call readChannelRegister *registers *channel 128
+shiftRightUnsigned 4
+and 15
+call storeAt
+push &envelope
+push 4
+call readChannelRegister *registers *channel 128
+and 15
+call storeAt
+push &envelope
+push 5
+call readChannelRegister *registers *channel 64
+and 127
+call storeAt
+moduleEnd
+
+module operatorSettings2
+; @pos 160 160
+; Live operator 2: MULT/DT and AR, DR, SR, SL, RR, TL.
+int& channel &inputs:channel
+int8u** registers &inputs:registers
+int multiple
+int detune
+int[] envelope 6
+
+push &multiple
+call readChannelRegister *registers *channel 56
+and 15
+store
+push &detune
+call readChannelRegister *registers *channel 56
+shiftRightUnsigned 4
+and 7
+store
+push &envelope
+push 0
+call readChannelRegister *registers *channel 88
+and 31
+call storeAt
+push &envelope
+push 1
+call readChannelRegister *registers *channel 104
+and 31
+call storeAt
+push &envelope
+push 2
+call readChannelRegister *registers *channel 120
+and 31
+call storeAt
+push &envelope
+push 3
+call readChannelRegister *registers *channel 136
+shiftRightUnsigned 4
+and 15
+call storeAt
+push &envelope
+push 4
+call readChannelRegister *registers *channel 136
+and 15
+call storeAt
+push &envelope
+push 5
+call readChannelRegister *registers *channel 72
+and 127
+call storeAt
+moduleEnd
+
+module operatorSettings3
+; @pos 160 80
+; Live operator 3: MULT/DT and AR, DR, SR, SL, RR, TL.
+int& channel &inputs:channel
+int8u** registers &inputs:registers
+int multiple
+int detune
+int[] envelope 6
+
+push &multiple
+call readChannelRegister *registers *channel 52
+and 15
+store
+push &detune
+call readChannelRegister *registers *channel 52
+shiftRightUnsigned 4
+and 7
+store
+push &envelope
+push 0
+call readChannelRegister *registers *channel 84
+and 31
+call storeAt
+push &envelope
+push 1
+call readChannelRegister *registers *channel 100
+and 31
+call storeAt
+push &envelope
+push 2
+call readChannelRegister *registers *channel 116
+and 31
+call storeAt
+push &envelope
+push 3
+call readChannelRegister *registers *channel 132
+shiftRightUnsigned 4
+and 15
+call storeAt
+push &envelope
+push 4
+call readChannelRegister *registers *channel 132
+and 15
+call storeAt
+push &envelope
+push 5
+call readChannelRegister *registers *channel 68
+and 127
+call storeAt
+moduleEnd
+
+module operatorSettings4
+; @pos 160 240
+; Live operator 4: MULT/DT and AR, DR, SR, SL, RR, TL.
+int& channel &inputs:channel
+int8u** registers &inputs:registers
+int multiple
+int detune
+int[] envelope 6
+
+push &multiple
+call readChannelRegister *registers *channel 60
+and 15
+store
+push &detune
+call readChannelRegister *registers *channel 60
+shiftRightUnsigned 4
+and 7
+store
+push &envelope
+push 0
+call readChannelRegister *registers *channel 92
+and 31
+call storeAt
+push &envelope
+push 1
+call readChannelRegister *registers *channel 108
+and 31
+call storeAt
+push &envelope
+push 2
+call readChannelRegister *registers *channel 124
+and 31
+call storeAt
+push &envelope
+push 3
+call readChannelRegister *registers *channel 140
+shiftRightUnsigned 4
+and 15
+call storeAt
+push &envelope
+push 4
+call readChannelRegister *registers *channel 140
+and 15
+call storeAt
+push &envelope
+push 5
+call readChannelRegister *registers *channel 76
+and 127
+call storeAt
+moduleEnd
+
+group envelope1 use ym2612Envelope
+; @pos 240 0
+expose settings &envelopeSettings:in
+expose trigger &envelopeStage:trigger
+expose release &envelopeStage:release
+expose out &envelopeGain:out
+init &settings &operatorSettings1:envelope
+init &trigger &gate1:trigger
+init &release &gate1:release
+pass outerEnv
+groupEnd
+
+group envelope2 use ym2612Envelope
+; @pos 240 160
+expose settings &envelopeSettings:in
+expose trigger &envelopeStage:trigger
+expose release &envelopeStage:release
+expose out &envelopeGain:out
+init &settings &operatorSettings2:envelope
+init &trigger &gate2:trigger
+init &release &gate2:release
+pass outerEnv
+groupEnd
+
+group envelope3 use ym2612Envelope
+; @pos 240 80
+expose settings &envelopeSettings:in
+expose trigger &envelopeStage:trigger
+expose release &envelopeStage:release
+expose out &envelopeGain:out
+init &settings &operatorSettings3:envelope
+init &trigger &gate3:trigger
+init &release &gate3:release
+pass outerEnv
+groupEnd
+
+group envelope4 use ym2612Envelope
+; @pos 240 240
+expose settings &envelopeSettings:in
+expose trigger &envelopeStage:trigger
+expose release &envelopeStage:release
+expose out &envelopeGain:out
+init &settings &operatorSettings4:envelope
+init &trigger &gate4:trigger
+init &release &gate4:release
+pass outerEnv
+groupEnd
+
+module operatorPitch1
+; @pos 320 0
+; Add signed detune to the fundamental before MULT.
+float* frequency &pitchModulation:out
+int* detune &operatorSettings1:detune
+int* keycode &frequency:keycode
+float* clockUnit &frequency:clockUnit
+int* table &pitchTables:detuneBase
+float out
+
+push &out
+push *frequency
+call registerDetune *keycode *detune *clockUnit table
+add
+store
+moduleEnd
+
+module operatorPitch2
+; @pos 320 160
+float* frequency &pitchModulation:out
+int* detune &operatorSettings2:detune
+int* keycode &frequency:keycode
+float* clockUnit &frequency:clockUnit
+int* table &pitchTables:detuneBase
+float out
+
+push &out
+push *frequency
+call registerDetune *keycode *detune *clockUnit table
+add
+store
+moduleEnd
+
+module operatorPitch3
+; @pos 320 80
+float* frequency &pitchModulation:out
+int* detune &operatorSettings3:detune
+int* keycode &frequency:keycode
+float* clockUnit &frequency:clockUnit
+int* table &pitchTables:detuneBase
+float out
+
+push &out
+push *frequency
+call registerDetune *keycode *detune *clockUnit table
+add
+store
+moduleEnd
+
+module operatorPitch4
+; @pos 320 240
+float* frequency &pitchModulation:out
+int* detune &operatorSettings4:detune
+int* keycode &frequency:keycode
+float* clockUnit &frequency:clockUnit
+int* table &pitchTables:detuneBase
+float out
+
+push &out
+push *frequency
+call registerDetune *keycode *detune *clockUnit table
+add
+store
+moduleEnd
+
+module operator1
+; @pos 400 0
+; The first operator always owns the feedback loop.
+float* frequency &operatorPitch1:out
+int* trigger &gate1:trigger
+int* multiple &operatorSettings1:multiple
+int* feedback &channelSettings:feedback
+float* amplitude &envelope1:out
+float phase
+float out
+float previousSample
+
+push *trigger
+if
+push &phase
+push 0.0
+store
+push &out
+push 0.0
+store
+push &previousSample
+push 0.0
+store
+ifEnd
+push &out
+push &phase
+push *frequency
+push *multiple
+push *feedback
+if
+push out
+add previousSample
+mul 0.5
+push 1
+push *feedback
+shiftLeft
+castToFloat
+mul
+mul 0.098174770424681
+else
+push 0.0
+ifEnd float
+push &previousSample
+push out
+store
+call registerOscillator
+mul *amplitude
+store
+moduleEnd
+
+module operator3
+; @pos 400 80
+float* frequency &operatorPitch3:out
+int* trigger &gate3:trigger
+int* multiple &operatorSettings3:multiple
+int* algorithm &channelSettings:algorithm
+float* amplitude &envelope3:out
+float* in1 &operator1:out
+float phase
+float out
+
+push *trigger
+if
+push &phase
+push 0.0
+store
+ifEnd
+
+push &out
+push &phase
+push *frequency
+push *multiple
+push *algorithm
+push 0
+equal
+push *algorithm
+push 3
+equal
+or
+push *algorithm
+push 5
+equal
+or
+if
+push *in1
+else
+push 0.0
+ifEnd float
+mul 25.132741228718345
+call registerOscillator
+mul *amplitude
+store
+moduleEnd
+
+module operator2
+; @pos 400 160
+float* frequency &operatorPitch2:out
+int* trigger &gate2:trigger
+int* multiple &operatorSettings2:multiple
+int* algorithm &channelSettings:algorithm
+float* amplitude &envelope2:out
+float* in1 &operator1:out
+float* in3 &operator3:out
+float phase
+float out
+
+push *trigger
+if
+push &phase
+push 0.0
+store
+ifEnd
+
+push &out
+push &phase
+push *frequency
+push *multiple
+push *algorithm
+push 1
+equal
+if
+push *in1
+add *in3
+else
+push *algorithm
+push 0
+equal
+push *algorithm
+push 2
+equal
+or
+if
+push *in3
+else
+push *algorithm
+push 4
+greaterOrEqual
+push *algorithm
+push 7
+lessThan
+and
+if
+push *in1
+else
+push 0.0
+ifEnd float
+ifEnd float
+ifEnd float
+mul 25.132741228718345
+call registerOscillator
+mul *amplitude
+store
+moduleEnd
+
+module operator4
+; @pos 400 240
+float* frequency &operatorPitch4:out
+int* trigger &gate4:trigger
+int* multiple &operatorSettings4:multiple
+int* algorithm &channelSettings:algorithm
+float* amplitude &envelope4:out
+float* in1 &operator1:out
+float* in3 &operator3:out
+float* in2 &operator2:out
+float phase
+float out
+
+push *trigger
+if
+push &phase
+push 0.0
+store
+ifEnd
+
+push &out
+push &phase
+push *frequency
+push *multiple
+push *algorithm
+push 2
+lessThan
+if
+push *in2
+else
+push *algorithm
+push 2
+equal
+if
+push *in1
+add *in2
+else
+push *algorithm
+push 3
+equal
+if
+push *in2
+add *in3
+else
+push *algorithm
+push 4
+equal
+if
+push *in3
+else
+push *algorithm
+push 5
+equal
+if
+push *in1
+else
+push 0.0
+ifEnd float
+ifEnd float
+ifEnd float
+ifEnd float
+ifEnd float
+mul 25.132741228718345
+call registerOscillator
+mul *amplitude
+store
+moduleEnd
+
+module carrierMixer
+; @pos 480 120
+; Average the active carriers for the current algorithm.
+int* algorithm &channelSettings:algorithm
+float* in1 &operator1:out
+float* in2 &operator2:out
+float* in3 &operator3:out
+float* in4 &operator4:out
+float out
+
+push &out
+push *algorithm
+push 4
+lessThan
+if
+push *in4
+else
+push *algorithm
+push 4
+equal
+if
+push *in2
+add *in4
+div 2.0
+else
+push *algorithm
+push 7
+equal
+if
+push *in1
+add *in2
+add *in3
+add *in4
+div 4.0
+else
+push *in2
+add *in3
+add *in4
+div 3.0
+ifEnd float
+ifEnd float
+ifEnd float
+mul 0.8
+store
+moduleEnd
+
+module mixer
+; @pos 560 120
+; Apply the channel's left and right output-enable bits.
+float* in &carrierMixer:out
+int* pan &channelSettings:pan
+float out
+float outL
+float outR
+
+push &out
+push *in
+store
+push &outL
+push *pan
+and 0x80
+notZero
+castToFloat
+mul *in
+store
+push &outR
+push *pan
+and 0x40
+notZero
+castToFloat
+mul *in
+store
+moduleEnd
+entryEnd
+templateEnd
+
+
+entry main
+module registerBus
+; @pos 0 0
+; @home left
+use ym2612Registers
+; Queue header: read index, write index, then commands.
+; A command packs (nativeAddress << 8) | byteValue.
+int[] writes WRITE_WORDS
+int command
+moduleEnd
+
+module registerState
+; @pos 0 24
+use ym2612Registers
+; Software shadow; real chip registers are mostly write-only.
+int8u[] bytes REGISTER_COUNT
+int clock 7670454
+moduleEnd
+
+module registerDecoder
+; @pos 80 0
+; Commit all pending writes before rendering this sample.
+int& writes &registerBus:writes
+int& command &registerBus:command
+
+call processWrites writes command
+moduleEnd
+
+module lfo
+; @pos 80 28
+; The chip shares one triangle LFO across all six channels.
+; Disabling it resets the phase for the next activation.
+use outerEnv
+int8u& registers &registerState:bytes
+float[] rates 8 3.82 5.33 5.77 6.11 6.60 9.23 46.11 69.22
+float phase 0.25
+float out
+local int control
+
+call loadAt registers 0x22
+localSet control
+push control
+and 8
+if
+push &phase
+push &rates
+push control
+and 7
+mul 4
+add
+loadFloat
+push SAMPLE_RATE
+castToFloat
+div
+add phase
+store
+push phase
+push 1.0
+greaterOrEqual
+if
+push &phase
+push phase
+sub 1.0
+store
+ifEnd
+push &out
+push phase
+sub 0.5
+abs
+mul -4.0
+add 1.0
+store
+else
+push &phase
+push 0.25
+store
+push &out
+push 0.0
+store
+ifEnd
+moduleEnd
+
+group channel1 use ym2612RegisterVoice
+; @pos 176 0
+expose channel &inputs:channel
+expose registers &inputs:registers
+expose keyEvents &inputs:keyEvents
+expose frequencies &inputs:frequencies
+expose clock &inputs:clock
+expose lfo &inputs:lfo
+expose outL &mixer:outL
+expose outR &mixer:outR
+init &channel 0
+init &registers &registerState:bytes
+init &keyEvents &keyOn:events
+init &frequencies &frequencyLatch:out
+init &clock &registerState:clock
+init &lfo &lfo:out
+pass outerEnv
+groupEnd
+group channel2 use ym2612RegisterVoice
+; @pos 176 32
+expose channel &inputs:channel
+expose registers &inputs:registers
+expose keyEvents &inputs:keyEvents
+expose frequencies &inputs:frequencies
+expose clock &inputs:clock
+expose lfo &inputs:lfo
+expose outL &mixer:outL
+expose outR &mixer:outR
+init &channel 1
+init &registers &registerState:bytes
+init &keyEvents &keyOn:events
+init &frequencies &frequencyLatch:out
+init &clock &registerState:clock
+init &lfo &lfo:out
+pass outerEnv
+groupEnd
+group channel3 use ym2612RegisterVoice
+; @pos 176 64
+expose channel &inputs:channel
+expose registers &inputs:registers
+expose keyEvents &inputs:keyEvents
+expose frequencies &inputs:frequencies
+expose clock &inputs:clock
+expose lfo &inputs:lfo
+expose outL &mixer:outL
+expose outR &mixer:outR
+init &channel 2
+init &registers &registerState:bytes
+init &keyEvents &keyOn:events
+init &frequencies &frequencyLatch:out
+init &clock &registerState:clock
+init &lfo &lfo:out
+pass outerEnv
+groupEnd
+group channel4 use ym2612RegisterVoice
+; @pos 256 0
+expose channel &inputs:channel
+expose registers &inputs:registers
+expose keyEvents &inputs:keyEvents
+expose frequencies &inputs:frequencies
+expose clock &inputs:clock
+expose lfo &inputs:lfo
+expose outL &mixer:outL
+expose outR &mixer:outR
+init &channel 3
+init &registers &registerState:bytes
+init &keyEvents &keyOn:events
+init &frequencies &frequencyLatch:out
+init &clock &registerState:clock
+init &lfo &lfo:out
+pass outerEnv
+groupEnd
+group channel5 use ym2612RegisterVoice
+; @pos 256 32
+expose channel &inputs:channel
+expose registers &inputs:registers
+expose keyEvents &inputs:keyEvents
+expose frequencies &inputs:frequencies
+expose clock &inputs:clock
+expose lfo &inputs:lfo
+expose outL &mixer:outL
+expose outR &mixer:outR
+init &channel 4
+init &registers &registerState:bytes
+init &keyEvents &keyOn:events
+init &frequencies &frequencyLatch:out
+init &clock &registerState:clock
+init &lfo &lfo:out
+pass outerEnv
+groupEnd
+group channel6 use ym2612RegisterVoice
+; @pos 256 64
+expose channel &inputs:channel
+expose registers &inputs:registers
+expose keyEvents &inputs:keyEvents
+expose frequencies &inputs:frequencies
+expose clock &inputs:clock
+expose lfo &inputs:lfo
+expose outL &mixer:outL
+expose outR &mixer:outR
+init &channel 5
+init &registers &registerState:bytes
+init &keyEvents &keyOn:events
+init &frequencies &frequencyLatch:out
+init &clock &registerState:clock
+init &lfo &lfo:out
+pass outerEnv
+groupEnd
+module output
+; @pos 336 32
+; Six-channel stereo mix with polyphonic headroom.
+use ym2612Registers
+float left
+float right
+float& l1 &channel1:outL
+float& l2 &channel2:outL
+float& l3 &channel3:outL
+float& l4 &channel4:outL
+float& l5 &channel5:outL
+float& l6 &channel6:outL
+float& r1 &channel1:outR
+float& r2 &channel2:outR
+float& r3 &channel3:outR
+float& r4 &channel4:outR
+float& r5 &channel5:outR
+float& r6 &channel6:outR
+
+push &left
+push *l1
+add *l2
+add *l3
+add *l4
+add *l5
+add *l6
+mul 1.0/CHANNELS
+store
+
+push &right
+push *r1
+add *r2
+add *r3
+add *r4
+add *r5
+add *r6
+mul 1.0/CHANNELS
+store
+moduleEnd
+entryEnd
+groupEnd
+entryEnd
+
+function writePsg
+; @pos 224 -95
+#impure
+; Queue one PSG byte; the bus holds 511 pending writes.
+param int* writes
+param int value
+local int cursor
+
+call loadAt writes 1
+localSet cursor
+push writes
+push cursor
+add 2
+push value
+call storeAt
+push writes
+push 1
+push cursor
+add 1
+and 511
+call storeAt
+functionEnd
+
+entry main
+group psg
+; @pos 264 34
+; Genesis PSG: three square tones and a 16-bit noise LFSR.
+expose writes &registerBus:writes
+expose clock &timing:clock
+expose out &mixer:out
+pass env outerEnv
+
+includes
+; @pos -110 -18
+include std/memory/loadAt
+include std/memory/storeAt
+include std/math/exp2
+includesEnd
+
+function processWrites
+; @pos -110 0
+#impure
+; Drain bytes in order, including data bytes whose value is zero.
+param int* writes
+param int* command
+local int cursor
+
+loop 512
+call loadAt writes 0
+localSet cursor
+push cursor
+call loadAt writes 1
+equal
+if
+return
+ifEnd
+push command
+push writes
+push cursor
+add 2
+call loadAt
+store
+push writes
+push 0
+push cursor
+add 1
+and 511
+call storeAt
+call applyWrite
+loopEnd
+functionEnd
+
+function psgAttenuation
+; @pos -110 52
+; Fifteen mutes the channel; other steps attenuate by 2 dB.
+param int level
+
+push level
+push 15
+equal
+if
+push 0.0
+else
+push level
+castToFloat
+mul -0.3321928094887362
+call exp2
+ifEnd float
+functionEnd float
+
+entry applyWrite
+module latchedRegister
+; @pos 0 188
+; Latch bytes select one of eight registers; data bytes keep it.
+int& in &registerBus:command
+int out
+
+push *in
+and 128
+if
+push &out
+push *in
+shiftRightUnsigned 4
+and 7
+store
+ifEnd
+moduleEnd
+
+module tonePeriods
+; @pos 96 188
+; Tone latches replace four low bits; data bytes replace six high bits.
+int* register &latchedRegister:out
+int& value &registerBus:command
+int[] out 3
+
+push *register
+push 6
+lessThan
+push *register
+and 1
+equalToZero
+and
+if
+push &out
+push *register
+shiftRightUnsigned 1
+push *value
+and 128
+if
+push &out
+push *register
+shiftRightUnsigned 1
+call loadAt
+and 1008
+push *value
+and 15
+or
+else
+push &out
+push *register
+shiftRightUnsigned 1
+call loadAt
+and 15
+push *value
+and 63
+shiftLeft 4
+or
+ifEnd int
+call storeAt
+ifEnd
+moduleEnd
+
+module volumes
+; @pos 192 188
+; Both latch and data bytes can update attenuation.
+int* register &latchedRegister:out
+int& value &registerBus:command
+int[] out 4 15 15 15 15
+
+push *register
+and 1
+if
+push &out
+push *register
+shiftRightUnsigned 1
+push *value
+and 15
+call storeAt
+ifEnd
+moduleEnd
+
+module noiseControl
+; @pos 288 188
+; A noise-register write restarts the shift register, even if unchanged.
+int* register &latchedRegister:out
+int& value &registerBus:command
+int out
+int reset
+
+push *register
+push 6
+equal
+if
+push &out
+push *value
+and 7
+store
+push &reset
+push reset
+add 1
+store
+ifEnd
+moduleEnd
+entryEnd
+
+template psgTone
+includes
+; @pos -80 -18
+include std/memory/loadAt
+includesEnd
+entry main
+module period
+; @pos 0 0
+; @home left
+; Select one of the three native ten-bit tone periods.
+int* periods
+int channel
+int out
+
+push &out
+call loadAt periods channel
+store
+moduleEnd
+
+module oscillator
+; @pos 80 0
+; The native period counts half-waves at clock/16.
+; Period zero leaves a constant output level.
+use outerEnv
+int* period &period:out
+int* clock
+float phase
+float out
+
+push *period
+if
+push &phase
+push phase
+push *clock
+castToFloat
+push *period
+castToFloat
+ensureNonZero
+div
+div 32.0
+push SAMPLE_RATE
+castToFloat
+div
+add
+store
+ifEnd
+push &phase
+push phase
+push phase
+castToInt
+castToFloat
+sub
+store
+push &out
+push phase
+push 0.5
+lessThan
+if
+push 1.0
+else
+push -1.0
+ifEnd float
+store
+moduleEnd
+entryEnd
+templateEnd
+
+entry main
+module registerBus
+; @pos 0 0
+; @home left
+; Two ring indices followed by 512 command slots.
+int[] writes 514
+int command
+moduleEnd
+
+module timing
+; @pos 0 24
+; NTSC Genesis PSG input clock in Hz.
+int clock 3579545
+moduleEnd
+
+module drainWrites
+; @pos 80 0
+; Apply queued register commands before producing this sample.
+int& writes &registerBus:writes
+int& command &registerBus:command
+
+call processWrites writes command
+moduleEnd
+
+group tone1 use psgTone
+; @pos 176 0
+expose periods &period:periods
+expose channel &period:channel
+expose clock &oscillator:clock
+expose out &oscillator:out
+init &periods &tonePeriods:out
+init &channel 0
+init &clock &timing:clock
+pass outerEnv
+groupEnd
+
+group tone2 use psgTone
+; @pos 176 30
+expose periods &period:periods
+expose channel &period:channel
+expose clock &oscillator:clock
+expose out &oscillator:out
+init &periods &tonePeriods:out
+init &channel 1
+init &clock &timing:clock
+pass outerEnv
+groupEnd
+
+group tone3 use psgTone
+; @pos 176 60
+expose periods &period:periods
+expose channel &period:channel
+expose clock &oscillator:clock
+expose out &oscillator:out
+init &periods &tonePeriods:out
+init &channel 2
+init &clock &timing:clock
+pass outerEnv
+groupEnd
+
+module noisePeriod
+; @pos 176 104
+; Fixed noise divisors are 16, 32, 64; mode three follows tone 3.
+int* control &noiseControl:out
+int* periods &tonePeriods:out
+int out 16
+
+push &out
+push *control
+and 3
+push 3
+equal
+if
+call loadAt periods 2
+else
+push 16
+push *control
+and 3
+shiftLeft
+ifEnd int
+store
+moduleEnd
+
+module noiseClock
+; @pos 272 104
+; Shift once per complete noise-counter cycle.
+; Fixed shift rates are clock/512, /1024 and /2048.
+use outerEnv
+int* period &noisePeriod:out
+int* clock &timing:clock
+float phase
+int out
+
+push *period
+if
+push &phase
+push phase
+push *clock
+castToFloat
+push *period
+castToFloat
+ensureNonZero
+div
+div 32.0
+push SAMPLE_RATE
+castToFloat
+div
+add
+store
+ifEnd
+push &out
+push phase
+castToInt
+store
+push &phase
+push phase
+push out
+castToFloat
+sub
+store
+moduleEnd
+
+module noiseShiftRegister
+; @pos 352 104
+; Genesis white noise taps bits 0 and 3 of a 16-bit register.
+; Periodic mode feeds its low bit back into the high bit.
+int* control &noiseControl:out
+int* reset &noiseControl:reset
+int* ticks &noiseClock:out
+int previousReset
+int state 32768
+float out
+
+push *reset
+push previousReset
+notEqual
+if
+push &state
+push 32768
+store
+push &previousReset
+push *reset
+store
+ifEnd
+loop *ticks
+push &state
+push state
+shiftRightUnsigned 1
+push *control
+and 4
+if
+push state
+and 1
+push state
+shiftRightUnsigned 3
+and 1
+xor
+else
+push state
+and 1
+ifEnd int
+shiftLeft 15
+or
+store
+loopEnd
+push &out
+push state
+and 1
+mul 2
+sub 1
+castToFloat
+store
+moduleEnd
+
+module gains
+; @pos 272 0
+; Decode the four channel attenuation registers.
+int* levels &volumes:out
+float tone1
+float tone2
+float tone3
+float noise
+
+push &tone1
+call loadAt levels 0
+call psgAttenuation
+store
+push &tone2
+call loadAt levels 1
+call psgAttenuation
+store
+push &tone3
+call loadAt levels 2
+call psgAttenuation
+store
+push &noise
+call loadAt levels 3
+call psgAttenuation
+store
+moduleEnd
+
+module mixer
+; @pos 448 40
+; Average four channels and leave headroom beside the FM output.
+float* tone1 &tone1:out
+float* tone2 &tone2:out
+float* tone3 &tone3:out
+float* noise &noiseShiftRegister:out
+float* gain1 &gains:tone1
+float* gain2 &gains:tone2
+float* gain3 &gains:tone3
+float* gain4 &gains:noise
+float out
+
+push &out
+push *tone1
+mul *gain1
+push *tone2
+mul *gain2
+add
+push *tone3
+mul *gain3
+add
+push *noise
+mul *gain4
+add
+mul 0.1
+store
+moduleEnd
+entryEnd
+groupEnd
+entryEnd
+
+entry main
+module audioMixer
+; @pos 344 0
+float& ymL &ym2612:outL
+float& ymR &ym2612:outR
+float& psg &psg:out
+int& playing &playback:playing
+float left
+float right
+
+push &left
+push *ymL
+push *psg
+mul 0.5
+add
+mul 0.9
+push *playing
+castToFloat
+mul
+store
+push &right
+push *ymR
+push *psg
+mul 0.5
+add
+mul 0.9
+push *playing
+castToFloat
+mul
+store
+moduleEnd
+
+module audioout
+; @pos 400 0
+use env
+float& inL &audioMixer:left
+float& inR &audioMixer:right
+float[] left AUDIO_BUFFER_SIZE
+float[] right AUDIO_BUFFER_SIZE
+int index
+; @plot &left count(left)
+
+push &left
+push index
+mul sizeof(left)
+add
+push *inL
+store
+push &right
+push index
+mul sizeof(right)
+add
+push *inR
+store
+push &index
+push index
+add 1
+remainder AUDIO_BUFFER_SIZE
+store
+moduleEnd
+entryEnd
