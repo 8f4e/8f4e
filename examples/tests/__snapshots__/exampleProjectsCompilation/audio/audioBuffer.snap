@@ -199,24 +199,6 @@
             "arguments": [
               {
                 "type": "identifier",
-                "value": "&phase",
-                "referenceKind": "memory-reference",
-                "scope": "local",
-                "targetMemoryId": "phase"
-              }
-            ]
-          },
-          {
-            "lineNumber": 13,
-            "diagnosticSource": {
-              "kind": "block",
-              "projectBlockId": 88,
-              "projectGroupPath": ""
-            },
-            "instruction": "push",
-            "arguments": [
-              {
-                "type": "identifier",
                 "value": "phase",
                 "referenceKind": "plain",
                 "scope": "local"
@@ -224,7 +206,7 @@
             ]
           },
           {
-            "lineNumber": 14,
+            "lineNumber": 13,
             "diagnosticSource": {
               "kind": "block",
               "projectBlockId": 88,
@@ -255,7 +237,7 @@
             ]
           },
           {
-            "lineNumber": 16,
+            "lineNumber": 15,
             "diagnosticSource": {
               "kind": "block",
               "projectBlockId": 88,
@@ -265,103 +247,7 @@
             "arguments": []
           },
           {
-            "lineNumber": 17,
-            "diagnosticSource": {
-              "kind": "block",
-              "projectBlockId": 88,
-              "projectGroupPath": ""
-            },
-            "instruction": "swap",
-            "arguments": []
-          },
-          {
-            "lineNumber": 18,
-            "diagnosticSource": {
-              "kind": "block",
-              "projectBlockId": 88,
-              "projectGroupPath": ""
-            },
-            "instruction": "store",
-            "arguments": []
-          },
-          {
-            "lineNumber": 21,
-            "diagnosticSource": {
-              "kind": "block",
-              "projectBlockId": 88,
-              "projectGroupPath": ""
-            },
-            "instruction": "push",
-            "arguments": [
-              {
-                "type": "identifier",
-                "value": "phase",
-                "referenceKind": "plain",
-                "scope": "local"
-              }
-            ]
-          },
-          {
-            "lineNumber": 22,
-            "diagnosticSource": {
-              "kind": "block",
-              "projectBlockId": 88,
-              "projectGroupPath": ""
-            },
-            "instruction": "push",
-            "arguments": [
-              {
-                "type": "identifier",
-                "value": "PI",
-                "referenceKind": "constant",
-                "scope": "local"
-              }
-            ]
-          },
-          {
-            "lineNumber": 23,
-            "diagnosticSource": {
-              "kind": "block",
-              "projectBlockId": 88,
-              "projectGroupPath": ""
-            },
-            "instruction": "greaterThan",
-            "arguments": []
-          },
-          {
-            "lineNumber": 24,
-            "diagnosticSource": {
-              "kind": "block",
-              "projectBlockId": 88,
-              "projectGroupPath": ""
-            },
-            "instruction": "if",
-            "arguments": [],
-            "ifBlock": {
-              "matchingIfEndIndex": 19,
-              "resultTypes": [],
-              "hasElse": false
-            }
-          },
-          {
-            "lineNumber": 25,
-            "diagnosticSource": {
-              "kind": "block",
-              "projectBlockId": 88,
-              "projectGroupPath": ""
-            },
-            "instruction": "push",
-            "arguments": [
-              {
-                "type": "identifier",
-                "value": "NEG_PI",
-                "referenceKind": "constant",
-                "scope": "local"
-              }
-            ]
-          },
-          {
-            "lineNumber": 26,
+            "lineNumber": 16,
             "diagnosticSource": {
               "kind": "block",
               "projectBlockId": 88,
@@ -379,21 +265,7 @@
             ]
           },
           {
-            "lineNumber": 27,
-            "diagnosticSource": {
-              "kind": "block",
-              "projectBlockId": 88,
-              "projectGroupPath": ""
-            },
-            "instruction": "ifEnd",
-            "arguments": [],
-            "ifEndBlock": {
-              "matchingIfIndex": 16,
-              "resultTypes": []
-            }
-          },
-          {
-            "lineNumber": 29,
+            "lineNumber": 19,
             "diagnosticSource": {
               "kind": "block",
               "projectBlockId": 88,
@@ -410,7 +282,115 @@
             ]
           },
           {
-            "lineNumber": 32,
+            "lineNumber": 20,
+            "diagnosticSource": {
+              "kind": "block",
+              "projectBlockId": 88,
+              "projectGroupPath": ""
+            },
+            "instruction": "push",
+            "arguments": [
+              {
+                "type": "identifier",
+                "value": "PI",
+                "referenceKind": "constant",
+                "scope": "local"
+              }
+            ]
+          },
+          {
+            "lineNumber": 21,
+            "diagnosticSource": {
+              "kind": "block",
+              "projectBlockId": 88,
+              "projectGroupPath": ""
+            },
+            "instruction": "greaterThan",
+            "arguments": []
+          },
+          {
+            "lineNumber": 22,
+            "diagnosticSource": {
+              "kind": "block",
+              "projectBlockId": 88,
+              "projectGroupPath": ""
+            },
+            "instruction": "if",
+            "arguments": [],
+            "ifBlock": {
+              "matchingIfEndIndex": 17,
+              "resultTypes": [],
+              "hasElse": false
+            }
+          },
+          {
+            "lineNumber": 23,
+            "diagnosticSource": {
+              "kind": "block",
+              "projectBlockId": 88,
+              "projectGroupPath": ""
+            },
+            "instruction": "push",
+            "arguments": [
+              {
+                "type": "identifier",
+                "value": "NEG_PI",
+                "referenceKind": "constant",
+                "scope": "local"
+              }
+            ]
+          },
+          {
+            "lineNumber": 24,
+            "diagnosticSource": {
+              "kind": "block",
+              "projectBlockId": 88,
+              "projectGroupPath": ""
+            },
+            "instruction": "store",
+            "arguments": [
+              {
+                "type": "identifier",
+                "value": "&phase",
+                "referenceKind": "memory-reference",
+                "scope": "local",
+                "targetMemoryId": "phase"
+              }
+            ]
+          },
+          {
+            "lineNumber": 25,
+            "diagnosticSource": {
+              "kind": "block",
+              "projectBlockId": 88,
+              "projectGroupPath": ""
+            },
+            "instruction": "ifEnd",
+            "arguments": [],
+            "ifEndBlock": {
+              "matchingIfIndex": 14,
+              "resultTypes": []
+            }
+          },
+          {
+            "lineNumber": 27,
+            "diagnosticSource": {
+              "kind": "block",
+              "projectBlockId": 88,
+              "projectGroupPath": ""
+            },
+            "instruction": "push",
+            "arguments": [
+              {
+                "type": "identifier",
+                "value": "phase",
+                "referenceKind": "plain",
+                "scope": "local"
+              }
+            ]
+          },
+          {
+            "lineNumber": 30,
             "diagnosticSource": {
               "kind": "block",
               "projectBlockId": 88,
@@ -427,7 +407,7 @@
             ]
           },
           {
-            "lineNumber": 33,
+            "lineNumber": 31,
             "diagnosticSource": {
               "kind": "block",
               "projectBlockId": 88,
@@ -445,7 +425,7 @@
             ]
           },
           {
-            "lineNumber": 35,
+            "lineNumber": 33,
             "diagnosticSource": {
               "kind": "block",
               "projectBlockId": 88,
@@ -534,7 +514,7 @@
             "lineNumber": 0,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "module",
@@ -551,7 +531,7 @@
             "lineNumber": 3,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "use",
@@ -568,7 +548,7 @@
             "lineNumber": 5,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "float&",
@@ -593,7 +573,7 @@
             "lineNumber": 8,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "float[]",
@@ -616,7 +596,7 @@
             "lineNumber": 9,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "int",
@@ -640,7 +620,7 @@
             "lineNumber": 15,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "push",
@@ -657,7 +637,7 @@
             "lineNumber": 16,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "push",
@@ -676,7 +656,7 @@
             "lineNumber": 17,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "push",
@@ -692,7 +672,7 @@
             "lineNumber": 18,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "mul",
@@ -702,7 +682,7 @@
             "lineNumber": 19,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "swap",
@@ -712,7 +692,7 @@
             "lineNumber": 20,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "store",
@@ -722,7 +702,7 @@
             "lineNumber": 25,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "push",
@@ -739,7 +719,7 @@
             "lineNumber": 26,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "push",
@@ -757,7 +737,7 @@
             "lineNumber": 27,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "add",
@@ -767,7 +747,7 @@
             "lineNumber": 28,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "store",
@@ -785,7 +765,7 @@
             "lineNumber": 33,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "push",
@@ -802,7 +782,7 @@
             "lineNumber": 34,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "push",
@@ -821,7 +801,7 @@
             "lineNumber": 35,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "greaterOrEqual",
@@ -831,7 +811,7 @@
             "lineNumber": 36,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "if",
@@ -846,7 +826,7 @@
             "lineNumber": 37,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "push",
@@ -864,7 +844,7 @@
             "lineNumber": 38,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "store",
@@ -882,7 +862,7 @@
             "lineNumber": 39,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "ifEnd",
@@ -896,7 +876,7 @@
             "lineNumber": 41,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 124,
+              "projectBlockId": 122,
               "projectGroupPath": ""
             },
             "instruction": "moduleEnd",
@@ -907,7 +887,7 @@
           "lineNumber": 0,
           "diagnosticSource": {
             "kind": "block",
-            "projectBlockId": 124,
+            "projectBlockId": 122,
             "projectGroupPath": ""
           },
           "instruction": "module",
@@ -920,7 +900,7 @@
             }
           ]
         },
-        "projectBlockId": 124,
+        "projectBlockId": 122,
         "sourceIdentity": {
           "projectGroupPath": "",
           "codeBlockId": "audioout"
@@ -960,7 +940,7 @@
               "lineNumber": 8,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 124,
+                "projectBlockId": 122,
                 "projectGroupPath": ""
               },
               "instruction": "float[]",
@@ -999,7 +979,7 @@
               "lineNumber": 9,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 124,
+                "projectBlockId": 122,
                 "projectGroupPath": ""
               },
               "instruction": "int",
@@ -1042,7 +1022,7 @@
               "lineNumber": 8,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 124,
+                "projectBlockId": 122,
                 "projectGroupPath": ""
               },
               "instruction": "float[]",
@@ -1081,7 +1061,7 @@
               "lineNumber": 9,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 124,
+                "projectBlockId": 122,
                 "projectGroupPath": ""
               },
               "instruction": "int",
@@ -1360,7 +1340,7 @@
               "lineNumber": 8,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 124,
+                "projectBlockId": 122,
                 "projectGroupPath": ""
               },
               "instruction": "float[]",
@@ -1399,7 +1379,7 @@
               "lineNumber": 9,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 124,
+                "projectBlockId": 122,
                 "projectGroupPath": ""
               },
               "instruction": "int",
@@ -1442,7 +1422,7 @@
               "lineNumber": 8,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 124,
+                "projectBlockId": 122,
                 "projectGroupPath": ""
               },
               "instruction": "float[]",
@@ -1481,7 +1461,7 @@
               "lineNumber": 9,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 124,
+                "projectBlockId": 122,
                 "projectGroupPath": ""
               },
               "instruction": "int",
@@ -1762,6 +1742,6 @@
     "audioout": {},
     "phaseAccumulator": {}
   },
-  "compiledWasm": "AGFzbQEAAAABBAFgAAACEQEEaG9zdAZtZW1vcnkCAwEBAwQDAAAAByADDGluaXREZWZhdWx0cwAABG1haW4AAQZidWZmZXIAAgwBAQq6AwMXAEEAQQBBkAT8CwBBgARBAEEI/AgAAAv6AhEBfwF9AX8BfQF9AX0BfwF9AX8BfQF/AX8BfQF/AX0BfQF9QwAAAAAhBEMAAAAAIQVBiARBiAQqAgBBhAQqAgBBgPcCIQ0hDCAMQ9sPyUCUIA2yIQ4gDkMAAAAAWwRAQwAAgD8hDgsgDpWSIQEhACABIAAhAiEDIAIgAzgCAEGIBCoCAEPbD0lAXgRAQ9sPScAhBEGIBCAEOAIAC0GIBCoCACEPQwAAAAAhECAPQ9sPyT9eBEBD2w9JQCAPkyEPCyAPQ9sPyT9DAACAv5RdBEBD2w9JQEMAAIC/lCAPkyEPCyAPIA+UIRAgEEPRDFC5lEOIiAg8kiAQlEOrqiq+kiAQlEMAAIA/kiAPlCEFQYwEIAU4AgBBACEKQQAhC0GABCgCAEGMBCoCAEMAAAA/lCEHIQYgByAGIQghCSAIQfz/A00EQCAIIAk4AgAFC0GABCgCAEEEaiEKQYAEIAo2AgBBgAQoAgBBgAROBEBBACELQYAEIAs2AgALCyQBAX9BACEAAkADQCAAQYABTgRADAILIABBAWohABABDAALCwsLCwEBCAAAAAAAANxD",
+  "compiledWasm": "AGFzbQEAAAABBAFgAAACEQEEaG9zdAZtZW1vcnkCAwEBAwQDAAAAByADDGluaXREZWZhdWx0cwAABG1haW4AAQZidWZmZXIAAgwBAQqoAwMXAEEAQQBBkAT8CwBBgARBAEEI/AgAAAvoAg4BfQF9AX0BfwF9AX8BfQF/AX8BfQF/AX0BfQF9QwAAAAAhAUMAAAAAIQJBiAQqAgBBhAQqAgBBgPcCIQohCSAJQ9sPyUCUIAqyIQsgC0MAAAAAWwRAQwAAgD8hCwsgC5WSIQBBiAQgADgCAEGIBCoCAEPbD0lAXgRAQ9sPScAhAUGIBCABOAIAC0GIBCoCACEMQwAAAAAhDSAMQ9sPyT9eBEBD2w9JQCAMkyEMCyAMQ9sPyT9DAACAv5RdBEBD2w9JQEMAAIC/lCAMkyEMCyAMIAyUIQ0gDUPRDFC5lEOIiAg8kiANlEOrqiq+kiANlEMAAIA/kiAMlCECQYwEIAI4AgBBACEHQQAhCEGABCgCAEGMBCoCAEMAAAA/lCEEIQMgBCADIQUhBiAFQfz/A00EQCAFIAY4AgAFC0GABCgCAEEEaiEHQYAEIAc2AgBBgAQoAgBBgAROBEBBACEIQYAEIAg2AgALCyQBAX9BACEAAkADQCAAQYABTgRADAILIABBAWohABABDAALCwsLCwEBCAAAAAAAANxD",
   "requiredMemoryBytes": 528
 }

@@ -399,12 +399,10 @@ push 0
 push end(outputs:)-&outputs:bd
 fill
 
-push &tick
 push *trigger
 call risingEdge
 - &previousTrigger
-swap
-store
+store &tick
 
 push tick
 if

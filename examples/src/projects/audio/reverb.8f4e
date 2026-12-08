@@ -228,7 +228,6 @@ float frequency 0.5
 float phase
 float out
 
-push &out
 call advancePhase
 - &phase frequency
 - SAMPLE_RATE
@@ -239,8 +238,7 @@ call cosine
 add 1.0
 div 2.0
 
-swap
-store
+store &out
 
 moduleEnd
 module modulatedDelayTap
@@ -336,12 +334,10 @@ float& diffusion
 
 ; @wave2 &buffer count(buffer) pointer
 
-push &out
 call allpassStep
 - *in *diffusion &buffer &pointer
 - count(buffer)
-swap
-store
+store &out
 
 moduleEnd
 module allpassDiffuser2
@@ -360,12 +356,10 @@ float& diffusion
 
 ; @wave2 &buffer count(buffer) pointer
 
-push &out
 call allpassStep
 - *in *diffusion &buffer &pointer
 - count(buffer)
-swap
-store
+store &out
 
 moduleEnd
 module allpassDiffuser3
@@ -384,12 +378,10 @@ float& diffusion
 
 ; @wave2 &buffer count(buffer) pointer
 
-push &out
 call allpassStep
 - *in *diffusion &buffer &pointer
 - count(buffer)
-swap
-store
+store &out
 
 moduleEnd
 module allpassDiffuser4
@@ -408,12 +400,10 @@ float& diffusion
 
 ; @wave2 &buffer count(buffer) pointer
 
-push &out
 call allpassStep
 - *in *diffusion &buffer &pointer
 - count(buffer)
-swap
-store
+store &out
 
 moduleEnd
 module tank1DelayRead
@@ -445,7 +435,6 @@ float frequency 0.3
 float phase
 float out
 
-push &out
 call advancePhase
 - &phase frequency
 - SAMPLE_RATE
@@ -456,8 +445,7 @@ call cosine
 add 1.0
 div 2.0
 
-swap
-store
+store &out
 
 moduleEnd
 module tank1ModulatedTap
@@ -562,11 +550,9 @@ float& damping
 - &controlValues:damping
 float out
 
-push &out
 call lerp
 - out *in *damping
-swap
-store
+store &out
 
 moduleEnd
 module tank1Damping
@@ -577,11 +563,9 @@ float& damping
 - &controlValues:damping
 float out
 
-push &out
 call lerp
 - out *in *damping
-swap
-store
+store &out
 
 moduleEnd
 module tank2AllpassA
@@ -599,12 +583,10 @@ float& diffusion
 - &controlValues:diffusion
 
 ; @wave &buffer count(buffer) pointer
-push &out
 call allpassStep
 - *in *diffusion &buffer &pointer
 - count(buffer)
-swap
-store
+store &out
 
 moduleEnd
 module tank1AllpassA
@@ -622,14 +604,12 @@ float& diffusion
 - &controlValues:diffusion
 
 ; @wave &buffer count(buffer) pointer
-push &out
 push *in
 push *diffusion
 mul -1.0
 call allpassStep
 - &buffer &pointer count(buffer)
-swap
-store
+store &out
 
 moduleEnd
 module tank2AllpassB
@@ -647,14 +627,12 @@ float& diffusion
 - &controlValues:diffusion
 
 ; @wave2 &buffer count(buffer) pointer
-push &out
 push *in
 push *diffusion
 mul -1.0
 call allpassStep
 - &buffer &pointer count(buffer)
-swap
-store
+store &out
 
 moduleEnd
 module tank1AllpassB
@@ -672,12 +650,10 @@ float& diffusion
 - &controlValues:diffusion
 
 ; @wave &buffer count(buffer) pointer
-push &out
 call allpassStep
 - *in *diffusion &buffer &pointer
 - count(buffer)
-swap
-store
+store &out
 
 moduleEnd
 module tank2DelayWrite

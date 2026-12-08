@@ -911,8 +911,7 @@ push _position
 castToInt
 push sampleAddress
 add
-push &playhead
-store
+store &playhead
 
 ; Read sample at playhead
 ; write it to output
@@ -1002,8 +1001,7 @@ push _position
 castToInt
 push sampleAddress
 add
-push &playhead
-store
+store &playhead
 
 ; Read sample at playhead
 ; write it to output
@@ -1094,8 +1092,7 @@ push _position
 castToInt
 push sampleAddress
 add
-push &playhead
-store
+store &playhead
 
 ; Read sample at playhead
 ; write it to output
@@ -1186,8 +1183,7 @@ push _position
 castToInt
 push sampleAddress
 add
-push &playhead
-store
+store &playhead
 
 ; Read sample at playhead
 ; write it to output

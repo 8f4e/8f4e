@@ -2970,11 +2970,9 @@ call loadAt
 equalToZero
 and pedalUp
 if
-push &eventTarget
 loopIndex
 call voiceEventAddress
-swap
-store
+store &eventTarget
 push eventTarget
 call encodeNoteEvent *eventTarget 0
 swap

@@ -97,13 +97,11 @@ float out
 use math
 
 ; Advance phase in radians.
-push &phase
 push phase
 call hzToRadians 
 - *frequency SAMPLE_RATE
 add
-swap
-store
+store &phase
 
 ; Wrap phase when it exceeds PI
 push phase

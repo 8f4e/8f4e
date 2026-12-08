@@ -1608,11 +1608,9 @@ call maskSampleNumber
 push 0
 greaterThan
 if
-push &out
 call maskSampleNumber
 - *row
-swap
-store
+store &out
 ifEnd
 
 moduleEnd
@@ -1630,11 +1628,9 @@ call maskSampleNumber
 push 0
 greaterThan
 if
-push &out
 call maskSampleNumber
 - *row
-swap
-store
+store &out
 ifEnd
 
 moduleEnd
@@ -1652,11 +1648,9 @@ call maskSampleNumber
 push 0
 greaterThan
 if
-push &out
 call maskSampleNumber
 - *row
-swap
-store
+store &out
 ifEnd
 
 moduleEnd
@@ -1674,11 +1668,9 @@ call maskSampleNumber
 push 0
 greaterThan
 if
-push &out
 call maskSampleNumber
 - *row
-swap
-store
+store &out
 ifEnd
 
 moduleEnd
@@ -1695,7 +1687,6 @@ call maskPeriod *row
 push 0
 greaterThan
 if
-push &out
 call maskPeriod *row
 castToFloat
 call sampleNumberToFinetune
@@ -1704,8 +1695,7 @@ call modFinetune
 mul
 round
 castToInt
-swap
-store
+store &out
 ifEnd
 
 moduleEnd
@@ -1722,7 +1712,6 @@ call maskPeriod *row
 push 0
 greaterThan
 if
-push &out
 call maskPeriod *row
 castToFloat
 call sampleNumberToFinetune
@@ -1731,8 +1720,7 @@ call modFinetune
 mul
 round
 castToInt
-swap
-store
+store &out
 ifEnd
 
 moduleEnd
@@ -1749,7 +1737,6 @@ call maskPeriod *row
 push 0
 greaterThan
 if
-push &out
 call maskPeriod *row
 castToFloat
 call sampleNumberToFinetune
@@ -1758,8 +1745,7 @@ call modFinetune
 mul
 round
 castToInt
-swap
-store
+store &out
 ifEnd
 
 moduleEnd
@@ -1776,7 +1762,6 @@ call maskPeriod *row
 push 0
 greaterThan
 if
-push &out
 call maskPeriod *row
 castToFloat
 call sampleNumberToFinetune
@@ -1785,8 +1770,7 @@ call modFinetune
 mul
 round
 castToInt
-swap
-store
+store &out
 ifEnd
 
 moduleEnd
@@ -2186,8 +2170,7 @@ push _position
 castToInt
 push sampleAddress
 add
-push &playhead
-store
+store &playhead
 
 ; Read sample at playhead
 ; write it to output
