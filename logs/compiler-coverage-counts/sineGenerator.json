@@ -11640,5 +11640,94 @@
 				"maxRangesPerFunction": 6
 			}
 		}
+	},
+	{
+		"schemaVersion": 3,
+		"measurementMode": "jitless",
+		"nodeVersion": "v24.16.0",
+		"v8Version": "13.6.233.17-node.49",
+		"commit": "477449245d6155c05dee56cae7851c87b29f0786",
+		"version": "16.0.0",
+		"benchmark": "sineGenerator.8f4e",
+		"coverage": {
+			"compilerPipeline": {
+				"coveredFunctions": 355,
+				"functionEntries": 14075,
+				"rangeExecutions": 37267,
+				"maxRangesPerFunction": 31
+			},
+			"compiler": {
+				"coveredFunctions": 5,
+				"functionEntries": 5,
+				"rangeExecutions": 5,
+				"maxRangesPerFunction": 2
+			},
+			"tokenizer": {
+				"coveredFunctions": 66,
+				"functionEntries": 4190,
+				"rangeExecutions": 18476,
+				"maxRangesPerFunction": 30
+			},
+			"constantResolver": {
+				"coveredFunctions": 27,
+				"functionEntries": 1103,
+				"rangeExecutions": 1966,
+				"maxRangesPerFunction": 12
+			},
+			"memoryPlanner": {
+				"coveredFunctions": 22,
+				"functionEntries": 121,
+				"rangeExecutions": 271,
+				"maxRangesPerFunction": 6
+			},
+			"memoryReferenceResolver": {
+				"coveredFunctions": 34,
+				"functionEntries": 1382,
+				"rangeExecutions": 3393,
+				"maxRangesPerFunction": 18
+			},
+			"memoryDefaultResolver": {
+				"coveredFunctions": 10,
+				"functionEntries": 34,
+				"rangeExecutions": 66,
+				"maxRangesPerFunction": 10
+			},
+			"semanticReferenceResolver": {
+				"coveredFunctions": 33,
+				"functionEntries": 1150,
+				"rangeExecutions": 2640,
+				"maxRangesPerFunction": 13
+			},
+			"semanticUtils": {
+				"coveredFunctions": 13,
+				"functionEntries": 487,
+				"rangeExecutions": 501,
+				"maxRangesPerFunction": 6
+			},
+			"stackAnalyzer": {
+				"coveredFunctions": 66,
+				"functionEntries": 1406,
+				"rangeExecutions": 3319,
+				"maxRangesPerFunction": 31
+			},
+			"wasmCodegen": {
+				"coveredFunctions": 17,
+				"functionEntries": 50,
+				"rangeExecutions": 461,
+				"maxRangesPerFunction": 20
+			},
+			"compilerWasmUtils": {
+				"coveredFunctions": 28,
+				"functionEntries": 338,
+				"rangeExecutions": 616,
+				"maxRangesPerFunction": 8
+			},
+			"languageSpec": {
+				"coveredFunctions": 34,
+				"functionEntries": 3809,
+				"rangeExecutions": 5553,
+				"maxRangesPerFunction": 6
+			}
+		}
 	}
 ]

@@ -1222,5 +1222,11 @@
 		"version": "15.2.0",
 		"benchmark": "digitClassifier.8f4e",
 		"emittedBytes": 9927
+	},
+	{
+		"commit": "477449245d6155c05dee56cae7851c87b29f0786",
+		"version": "16.0.0",
+		"benchmark": "digitClassifier.8f4e",
+		"emittedBytes": 10635
 	}
 ]
