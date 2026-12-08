@@ -191,6 +191,8 @@ function formatSemanticMessage(
 			);
 		case ErrorCode.STACK_MISMATCH_FUNCTION_RETURN:
 			return 'Stack elements do not match function return signature. (' + code + ')';
+		case ErrorCode.UNSUPPORTED_FUNCTION_POINTER_DEPTH:
+			return 'Function signatures and local bindings support up to two pointer levels. (' + code + ')';
 		case ErrorCode.TYPE_MISMATCH:
 			return 'Type mismatch. (' + code + ')';
 		case ErrorCode.INVALID_STORE_DESTINATION:

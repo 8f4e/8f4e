@@ -1,0 +1,14 @@
+8f4e/v1
+
+function acceptInt
+param int value
+functionEnd
+
+entry main
+module caller
+int value
+int* pointer &value
+int** slot &pointer
+call acceptInt &slot
+moduleEnd
+entryEnd

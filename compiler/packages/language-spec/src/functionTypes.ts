@@ -81,10 +81,13 @@ export function functionValueTypeToStackItem(type: FunctionValueType): StackItem
 	return localBindingToStackItem(functionValueTypeToLocalMetadata(type));
 }
 
-export function stackItemToFunctionValueType(stackItem: StackItem): FunctionValueType {
-	// Taking the address of a double-pointer slot adds a level that function types do not declare.
-	if (stackItem.kind === 'address' && stackItem.pointsTo && stackItem.pointsTo.pointerDepth <= 2) {
-		return `${stackItem.pointsTo.baseType}${'*'.repeat(stackItem.pointsTo.pointerDepth)}` as PointerFunctionValueType;
+/** Returns the declared signature type, or undefined for a typed address deeper than signatures support. */
+export function stackItemToFunctionValueType(stackItem: StackItem): FunctionValueType | undefined {
+	if (stackItem.kind === 'address' && stackItem.pointsTo) {
+		const { baseType, pointerDepth } = stackItem.pointsTo;
+		if (pointerDepth === 1) return `${baseType}*`;
+		if (pointerDepth === 2) return `${baseType}**`;
+		return undefined;
 	}
 
 	return stackItem.valueType;

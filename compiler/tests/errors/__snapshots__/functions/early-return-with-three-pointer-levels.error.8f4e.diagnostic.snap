@@ -1,0 +1,14 @@
+{
+  "code": 88,
+  "domain": "semantic",
+  "instruction": "return",
+  "kind": "source",
+  "location": {
+    "kind": "block",
+    "lineNumber": 5,
+    "projectBlockId": 11,
+    "projectGroupPath": "",
+  },
+  "message": "Function signatures and local bindings support up to two pointer levels. (88)",
+  "symbol": "addressAsInt",
+}
