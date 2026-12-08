@@ -124,6 +124,8 @@ export interface InstructionDocumentation {
 /** Label language used for user-facing and machine-readable stack signatures. */
 export type StackValueLabel =
 	| '...'
+	| 'A'
+	| 'B'
 	| 'T'
 	| 'T?'
 	| 'args...'
@@ -152,6 +154,11 @@ export type StackConsumeSpec =
 
 /** Describes values produced on the analysis stack after an instruction runs. */
 export type StackProducedItemSpec =
+	| {
+			/** Copy the full input slot, including address and value facts. */
+			kind: 'copy';
+			inputIndex: number;
+	  }
 	| {
 			kind: 'int';
 			isNonZero?: boolean | 'fromInput';
@@ -498,6 +505,23 @@ export const instructionSpecs = {
 		outputs: [],
 		effect: stackMutation(1),
 	}),
+	dup: {
+		sourceArguments: noSourceArguments,
+		placement: moduleOrFunctionPlacement,
+		minOperands: 1,
+		docs: { shortDescription: 'Duplicates the top value, preserving its type and pointer metadata.' },
+		stack: {
+			inputs: ['A'],
+			outputs: ['A', 'A'],
+			effect: {
+				consumes: 1,
+				produces: [
+					{ kind: 'copy', inputIndex: 0 },
+					{ kind: 'copy', inputIndex: 0 },
+				],
+			},
+		},
+	},
 	else: {
 		sourceArguments: noSourceArguments,
 		placement: {
@@ -873,6 +897,24 @@ export const instructionSpecs = {
 		inputs: ['int', 'int'],
 		outputs: ['int'],
 	}),
+	over: {
+		sourceArguments: noSourceArguments,
+		placement: moduleOrFunctionPlacement,
+		minOperands: 2,
+		docs: { shortDescription: 'Copies the second value to the top, preserving all value types and metadata.' },
+		stack: {
+			inputs: ['A', 'B'],
+			outputs: ['A', 'B', 'A'],
+			effect: {
+				consumes: 2,
+				produces: [
+					{ kind: 'copy', inputIndex: 0 },
+					{ kind: 'copy', inputIndex: 1 },
+					{ kind: 'copy', inputIndex: 0 },
+				],
+			},
+		},
+	},
 	param: {
 		codegen: false,
 		sourceArguments: {
@@ -986,6 +1028,23 @@ export const instructionSpecs = {
 		inputs: ['T', 'T'],
 		outputs: ['T'],
 	}),
+	swap: {
+		sourceArguments: noSourceArguments,
+		placement: moduleOrFunctionPlacement,
+		minOperands: 2,
+		docs: { shortDescription: 'Exchanges the top two values, preserving their types and pointer metadata.' },
+		stack: {
+			inputs: ['A', 'B'],
+			outputs: ['B', 'A'],
+			effect: {
+				consumes: 2,
+				produces: [
+					{ kind: 'copy', inputIndex: 1 },
+					{ kind: 'copy', inputIndex: 0 },
+				],
+			},
+		},
+	},
 	use: {
 		codegen: false,
 		sourceArguments: { minArguments: 1, maxArguments: 1, argumentTypes: 'identifier' },

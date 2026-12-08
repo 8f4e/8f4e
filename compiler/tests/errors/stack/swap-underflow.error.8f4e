@@ -1,0 +1,8 @@
+8f4e/v1
+
+entry main
+module missingOperands
+push 1
+swap
+moduleEnd
+entryEnd

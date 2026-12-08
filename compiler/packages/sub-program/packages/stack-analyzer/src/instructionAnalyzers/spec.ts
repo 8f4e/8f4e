@@ -80,7 +80,7 @@ function resolveStackConsumeCount(
 
 function resolveProducedStackItemNonZero(
 	consumed: Stack,
-	spec: StackProducedItemSpec,
+	spec: Exclude<StackProducedItemSpec, { kind: 'copy' }>,
 	defaultValue: boolean | undefined
 ): boolean | undefined {
 	if (spec.isNonZero === 'fromInput') {
@@ -91,6 +91,8 @@ function resolveProducedStackItemNonZero(
 }
 
 function resolveStackProducedItem(consumed: Stack, spec: StackProducedItemSpec): StackItem {
+	if (spec.kind === 'copy') return { ...consumed[spec.inputIndex] };
+
 	const input = consumed[spec.inputIndex ?? 0];
 
 	switch (spec.kind) {

@@ -1,0 +1,14 @@
+{
+  "code": 0,
+  "domain": "semantic",
+  "instruction": "swap",
+  "kind": "source",
+  "location": {
+    "kind": "block",
+    "lineNumber": 2,
+    "projectBlockId": 4,
+    "projectGroupPath": "",
+  },
+  "message": "Insufficient number of elements in the stack for the operation to proceed. (0)",
+  "symbol": "missingOperands",
+}

@@ -59,6 +59,9 @@
 
 - [Stack instructions](instructions/stack.md)
   - [push](instructions/stack.md#push)
+  - [dup](instructions/stack.md#dup)
+  - [swap](instructions/stack.md#swap)
+  - [over](instructions/stack.md#over)
   - [drop](instructions/stack.md#drop)
   - [clearStack](instructions/stack.md#clearstack)
 

@@ -1,0 +1,82 @@
+8f4e/v1
+
+note
+; @config testRuntime.enabled true
+noteEnd
+
+function results
+push 7
+push 5
+functionEnd int int
+
+function divideByNonZero
+param int divisor
+push divisor
+ensureNonZero
+push 24
+swap
+div
+functionEnd int
+
+function exchange
+param float64 number
+param int8u** pointer
+push number
+push pointer
+swap
+functionEnd int8u** float64
+
+entry test
+module mixedScalars
+push 99
+push 1
+push 2.5
+swap
+assertEqual 1
+assertEqual 2.5
+assertEqual 99
+
+push 1.25
+push 1.0000000000000002f64
+swap
+assertEqual 1.25
+assertEqual 1.0000000000000002f64
+
+push 1.0000000000000002f64
+push -7
+swap
+assertEqual 1.0000000000000002f64
+assertEqual -7
+
+call divideByNonZero 3
+assertEqual 8
+call divideByNonZero 0
+assertEqual 24
+moduleEnd
+
+module returnedState
+int ticks
+int phase
+
+; Consume both return values without a source temporary.
+call results
+push &phase
+swap
+store
+push &ticks
+swap
+store
+push phase
+assertEqual 5
+push ticks
+assertEqual 7
+moduleEnd
+
+module pointerAndDouble
+int8u[] bytes 1 200
+int8u* cursor &bytes
+call exchange 1.0000000000000002f64 &cursor
+assertEqual 1.0000000000000002f64
+assertEqual &cursor
+moduleEnd
+entryEnd

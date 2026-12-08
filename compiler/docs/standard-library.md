@@ -129,6 +129,9 @@ For example, `std/math/fastSigmoid` imports `std/math/softsign` in its source, s
 
 Provides `dup`, which duplicates the top stack value.
 
+The native [`dup` instruction](instructions/stack.md#dup) also supports float64 and pointer values without an include.
+`call dup` uses the function overloads below.
+
 Available overloads:
 
 - `dup(int value) -> int int`
@@ -153,6 +156,9 @@ entryEnd
 ## `std/stack/swap`
 
 Provides `swap`, which exchanges the top two stack values.
+
+The native [`swap` instruction](instructions/stack.md#swap) supports any pair of scalar or pointer types without an
+include. `call swap` uses the function overloads below.
 
 Available overloads:
 

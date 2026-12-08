@@ -50,6 +50,53 @@ local float64 x
 push x           ; pushes x as float64, preserving full precision
 ```
 
+### dup
+
+**Stack effect:** `... A -- ... A A`
+
+Duplicates the top value. `A` can be an integer, float32, float64, or a pointer of any supported depth.
+The copies retain the complete type and known-value metadata, including pointer bounds and pointee information.
+
+```8f4e
+push 1.0000000000000002f64
+dup
+; stack: the same float64 value twice.
+```
+
+### swap
+
+**Stack effect:** `... A B -- ... B A`
+
+Exchanges the top two values. Their types may differ; each value keeps its original type and metadata.
+For example, move a destination pointer below a computed integer before storing it:
+
+```8f4e
+int result
+push 42
+push &result
+swap
+store
+; result is 42.
+```
+
+### over
+
+**Stack effect:** `... A B -- ... A B A`
+
+Copies the second value to the top without removing either input. Both inputs keep their original types and
+metadata, and the new copy has the complete type and facts of `A`.
+
+```8f4e
+push 2.5
+push 7
+over
+; stack: 2.5, 7, 2.5.
+```
+
+`dup`, `swap` and `over` take no source arguments and work in modules and functions. They preserve values below
+their operands and do not read or write module memory. Missing operands are compile errors. The native forms need
+no include; `call dup` and `call swap` continue to resolve as ordinary functions with their declared overloads.
+
 ### drop
 
 The drop instruction removes the top value from the stack.

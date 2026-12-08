@@ -1,0 +1,79 @@
+8f4e/v1
+
+note
+; @config testRuntime.enabled true
+noteEnd
+
+function divideByNonZero
+param int divisor
+push 24
+push divisor
+ensureNonZero
+dup
+drop
+div
+functionEnd int
+
+function duplicateBytePointer
+param int8u* value
+push value
+dup
+functionEnd int8u* int8u*
+
+entry test
+module scalarValues
+push 99
+push -7
+dup
+assertEqual -7
+assertEqual -7
+assertEqual 99
+
+push 1.25
+dup
+assertEqual 1.25
+assertEqual 1.25
+
+push 1.0000000000000002f64
+dup
+assertEqual 1.0000000000000002f64
+assertEqual 1.0000000000000002f64
+
+push "AZ"
+dup
+assertEqual 90
+assertEqual 90
+assertEqual 65
+
+call divideByNonZero 3
+assertEqual 8
+call divideByNonZero 0
+assertEqual 24
+moduleEnd
+
+module pointers
+int value 17
+int8u[] bytes 1 200
+int8u* cursor &bytes
+
+push &value
+dup
+load
+assertEqual 17
+push 23
+store
+push value
+assertEqual 23
+
+call duplicateBytePointer &bytes
+load8u
+assertEqual 200
+load8u
+assertEqual 200
+
+push &cursor
+dup
+assertEqual &cursor
+assertEqual &cursor
+moduleEnd
+entryEnd

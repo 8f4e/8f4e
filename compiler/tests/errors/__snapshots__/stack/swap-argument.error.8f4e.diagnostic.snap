@@ -1,0 +1,13 @@
+{
+  "code": 2,
+  "domain": "syntax",
+  "instruction": "swap",
+  "kind": "source",
+  "location": {
+    "kind": "block",
+    "lineNumber": 1,
+    "projectBlockId": 4,
+    "projectGroupPath": "",
+  },
+  "message": "Too many arguments for swap.",
+}
