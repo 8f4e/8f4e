@@ -580,6 +580,7 @@ Notes:
 - `keyboard.keyPressedMemory` receives `1` while a tracked key is pressed and `0` when all tracked keys are released or the window blurs.
 - Values may use local memory ids inside a module block, or module-qualified memory ids such as `keyboard:keyCode` from any block.
 - The plugin runs on the main thread and writes integer values into shared WebAssembly memory.
+- Targets must resolve to non-pointer integer declarations (`int`, `int[]`, `int32[]`, `int16[]`, `int16u[]`, `int8[]`, `int8u[]`); writes update only the first declared element using its storage width, and floating-point or pointer targets are ignored.
 
 ### MIDI Input Config
 
