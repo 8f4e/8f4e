@@ -75,7 +75,13 @@ function globToRegExp(pattern: string): RegExp {
 	return new RegExp(source);
 }
 
-function getGlobSearchRoot(pattern: string): string {
+interface GlobSearch {
+	root: string;
+	/** Directory levels below the root that can contain matches; unbounded when the pattern uses `**`. */
+	maxDepth: number;
+}
+
+function getGlobSearch(pattern: string): GlobSearch {
 	const normalizedPattern = toPosixPath(pattern);
 	const parsed = path.parse(normalizedPattern);
 	const root = toPosixPath(parsed.root);
@@ -83,18 +89,19 @@ function getGlobSearchRoot(pattern: string): string {
 	const segments = relativePattern.split('/');
 	const firstGlobSegmentIndex = segments.findIndex(hasGlobSyntax);
 	const rootSegments = firstGlobSegmentIndex === -1 ? segments.slice(0, -1) : segments.slice(0, firstGlobSegmentIndex);
+	const maxDepth = relativePattern.includes('**') ? Infinity : segments.length - rootSegments.length - 1;
 
-	return rootSegments.length > 0 ? path.join(root, ...rootSegments) : parsed.root;
+	return { root: rootSegments.length > 0 ? path.join(root, ...rootSegments) : parsed.root, maxDepth };
 }
 
-async function collectFiles(directory: string): Promise<string[]> {
+async function collectFiles(directory: string, maxDepth: number): Promise<string[]> {
 	const entries = await fs.readdir(directory, { withFileTypes: true });
 	const files = await Promise.all(
 		entries.map(entry => {
 			const entryPath = path.join(directory, entry.name);
 
 			if (entry.isDirectory()) {
-				return collectFiles(entryPath);
+				return maxDepth > 0 ? collectFiles(entryPath, maxDepth - 1) : [];
 			}
 			if (entry.isFile()) {
 				return [entryPath];
@@ -114,14 +121,15 @@ async function expandInputSpec(inputSpec: string): Promise<string[]> {
 		return [resolvedInput];
 	}
 
-	const searchRoot = getGlobSearchRoot(resolvedInput);
+	const { root, maxDepth } = getGlobSearch(resolvedInput);
 	const matcher = globToRegExp(toPosixPath(resolvedInput));
-	const files = await collectFiles(searchRoot);
+	const files = await collectFiles(root, maxDepth);
 
 	return files.filter(file => matcher.test(toPosixPath(file)));
 }
 
-async function resolveInputPaths(inputSpecs: string[]): Promise<string[]> {
+/** Expands test input paths and globs into sorted, unique `.8f4e` or `.8f4em` file paths. */
+export async function resolveInputPaths(inputSpecs: string[]): Promise<string[]> {
 	const expandedPaths = (await Promise.all(inputSpecs.map(expandInputSpec))).flat();
 	const uniquePaths = Array.from(new Set(expandedPaths)).sort();
 
