@@ -172,6 +172,13 @@ export const projects = [
 		path: 'audio/amigaMods/pneumatic.8f4e',
 	},
 	{
+		id: 'mega-drive-vgm-player',
+		title: 'Mega Drive VGM player',
+		description:
+			'Play a Mega Drive VGM stream through six YM2612 FM channels and PSG, with visible register writes and timing.',
+		path: 'audio/vgmPlayers/megaDriveVgmPlayer.8f4e',
+	},
+	{
 		id: 'midi-input',
 		title: 'MIDI input',
 		description: 'Inspect the status, channel and data bytes of the latest event from a connected MIDI input.',
@@ -249,6 +256,7 @@ export const projectCategories = [
 	{ path: 'misc', title: 'Basic examples' },
 	{ path: 'audio', title: 'Audio examples' },
 	{ path: 'audio/amigaMods', title: 'Amiga MOD examples' },
+	{ path: 'audio/vgmPlayers', title: 'VGM players' },
 	{ path: 'digital', title: 'Digital logic examples' },
 	{ path: 'midi', title: 'MIDI examples' },
 	{ path: 'machine-learning', title: 'Machine learning examples' },

@@ -36,12 +36,6 @@ export const projects = [
 		description: 'Trigger sixteen piano voices that play to the sample end, replacing the oldest voice when reused.',
 		path: 'midi/feltPianoOneShot.8f4e',
 	},
-	{
-		id: 'love-dream-vgm',
-		title: 'Love Dream — VGM player',
-		description: 'Load and play Thunder Force IV’s Love Dream through visible VGM, YM2612 and PSG stages.',
-		path: 'audio/loveDreamVgm.8f4e',
-	},
 ];
 
 export const projectCategories = [
