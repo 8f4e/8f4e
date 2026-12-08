@@ -34,7 +34,7 @@ function getSteppedStop(
 	toMemoryPrecision: (input: number) => number
 ): number | undefined {
 	const step = slider.step;
-	if (step === undefined || !(step > 0)) {
+	if (step === undefined) {
 		return undefined;
 	}
 
