@@ -1,6 +1,6 @@
 {
   "name": "@8f4e/runtime-web-worker",
-  "version": "5.2.12",
+  "version": "5.2.13",
   "private": true,
   "description": "8f4e web worker runtime package",
   "type": "module",
