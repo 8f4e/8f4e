@@ -574,6 +574,35 @@ describe('slider plugin', () => {
 		expect(test.block.code).toContain('float gain 0.94');
 	});
 
+	it.each([
+		{ range: '0.04 0.94', position: 1 / 3, saved: 0.34 },
+		{ range: '0.94 0.04', position: 1 / 3, saved: 0.64 },
+	])('preserves the clicked interior stop when saving a $range slider', async ({ range, position, saved }) => {
+		const test = await setup([
+			'module controls',
+			'float gain 0.04',
+			`; @slider &gain ${range} 0.3`,
+			'; @pos 40 20',
+			'moduleEnd',
+		]);
+		test.events.dispatch('pointerdown', {
+			...test.point(position),
+			movementX: 0,
+			movementY: 0,
+			buttons: 1,
+			stopPropagation: false,
+			canvasWidth: test.state.viewport.width,
+			canvasHeight: test.state.viewport.height,
+			altKey: false,
+		});
+		test.events.dispatch('pointerup');
+		const address = test.compiled.memoryPlan.modules.controls.memory.gain.allocationUnitAddress;
+		expect(test.memoryViews.float32[address]).toBe(Math.fround(saved));
+		const [item] = await test.menuItems();
+		test.events.dispatch(item.action!, item.payload);
+		expect(test.block.code).toContain(`float gain ${saved}`);
+	});
+
 	it('preserves trailing directives after a quoted default when saving through the menu action', async () => {
 		const test = await setup([
 			'module controls',
