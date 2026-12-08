@@ -3343,5 +3343,20 @@
 			"gzip": 27123,
 			"brotli": 23832
 		}
+	},
+	{
+		"schemaVersion": 1,
+		"recordedAt": "2026-12-08T07:51:58.237Z",
+		"commit": "006a5a0aadbe6baf81abe6da9dac2f5cc335e88a",
+		"branch": "",
+		"releaseTag": "@8f4e/editor-state@6.3.0",
+		"packageName": "@8f4e/editor-state",
+		"projectName": "@8f4e/editor-state",
+		"version": "6.3.0",
+		"bytes": {
+			"raw": 92579,
+			"gzip": 27123,
+			"brotli": 23832
+		}
 	}
 ]
