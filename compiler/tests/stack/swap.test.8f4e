@@ -28,6 +28,18 @@ functionEnd int8u** float64
 
 entry test
 module mixedScalars
+push 1
+push 2
+swap
+assertEqual 1
+assertEqual 2
+
+push 7.25
+push 8.75
+swap
+assertEqual 7.25
+assertEqual 8.75
+
 push 99
 push 1
 push 2.5

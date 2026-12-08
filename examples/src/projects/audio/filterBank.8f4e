@@ -279,8 +279,6 @@ float cutoffHz 1600.0
 ; @slider &cutoffHz 40 16000 10
 float damping 0.5
 ; @slider &damping 0.1 2 0.01
-local float nextS1
-local float nextS2
 float s1
 float s2
 float out
@@ -294,16 +292,13 @@ push s1
 push s2
 call tptLowPass
 ; stack: &out, low, nextS1, nextS2.
-localSet nextS2
-localSet nextS1
-store
-
-; Persist state for the next sample.
-push &s1
-push nextS1
-store
+; Persist state for the next sample, then store the output.
 push &s2
-push nextS2
+swap
+store
+push &s1
+swap
+store
 store
 moduleEnd
 

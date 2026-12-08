@@ -94,8 +94,7 @@ over
 ```
 
 `dup`, `swap` and `over` take no source arguments and work in modules and functions. They preserve values below
-their operands and do not read or write module memory. Missing operands are compile errors. The native forms need
-no include; `call dup` and `call swap` continue to resolve as ordinary functions with their declared overloads.
+their operands and do not read or write module memory. Missing operands are compile errors. No include is needed.
 
 ### drop
 
