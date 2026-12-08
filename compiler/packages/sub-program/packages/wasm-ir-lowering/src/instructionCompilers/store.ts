@@ -1,5 +1,6 @@
 import type { ASTLineBase, InstructionCompiler } from '@8f4e/language-spec';
 import {
+	BASE_TYPE_METADATA,
 	BYTE_MEMORY_ACCESS_WIDTH,
 	DOUBLE_WORD_MEMORY_ACCESS_WIDTH,
 	functionValueTypeToLocalMetadata,
@@ -27,15 +28,8 @@ const store: InstructionCompiler<StoreLine> = (line, context, facts) => {
 	const valueIsInteger = value.valueType === 'int';
 	const valueIsFloat64 = value.valueType === 'float64';
 	const pointee = address.kind === 'address' ? address.pointsTo : undefined;
-	const baseType = pointee?.pointerDepth === 1 ? pointee.baseType : undefined;
-	const integerAccessByteWidth =
-		baseType === 'int8' || baseType === 'int8u'
-			? BYTE_MEMORY_ACCESS_WIDTH
-			: baseType === 'int16' || baseType === 'int16u'
-				? HALF_WORD_MEMORY_ACCESS_WIDTH
-				: WORD_MEMORY_ACCESS_WIDTH;
-	const accessByteWidth = valueIsInteger
-		? integerAccessByteWidth
+	const accessByteWidth = pointee
+		? BASE_TYPE_METADATA[pointee.pointerDepth > 1 ? 'pointer' : pointee.baseType].wordSize
 		: valueIsFloat64
 			? DOUBLE_WORD_MEMORY_ACCESS_WIDTH
 			: WORD_MEMORY_ACCESS_WIDTH;

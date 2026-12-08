@@ -638,14 +638,10 @@ push voiceNote
 push **note
 swap
 store
-push voiceOff
 push 0
-swap
-store
-push voiceOn
+store voiceOff
 push 1
-swap
-store
+store voiceOn
 push nextVoice
 add 1
 remainder VOICES
@@ -667,18 +663,12 @@ or **off
 or **allOff
 if
 call events
-push *on
 push 0
-swap
-store
-push *off
+store *on
 push 0
-swap
-store
-push *allOff
+store *off
 push 0
-swap
-store
+store *allOff
 ifEnd
 call audio
 moduleEnd
@@ -814,18 +804,12 @@ push &voiceOn
 push &voiceOff
 push &voiceNote
 call selectVoiceControls
-push voiceNote
 push 0
-swap
-store
-push voiceOff
+store voiceNote
 push 1
-swap
-store
-push voiceOn
+store voiceOff
 push 0
-swap
-store
+store voiceOn
 ifEnd
 loopEnd
 ifEnd

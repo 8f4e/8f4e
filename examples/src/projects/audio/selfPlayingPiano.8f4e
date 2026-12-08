@@ -521,10 +521,8 @@ int*& trigger &eventInputs:trigger
 push **trigger
 if
 call events
-push *trigger
 push 0
-swap
-store
+store *trigger
 ifEnd
 call audio
 moduleEnd
@@ -559,10 +557,8 @@ push voiceNote
 push **note
 swap
 store
-push voiceTrigger
 push 1
-swap
-store
+store voiceTrigger
 push nextVoice
 add 1
 remainder VOICES
