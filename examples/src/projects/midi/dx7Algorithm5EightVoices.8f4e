@@ -1129,7 +1129,6 @@ use dx7EnvelopeFields
 int*& settings &dx7Settings:in
 float out
 ; @hide
-push &out
 call loadAt *settings AMPLITUDE_SENSITIVITY
 mapBegin int
 map 0 0.0
@@ -1138,8 +1137,7 @@ map 2 0.460510
 map 3 1.0
 mapEnd float
 mul *in
-swap
-store
+store &out
 moduleEnd
 module dx7Gain
 ; @pos 610 0
@@ -2173,7 +2171,6 @@ int depth LFO_PITCH_DEPTH
 int sensitivity PITCH_MOD_SENSITIVITY
 float out 1.0
 ; @hide
-push &out
 push sensitivity
 mapBegin int
 map 0 0
@@ -2197,8 +2194,7 @@ mul
 mul *delay
 add *envelope
 call exp2
-swap
-store
+store &out
 moduleEnd
 module amplitudeModulation
 ; @pos 275 0
@@ -2773,7 +2769,6 @@ param int voice
 param float** frequency
 param int** event
 
-push frequency
 push voice
 mapBegin int
 map 0 &voice1:frequency
@@ -2785,8 +2780,7 @@ map 5 &voice6:frequency
 map 6 &voice7:frequency
 map 7 &voice8:frequency
 mapEnd int
-swap
-store
+store frequency
 call voiceEventAddress voice
 store event
 functionEnd

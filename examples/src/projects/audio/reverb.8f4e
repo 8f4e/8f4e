@@ -179,10 +179,8 @@ push writeValue
 mul gain
 sub
 
-push *pointer
 push writeValue
-swap
-store
+store *pointer
 call advancePointer
 - pointer buffer itemCount
 

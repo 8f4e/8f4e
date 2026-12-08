@@ -417,9 +417,8 @@ store &out
 
 ; Clear the consumed correction
 ; at the current ring position.
-call blepQueuePtr &blepBuffer index
 push 0.0
-swap
+call blepQueuePtr &blepBuffer index
 store
 
 ; Advance the ring position

@@ -826,15 +826,13 @@ push NEG_PI
 store &phase
 ifEnd
 
-push &out
 push phase
 ; You can swap this call
 ; with any periodic function
 call sin
 push *ampMod
 mul
-swap
-store
+store &out
 
 moduleEnd
 module carrier
@@ -874,7 +872,6 @@ push NEG_PI
 store &phase
 ifEnd
 
-push &out
 push phase
 push *phaseMod
 add
@@ -883,8 +880,7 @@ add
 call sin
 push *ampMod
 mul
-swap
-store
+store &out
 
 moduleEnd
 module churchReverb

@@ -429,7 +429,6 @@ param int** on
 param int** off
 param int** note
 
-push on
 push voice
 mapBegin int
 map 0 &voice1:on
@@ -449,9 +448,7 @@ map 13 &voice14:on
 map 14 &voice15:on
 map 15 &voice16:on
 mapEnd int
-swap
-store
-push off
+store on
 push voice
 mapBegin int
 map 0 &voice1:off
@@ -471,8 +468,7 @@ map 13 &voice14:off
 map 14 &voice15:off
 map 15 &voice16:off
 mapEnd int
-swap
-store
+store off
 call voiceNoteAddress voice
 store note
 functionEnd
@@ -514,7 +510,6 @@ param int** note
 param int** velocity
 
 call selectVoiceControls voice on off note
-push velocity
 push voice
 mapBegin int
 map 0 &voice1:velocity
@@ -534,8 +529,7 @@ map 13 &voice14:velocity
 map 14 &voice15:velocity
 map 15 &voice16:velocity
 mapEnd int
-swap
-store
+store velocity
 functionEnd
 constants polyphony
 ; @pos 50 -75

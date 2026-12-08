@@ -30,13 +30,12 @@ push *trigger
 call risingEdge &previousTrigger
 if
  ; Clear previous output
+push 0
 push &out0
 push counter
 push sizeof(out0)
 mul
 add
-push 0
-swap
 store
 
  ; Increment counter

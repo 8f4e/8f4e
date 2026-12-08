@@ -216,11 +216,10 @@ push &out
 push 0
 push ROW_BYTES
 fill
+push seed
 push &out
 push ROW_BYTES-1
 add
-push seed
-swap
 store
 
 push 0

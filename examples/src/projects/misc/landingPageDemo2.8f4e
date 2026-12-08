@@ -56,16 +56,12 @@ int memory
 ; The dereferenced value:
 ; @watch *pointer
 
-; Push the address of
-; the memory onto the stack:
 ; Dereference the pointer
-; and push the value onto
-; the stack:
+; and push its value.
 push *pointer
-; The store instruction
-; takes a value and an address
-; from the stack, then stores
-; the value at that address.
+
+; Store that value at
+; the address &memory.
 store &memory
 
 moduleEnd
