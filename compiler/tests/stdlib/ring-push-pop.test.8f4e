@@ -1,0 +1,65 @@
+8f4e/v1
+
+note
+; @config testRuntime.enabled true
+noteEnd
+
+includes
+include std/memory/ringPush
+include std/memory/ringPop
+include std/memory/loadAt
+includesEnd
+
+entry test
+module indexedRing
+int guardBefore 0x12345678
+int[] buffer 5
+int guardAfter 0x76543210
+int readIndex
+int writeIndex
+
+; Leave one slot unused; every integer word is valid data.
+call ringPush &buffer count(buffer) &writeIndex 0
+call ringPush &buffer count(buffer) &writeIndex -1
+call ringPush &buffer count(buffer) &writeIndex 2147483647
+call ringPush &buffer count(buffer) &writeIndex -2147483648
+push readIndex
+assertEqual 0
+push writeIndex
+assertEqual 4
+
+call ringPop &buffer count(buffer) &readIndex
+assertEqual 0
+call ringPop &buffer count(buffer) &readIndex
+assertEqual -1
+call ringPop &buffer count(buffer) &readIndex
+assertEqual 2147483647
+push writeIndex
+assertEqual 4
+; Consumed slots are not cleared.
+call loadAt &buffer 1
+assertEqual -1
+
+; The five-slot buffer wraps without a power-of-two mask.
+call ringPush &buffer count(buffer) &writeIndex 0x12345678
+call ringPush &buffer count(buffer) &writeIndex 0
+push readIndex
+assertEqual 3
+push writeIndex
+assertEqual 1
+call ringPop &buffer count(buffer) &readIndex
+assertEqual -2147483648
+call ringPop &buffer count(buffer) &readIndex
+assertEqual 0x12345678
+call ringPop &buffer count(buffer) &readIndex
+assertEqual 0
+push readIndex
+assertEqual 1
+push writeIndex
+assertEqual 1
+push guardBefore
+assertEqual 0x12345678
+push guardAfter
+assertEqual 0x76543210
+moduleEnd
+entryEnd

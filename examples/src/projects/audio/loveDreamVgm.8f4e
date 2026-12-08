@@ -87,7 +87,8 @@ pass writePsg
 
 includes
 ; @pos -100 -18
-include std/memory/loadAt
+include std/memory/readAndAdvance
+include std/time/advanceClock
 includesEnd
 
 function readU32
@@ -96,38 +97,9 @@ function readU32
 param int8u* data
 param int offset
 
-call loadAt data offset
 push data
-push offset
-add 1
-call loadAt
-shiftLeft 8
-or
-push data
-push offset
-add 2
-call loadAt
-shiftLeft 16
-or
-push data
-push offset
-add 3
-call loadAt
-shiftLeft 24
-or
-functionEnd int
-
-function nextByte
-; @pos -100 40
-#impure
-param int8u* data
-param int* cursor
-
-call loadAt data *cursor
-push cursor
-push *cursor
-add 1
-store
+add offset
+load
 functionEnd int
 
 function readCommands
@@ -160,7 +132,7 @@ int out
 int& cursor &playhead:cursor
 
 push &out
-call nextByte *data cursor
+call readAndAdvance *data cursor
 store
 moduleEnd
 
@@ -180,12 +152,12 @@ equal
 or
 if
 push *writes
-call nextByte *data cursor
+call readAndAdvance *data cursor
 push *opcode
 sub 0x52
 shiftLeft 8
 or
-call nextByte *data cursor
+call readAndAdvance *data cursor
 call writeYm2612
 ifEnd
 moduleEnd
@@ -202,7 +174,7 @@ push 0x50
 equal
 if
 push *writes
-call nextByte *data cursor
+call readAndAdvance *data cursor
 call writePsg
 ifEnd
 moduleEnd
@@ -220,7 +192,7 @@ push 0x4f
 equal
 if
 push &out
-call nextByte *data cursor
+call readAndAdvance *data cursor
 store
 ifEnd
 moduleEnd
@@ -237,8 +209,8 @@ push 0x61
 equal
 if
 push remaining
-call nextByte *data cursor
-call nextByte *data cursor
+call readAndAdvance *data cursor
+call readAndAdvance *data cursor
 shiftLeft 8
 or
 store
@@ -476,20 +448,16 @@ use outerEnv
 int& running &transport:running
 int phase
 int ticks
+local int nextPhase
 
 push *running
 if
-push &phase
-push phase
-add 44100
-store
 push &ticks
-push phase
-div SAMPLE_RATE
+call advanceClock phase 44100 SAMPLE_RATE
+localSet nextPhase
 store
 push &phase
-push phase
-remainder SAMPLE_RATE
+push nextPhase
 store
 else
 push &ticks
@@ -574,8 +542,7 @@ constantsEnd
 
 includes
 ; @pos 80 -67
-include std/memory/loadAt
-include std/memory/storeAt
+include std/memory/ringPush
 includesEnd
 
 function ym2612ChannelAddress
@@ -597,33 +564,23 @@ functionEnd int
 function writeYm2612
 ; @pos 144 -95
 #impure
-; Queue one ordered write for the next audio sample.
+; Queue one packed address/value word; zero is a valid command.
 ; The bus holds at most 1023 pending writes.
-; Address: bank*256 + native register, 0..511.
-; Caller supplies address 0..511 and value 0..255.
 use ym2612Registers
 param int* writes
 param int address
 param int value
-local int cursor
 ; @hide
 
-call loadAt writes WRITE_WRITE_INDEX
-localSet cursor
 push writes
-push cursor
-add WRITE_DATA_INDEX
+add WRITE_DATA_INDEX*4
+push WRITE_CAPACITY
+push writes
+add WRITE_WRITE_INDEX*4
 push address
 shiftLeft 8
-push value
-or
-call storeAt
-push writes
-push WRITE_WRITE_INDEX
-push cursor
-add 1
-remainder WRITE_CAPACITY
-call storeAt
+or value
+call ringPush
 functionEnd
 
 entry main
@@ -668,6 +625,7 @@ includes
 ; @pos -110 -18
 include std/memory/loadAt
 include std/memory/storeAt
+include std/memory/ringPop
 includesEnd
 
 function processWrites
@@ -677,13 +635,10 @@ function processWrites
 use ym2612Registers
 param int* writes
 param int* command
-local int cursor
 ; @hide
 
 loop WRITE_CAPACITY
 call loadAt writes WRITE_READ_INDEX
-localSet cursor
-push cursor
 call loadAt writes WRITE_WRITE_INDEX
 equal
 if
@@ -691,16 +646,12 @@ return
 ifEnd
 push command
 push writes
-push cursor
-add WRITE_DATA_INDEX
-call loadAt
-store
+add WRITE_DATA_INDEX*4
+push WRITE_CAPACITY
 push writes
-push WRITE_READ_INDEX
-push cursor
-add 1
-remainder WRITE_CAPACITY
-call storeAt
+add WRITE_READ_INDEX*4
+call ringPop
+store
 call applyWrite
 loopEnd
 functionEnd
@@ -848,6 +799,7 @@ template ym2612RegisterVoice
 template ym2612Envelope
 includes
 ; @pos -100 -18
+include std/audio/dbToGain
 include std/math/exp2
 include std/math/moveTowards
 include std/memory/loadAt
@@ -1107,8 +1059,8 @@ push *totalLevel
 castToFloat
 mul 0.75
 add
-div -6.020599913279624
-call exp2
+mul -1.0
+call dbToGain
 else
 push 0.0
 ifEnd float
@@ -2323,21 +2275,14 @@ function writePsg
 ; Queue one PSG byte; the bus holds 511 pending writes.
 param int* writes
 param int value
-local int cursor
 
-call loadAt writes 1
-localSet cursor
 push writes
-push cursor
-add 2
+add 8
+push 512
+push writes
+add 4
 push value
-call storeAt
-push writes
-push 1
-push cursor
-add 1
-and 511
-call storeAt
+call ringPush
 functionEnd
 
 entry main
@@ -2351,9 +2296,10 @@ pass env outerEnv
 
 includes
 ; @pos -110 -18
+include std/audio/dbToGain
 include std/memory/loadAt
 include std/memory/storeAt
-include std/math/exp2
+include std/memory/ringPop
 includesEnd
 
 function processWrites
@@ -2362,12 +2308,9 @@ function processWrites
 ; Drain bytes in order, including data bytes whose value is zero.
 param int* writes
 param int* command
-local int cursor
 
 loop 512
 call loadAt writes 0
-localSet cursor
-push cursor
 call loadAt writes 1
 equal
 if
@@ -2375,16 +2318,11 @@ return
 ifEnd
 push command
 push writes
-push cursor
-add 2
-call loadAt
-store
+add 8
+push 512
 push writes
-push 0
-push cursor
-add 1
-and 511
-call storeAt
+call ringPop
+store
 call applyWrite
 loopEnd
 functionEnd
@@ -2402,8 +2340,8 @@ push 0.0
 else
 push level
 castToFloat
-mul -0.3321928094887362
-call exp2
+mul -2.0
+call dbToGain
 ifEnd float
 functionEnd float
 

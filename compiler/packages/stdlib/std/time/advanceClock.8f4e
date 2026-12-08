@@ -1,0 +1,24 @@
+function advanceClock
+#export
+; @doc Advances an integer clock by one output sample.
+; @returns Elapsed ticks, then the next phase remainder.
+; @param phase Previous remainder, in 0..sampleRate-1.
+param int phase
+; @param tickRate Non-negative source ticks per second.
+param int tickRate
+; @param sampleRate Positive output samples per second.
+; - phase + tickRate must fit in a signed int.
+param int sampleRate
+
+push phase
+add tickRate
+localSet phase
+push phase
+push sampleRate
+ensureNonZero
+div
+push phase
+push sampleRate
+ensureNonZero
+remainder
+functionEnd int int

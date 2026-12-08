@@ -1,0 +1,58 @@
+8f4e/v1
+
+note
+; @config testRuntime.enabled true
+noteEnd
+
+includes
+include std/memory/readAndAdvance
+include std/memory/loadAt
+includesEnd
+
+entry test
+module byteReader
+int8u[] guardBeforeBytes 1 0xa5
+int8u[] bytes 4 0 128 255 17
+int8u[] guardAfterBytes 1 0xa5
+int guardBeforeCursors 0x12345678
+int first
+int second 2
+int guardAfterCursors 0x76543210
+
+; Zero is data and advances the first cursor.
+call readAndAdvance &bytes &first
+assertEqual 0
+push first
+assertEqual 1
+
+; Two readers retain independent indices.
+call readAndAdvance &bytes &second
+assertEqual 255
+call readAndAdvance &bytes &first
+assertEqual 128
+call readAndAdvance &bytes &second
+assertEqual 17
+push first
+assertEqual 2
+push second
+assertEqual 4
+
+; Reading changes only the supplied cursor slots.
+call loadAt &bytes 0
+assertEqual 0
+call loadAt &bytes 1
+assertEqual 128
+call loadAt &bytes 2
+assertEqual 255
+call loadAt &bytes 3
+assertEqual 17
+call loadAt &guardBeforeBytes 0
+assertEqual 0xa5
+call loadAt &guardAfterBytes 0
+assertEqual 0xa5
+push guardBeforeCursors
+assertEqual 0x12345678
+push guardAfterCursors
+assertEqual 0x76543210
+moduleEnd
+entryEnd
