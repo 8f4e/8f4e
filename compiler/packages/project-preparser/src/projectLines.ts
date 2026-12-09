@@ -20,6 +20,14 @@ export function getEntryName(line: string, lineNumber: number): string {
 			{ lineNumber: lineNumber - 1 }
 		);
 	}
+	if (!isValidModuleName(blockName)) {
+		throw syntaxErrorAt(
+			SyntaxErrorCode.INVALID_BLOCK_STRUCTURE,
+			`Parse error at line ${lineNumber}: invalid entry name; names must match ${MODULE_NAME_PATTERN}`,
+			{ kind: 'document' },
+			{ lineNumber: lineNumber - 1 }
+		);
+	}
 	return blockName;
 }
 
