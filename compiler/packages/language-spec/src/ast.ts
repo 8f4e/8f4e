@@ -99,6 +99,10 @@ export type BlockEndLine = ASTLineBase<'blockEnd', [] | [ArgumentIdentifier]> & 
 };
 export type LocalSetLine = ASTLineBase<'localSet', [ArgumentIdentifier]>;
 
+export type CallableBindingLine = ASTLineBase<'fn&', [ArgumentIdentifier, ArgumentIdentifier, ArgumentIdentifier]>;
+export type SignatureLine = ASTLineBase<'signature', [ArgumentIdentifier]>;
+export type SignatureEndLine = ASTLineBase<'signatureEnd', ArgumentIdentifier[]>;
+
 export type FunctionLine = ASTLineBase<'function', [ArgumentIdentifier]>;
 export type FunctionEndLine = ASTLineBase<'functionEnd', ArgumentIdentifier[]>;
 export type CallLine = ASTLineBase<'call', [ArgumentIdentifier, ...PushArgument[]]>;
@@ -167,6 +171,9 @@ export type MemoryDeclarationLine = ScalarMemoryDeclarationLine | ArrayMemoryDec
 
 export type SemanticInstructionLine =
 	| ConstLine
+	| CallableBindingLine
+	| SignatureLine
+	| SignatureEndLine
 	| UseLine
 	| ModuleLine
 	| ModuleEndLine
@@ -184,6 +191,9 @@ type ExplicitCompilerASTLineWithoutGenericNoSource =
 	| LocalSetLine
 	| FunctionLine
 	| FunctionEndLine
+	| CallableBindingLine
+	| SignatureLine
+	| SignatureEndLine
 	| CallLine
 	| ModuleLine
 	| ModuleEndLine
@@ -268,7 +278,17 @@ export interface ConstantsAST extends SourceBlockMetadata {
 	readonly constantsLine: ConstantsLine;
 }
 
-export type AST = ModuleAST | FunctionAST | ConstantsAST;
+/** Named callable type with no executable body. */
+export interface SignatureAST extends SourceBlockMetadata {
+	readonly type: 'signature';
+	readonly name: string;
+	readonly lines: CompilerASTLines;
+	readonly signature: FunctionSignature;
+	readonly signatureLine: SignatureLine;
+	readonly signatureEndLine: SignatureEndLine;
+}
+
+export type AST = ModuleAST | FunctionAST | ConstantsAST | SignatureAST;
 
 declare const validatedASTBrand: unique symbol;
 
@@ -278,6 +298,7 @@ export type ValidatedAST<TAST extends AST = AST> = TAST & {
 };
 export type ValidatedModuleAST = ValidatedAST<ModuleAST>;
 export type ValidatedFunctionAST = ValidatedAST<FunctionAST>;
+export type ValidatedSignatureAST = ValidatedAST<SignatureAST>;
 export type ValidatedConstantsAST = ValidatedAST<ConstantsAST>;
 
 /** Source identity guaranteed by composition, before include renaming and group qualification. */
@@ -297,6 +318,7 @@ export type ComposedModuleAST = ComposedAST<ValidatedModuleAST> & {
 	readonly executionEntryName: string;
 };
 export type ComposedFunctionAST = ComposedAST<ValidatedFunctionAST>;
+export type ComposedSignatureAST = ComposedAST<ValidatedSignatureAST>;
 export type ComposedConstantsAST = ComposedAST<ValidatedConstantsAST>;
 
 const semanticInstructionSet = new Set<string>(semanticInstructionNames);

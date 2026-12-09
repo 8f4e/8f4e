@@ -10,6 +10,8 @@ import {
 	type FunctionLine,
 	type IncludedFunctionBindings,
 	IncludeErrorCode,
+	MAX_FUNCTION_PARAMETERS,
+	MAX_FUNCTION_RETURN_VALUES,
 	type ProjectGroupPath,
 	type ProjectMemoryExposure,
 	type ProjectMemoryInitializerLine,
@@ -19,6 +21,7 @@ import {
 	type ValidatedAST,
 	type ValidatedConstantsAST,
 	type ValidatedFunctionAST,
+	type ValidatedSignatureAST,
 } from '@8f4e/language-spec';
 import { validateProjectCodeBlock } from '@8f4e/project-preparser';
 import {
@@ -27,8 +30,10 @@ import {
 	parseSourceBlock,
 	type SourceBlockParser,
 } from '@8f4e/tokenizer';
+import { appendEntryExposures } from './appendEntryExposures';
 import { compileSourceToAST, createCompilerSource } from './compilerSource';
 import { qualifyAst } from './qualifyAst';
+import { resolveCallableBindings } from './resolveCallableBindings';
 import { resolveFunctionPasses } from './resolveFunctionPasses';
 import { selectModuleDefinitions } from './selectModuleDefinitions';
 import type { ComposedProgram, IncludedFunctionsByProjectGroupPath } from './types';
@@ -169,7 +174,7 @@ function appendUnit(
 	const prefix = projectPath === ROOT_PROJECT_GROUP_PATH ? undefined : `${projectPath}/`;
 	const qualify = <TAst extends ValidatedAST>(
 		ast: TAst,
-		codeBlockId = ast.type === 'function' ? ast.name : ast.id
+		codeBlockId = ast.type === 'function' || ast.type === 'signature' ? ast.name : ast.id
 	): ComposedAST<TAst> => {
 		return {
 			...(prefix ? qualifyAst(ast, prefix) : ast),
@@ -193,6 +198,25 @@ function appendUnit(
 		)
 	);
 
+	for (const block of project.signatures) {
+		const ast = qualify(
+			compileSourceToAST<ValidatedSignatureAST>(createCompilerSource(block, projectPath), parseBlock)
+		);
+		if (program.signatures.has(ast.name))
+			throw getError(ErrorCode.DUPLICATE_IDENTIFIER, ast.signatureLine, { details: { identifier: ast.name } });
+		if (
+			ast.signature.parameters.length > MAX_FUNCTION_PARAMETERS ||
+			ast.signature.returns.length > MAX_FUNCTION_RETURN_VALUES
+		) {
+			const overflow =
+				ast.signature.parameters.length > MAX_FUNCTION_PARAMETERS
+					? ast.lines.filter(line => line.instruction === 'param')[MAX_FUNCTION_PARAMETERS]
+					: ast.signatureEndLine;
+			throw getError(ErrorCode.FUNCTION_SIGNATURE_OVERFLOW, overflow, { symbol: ast.name });
+		}
+		program.signatures.set(ast.name, ast);
+	}
+
 	const selectedModules = selectModuleDefinitions(project.execution, projectPath, parseBlock);
 	// Only names whose last declaration is a group can forward a child exposure.
 	const groupTargets = new Set<string>();
@@ -207,6 +231,14 @@ function appendUnit(
 			appendGroupDeclarations(block.code, groupPath, projectPath, diagnosticSource, program);
 			const child = appendUnit(block, groupPath, program, parseBlock, includedFunctionsByProjectPath);
 			appendMemoryExposureAliases(program, groupPath, block.exposures, child.groupTargets, diagnosticSource);
+			appendEntryExposures(
+				program,
+				groupPath,
+				block.entryExposures,
+				child.entries,
+				child.groupTargets,
+				diagnosticSource
+			);
 			groupTargets.add(block.name);
 			const childMain = child.entries.get('main');
 			if (childMain) ensureEntry(block.entry).steps.push({ type: 'entry', id: childMain.id });
@@ -217,6 +249,7 @@ function appendUnit(
 		const moduleAst = selectedModules.get(block);
 		if (!moduleAst) continue;
 		groupTargets.delete(moduleAst.id);
+		program.entryAliases.delete(createProjectModuleId(projectPath, moduleAst.id));
 		const entry = entries.get(block.entry)!;
 		const ast = {
 			...qualify(moduleAst),
@@ -241,6 +274,10 @@ export function composeProgram(
 ): ComposedProgram {
 	const program: ComposedProgram = {
 		entries: [],
+		signatures: new Map(),
+		entryAliases: new Map(),
+		entryExposures: [],
+		callableBindings: [],
 		ast: {
 			modules: [],
 			constants: [],
@@ -254,5 +291,6 @@ export function composeProgram(
 
 	appendUnit(project, ROOT_PROJECT_GROUP_PATH, program, parseBlock, includedFunctionsByProjectPath);
 	resolveFunctionPasses(program);
+	resolveCallableBindings(program);
 	return program;
 }

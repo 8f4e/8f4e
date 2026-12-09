@@ -12,6 +12,7 @@ const createInput = (modules: Array<{ code: string[] }>, entry = 'main'): Projec
 	entries: [entry],
 	execution: [...modules.map((module, id) => ({ ...module, type: 'module' as const, id, entry }))],
 	constants: [],
+	signatures: [],
 	functions: [],
 	includes: [],
 	notes: [],

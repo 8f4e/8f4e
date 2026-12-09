@@ -10,6 +10,8 @@ import type {
 	FunctionValueType,
 	ImportLine,
 	ModuleLine,
+	SignatureEndLine,
+	SignatureLine,
 } from '@8f4e/language-spec';
 import { isFunctionBodyInstructionName, isImportedFunctionDeclarationInstructionName } from '@8f4e/language-spec';
 import { LocatedSyntaxIssue, SyntaxErrorCode } from './syntax/syntaxError';
@@ -41,7 +43,15 @@ type ConstantsASTBuilder = {
 };
 
 /** Source block builder selected from the first valid source block in parsed input. */
-export type SourceBlockASTBuilder = ModuleASTBuilder | FunctionASTBuilder | ConstantsASTBuilder;
+type SignatureASTBuilder = {
+	type: 'signature';
+	name: string;
+	signatureLine: SignatureLine;
+	signatureEndLine?: SignatureEndLine;
+	signature: { parameters: FunctionParameter[]; returns: FunctionValueType[] };
+};
+
+export type SourceBlockASTBuilder = ModuleASTBuilder | FunctionASTBuilder | ConstantsASTBuilder | SignatureASTBuilder;
 
 /**
  * Creates the source-block builder represented by a parsed block-start line.
@@ -56,6 +66,13 @@ export function createSourceBlockASTBuilder(line: CompilerASTLine): SourceBlockA
 				type: 'module',
 				id: line.arguments[0].value,
 				moduleLine: line,
+			};
+		case 'signature':
+			return {
+				type: 'signature',
+				name: line.arguments[0].value,
+				signatureLine: line,
+				signature: { parameters: [], returns: [] },
 			};
 		case 'function':
 			return {
@@ -131,6 +148,21 @@ function applyFunctionASTLine(builder: FunctionASTBuilder, line: CompilerASTLine
  */
 export function applySourceBlockASTLine(builder: SourceBlockASTBuilder, line: CompilerASTLine): void {
 	switch (builder.type) {
+		case 'signature':
+			if (line.instruction === 'param') {
+				if (builder.signature.parameters.some(param => param.name === line.arguments[1].value))
+					throw new LocatedSyntaxIssue(SyntaxErrorCode.INVALID_ARGUMENT, 'Duplicate signature parameter.', line);
+				builder.signature.parameters.push({
+					name: line.arguments[1].value,
+					type: line.arguments[0].value as FunctionValueType,
+				});
+			} else if (line.instruction === 'signatureEnd') {
+				builder.signatureEndLine = line;
+				builder.signature.returns = line.arguments.map(arg => arg.value as FunctionValueType);
+			} else if (line.instruction !== 'signature') {
+				throw new LocatedSyntaxIssue(SyntaxErrorCode.INSTRUCTION_NOT_ALLOWED_IN_BLOCK, undefined, line);
+			}
+			return;
 		case 'module':
 			return;
 		case 'function':
@@ -150,6 +182,15 @@ export function applySourceBlockASTLine(builder: SourceBlockASTBuilder, line: Co
  */
 export function createASTFromBuilder(lines: CompilerASTLines, builder: SourceBlockASTBuilder): AST {
 	switch (builder.type) {
+		case 'signature':
+			return {
+				type: 'signature',
+				name: builder.name,
+				lines,
+				signature: builder.signature,
+				signatureLine: builder.signatureLine,
+				signatureEndLine: builder.signatureEndLine!,
+			};
 		case 'module':
 			return {
 				type: 'module',

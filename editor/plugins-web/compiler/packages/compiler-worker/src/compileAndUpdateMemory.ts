@@ -43,6 +43,7 @@ export default async function compileAndUpdateMemory(
 		memoryPlan,
 		memoryDefaultsByModuleId,
 		projectMemoryExposuresByGroupPath,
+		projectEntryExposuresByGroupPath,
 	} = await compileProject(project, {
 		...compilerOptions,
 		parseBlock: syntax.parseBlock,
@@ -104,6 +105,7 @@ export default async function compileAndUpdateMemory(
 		memoryPlan,
 		memoryDefaultsByModuleId,
 		projectMemoryExposuresByGroupPath,
+		projectEntryExposuresByGroupPath,
 		requiredMemoryBytes,
 		allocatedMemoryBytes: memoryRef.buffer.byteLength,
 		astCacheStats: astCache.getStats(),

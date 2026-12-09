@@ -22,6 +22,12 @@ Group names form canonical encoded paths. The root project keeps unqualified sym
 identities such as `audio/counter` and `audio/voices/counter`; these identities flow unchanged into compiler result maps.
 Module-name segments use the language-spec character set `[A-Za-z_][A-Za-z0-9_-]*` and remain unencoded.
 
+Named signatures remain scoped compiler metadata. Explicit `pass` declarations forward signature names alongside
+function and constant namespaces. Entry exposures resolve to the selected group instance's dispatcher; forwarding
+requires an exposure at every boundary. Module-local `fn&` declarations receive private callable identities, and bound
+calls take precedence over passed function names. Sub-program registration checks each target's concrete signature
+before ordinary stack analysis and direct-call lowering.
+
 This package is internal to `@8f4e/compiler` and is not a second project object model or a public compilation API.
 
 Exposure declarations already carry their zero-based row in the owning group's source. Composition retains that

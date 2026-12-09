@@ -116,6 +116,7 @@ it('shares current source exposure metadata while leaving accepted targets in pl
 		]);
 		expect(getProjectGroups(test.serialize())[0]).toMatchObject({
 			code: ['group patch', 'expose output', 'groupEnd'],
+			entryExposures: [],
 			exposures: [],
 		});
 		expect(getProjectGroupMemoryExposures(test.group(), test.state)).toEqual([]);

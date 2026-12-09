@@ -11,6 +11,7 @@ import type {
 	FunctionMetadataLookup,
 	FunctionRegistry,
 	MemoryLayoutPlan,
+	ProjectEntryExposuresByGroupPath,
 	ProjectMemoryExposuresByGroupPath,
 } from '@8f4e/language-spec';
 import { ALLOCATION_UNIT_BYTE_SIZE, createFunctionId, ErrorCode, INIT_DEFAULTS_EXPORT_NAME } from '@8f4e/language-spec';
@@ -25,6 +26,7 @@ import { lowerToWasmIR } from '@8f4e/wasm-ir-lowering';
 import { pruneWasmIR } from '@8f4e/wasm-ir-pruner';
 import { simplifyWasmLocals } from '@8f4e/wasm-ir-simplifier';
 import { planAssertions } from './assertions';
+import { registerCallableBindings } from './registerCallableBindings';
 import { registerFunctions } from './semantic/buildNamespace';
 
 const DEFAULT_STARTING_MEMORY_ALLOCATION_UNIT_ADDRESS = 1;
@@ -122,6 +124,9 @@ export function compileSubProgram(program: ComposedProgram, options: CompileOpti
 	);
 	const subProgramAst = { ...program.ast, functions: registration.declarations.map(({ ast }) => ast) };
 	const functionRegistry = mergeFunctionRegistries(entryFunctionMetadata, registration.registry);
+	const callableBindings = withCompilerStage('callable bindings', () =>
+		registerCallableBindings(program, functionRegistry)
+	);
 	const constantResolution = withCompilerStage('constant resolution', () =>
 		resolveConstants({
 			ast: subProgramAst,
@@ -224,6 +229,7 @@ export function compileSubProgram(program: ComposedProgram, options: CompileOpti
 	const compiledModules = Object.fromEntries(
 		Object.values(semanticReferences.modules).map(({ ast, referenceSlots, skipExecutionInCycle }, index) => {
 			const module: CompiledModule = {
+				...(callableBindings.has(ast.id) ? { callableBindings: callableBindings.get(ast.id) } : {}),
 				referenceSlots,
 				id: ast.id,
 				executionEntryName: ast.executionEntryName,
@@ -235,7 +241,15 @@ export function compileSubProgram(program: ComposedProgram, options: CompileOpti
 			return [ast.id, module];
 		})
 	);
+	const projectEntryExposuresByGroupPath: ProjectEntryExposuresByGroupPath = {};
+	for (const exposure of program.entryExposures) {
+		projectEntryExposuresByGroupPath[exposure.groupPath] = [
+			...(projectEntryExposuresByGroupPath[exposure.groupPath] ?? []),
+			exposure,
+		];
+	}
 	return {
+		projectEntryExposuresByGroupPath,
 		codeBuffer,
 		...(assertionPlan ? { assertionSites: assertionPlan.sites } : {}),
 		compiledModules,

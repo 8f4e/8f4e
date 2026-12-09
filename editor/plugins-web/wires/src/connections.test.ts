@@ -52,7 +52,7 @@ describe('visitConnections', () => {
 			state,
 			createFrameBlockPositionsFixture(state),
 			memory,
-			{ endpointsByBlock, outputsByByteAddress },
+			{ endpointsByBlock, outputsByByteAddress, outputsByCallableId: new Map() },
 			visit
 		);
 		expect(visit).toHaveBeenCalledExactlyOnceWith(110, 236, 450, 454, true);

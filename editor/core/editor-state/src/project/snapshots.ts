@@ -55,6 +55,7 @@ export function sameProjectSnapshot(a: EditorProjectSnapshot, b: EditorProjectSn
 
 function authoredNonExecutionBlocks(level: ProjectObjectModel): ProjectBlock[] {
 	return [
+		...level.signatures,
 		...level.functions,
 		...level.constants.filter(block => !isEnvironmentSource(block.code)),
 		...level.includes,

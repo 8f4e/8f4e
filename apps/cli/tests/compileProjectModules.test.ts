@@ -7,6 +7,7 @@ function projectWithModules(modules: Array<Omit<ProjectModuleBlock, 'type'>>): P
 	return {
 		entries: [...new Set(modules.map(module => module.entry))],
 		execution: modules.map(module => ({ ...module, type: 'module' })),
+		signatures: [],
 		functions: [],
 		constants: [],
 		includes: [],
@@ -128,6 +129,7 @@ describe('compileProjectModules', () => {
 						name: 'nested',
 
 						code: ['group nested', 'groupEnd'],
+						entryExposures: [],
 						exposures: [],
 
 						entries: ['main'],

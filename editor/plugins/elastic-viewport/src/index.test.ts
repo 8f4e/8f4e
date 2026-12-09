@@ -109,6 +109,7 @@ describe('group-relative pan size classification', () => {
 									name: 'notes',
 									code: ['group notes', 'groupEnd'],
 									entry: 'main',
+									entryExposures: [],
 									exposures: [],
 									notes,
 								},
@@ -178,6 +179,7 @@ describe('group-relative pan size classification', () => {
 						name: 'audio',
 						code: ['group audio', 'groupEnd'],
 						entry: 'main',
+						entryExposures: [],
 						exposures: [],
 						notes: [note(2, 'firstChild', 10), note(3, 'secondChild', 12)],
 					},
@@ -232,6 +234,7 @@ describe('group-relative pan size classification', () => {
 			name: 'audio',
 			code: groupSource,
 			entry: 'main',
+			entryExposures: [],
 			exposures: [],
 		};
 		const { store, state, events, frame, pan } = setup({
@@ -454,6 +457,7 @@ describe('elastic viewport plugin', () => {
 						name: 'audio',
 						code: ['group audio', 'groupEnd'],
 						entry: 'main',
+						entryExposures: [],
 						exposures: [],
 						execution: [{ type: 'module', id: 1, entry: 'main', code: ['module child', 'moduleEnd'] }],
 					},

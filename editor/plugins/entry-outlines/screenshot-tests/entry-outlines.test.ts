@@ -27,6 +27,7 @@ test.each(['root', 'nested'])('draws entries in the $0 project view', async leve
 					entry: 'checks',
 					code: ['group checks', '; @pos 64 8', 'groupEnd'],
 					entries: ['child'],
+					entryExposures: [],
 					exposures: [],
 					execution: [{ type: 'module', id: 0, entry: 'child', code: ['module nested', '; @pos 12 8', 'moduleEnd'] }],
 				},

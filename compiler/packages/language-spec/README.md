@@ -23,6 +23,11 @@ Build new values for edited branches and share unchanged source.
 Function identities and WebAssembly types depend only on the parameter types. When stack analysis is
 requested, call lines expose `CompiledStackAnalysisLine.resolvedCall` with the selected target ID and its complete
 function signature, including calls to generated entry dispatchers.
+Named `SignatureAST` blocks live in `ProjectObjectModel.signatures`. A module's `fn&` declarations describe permanent
+callable connections; compiled modules expose their resolved targets and signatures through `callableBindings`.
+`projectEntryExposuresByGroupPath` describes public group entry ports and their concrete dispatcher identities.
+Bindings allocate no memory, and source calls through them resolve to ordinary direct calls.
+
 Stack reports expose readonly snapshots and operand facts. Independent snapshots can share unchanged values and
 their address and pointee metadata.
 

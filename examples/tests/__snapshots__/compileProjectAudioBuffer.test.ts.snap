@@ -1962,7 +1962,9 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
     "audioout": {},
     "phaseAccumulator": {},
   },
+  "projectEntryExposuresByGroupPath": {},
   "projectMemoryExposuresByGroupPath": {},
+  "signatures": [],
   "unknown": [],
 }
 `;

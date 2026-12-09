@@ -205,8 +205,10 @@ describe('parseProjectSource', () => {
 			name: 'docs',
 
 			code: ['group docs', 'groupEnd'],
+			entryExposures: [],
 			exposures: [],
 			execution: [{ type: 'module', id: 7 + noteCode.length, code: validModuleBlock, entry: 'main' }],
+			signatures: [],
 			functions: [],
 			constants: [],
 			includes: [],
@@ -280,6 +282,7 @@ describe('parseProjectSource', () => {
 				name: 'audio',
 
 				code: ['group audio', 'groupEnd'],
+				entryExposures: [],
 				exposures: [],
 				execution: [
 					{ type: 'module', id: 6, code: validModuleBlock, entry: 'main' },
@@ -291,8 +294,10 @@ describe('parseProjectSource', () => {
 						name: 'oscillator',
 
 						code: ['group oscillator', 'groupEnd'],
+						entryExposures: [],
 						exposures: [],
 						execution: [],
+						signatures: [],
 						functions: [],
 						constants: [{ id: 17, code: validConstantsBlock }],
 						includes: [],
@@ -300,6 +305,7 @@ describe('parseProjectSource', () => {
 						unknown: [],
 					},
 				],
+				signatures: [],
 				functions: [{ id: 12, code: validFunctionBlock }],
 				constants: [],
 				includes: [],

@@ -11,6 +11,7 @@ export default function serializeProjectLevel(
 	const project = {
 		entries: level.entries,
 		execution: [] as ProjectExecutableBlock[],
+		signatures: [] as ProjectBlock[],
 		functions: [] as ProjectBlock[],
 		constants: [] as ProjectBlock[],
 		includes: [] as ProjectBlock[],
@@ -31,6 +32,7 @@ export default function serializeProjectLevel(
 
 				code,
 				exposures: codeBlock.projectMemoryExposures ?? [],
+				entryExposures: codeBlock.projectEntryExposures ?? [],
 			});
 			continue;
 		}
@@ -42,6 +44,8 @@ export default function serializeProjectLevel(
 
 		if (codeBlock.blockType === 'module') {
 			project.execution.push({ ...block, type: 'module', entry: codeBlock.entry! });
+		} else if (codeBlock.blockType === 'signature') {
+			project.signatures.push(block);
 		} else if (codeBlock.blockType === 'function') {
 			project.functions.push(block);
 		} else if (codeBlock.blockType === 'constants') {

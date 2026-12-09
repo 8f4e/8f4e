@@ -35,6 +35,14 @@ function bindSource(ast: ValidatedAST, source: CompilerSource): ValidatedAST {
 			return { ...ast, ...metadata, lines, moduleLine: boundLine(ast.moduleLine) };
 		case 'constants':
 			return { ...ast, ...metadata, lines, constantsLine: boundLine(ast.constantsLine) };
+		case 'signature':
+			return {
+				...ast,
+				...metadata,
+				lines,
+				signatureLine: boundLine(ast.signatureLine),
+				signatureEndLine: boundLine(ast.signatureEndLine),
+			};
 		case 'function':
 			return {
 				...ast,

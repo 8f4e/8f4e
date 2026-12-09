@@ -4,7 +4,7 @@ import type { DrawContext, MemoryViews } from '@8f4e/web-ui';
 import { textToGlyphIds } from '@8f4e/web-ui';
 import type { ConnectorWidgets } from '../types';
 
-const [LEFT_BRACKET, MARKER, RIGHT_BRACKET, ADDRESS_MARKER] = textToGlyphIds('[*]&');
+const [LEFT_BRACKET, MARKER, RIGHT_BRACKET, ADDRESS_MARKER, CALL_MARKER] = textToGlyphIds('[*]&>');
 
 const OUTPUT_COLORS = [
 	'primaryDark3',
@@ -45,7 +45,22 @@ export default function drawConnectors(
 	const background = PALETTE_INDICES.surfaceOverlay;
 
 	for (const output of widgets.outputs) {
-		const { x, y, memory } = output;
+		const { x, y } = output;
+		if ('kind' in output) {
+			drawConnector(
+				engine,
+				x,
+				y,
+				width,
+				height,
+				background,
+				PALETTE_INDICES.secondaryBase,
+				PALETTE_INDICES.secondaryBase,
+				CALL_MARKER
+			);
+			continue;
+		}
+		const { memory } = output;
 		if (memory.pointerDepth > 0) {
 			const color = PALETTE_INDICES.secondaryBase;
 			drawConnector(engine, x, y, width, height, background, color, color, ADDRESS_MARKER);
@@ -81,7 +96,17 @@ export default function drawConnectors(
 		);
 	}
 
-	for (const { x, y } of widgets.inputs) {
-		drawConnector(engine, x, y, width, height, background, PALETTE_INDICES.primaryBase);
+	for (const { x, y, kind } of widgets.inputs) {
+		drawConnector(
+			engine,
+			x,
+			y,
+			width,
+			height,
+			background,
+			PALETTE_INDICES.primaryBase,
+			kind === 'callable' ? PALETTE_INDICES.primaryBase : undefined,
+			CALL_MARKER
+		);
 	}
 }

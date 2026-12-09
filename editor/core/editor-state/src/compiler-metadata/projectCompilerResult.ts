@@ -9,6 +9,7 @@ export function projectCompilerResult(
 		memoryPlan,
 		memoryDefaultsByModuleId,
 		projectMemoryExposuresByGroupPath,
+		projectEntryExposuresByGroupPath,
 	}: Omit<State['compiler']['result'], 'inputRevision' | 'memoryGeneration'> & { memoryGeneration: number },
 	inputRevision: number
 ): State['compiler']['result'] {
@@ -20,5 +21,6 @@ export function projectCompilerResult(
 		memoryPlan,
 		memoryDefaultsByModuleId,
 		projectMemoryExposuresByGroupPath,
+		projectEntryExposuresByGroupPath,
 	};
 }

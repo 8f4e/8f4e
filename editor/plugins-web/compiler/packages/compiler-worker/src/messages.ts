@@ -11,6 +11,7 @@ export type CompileAndUpdateMemoryResult = Pick<
 	| 'memoryPlan'
 	| 'memoryDefaultsByModuleId'
 	| 'projectMemoryExposuresByGroupPath'
+	| 'projectEntryExposuresByGroupPath'
 	| 'requiredMemoryBytes'
 > & {
 	memoryRef: WebAssembly.Memory;

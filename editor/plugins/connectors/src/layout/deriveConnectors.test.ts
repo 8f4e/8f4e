@@ -109,8 +109,8 @@ describe('deriveConnectors', () => {
 			{ x: 76, y: 80, memory: { name: '_arrayInput' } },
 			{ x: 76, y: 96 },
 		]);
-		expect(widgets.outputs[1].memory).toBe(output);
-		expect(widgets.outputs[3].memory).toBe(buffer);
+		expect('memory' in widgets.outputs[1] && widgets.outputs[1].memory).toBe(output);
+		expect('memory' in widgets.outputs[3] && widgets.outputs[3].memory).toBe(buffer);
 	});
 
 	it.each([
@@ -179,7 +179,7 @@ describe('deriveConnectors', () => {
 			{ x: 76, y: 16 },
 			{ x: 76, y: 32 },
 		]);
-		expect(widgets.outputs[0].memory).toBe(input);
-		expect(widgets.outputs[1].memory).toBe(output);
+		expect('memory' in widgets.outputs[0] && widgets.outputs[0].memory).toBe(input);
+		expect('memory' in widgets.outputs[1] && widgets.outputs[1].memory).toBe(output);
 	});
 });

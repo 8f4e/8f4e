@@ -26,6 +26,7 @@ describe('getOrCreateMemory', () => {
 						code: [`module ${id}`, 'int value 0', 'moduleEnd'],
 					})),
 				],
+				signatures: [],
 				functions: [],
 				constants: [],
 				includes: [],

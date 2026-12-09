@@ -313,6 +313,14 @@ function formatSemanticMessage(
 			);
 		case ErrorCode.ARRAY_INITIALIZER_TOO_LONG:
 			return 'Array initializer contains more values than the declared element count. (' + code + ')';
+		case ErrorCode.UNDEFINED_CALLABLE_SIGNATURE:
+			return `Undefined callable signature: ${details?.identifier}. (${code})`;
+		case ErrorCode.INVALID_CALLABLE_BINDING_TARGET:
+			return `Invalid callable binding target: ${details?.identifier}. (${code})`;
+		case ErrorCode.CALLABLE_SIGNATURE_MISMATCH:
+			return `Callable target does not match the declared signature: ${details?.identifier}. (${code})`;
+		case ErrorCode.INVALID_PROJECT_ENTRY_EXPOSURE_TARGET:
+			return `Invalid or private group entry exposure target: ${details?.identifier}. (${code})`;
 		case ErrorCode.UNKNOWN_ERROR:
 		default:
 			return 'Unknown error (' + code + ')';

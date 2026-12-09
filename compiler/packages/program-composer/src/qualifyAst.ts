@@ -41,10 +41,16 @@ function qualifyArgument(argument: Argument, prefix: string): Argument {
 	return argument;
 }
 
-const FIRST_ARGUMENT_SYMBOL_INSTRUCTIONS = new Set(['module', 'function', 'constants', 'call', 'use']);
+const FIRST_ARGUMENT_SYMBOL_INSTRUCTIONS = new Set(['module', 'function', 'signature', 'constants', 'call', 'use']);
 
 function qualifyLine(line: CompilerASTLine, prefix: string): CompilerASTLine {
 	const argumentsWithQualifiedModules = line.arguments.map(argument => qualifyArgument(argument, prefix));
+	if (line.instruction === 'fn&') {
+		for (let index = 0; index < 3; index++) {
+			const argument = argumentsWithQualifiedModules[index] as ArgumentIdentifier;
+			argumentsWithQualifiedModules[index] = { ...argument, value: qualifySymbol(prefix, argument.value) };
+		}
+	}
 	if (FIRST_ARGUMENT_SYMBOL_INSTRUCTIONS.has(line.instruction)) {
 		const firstArgument = argumentsWithQualifiedModules[0] as ArgumentIdentifier;
 		argumentsWithQualifiedModules[0] = {
@@ -118,6 +124,14 @@ export function qualifyAst<TAst extends ValidatedAST>(ast: TAst, prefix: string)
 				id: qualifySymbol(prefix, ast.id),
 				lines,
 				constantsLine: getQualifiedLine(ast.constantsLine),
+			} as TAst;
+		case 'signature':
+			return {
+				...ast,
+				name: qualifySymbol(prefix, ast.name),
+				lines,
+				signatureLine: getQualifiedLine(ast.signatureLine),
+				signatureEndLine: getQualifiedLine(ast.signatureEndLine),
 			} as TAst;
 		case 'function':
 			return {

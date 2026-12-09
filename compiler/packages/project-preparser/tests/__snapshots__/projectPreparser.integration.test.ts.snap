@@ -131,6 +131,7 @@ exports[`project-preparser integration > parses project source into typed collec
           "main",
         ],
         "entry": "main",
+        "entryExposures": [],
         "execution": [
           {
             "code": [
@@ -157,6 +158,7 @@ exports[`project-preparser integration > parses project source into typed collec
         "includes": [],
         "name": "audio",
         "notes": [],
+        "signatures": [],
         "type": "group",
         "unknown": [],
       },
@@ -192,6 +194,7 @@ exports[`project-preparser integration > parses project source into typed collec
         "id": 15,
       },
     ],
+    "signatures": [],
     "unknown": [],
   },
 }

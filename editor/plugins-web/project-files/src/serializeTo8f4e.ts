@@ -12,7 +12,14 @@ import {
 } from '@8f4e/project-preparser';
 
 function getDocumentBlocks(project: ProjectObjectModel) {
-	return [...project.includes, ...project.functions, ...project.constants, ...project.notes, ...project.unknown];
+	return [
+		...project.includes,
+		...project.signatures,
+		...project.functions,
+		...project.constants,
+		...project.notes,
+		...project.unknown,
+	];
 }
 
 function getAllBlocks(project: ProjectObjectModel): Array<ProjectBlock | ProjectExecutableBlock> {

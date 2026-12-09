@@ -23,6 +23,7 @@ test('renders nested block highlights below selection and text with a folded blo
 					entry: 'main',
 					name: 'fixture',
 					code: ['group fixture', 'groupEnd'],
+					entryExposures: [],
 					exposures: [],
 					execution: [
 						{

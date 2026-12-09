@@ -24,6 +24,7 @@ test('draws wrapped contributor messages between source rows and clears their re
 					entry: 'main',
 					name: 'fixture',
 					code: ['group fixture', 'groupEnd'],
+					entryExposures: [],
 					exposures: [],
 					execution: [
 						{

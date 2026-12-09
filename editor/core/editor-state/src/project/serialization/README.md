@@ -17,7 +17,7 @@ Shared conversion from live editor blocks to the canonical project model.
 `serializeToProject` creates the compiler-owned `ProjectObjectModel` used for session saving and project-file export.
 It is not the editor's history snapshot or the exported `.8f4e` file format.
 
-Each known editor block is placed directly into the model's `execution`, `functions`, `constants`,
+Each known editor block is placed directly into the model's `execution`, `signatures`, `functions`, `constants`,
 `includes`, or `notes` collection. Incomplete blocks go to `unknown`; modules carry their required `entry`. Asset
 directives remain embedded in block source. All notes belong to the project and are included in session saves and
 project files, regardless of their names.
@@ -58,6 +58,7 @@ is registered independently of plugins so all export features can use the same c
 ## State Sources
 
 Serializes from:
+
 - `state.project.rootLevel.blocks` - Blocks owned by the recursive root project level
 
 ## Integration Points

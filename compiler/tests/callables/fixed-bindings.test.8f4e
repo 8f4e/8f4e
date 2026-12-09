@@ -1,0 +1,89 @@
+8f4e/v1
+
+signature integerTransform
+param int input
+signatureEnd int
+
+signature readByte
+param int8u* source
+signatureEnd int
+
+signature pair
+signatureEnd int float64
+
+signature tick
+signatureEnd
+
+function transform
+param int value
+push value
+add 1
+functionEnd int
+
+function transform
+param float value
+push value
+add 0.5
+functionEnd float
+
+function readFirst
+#impure
+param int8u* bytes
+push *bytes
+functionEnd int
+
+function coordinates
+push 3
+push 4.0f64
+functionEnd int float64
+
+template counter
+entry advance
+module counter
+int count
+push count
+add 1
+store &count
+moduleEnd
+entryEnd
+templateEnd
+
+entry main
+group first use counter
+expose tick entry advance
+expose count &counter:count
+groupEnd
+
+group second use counter
+expose tick entry advance
+expose count &counter:count
+groupEnd
+entryEnd
+
+entry test
+module checks
+fn& integerTransform increment transform
+fn& readByte read readFirst
+fn& pair position coordinates
+fn& tick advanceFirst first:tick
+fn& tick advanceSecond second:tick
+int& firstCount &first:count
+int& secondCount &second:count
+int8u[] byte 1 42
+
+call increment 10
+assertEqual 11
+call read &byte
+assertEqual 42
+call position
+assertEqual 4.0f64
+assertEqual 3
+call advanceFirst
+call advanceSecond
+call advanceFirst
+push *firstCount
+assertEqual 2
+push *secondCount
+assertEqual 1
+moduleEnd
+entryEnd

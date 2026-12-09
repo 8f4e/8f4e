@@ -5,6 +5,7 @@ import { documentBlockInstructionByType } from '@8f4e/language-spec';
 const newBlocks = [
 	{ type: 'module', title: 'New Module' },
 	{ type: 'function', title: 'New Function' },
+	{ type: 'signature', title: 'New Signature' },
 	{ type: 'note', title: 'New Note' },
 ] as const;
 

@@ -15,6 +15,7 @@
         "main",
       ],
       "entry": "main",
+      "entryExposures": [],
       "execution": [
         {
           "code": [
@@ -33,6 +34,7 @@
       "includes": [],
       "name": "audio",
       "notes": [],
+      "signatures": [],
       "type": "group",
       "unknown": [],
     },
@@ -46,6 +48,7 @@
         "main",
       ],
       "entry": "main",
+      "entryExposures": [],
       "execution": [
         {
           "code": [
@@ -67,6 +70,7 @@
             "main",
           ],
           "entry": "main",
+          "entryExposures": [],
           "execution": [],
           "exposures": [],
           "functions": [
@@ -84,6 +88,7 @@
           "includes": [],
           "name": "shaderHelpers",
           "notes": [],
+          "signatures": [],
           "type": "group",
           "unknown": [],
         },
@@ -94,6 +99,7 @@
       "includes": [],
       "name": "visuals",
       "notes": [],
+      "signatures": [],
       "type": "group",
       "unknown": [],
     },
@@ -117,6 +123,7 @@
         "main",
       ],
       "entry": "test",
+      "entryExposures": [],
       "execution": [],
       "exposures": [],
       "functions": [
@@ -137,6 +144,7 @@
       "includes": [],
       "name": "assertions",
       "notes": [],
+      "signatures": [],
       "type": "group",
       "unknown": [],
     },
@@ -144,5 +152,6 @@
   "functions": [],
   "includes": [],
   "notes": [],
+  "signatures": [],
   "unknown": [],
 }

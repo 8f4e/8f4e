@@ -12,10 +12,19 @@ function rewriteCalls<TAst extends ComposedFunctionAST | ComposedModuleAST>(
 	ast: TAst,
 	aliases: ReadonlyMap<string, string>
 ): TAst {
+	const localBindings = new Set(
+		ast.lines.flatMap(line => (line.instruction === 'fn&' ? [line.arguments[1].value] : []))
+	);
 	return {
 		...ast,
 		lines: ast.lines.map(line => {
-			if (line.instruction !== 'call') return line;
+			if (line.instruction === 'fn&') {
+				const target = aliases.get(line.arguments[2].value);
+				return target
+					? { ...line, arguments: [line.arguments[0], line.arguments[1], { ...line.arguments[2], value: target }] }
+					: line;
+			}
+			if (line.instruction !== 'call' || localBindings.has(line.arguments[0].value)) return line;
 			const target = aliases.get(line.arguments[0].value);
 			if (!target) return line;
 			return {
@@ -40,8 +49,14 @@ export function resolveFunctionPasses(program: ComposedProgram): void {
 			const parent = createProjectModuleId(scope.parentGroupPath, parentName);
 			const target = aliases.get(parent) ?? (functions.has(parent) ? parent : undefined);
 			const isNamespace = namespaces.has(parent);
+			const signature = program.signatures.get(parent);
+			if (signature) {
+				if (program.signatures.has(local))
+					throw getError(ErrorCode.DUPLICATE_IDENTIFIER, line, { details: { identifier: localName } });
+				program.signatures.set(local, signature);
+			}
 			if (isNamespace) namespaces.add(local);
-			if (!target) return true;
+			if (!target) return !signature || isNamespace;
 			if (functions.has(local) || entries.has(local) || aliases.has(local)) {
 				throw getError(ErrorCode.DUPLICATE_IDENTIFIER, line, { details: { identifier: localName } });
 			}
@@ -51,8 +66,8 @@ export function resolveFunctionPasses(program: ComposedProgram): void {
 		});
 		return passes.length > 0 ? [{ ...scope, passes }] : [];
 	});
-	if (aliases.size === 0) return;
 	program.projectConstantNamespaceScopes = namespaceScopes;
+	if (aliases.size === 0) return;
 	program.ast.modules = program.ast.modules.map(ast => rewriteCalls(ast, aliases));
 	program.ast.functions = program.ast.functions.map(ast => rewriteCalls(ast, aliases));
 }

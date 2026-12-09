@@ -26,6 +26,7 @@ export async function compileProject(
 		outputProject.memoryDefaultsByModuleId = moduleResult.memoryDefaultsByModuleId;
 		outputProject.pointerMetadataByModuleId = moduleResult.pointerMetadataByModuleId;
 		outputProject.projectMemoryExposuresByGroupPath = moduleResult.projectMemoryExposuresByGroupPath;
+		outputProject.projectEntryExposuresByGroupPath = moduleResult.projectEntryExposuresByGroupPath;
 	}
 	if (includeWasm) {
 		outputProject.compiledWasm = moduleResult.compiledWasm;
@@ -40,6 +41,7 @@ export async function compileProject(
 		memoryDefaultsByModuleId: moduleResult.memoryDefaultsByModuleId,
 		pointerMetadataByModuleId: moduleResult.pointerMetadataByModuleId,
 		projectMemoryExposuresByGroupPath: moduleResult.projectMemoryExposuresByGroupPath,
+		projectEntryExposuresByGroupPath: moduleResult.projectEntryExposuresByGroupPath,
 		compiledFunctions: moduleResult.compiledFunctions,
 		compiledWasm: moduleResult.compiledWasm,
 		memoryImportLimits: moduleResult.memoryImportLimits,

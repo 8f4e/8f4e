@@ -45,6 +45,7 @@ describe('project source transactions', () => {
 					entry: 'main',
 					name: 'section',
 					code: ['group section', 'groupEnd'],
+					entryExposures: [],
 					exposures: [],
 					entries,
 					execution: [{ type: 'module', id: 2, entry: 'main', code: source }],

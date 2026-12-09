@@ -23,6 +23,7 @@ test('draws normal, dragged, and selected block backgrounds below registered fix
 					entry: 'main',
 					name: 'fixture',
 					code: ['group fixture', 'groupEnd'],
+					entryExposures: [],
 					exposures: [],
 					execution: [
 						{ type: 'module', id: 1, entry: 'main', code: ['module normal', '; @pos 3 3', 'int value 1', 'moduleEnd'] },

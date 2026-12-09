@@ -18,6 +18,7 @@ export default function createDefaultEditorState(featureFlags: FeatureFlagsConfi
 				},
 				memoryDefaultsByModuleId: {},
 				projectMemoryExposuresByGroupPath: {},
+				projectEntryExposuresByGroupPath: {},
 			},
 		},
 		project: {

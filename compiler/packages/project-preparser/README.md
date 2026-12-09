@@ -8,7 +8,7 @@ Template inlining happens on the parsed source tree before construction of the p
 const project: ProjectObjectModel = parseProjectSource(sourceText);
 ```
 
-It understands document delimiters, entries, recursively owned groups, group memory exposures, and block markers.
+It understands document delimiters, entries, recursively owned groups, group memory and entry exposures, and block markers.
 Parsing classifies blocks once: modules and groups become typed nodes in the shared `execution` sequence,
 while hoisted declarations and non-executable blocks retain their own collections. Each scope preserves relative
 module/group declaration order and source block ids. The model is defined only by `@8f4e/language-spec`.
@@ -41,7 +41,9 @@ This package owns:
 - Preserving entry membership for module and group nodes.
 - Preserving group-level `pass <namespace> [alias]` declarations for the program composer, and rejecting standalone root declarations.
 - Preserving group-level `init` declarations for syntax validation and scoped composition.
-- Parsing `expose <name> &<module>:<memory>` declarations owned by groups.
+- Parsing group memory exposures (`expose <name> &<module>:<memory>`) and callable entry exposures
+  (`expose <name> entry <localEntry|child:publicEntry>`).
+- Preserving named signature blocks in each scope's `signatures` collection.
 - Parsing and resolving include declarations for the public compiler facade.
 
 This package does not own:

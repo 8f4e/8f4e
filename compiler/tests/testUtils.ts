@@ -161,7 +161,7 @@ function serializeAst(ast: AST | undefined): Record<string, unknown> | undefined
 		lines: ast.lines.map(serializeAstLine),
 	};
 
-	if (ast.type === 'function') {
+	if (ast.type === 'function' || ast.type === 'signature') {
 		return {
 			...sharedAst,
 			name: ast.name,

@@ -6,6 +6,7 @@ Block instructions define the structure of your program. See detailed documentat
 
 - [Module blocks](./blocks/module.md) - `module` and `moduleEnd`
 - [Function blocks](./blocks/function.md) - `function`, `param`, and `functionEnd`
+- [Signature blocks](./blocks/signature.md) - `signature`, `param`, `signatureEnd`, and fixed `fn&` bindings
 - [Constants blocks](./blocks/constants.md) - `constants` and `constantsEnd`
 
 ## Entries and project groups
@@ -83,6 +84,20 @@ original backing declaration, including its type and pointer metadata, without a
 When a direct module and child group share the target name, the last declaration in the group's execution
 order wins. The selected module must declare the requested memory item, or the selected group must expose it.
 
+A group can expose a local execution entry as a callable output:
+
+```8f4e
+expose tick entry advance
+```
+
+The immediate parent can declare `fn& tick advance voice:tick` to bind a module-local name to the `voice` group's
+public `tick` entry, using an empty `signature tick` / `signatureEnd` block. Calls use `call advance`. Each reference
+keeps the target group instance's persistent state. Entries without an exposure remain local to the group.
+
+Forward an exposed child entry with `expose tick entry child:tick`. Each group boundary requires an explicit exposure;
+references do not search ancestors or reach into private nested scopes. Exposing an entry neither changes its automatic
+execution behavior nor adds a host export. Callable and memory exposures share the group's public-name namespace.
+
 ### init
 
 Inside a group, `init` overrides the default value of an exposed scalar memory item. Values can be numeric literals
@@ -157,7 +172,8 @@ call add 2 3
 
 This is equivalent to the previous example. Inline arguments use normal `push` semantics, so literals, constants, locals, memory identifiers, pointers, and strings behave the same as if each value had been written on its own `push` line.
 
-Calls can target 8f4e-defined functions, host-provided imported functions, or execution entries.
+Calls can target 8f4e-defined functions, host-provided imported functions, execution entries, or module-local
+`fn&` bindings. See [signature blocks](./blocks/signature.md) for typed permanent callable dependencies.
 
 ### Imported functions
 

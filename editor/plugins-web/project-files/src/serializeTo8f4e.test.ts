@@ -12,6 +12,7 @@ function createProject(partial: Partial<ProjectObjectModel> = {}): ProjectObject
 	return {
 		entries: [],
 		execution: [],
+		signatures: [],
 		functions: [],
 		constants: [],
 		includes: [],
@@ -32,6 +33,7 @@ function createGroup(
 		id: 0,
 		name: 'group',
 		exposures: [],
+		entryExposures: [],
 		...partial,
 	};
 }
@@ -201,6 +203,7 @@ entryEnd`;
 							name: 'notes',
 
 							code: ['group notes', 'groupEnd'],
+							entryExposures: [],
 							exposures: [],
 							notes: [{ id: 3, code: validNoteBlock }],
 						}),
@@ -433,4 +436,28 @@ it('rejects an early noteEnd while preserving other block examples in notes', ()
 	expect(() =>
 		serializeProjectTo8f4e(createProject({ notes: [{ id: 1, code: ['note', 'noteEnd', 'extra text', 'noteEnd'] }] }))
 	).toThrow('not at the end of the block');
+});
+
+it('round-trips signatures, fixed callable bindings, and public group entries', () => {
+	const source = `8f4e/v1
+signature tick
+signatureEnd
+entry main
+group voice
+expose tick entry advance
+entry advance
+module counter
+int count
+moduleEnd
+entryEnd
+groupEnd
+module scheduler
+fn& tick advance voice:tick
+call advance
+moduleEnd
+entryEnd`;
+	const result = parseProjectSource(serializeProjectTo8f4e(parseProjectSource(source)));
+	expect(result.signatures.map(block => block.code)).toEqual([['signature tick', 'signatureEnd']]);
+	expect(getProjectGroups(result)[0].entryExposures).toMatchObject([{ name: 'tick', target: 'advance' }]);
+	expect(getProjectModules(result)[0].code).toContain('fn& tick advance voice:tick');
 });

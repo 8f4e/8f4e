@@ -25,3 +25,6 @@ left and Bresenham rendering on the right.
 ![Wire rendering before and after Bresenham rasterization](images/bresenham-comparison.png)
 
 Run the package's `build`, `test`, `typecheck`, and `test:screenshot` Nx targets to verify it.
+
+Permanent callable wires use compiler-resolved callable identities instead of memory addresses. Group entry wires
+retain their public exposure identity, so forwarding and multiple names for one dispatcher connect to the declared port.

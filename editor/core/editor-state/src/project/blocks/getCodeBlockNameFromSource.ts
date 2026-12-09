@@ -4,6 +4,7 @@ import { instructionParser } from '@8f4e/tokenizer';
 const namedBlockStarts: ReadonlySet<string> = new Set([
 	documentBlockInstructionByType.module.start,
 	documentBlockInstructionByType.function.start,
+	documentBlockInstructionByType.signature.start,
 	documentBlockInstructionByType.constants.start,
 	documentBlockInstructionByType.note.start,
 	documentBlockInstructionByType.includes.start,

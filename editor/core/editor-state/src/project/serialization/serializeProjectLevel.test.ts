@@ -217,8 +217,10 @@ describe('serializeProjectLevel', () => {
 				name: 'Empty',
 
 				code: ['group Empty', 'groupEnd'],
+				entryExposures: [],
 				exposures: [],
 				execution: [],
+				signatures: [],
 				functions: [],
 				constants: [],
 				includes: [],

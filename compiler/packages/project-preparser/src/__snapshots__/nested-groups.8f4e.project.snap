@@ -36,6 +36,7 @@
         "main",
       ],
       "entry": "main",
+      "entryExposures": [],
       "execution": [
         {
           "code": [
@@ -68,6 +69,7 @@
             "main",
           ],
           "entry": "main",
+          "entryExposures": [],
           "execution": [],
           "exposures": [],
           "functions": [],
@@ -75,6 +77,7 @@
           "includes": [],
           "name": "oscillator",
           "notes": [],
+          "signatures": [],
           "type": "group",
           "unknown": [],
         },
@@ -95,6 +98,7 @@
       "includes": [],
       "name": "audio",
       "notes": [],
+      "signatures": [],
       "type": "group",
       "unknown": [],
     },
@@ -102,5 +106,6 @@
   "functions": [],
   "includes": [],
   "notes": [],
+  "signatures": [],
   "unknown": [],
 }

@@ -33,6 +33,7 @@ const state = createMockState({
 	compiler: {
 		result: {
 			projectMemoryExposuresByGroupPath: {},
+			projectEntryExposuresByGroupPath: {},
 			compiledModules: {},
 			memoryPlan: {
 				modules: {

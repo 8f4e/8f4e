@@ -302,6 +302,7 @@ it('refreshes visible text when entering and leaving project groups', () => {
 					name: 'audio',
 					code: ['group audio', 'groupEnd'],
 					entry: 'main',
+					entryExposures: [],
 					exposures: [],
 					execution: [
 						{ type: 'module', id: 1, entry: 'main', code: ['module child', 'if', 'int value 2', 'ifEnd', 'moduleEnd'] },

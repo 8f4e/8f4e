@@ -14,6 +14,7 @@ import { compileSubProgram } from '.';
 const emptyProject: ProjectObjectModel = {
 	entries: [],
 	execution: [],
+	signatures: [],
 	functions: [],
 	constants: [],
 	includes: [],
@@ -125,6 +126,7 @@ describe('compileSubProgram', () => {
 					name: 'synth',
 					entry: 'alternate',
 					code: ['group synth', 'groupEnd'],
+					entryExposures: [],
 					exposures: [],
 					entries: ['main', 'gate'],
 					execution: [module(3, 'voice', 'main'), module(4, 'calculate', 'gate')],

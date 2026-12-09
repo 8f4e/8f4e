@@ -27,6 +27,7 @@
         "main",
       ],
       "entry": "main",
+      "entryExposures": [],
       "execution": [
         {
           "code": [
@@ -68,6 +69,7 @@
       "includes": [],
       "name": "audio",
       "notes": [],
+      "signatures": [],
       "type": "group",
       "unknown": [],
     },
@@ -75,5 +77,6 @@
   "functions": [],
   "includes": [],
   "notes": [],
+  "signatures": [],
   "unknown": [],
 }
