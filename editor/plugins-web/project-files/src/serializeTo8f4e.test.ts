@@ -1,3 +1,5 @@
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { applyCodeBlockSourceEdits, serializeToProject } from '@8f4e/editor-state';
 import type { ProjectGroupObjectModel, ProjectObjectModel } from '@8f4e/language-spec';
 import { getProjectGroups, getProjectModules } from '@8f4e/language-spec';
 import { parseProjectSource } from '@8f4e/project-preparser';
@@ -460,4 +462,34 @@ entryEnd`;
 	expect(result.signatures.map(block => block.code)).toEqual([['signature tick', 'signatureEnd']]);
 	expect(getProjectGroups(result)[0].entryExposures).toMatchObject([{ name: 'tick', target: 'advance' }]);
 	expect(getProjectModules(result)[0].code).toContain('fn& tick advance voice:tick');
+});
+
+it('rejects duplicate entry exposures edited in the editor before exporting an unreopenable file', () => {
+	const { store, state, dispose } = createPluginTestHarness();
+	try {
+		store.projectTransactions.load(
+			parseProjectSource(`8f4e/v1
+entry main
+group voice
+expose tick entry first
+entry first
+entryEnd
+entry second
+entryEnd
+groupEnd
+entryEnd`)
+		);
+		const group = state.project.rootLevel.blocks.find(block => block.name === 'voice')!;
+		applyCodeBlockSourceEdits(store, [
+			{ codeBlock: group, code: ['group voice', 'expose tick entry first', 'expose tick entry second', 'groupEnd'] },
+		]);
+		expect(() => serializeProjectTo8f4e(serializeToProject(state))).toThrow('duplicate exposure "tick"');
+		applyCodeBlockSourceEdits(store, [
+			{ codeBlock: group, code: ['group voice', 'expose tick entry second', 'groupEnd'] },
+		]);
+		const reopened = parseProjectSource(serializeProjectTo8f4e(serializeToProject(state)));
+		expect(getProjectGroups(reopened)[0].entryExposures).toMatchObject([{ name: 'tick', target: 'second' }]);
+	} finally {
+		dispose();
+	}
 });

@@ -14,13 +14,13 @@ signatureEnd int float64
 signature tick
 signatureEnd
 
-function transform
+function transform!$
 param int value
 push value
 add 1
 functionEnd int
 
-function transform
+function transform!$
 param float value
 push value
 add 0.5
@@ -62,7 +62,7 @@ entryEnd
 
 entry test
 module checks
-fn& integerTransform increment transform
+fn& integerTransform increment transform!$
 fn& readByte read readFirst
 fn& pair position coordinates
 fn& tick advanceFirst first:tick

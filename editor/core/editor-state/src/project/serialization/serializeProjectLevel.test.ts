@@ -1,10 +1,53 @@
+import { EventEmitter } from 'node:events';
+import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import type { EditorCodeBlock, ProjectLevel } from '@8f4e/editor-state-types';
 import { getProjectGroups, getProjectModules } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
 import { createMockCodeBlock } from '~/__tests__/helpers/mockEditorState';
+import initState from '~/index';
 import serializeProjectLevel from './serializeProjectLevel';
 
 describe('serializeProjectLevel', () => {
+	it('preserves signatures and callable bindings through loading and serialization', async () => {
+		const emitter = new EventEmitter();
+		const events = {
+			on: emitter.on.bind(emitter),
+			off: emitter.off.bind(emitter),
+			dispatch: emitter.emit.bind(emitter),
+		};
+		const store = initState(events, { callbacks: {} });
+		try {
+			store.projectTransactions.load(
+				parseProjectSource(`8f4e/v1
+signature transform
+param float value
+signatureEnd float
+function double
+param float value
+push value
+mul 2.0
+functionEnd float
+entry main
+module processor
+fn& transform shape double
+call shape 0.5
+drop
+moduleEnd
+entryEnd`)
+			);
+			const saved = serializeProjectLevel(store.getState().project.rootLevel);
+			expect(saved.signatures.map(block => block.code)).toEqual([
+				['signature transform', 'param float value', 'signatureEnd float'],
+			]);
+			const compiled = await compileProject(saved);
+			expect(compiled.compiledModules.processor.callableBindings).toMatchObject([
+				{ name: 'shape', targetName: 'double' },
+			]);
+		} finally {
+			store.dispose();
+		}
+	});
+
 	it('shares readonly entry definitions, including empty entries, and excludes runtime level data', () => {
 		const child: ProjectLevel = {
 			path: 'worker',

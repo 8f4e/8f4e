@@ -43,7 +43,10 @@ export function resolveCallableBindings(program: ComposedProgram): void {
 				moduleId: ast.id,
 				name,
 				aliasId,
-				targetName,
+				target:
+					parts.length === 2
+						? { kind: 'entry', name: targetName, publicPortId: `entry:${reference.value}` }
+						: { kind: 'symbol', name: targetName },
 				signature: signature.signature,
 				line,
 			});

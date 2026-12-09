@@ -62,7 +62,9 @@ export interface ComposedCallableBinding {
 	readonly moduleId: string;
 	readonly name: string;
 	readonly aliasId: string;
-	readonly targetName: string;
+	readonly target:
+		| { readonly kind: 'symbol'; readonly name: string }
+		| { readonly kind: 'entry'; readonly name: string; readonly publicPortId: string };
 	readonly signature: FunctionSignature;
 	readonly line: CallableBindingLine;
 }

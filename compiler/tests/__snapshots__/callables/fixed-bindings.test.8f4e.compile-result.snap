@@ -118,7 +118,7 @@
       "name": "readFirst",
       "type": "function",
     },
-    "transform__float": {
+    "transform!$__float": {
       "lines": [
         {
           "arguments": [
@@ -126,7 +126,7 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "transform",
+              "value": "transform!$",
             },
           ],
           "instruction": "function",
@@ -181,10 +181,10 @@
           "instruction": "functionEnd",
         },
       ],
-      "name": "transform",
+      "name": "transform!$",
       "type": "function",
     },
-    "transform__int": {
+    "transform!$__int": {
       "lines": [
         {
           "arguments": [
@@ -192,7 +192,7 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "transform",
+              "value": "transform!$",
             },
           ],
           "instruction": "function",
@@ -247,7 +247,7 @@
           "instruction": "functionEnd",
         },
       ],
-      "name": "transform",
+      "name": "transform!$",
       "type": "function",
     },
   },
@@ -276,8 +276,8 @@
         ],
       },
     },
-    "transform__float": {
-      "id": "transform__float",
+    "transform!$__float": {
+      "id": "transform!$__float",
       "signature": {
         "parameters": [
           {
@@ -290,8 +290,8 @@
         ],
       },
     },
-    "transform__int": {
-      "id": "transform__int",
+    "transform!$__int": {
+      "id": "transform!$__int",
       "signature": {
         "parameters": [
           {
@@ -338,7 +338,7 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "transform",
+              "value": "transform!$",
             },
           ],
           "instruction": "fn&",
@@ -857,8 +857,8 @@
     "compiledFunctions": [
       "coordinates__void",
       "readFirst__int8u_p",
-      "transform__float",
-      "transform__int",
+      "transform!$__float",
+      "transform!$__int",
     ],
     "compiledModules": [
       "checks",

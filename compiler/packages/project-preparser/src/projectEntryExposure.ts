@@ -1,11 +1,15 @@
 import { syntaxErrorAt } from '@8f4e/compiler-diagnostics';
-import { isValidModuleName, type ProjectEntryExposure } from '@8f4e/language-spec';
+import { type DiagnosticSource, isValidModuleName, type ProjectEntryExposure } from '@8f4e/language-spec';
 import { SyntaxErrorCode } from '@8f4e/tokenizer';
 
 type EntryExposureDeclaration = Omit<ProjectEntryExposure, 'lineNumber'>;
 
 /** Parses a group entry exposure; targets stay local or name a direct child's public entry. */
-export function parseProjectEntryExposureLine(line: string, lineNumber: number): EntryExposureDeclaration {
+export function parseProjectEntryExposureLine(
+	line: string,
+	lineNumber: number,
+	diagnosticSource: DiagnosticSource = { kind: 'document' }
+): EntryExposureDeclaration {
 	const [instruction, name, kind, target, ...extra] = line.split(';', 1)[0].trim().split(/\s+/);
 	const parts = target?.split(':') ?? [];
 	if (
@@ -20,8 +24,8 @@ export function parseProjectEntryExposureLine(line: string, lineNumber: number):
 		throw syntaxErrorAt(
 			SyntaxErrorCode.INVALID_BLOCK_STRUCTURE,
 			'Expected "expose <name> entry <localEntry|child:exposedEntry>"',
-			{ kind: 'document' },
-			{ lineNumber: lineNumber - 1 }
+			diagnosticSource,
+			{ lineNumber: lineNumber - 1, instruction: 'expose' }
 		);
 	}
 	return { name, target };

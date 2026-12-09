@@ -1,5 +1,10 @@
 import { syntaxErrorAt } from '@8f4e/compiler-diagnostics';
-import { isValidModuleName, type ProjectMemoryExposure, projectInstructions } from '@8f4e/language-spec';
+import {
+	type DiagnosticSource,
+	isValidModuleName,
+	type ProjectMemoryExposure,
+	projectInstructions,
+} from '@8f4e/language-spec';
 import { SyntaxErrorCode } from '@8f4e/tokenizer';
 import { startsWithInstruction } from './projectKeywords';
 
@@ -13,7 +18,11 @@ function isValidNamedMemoryReference(value: string): boolean {
 }
 
 /** Parses one group-level `expose` declaration. */
-export function parseProjectMemoryExposureLine(line: string, lineNumber: number): ExposureDeclaration {
+export function parseProjectMemoryExposureLine(
+	line: string,
+	lineNumber: number,
+	diagnosticSource: DiagnosticSource = { kind: 'document' }
+): ExposureDeclaration {
 	const [instruction, name, target, ...extra] = line.trim().split(/\s+/);
 	if (
 		instruction !== EXPOSURE_INSTRUCTION ||
@@ -24,8 +33,8 @@ export function parseProjectMemoryExposureLine(line: string, lineNumber: number)
 		throw syntaxErrorAt(
 			SyntaxErrorCode.INVALID_BLOCK_STRUCTURE,
 			`Parse error at line ${lineNumber}: expected "expose <name> &<module>:<memory>"`,
-			{ kind: 'document' },
-			{ lineNumber: lineNumber - 1 }
+			diagnosticSource,
+			{ lineNumber: lineNumber - 1, instruction: 'expose' }
 		);
 	}
 
@@ -39,8 +48,8 @@ export function parseProjectMemoryExposureLine(line: string, lineNumber: number)
 		throw syntaxErrorAt(
 			SyntaxErrorCode.INVALID_BLOCK_STRUCTURE,
 			`Parse error at line ${lineNumber}: expected "expose <name> &<module>:<memory>"`,
-			{ kind: 'document' },
-			{ lineNumber: lineNumber - 1 }
+			diagnosticSource,
+			{ lineNumber: lineNumber - 1, instruction: 'expose' }
 		);
 	}
 

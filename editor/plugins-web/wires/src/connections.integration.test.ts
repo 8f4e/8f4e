@@ -377,12 +377,18 @@ entryEnd`);
 		expect(voice.projectEntryExposures?.map(exposure => exposure.name)).toEqual(['first', 'second']);
 	});
 
-	it('connects a fixed function binding to the selected overload and preserves signatures when saving', async () => {
+	it('connects a fixed function binding to the selected overload', async () => {
 		const { state, readConnections } = await setup(`8f4e/v1
 signature transform
 ; @pos 2 18
 param float value
 signatureEnd float
+function double
+; @pos 60 12
+param int value
+push value
+mul 2
+functionEnd int
 function double
 ; @pos 60 2
 param float value
@@ -398,10 +404,12 @@ drop
 moduleEnd
 entryEnd`);
 		expect(readConnections()).toHaveLength(1);
-		expect(state.project.activeLevel.blocks.find(block => block.blockType === 'signature')?.name).toBe('transform');
-		const { compiled } = await compileCurrentProject(state);
-		expect(compiled.compiledModules.processor.callableBindings).toMatchObject([
-			{ name: 'shape', targetName: 'double' },
+		const target = state.project.activeLevel.blocks.find(
+			block => block.blockType === 'function' && block.code.includes('param float value')
+		)!;
+		expect(readConnections()[0].slice(2, 4)).toEqual([
+			target.x + Math.round(target.width - state.viewport.vGrid * 1.5) - state.viewport.x,
+			target.y + Math.round(state.viewport.hGrid / 2) - state.viewport.y,
 		]);
 	});
 });

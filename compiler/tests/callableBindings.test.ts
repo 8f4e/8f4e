@@ -43,6 +43,22 @@ async function instantiate(text: string) {
 }
 
 describe('permanent callable bindings', () => {
+	it.each(['constructor', 'toString', '__proto__'])('supports entry exposures on a group named %s', async name => {
+		const { result, memory, exports } = await instantiate(
+			source.replace('group outer', `group ${name}\nexpose count &child:count`).replace('outer:tick', `${name}:tick`)
+		);
+		expect(Object.hasOwn(result.projectEntryExposuresByGroupPath, name)).toBe(true);
+		expect(result.projectEntryExposuresByGroupPath[name]).toMatchObject([
+			{ name: 'tick', targetEntryId: `${name}/child/advance` },
+		]);
+		expect(result.projectMemoryExposuresByGroupPath[name]).toMatchObject([
+			{ name: 'count', targetModuleId: `${name}/child/counter` },
+		]);
+		exports.main();
+		const count = result.memoryPlan.modules[`${name}/child/counter`].memory.count;
+		expect(new Int32Array(memory.buffer)[count.allocationUnitAddress]).toBe(1);
+	});
+
 	it('forwards a child entry, retains its state, and emits direct calls without allocating binding memory', async () => {
 		const { result, memory, exports } = await instantiate(source);
 		exports.main();

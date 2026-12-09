@@ -1,18 +1,19 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import initEditor, { type EditorPluginContext } from '@8f4e/editor-core';
+import { mountDefaultEditor } from '@8f4e/editor-default';
 import { codeBlockBackgroundPlugin } from '@8f4e/editor-plugin-code-block-background';
 import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
 import { connectorsPlugin } from '@8f4e/editor-plugin-connectors';
-import { wiresPlugin } from '@8f4e/editor-plugin-wires';
+import { createLooseWiresPlugin } from '@8f4e/editor-plugin-loose-wires';
 import { Engine } from 'glugglugglug';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 const source = `8f4e/v1
 signature tick
-; @pos 3 2
+; @pos 3 9
 signatureEnd
 signature transform
-; @pos 3 23
+; @pos 3 30
 param float value
 signatureEnd float
 function double
@@ -23,7 +24,7 @@ mul 2.0
 functionEnd float
 entry main
 group counter
-; @pos 60 14
+; @pos 60 16
 expose tick entry advance
 entry advance
 module value
@@ -35,7 +36,7 @@ moduleEnd
 entryEnd
 groupEnd
 module scheduler
-; @pos 3 9
+; @pos 3 16
 fn& tick advance counter:tick
 fn& transform shape double
 call advance
@@ -44,12 +45,12 @@ drop
 moduleEnd
 entryEnd`;
 
-test('draws fixed callable wires to functions and exposed group entries', async () => {
+test('draws loose callable wires to functions and exposed group entries', async () => {
 	const project = parseProjectSource(source);
 	const compiled = await compileProject(project);
 	const canvas = document.createElement('canvas');
 	canvas.width = 1000;
-	canvas.height = 500;
+	canvas.height = 600;
 	document.body.append(canvas);
 	let context!: EditorPluginContext;
 	const editor = await initEditor(canvas, {
@@ -59,7 +60,7 @@ test('draws fixed callable wires to functions and exposed group entries', async 
 			codeBlockBackgroundPlugin,
 			codeRenderingPlugin,
 			connectorsPlugin,
-			wiresPlugin,
+			createLooseWiresPlugin(),
 			{
 				id: 'capture-context',
 				setup: services => {
@@ -71,10 +72,6 @@ test('draws fixed callable wires to functions and exposed group entries', async 
 	});
 	editor.pauseRendering();
 	try {
-		context.store.set(
-			'project.activeLevel.blocks',
-			editor.state.project.activeLevel.blocks.filter(block => block.name !== 'env')
-		);
 		context.store.set('compiler.result', {
 			...compiled,
 			inputRevision: editor.state.compilerInputRevision,
@@ -82,6 +79,37 @@ test('draws fixed callable wires to functions and exposed group entries', async 
 		});
 		context.store.set('viewport.x', 0);
 		context.store.set('viewport.y', 0);
+		editor.renderFrame();
+		await expect(canvas).toMatchScreenshot('loose-callable-bindings');
+	} finally {
+		editor.dispose();
+		canvas.remove();
+	}
+});
+
+test('draws callable wires through the default editor composition', async () => {
+	const canvas = document.createElement('canvas');
+	canvas.width = 1000;
+	canvas.height = 600;
+	document.body.append(canvas);
+	const editor = await mountDefaultEditor(canvas, {
+		initialProjectUrl: `data:text/plain,${encodeURIComponent(source)}`,
+		storage: { getItem: () => null, setItem: () => {} } as unknown as Storage,
+	});
+	try {
+		await vi.dynamicImportSettled();
+		for (const id of ['connectors', 's-curve-wires', 'coordinate-grid', 'entry-outlines', 'keyboard-mode-switching']) {
+			await expect
+				.poll(() => editor.state.loadingIndicators.find(item => item.id === `plugin:${id}`)?.status)
+				.toBe('done');
+		}
+		await expect.poll(() => editor.getCompilerDiagnostics()?.status, { timeout: 10000 }).toBe('ready');
+		expect(editor.state.compiler.result.compiledModules.scheduler.callableBindings).toHaveLength(2);
+		editor.pauseRendering();
+		editor.state.loadingIndicators = [];
+		editor.state.viewport.x = 0;
+		editor.state.viewport.y = 0;
+		editor.resize(1000, 600);
 		editor.renderFrame();
 		await expect(canvas).toMatchScreenshot('callable-bindings');
 	} finally {

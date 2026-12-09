@@ -51,7 +51,7 @@ function resolveProjectMemoryExposures(
 	program: ComposedProgram,
 	memoryPlan: MemoryLayoutPlan
 ): ProjectMemoryExposuresByGroupPath {
-	const result: ProjectMemoryExposuresByGroupPath = {};
+	const result: ProjectMemoryExposuresByGroupPath = Object.create(null);
 	for (const { targetMemoryId, ...exposure } of program.memoryExposures) {
 		const targetMemory = memoryPlan.modules[exposure.targetModuleId]?.memory[targetMemoryId];
 		if (!targetMemory) {
@@ -241,7 +241,7 @@ export function compileSubProgram(program: ComposedProgram, options: CompileOpti
 			return [ast.id, module];
 		})
 	);
-	const projectEntryExposuresByGroupPath: ProjectEntryExposuresByGroupPath = {};
+	const projectEntryExposuresByGroupPath: ProjectEntryExposuresByGroupPath = Object.create(null);
 	for (const exposure of program.entryExposures) {
 		projectEntryExposuresByGroupPath[exposure.groupPath] = [
 			...(projectEntryExposuresByGroupPath[exposure.groupPath] ?? []),

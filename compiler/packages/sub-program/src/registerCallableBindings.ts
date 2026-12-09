@@ -10,10 +10,11 @@ export function registerCallableBindings(
 	const byModule = new Map<string, ResolvedCallableBinding[]>();
 	for (const binding of program.callableBindings) {
 		const parameters = binding.signature.parameters.map(param => param.type);
-		const target = functions.byId[createFunctionId(binding.targetName, parameters)];
+		const targetName = binding.target.name;
+		const target = functions.byId[createFunctionId(targetName, parameters)];
 		if (!target)
 			throw getError(
-				functions.arityByName[binding.targetName] === undefined
+				functions.arityByName[targetName] === undefined
 					? ErrorCode.INVALID_CALLABLE_BINDING_TARGET
 					: ErrorCode.CALLABLE_SIGNATURE_MISMATCH,
 				binding.line,
@@ -41,10 +42,8 @@ export function registerCallableBindings(
 			lineNumber: binding.line.lineNumber,
 			signature: binding.signature,
 			targetFunctionId: target.id,
-			connectionId: binding.line.arguments[2].value.includes(':')
-				? `entry:${binding.line.arguments[2].value}`
-				: target.id,
-			targetName: binding.targetName,
+			connectionId: binding.target.kind === 'entry' ? binding.target.publicPortId : target.id,
+			targetName,
 		});
 		byModule.set(binding.moduleId, entries);
 	}

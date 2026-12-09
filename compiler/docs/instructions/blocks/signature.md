@@ -35,6 +35,7 @@ The syntax is `fn& signatureName functionName functionReference`. The final oper
 entry, or direct child group's exposed entry. It has no leading `&`. The declared signature selects a concrete
 function overload, and both its parameter and return types must match. Binding names are local to the module and
 must not collide with its memory, fixed memory references, constants, locals, or another callable binding.
+Unqualified function targets use ordinary function identifiers, including names such as `compute!$`.
 
 `call functionName` consumes arguments and produces results using the ordinary stack convention. Binding declarations
 are resolved at compile time, allocate no memory, and produce ordinary direct calls. They cannot be pushed, passed,

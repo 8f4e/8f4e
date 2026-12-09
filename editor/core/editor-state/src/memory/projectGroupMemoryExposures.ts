@@ -21,7 +21,8 @@ export function getProjectGroupMemoryExposures(
 	state: Pick<State, 'compiler'>
 ): readonly ResolvedProjectMemoryExposure[] {
 	if (!block.childLevel) return [];
-	const accepted = state.compiler.result.projectMemoryExposuresByGroupPath[block.childLevel.path];
+	const byGroupPath = state.compiler.result.projectMemoryExposuresByGroupPath;
+	const accepted = Object.hasOwn(byGroupPath, block.childLevel.path) ? byGroupPath[block.childLevel.path] : undefined;
 	if (!accepted?.length) return [];
 	const currentRows = block.projectMemoryExposures;
 	if (

@@ -50,7 +50,8 @@ function validateArgumentShape(argument: Argument, rule: SourceArgumentShapeRule
 		case 'callableTarget':
 			if (
 				argument.type !== ArgumentType.IDENTIFIER ||
-				!argument.value.split(':').every(isValidModuleName) ||
+				argument.value.startsWith('&') ||
+				(argument.value.includes(':') && !argument.value.split(':').every(isValidModuleName)) ||
 				argument.value.split(':').length > 2
 			) {
 				invalid(
