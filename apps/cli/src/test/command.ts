@@ -129,7 +129,7 @@ async function expandInputSpec(inputSpec: string): Promise<string[]> {
 }
 
 /** Expands test input paths and globs into sorted, unique `.8f4e` or `.8f4em` file paths. */
-export async function resolveInputPaths(inputSpecs: string[]): Promise<string[]> {
+async function resolveInputPaths(inputSpecs: string[]): Promise<string[]> {
 	const expandedPaths = (await Promise.all(inputSpecs.map(expandInputSpec))).flat();
 	const uniquePaths = Array.from(new Set(expandedPaths)).sort();
 
