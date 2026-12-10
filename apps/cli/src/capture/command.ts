@@ -158,10 +158,10 @@ export async function runCaptureCommand(args: string[]): Promise<void> {
 		runner.writeBytes(id, bytes);
 	}
 
-	const chunks: Buffer[] = [];
+	const chunks: Uint8Array[] = [];
 	for (let i = 0; i < parsed.repeat; i += 1) {
 		runner.runCycles(parsed.cycles);
-		chunks.push(Buffer.from(runner.readBytes(parsed.bufferId)));
+		chunks.push(runner.readBytes(parsed.bufferId));
 	}
 
 	const resolvedOut = path.resolve(process.cwd(), parsed.outPath);
