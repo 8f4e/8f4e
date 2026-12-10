@@ -13,11 +13,25 @@ import {
 	createPassiveDataSegment,
 	createTypeSection,
 	createWasmVersion,
+	type LocalDeclaration,
 	WASM_HEADER,
+	type WasmTypeValue,
 } from '@8f4e/compiler-wasm-utils';
 import type { WasmIR } from '@8f4e/language-spec';
 import { emitWasmInstructions } from './emitWasmInstructions';
 import { createFunctionTypeRegistry } from './functionTypeRegistry';
+
+/** Declares each run of consecutive same-type locals once. */
+function createLocalDeclarations(locals: readonly WasmTypeValue[]): LocalDeclaration[] {
+	const declarations: LocalDeclaration[] = [];
+	for (let start = 0; start < locals.length; ) {
+		let end = start + 1;
+		while (locals[end] === locals[start]) end++;
+		declarations.push(createLocalDeclaration(locals[start], end - start));
+		start = end;
+	}
+	return declarations;
+}
 
 /** Assigns indices and serializes an already lowered Wasm module. */
 export function emitWasmProgram(program: WasmIR): Uint8Array {
@@ -30,7 +44,7 @@ export function emitWasmProgram(program: WasmIR): Uint8Array {
 	const dataIndices = new Map([...program.dataSegments.keys()].map((id, index) => [id, index]));
 	const bodies = definitions.map(([, func]) =>
 		createFunction(
-			func.body!.locals.slice(func.signature.params.length).map(type => createLocalDeclaration(type, 1)),
+			createLocalDeclarations(func.body!.locals.slice(func.signature.params.length)),
 			emitWasmInstructions(func.body!.instructions, functionIndices, dataIndices, types.getOrRegister)
 		)
 	);
