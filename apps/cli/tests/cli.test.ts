@@ -664,4 +664,23 @@ functionEnd`
 		const bytes = await fs.readFile(captureOutPath);
 		expect([...bytes]).toEqual([1, 2, 3, 255, 1, 2, 3, 255, 1, 2, 3, 255]);
 	});
+
+	it('keeps each capture window as an independent snapshot', async () => {
+		await fs.mkdir(tmpDir, { recursive: true });
+		await execCli([
+			'capture',
+			runtimeFixturePath,
+			'--buffer',
+			'counter',
+			'--cycles',
+			'2',
+			'--repeat',
+			'3',
+			'--out',
+			captureOutPath,
+		]);
+
+		const bytes = await fs.readFile(captureOutPath);
+		expect([...bytes]).toEqual([2, 0, 0, 0, 4, 0, 0, 0, 6, 0, 0, 0]);
+	});
 });
