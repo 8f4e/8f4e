@@ -2,7 +2,7 @@ import type { EditorPlugin } from '@8f4e/editor-core';
 import { createWireConnections, type WireConnectionVisitor } from './connections';
 import { createSCurveWireDrawer } from './s-curve-wire-drawer';
 
-/** Draws pixelated S-curve connections without installing another wire renderer. */
+/** Draws pixelated S-curve connections. */
 export const sCurveWiresPlugin: EditorPlugin = {
 	id: 's-curve-wires',
 	setup: ({ store, events, renderRegistry }) => {

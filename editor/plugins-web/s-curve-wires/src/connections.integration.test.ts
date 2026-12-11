@@ -5,6 +5,7 @@ import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
 import { applyCodeBlockSourceEdits, deleteCodeBlocks, setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { EditorCodeBlock } from '@8f4e/editor-state-types';
+import { ALLOCATION_UNIT_BYTE_SIZE } from '@8f4e/language-spec';
 import type { FrameContext } from '@8f4e/web-ui';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createFrameBlockPositionsFixture } from './__tests__/blockPositionsFixture';
@@ -83,17 +84,35 @@ describe('wire connections', () => {
 		]);
 	});
 
-	it('resolves live pointer endpoints independently of block visibility', async () => {
-		const { state, memoryViews, readConnections } = await setup();
-		const output = state.compiler.result.memoryPlan.modules.source.memory.output;
-		const input = state.compiler.result.memoryPlan.modules.sink.memory.input;
-		state.project.activeLevel.blocks[0].x = -10000;
-		state.project.activeLevel.blocks[1].x = 10000;
-		expect(readConnections()).toHaveLength(1);
-		memoryViews.int32[input.allocationUnitAddress] = 123456;
-		expect(readConnections()).toHaveLength(0);
-		memoryViews.int32[input.allocationUnitAddress] = output.byteAddress;
-		expect(readConnections()).toHaveLength(1);
+	it.each([0, 80])('resolves offscreen pointer and fixed reference wires to byte address %i', async byteAddress => {
+		const { state, memoryViews, publishCompileResult, readConnections } = await setup(`8f4e/v1
+entry main
+module producer
+; @pos -1000 1
+float output 1
+moduleEnd
+module sink
+; @pos 1000 1
+float* input &producer:output
+float& fixed &producer:output
+moduleEnd
+entryEnd`);
+		const { compiled, inputRevision } = await compileCurrentProject(state, {
+			startingMemoryAllocationUnitAddress: byteAddress / ALLOCATION_UNIT_BYTE_SIZE,
+		});
+		publishCompileResult(compiled, inputRevision);
+		const { producer, sink } = compiled.memoryPlan.modules;
+		expect(producer.memory.output.byteAddress).toBe(byteAddress);
+		const { allocationUnitAddress } = sink.memory.input;
+		memoryViews.int32[allocationUnitAddress] = byteAddress;
+		const wires = readConnections();
+		expect(wires).toHaveLength(2);
+		expect(wires[0].slice(2, 4)).toEqual(wires[1].slice(2, 4));
+
+		memoryViews.int32[allocationUnitAddress] = 123456;
+		expect(readConnections()).toEqual([wires[1]]);
+		memoryViews.int32[allocationUnitAddress] = byteAddress;
+		expect(readConnections()).toEqual(wires);
 	});
 
 	it('uses the rendered origins for both endpoints, including offscreen blocks', async () => {

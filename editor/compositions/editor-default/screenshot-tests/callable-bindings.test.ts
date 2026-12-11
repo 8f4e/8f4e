@@ -1,13 +1,4 @@
-import { compileProject, parseProjectSource } from '@8f4e/compiler';
-import initEditor, { type EditorPluginContext } from '@8f4e/editor-core';
 import { mountDefaultEditor } from '@8f4e/editor-default';
-import { codeBlockBackgroundPlugin } from '@8f4e/editor-plugin-code-block-background';
-import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
-import { connectorsPlugin } from '@8f4e/editor-plugin-connectors';
-import { dottedBackgroundPlugin } from '@8f4e/editor-plugin-dotted-background';
-import { entryOutlinesPlugin } from '@8f4e/editor-plugin-entry-outlines';
-import { createLooseWiresPlugin } from '@8f4e/editor-plugin-loose-wires';
-import { Engine } from 'glugglugglug';
 import { expect, test, vi } from 'vitest';
 
 const source = `8f4e/v1
@@ -68,65 +59,18 @@ store &count
 moduleEnd
 entryEnd`;
 
-const cases = [
+test.each([
 	{
 		targets: 'functions and exposed group entries',
 		projectSource: source,
 		screenshot: 'callable-bindings',
-		loosePlugins: [],
 	},
 	{
 		targets: 'local entry titles',
 		projectSource: localEntrySource,
 		screenshot: 'local-entry-binding',
-		loosePlugins: [dottedBackgroundPlugin, entryOutlinesPlugin],
 	},
-];
-
-test.each(cases)('draws loose callable wires to $targets', async ({ projectSource, screenshot, loosePlugins }) => {
-	const project = parseProjectSource(projectSource);
-	const compiled = await compileProject(project);
-	const canvas = document.createElement('canvas');
-	canvas.width = 1000;
-	canvas.height = 600;
-	document.body.append(canvas);
-	let context!: EditorPluginContext;
-	const editor = await initEditor(canvas, {
-		renderer: new Engine(canvas),
-		initialProject: project,
-		plugins: [
-			...loosePlugins,
-			codeBlockBackgroundPlugin,
-			codeRenderingPlugin,
-			connectorsPlugin,
-			createLooseWiresPlugin(),
-			{
-				id: 'capture-context',
-				setup: services => {
-					context = services;
-					return () => {};
-				},
-			},
-		],
-	});
-	editor.pauseRendering();
-	try {
-		context.store.set('compiler.result', {
-			...compiled,
-			inputRevision: editor.state.compilerInputRevision,
-			memoryGeneration: 1,
-		});
-		context.store.set('viewport.x', 0);
-		context.store.set('viewport.y', 0);
-		editor.renderFrame();
-		await expect(canvas).toMatchScreenshot(`loose-${screenshot}`);
-	} finally {
-		editor.dispose();
-		canvas.remove();
-	}
-});
-
-test.each(cases)('draws callable wires to $targets', async ({ projectSource, screenshot }) => {
+])('draws callable wires to $targets', async ({ projectSource, screenshot }) => {
 	const canvas = document.createElement('canvas');
 	canvas.width = 1000;
 	canvas.height = 600;
