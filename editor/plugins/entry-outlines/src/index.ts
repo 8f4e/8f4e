@@ -23,15 +23,19 @@ export const entryOutlinesPlugin: EditorPlugin = {
 		};
 		store.subscribe('project.entryBounds', update);
 		const unregister = renderRegistry.registerCanvasBackgroundDrawer(({ draw, viewport }) => {
+			const selectedEntry = state.project.activeLevel.selectedBlock?.entry;
 			draw.startGroup(-viewport.x, -viewport.y);
 			for (const {
-				bounds: { x, y, width, height },
+				bounds: { entryName, x, y, width, height },
 				glyphs,
 			} of entries) {
-				draw.drawFill(x, y, PALETTE_INDICES.strokeBase, width, 1);
-				draw.drawFill(x, y + height - 1, PALETTE_INDICES.strokeBase, width, 1);
-				draw.drawFill(x, y, PALETTE_INDICES.strokeBase, 1, height);
-				draw.drawFill(x + width - 1, y, PALETTE_INDICES.strokeBase, 1, height);
+				const selected = entryName === selectedEntry;
+				const color = selected ? PALETTE_INDICES.strokeStrong : PALETTE_INDICES.strokeBase;
+				const thickness = selected ? 2 : 1;
+				draw.drawFill(x, y, color, width, thickness);
+				draw.drawFill(x, y + height - thickness, color, width, thickness);
+				draw.drawFill(x, y, color, thickness, height);
+				draw.drawFill(x + width - thickness, y, color, thickness, height);
 				draw.drawGlyphs(x + viewport.vGrid, y, glyphs, PALETTE_INDICES.inkStrong);
 			}
 			draw.endGroup();

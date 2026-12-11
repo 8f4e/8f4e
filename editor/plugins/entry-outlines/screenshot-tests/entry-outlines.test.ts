@@ -72,6 +72,18 @@ test.each(['root', 'nested'])('draws entries in the $0 project view', async leve
 		editor.state.viewport.y = 0;
 		editor.renderFrame();
 		await expect(canvas).toMatchScreenshot(`entry-outlines-${level}`);
+		editor.state.project.activeLevel.selectedBlock = editor.state.project.activeLevel.blocks.find(
+			block => block.name === (level === 'nested' ? 'nested' : 'first')
+		)!;
+		editor.renderFrame();
+		await expect(canvas).toMatchScreenshot(`entry-outlines-${level}-selected`);
+		if (level === 'root') {
+			editor.state.project.activeLevel.selectedBlock = editor.state.project.activeLevel.blocks.find(
+				block => block.name === 'checks'
+			)!;
+			editor.renderFrame();
+			await expect(canvas).toMatchScreenshot('entry-outlines-root-selected-group');
+		}
 	} finally {
 		editor.dispose();
 		canvas.remove();
