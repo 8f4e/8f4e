@@ -12,6 +12,12 @@ export function parseFunctionDocumentationTagLine(
 	if (kind === 'doc' || kind === 'param' || kind === 'returns') return { kind, text };
 }
 
+/** Recognizes a full-line semicolon comment continuation (`; - ...`) and returns its trimmed payload. */
+export function parseCommentContinuationLine(line: string): string | undefined {
+	const match = /^;\s*-(?:\s+(.*))?$/.exec(line.trim());
+	if (!match) return undefined;
+	return match[1]?.trim() ?? '';
+}
 /** Reads documentation from full-line comments inside a parsed function, without adding AST lines or syntax errors. */
 export function parseFunctionDocumentation(
 	code: readonly string[],
@@ -22,11 +28,10 @@ export function parseFunctionDocumentation(
 	let previousTag: DocumentationTag | undefined;
 	for (let index = ast.functionLine.lineNumber + 1; index < ast.functionEndLine.lineNumber; index++) {
 		const line = code[index].trim();
-		const continuation = /^;\s*-(?:\s+(.*))?$/.exec(line);
-		if (continuation) {
-			const text = continuation[1]?.trim();
-			if (previousTag && text) {
-				previousTag.text = previousTag.text ? `${previousTag.text} ${text}` : text;
+		const continuationText = parseCommentContinuationLine(line);
+		if (continuationText !== undefined) {
+			if (previousTag && continuationText) {
+				previousTag.text = previousTag.text ? `${previousTag.text} ${continuationText}` : continuationText;
 			}
 			continue;
 		}
