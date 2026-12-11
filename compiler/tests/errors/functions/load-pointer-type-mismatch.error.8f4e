@@ -1,0 +1,15 @@
+8f4e/v1
+
+function acceptUnsignedSample
+param int16u* sample
+functionEnd
+
+entry main
+module caller
+int16[] samples 1
+int16* slot &samples
+push &slot
+load
+call acceptUnsignedSample
+moduleEnd
+entryEnd

@@ -426,7 +426,6 @@ module mapReader
 ; @home left
 int& step &sequencer:step
 int bank 0
-int** bankPointer &original:cells
 int**[] bankTables 6
 - &original:cells &club:cells
 - &groove:cells &jazzLatin:cells
@@ -452,9 +451,6 @@ push bank
 mul 4
 add
 load
-store &bankPointer
-
-push bankPointer
 push x
 push y
 push *step

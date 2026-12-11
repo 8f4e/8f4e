@@ -2,8 +2,31 @@ import { getError } from '@8f4e/compiler-diagnostics';
 import type { CompilationContext, CompilerASTLine } from '@8f4e/language-spec';
 import { BASE_TYPE_METADATA, ErrorCode } from '@8f4e/language-spec';
 import { getClampAccessByteWidth, getClampedAddressStackItem, getModuleAddressRange } from '@8f4e/semantic-utils';
+import { kindToStackItem } from '../utils/pushValueKind';
 import { consume, createStackValue, produce } from './stack';
 import type { InstructionAnalysisResult } from './types';
+
+/**
+ * Preserves the type of a pointer read from a typed slot.
+ * The slot's address and bounds do not describe the pointer stored there.
+ */
+export function analyzeLoad(context: CompilationContext): InstructionAnalysisResult {
+	const consumed = consume(context, 1);
+	const [address] = consumed;
+	const pointee = address.kind === 'address' ? address.pointsTo : undefined;
+	const value =
+		pointee && pointee.pointerDepth > 1
+			? kindToStackItem('int32', {
+					isNonZero: false,
+					address: {},
+					pointsTo: { baseType: pointee.baseType, pointerDepth: pointee.pointerDepth - 1 },
+				})
+			: createStackValue('int', { isNonZero: false });
+
+	const produced = [value];
+	produce(context, produced);
+	return { consumed, produced };
+}
 
 /**
  * Produces the floating-point value selected by the address's pointee type.

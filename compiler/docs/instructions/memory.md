@@ -16,8 +16,13 @@ counts, so remaining guards compare against a constant memory size.
 
 ### load
 
-The load instruction consumes an address from the stack and pushes the 32-bit integer value stored at that address.
-If the address is out of bounds, it pushes `0` instead of trapping.
+The load instruction consumes an address from the stack and reads four bytes at that address. If the read is out
+of bounds, it pushes `0` instead of trapping.
+
+Loading from a typed pointer slot, including an element of a pointer array, pushes a pointer of the slot's declared
+type. For example, an `int16**` address identifies an `int16*` slot, so `load` pushes an `int16*`. The pointer's
+base type and depth come from the slot's type, and its address and bounds remain unknown at compile time. Loading
+from a scalar cell or an untyped integer address pushes an `int`.
 
 #### Examples
 
@@ -25,6 +30,14 @@ If the address is out of bounds, it pushes `0` instead of trapping.
 int input 42
 push &input
 load
+```
+
+```8f4e
+int16[] samples 1 -42
+int16* slot &samples
+push &slot
+load
+load16s
 ```
 
 ### load8s
@@ -125,7 +138,7 @@ A typed destination determines the required value type and the write width.
 | Pointer slot | Typed pointer or raw integer address | 4 |
 
 A value with a known pointer type must match the slot's declared base type and pointer depth. A pointer slot
-also accepts a raw integer address, such as a word returned by `load` or the literal `0`.
+also accepts a raw integer address, such as a word returned by `load` from an untyped address or the literal `0`.
 
 Ordinary pointer arithmetic preserves the destination type. Bare `store` also accepts an untyped integer address
 as the destination. At such an address, integers, pointers, and `float` use four bytes and `float64` uses eight.

@@ -1,0 +1,13 @@
+8f4e/v1
+
+function acceptSample
+param int* sample
+functionEnd
+
+entry main
+module caller
+push 1000
+load
+call acceptSample
+moduleEnd
+entryEnd
