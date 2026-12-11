@@ -1,82 +1,56 @@
 # Contributing to 8f4e
 
-Thanks for helping improve 8f4e. This repository contains the 8f4e language compiler, browser editor, runtime packages, examples, and supporting tools. The project is organized as an Nx monorepo, so most development tasks should be run through Nx.
+Thanks for helping improve 8f4e.
 
 ## Looking for a Place to Start?
 
-Welcome! Start with the [open good first issues](https://github.com/8f4e/8f4e/labels/good%20first%20issue), which are selected as entry points for new contributors.
+Start with the [open good first issues](https://github.com/8f4e/8f4e/labels/good%20first%20issue), which are selected as entry points for new contributors.
 
-Before starting, check the issue's assignees, recent comments, and linked pull requests to avoid duplicating work. If the scope or setup is unclear, ask in the issue; we're happy to help.
-
-The notes in `docs/todos/` provide background on planned work. Use the current GitHub issue for the latest scope and discussion.
+Check the issue's assignees, recent comments, and linked pull requests. If the issue is unassigned, go ahead and start
+work right away, then leave a comment on the issue saying you've started. Use the issue discussion for questions about
+scope or setup.
 
 ## Prerequisites
 
-- Node.js `24.16.0` (see `.nvmrc`); run `nvm use` from the repository root.
-- npm `10` or newer.
-- Git submodules initialized. `npm install` runs this automatically through the `preinstall` script.
+- Use the Node.js version in [`.nvmrc`](.nvmrc) and the exact npm version in [`package.json`](package.json).
+  From the repository root, run `nvm install` if you need the pinned Node.js version. After `nvm use`, check `npm --version`
+  and install the pinned npm version with `npm install --global npm@<version>` if needed.
+- Install Git LFS and run `git lfs install` before cloning. In an existing checkout, `git lfs pull` fetches the screenshot baselines.
 
 ## Getting Started
 
 ```bash
 nvm use
-npm install
-npx nx run @8f4e/editor-webapp:build
+git submodule update --init --recursive
+npm ci
 npx nx run @8f4e/editor-webapp:dev
 ```
 
-The development server runs at <http://localhost:3000>.
+The editor development target builds and watches its dependencies. The editor runs at <http://localhost:3000>.
+To work on the product website and galleries, run `npx nx run @8f4e/8f4e-website:dev` and open <http://localhost:3001>.
 
-If another dev server is already using port `3000`, stop it with:
+For native development, see the setup instructions for the [Linux runtime](apps/runtime-linux/README.md) or
+the [Daisy runtime](apps/runtime-daisy/README.md).
 
-```bash
-npx nx run @8f4e/editor-webapp:kill-dev
-```
+## Finding Your Way Around
 
-## Repository Layout
-
-- `editor/compositions/editor-default/src/`: default editor composition.
-- `apps/editor-webapp/src/`: thin browser website entry point.
-- `compiler`: core compiler from 8f4e source to WebAssembly.
-- `editor`: composed editor, minimal editor core, compiler worker, and runtime packages.
-- `examples`: example modules and projects.
-- `apps/cli`: command-line compiler and execution tooling.
-- `apps/8f4e-website` and `apps/metrics-dashboard`: the product website and release metrics dashboard.
-- `apps/runtime-daisy`, `apps/runtime-linux` and `apps/runtime-command`: native runtimes and launch command tooling.
-- `tools/config`, `tools/test-runner` and `tools/vite-plugin-sources`: shared workspace infrastructure.
-- `docs/`: language documentation, ADRs, postmortems, and agent guidance.
-
-Use package README files for package-specific context. Some package directories also contain `AGENTS.md` files with extra instructions for automated contributors.
+Find the relevant package in the [workspace map](README.md#workspace-architecture) and check its README for local setup
+and tests. See the [repository guidelines](AGENTS.md) for engineering conventions and the [language documentation](docs/README.md)
+for 8f4e syntax and behavior.
 
 ## Development Workflow
 
-Prefer Nx commands over direct tool invocations so dependencies, caching, and target defaults are respected.
+Run checks through Nx from the repository root so it can build workspace dependencies and reuse cached results.
+Use `npx nx show project <name>` to see which checks a project provides. The [Nx workflow guide](docs/nx-workflow.md)
+has commands for building, linting, type-checking, and testing individual or affected projects.
 
-```bash
-npx nx run @8f4e/editor-webapp:dev    # build packages in watch mode and start Vite
-npx nx run @8f4e/editor-webapp:build  # type-check and build the default editor website
-npx nx run @8f4e/editor-webapp:serve  # preview the production build
-npx nx run-many --target=build --all
-npx nx run-many --target=test --all
-npx nx run-many --target=typecheck --all
-npx nx run-many --target=lint --projects=@8f4e/editor-default,@8f4e/editor-webapp
-npx nx graph
-```
-
-When changing package APIs, build the affected package dependencies before relying on aliases such as
-`@8f4e/editor-core` from the default composition and `@8f4e/editor-default` from the website.
-
-## Documentation
-
-Update docs when behavior, public APIs, examples, or contributor workflows change. Start with:
-
-- `README.md` for project-level setup and architecture.
-- `docs/README.md` for language documentation.
-- Package-level README files for package-specific APIs and workflows.
+For browser and screenshot tests, install Chromium with `npx playwright install chromium`.
+See the [editor web app guide](apps/editor-webapp/README.md) for offline and update tests and the
+[default composition guide](editor/compositions/editor-default/README.md) for editor screenshot tests.
 
 ## Commits
 
-Use Conventional Commits:
+Use Conventional Commits.
 
 - `feat(package-name): <summary>` for package-specific features.
 - `fix(package-name): <summary>` for package-specific fixes.
@@ -84,17 +58,19 @@ Use Conventional Commits:
 - `docs: <summary>` or `docs(scope): <summary>` for documentation-only changes.
 - `chore(ci): <summary>` or `chore(tooling): <summary>` for non-release maintenance.
 
-Release semantics are driven by commit type: `fix` creates patch releases, `feat` creates minor releases, and breaking changes create major releases. Do not use `chore(release): ...` for hand-written commits; that scope is reserved for generated release commits.
+For Nx-managed releases, `fix` selects a patch bump, `feat` a minor bump, and a breaking change a major bump.
+Use `fix` for maintenance that should ship. `chore(release)` is reserved for generated commits. See the [release workflow](docs/releasing.md).
 
 ## Pull Requests
 
-Good pull requests include:
+Include the following in your pull request.
 
-- A concise summary of what changed.
-- The rationale for the change.
+- A concise summary of what changed and why.
 - Test notes with exact commands run.
 - Linked issues when applicable.
 - Screenshots or GIFs for editor or UI changes.
-- Documentation updates when behavior or APIs change.
+- Documentation updates when behavior, public APIs, examples, or contributor workflows change.
 
 Before opening a PR, run the narrowest useful validation for your change. For shared compiler, editor, or runtime changes, prefer type-checking and testing all affected projects through Nx.
+
+If you find the project useful, consider giving the repository a star on GitHub.

@@ -160,26 +160,6 @@ The 8f4e project is organized as an Nx monorepo with the following project hiera
 
 You can use `npx nx graph` to explore the relationships between projects.
 
-## Development
-
-### Getting Started
-
-1. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-
-2. **Build all packages:**
-   ```bash
-   npx nx run @8f4e/editor-webapp:build
-   ```
-
-3. **Start the development server:**
-   ```bash
-   npx nx run @8f4e/editor-webapp:dev
-   ```
-   The app will be available at http://localhost:3000
-
 ## Contributors
 
 Thanks to everyone who has contributed to 8f4e.
