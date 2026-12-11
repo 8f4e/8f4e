@@ -2,15 +2,17 @@
 
 includes
 ; @pos -43 -12
-include std/memory/queuePush
-include std/memory/queuePop
 include std/midi/midiNoteToHz
 includesEnd
+
+signature action
+; @pos 16 21
+signatureEnd
 
 function noteEventKind
 ; @pos -167 0
 ; Classify supported MIDI messages.
-; Zero leaves the queue untouched.
+; Zero ignores unsupported messages.
 use midiCodes
 use noteEventCodes
 param int status
@@ -67,55 +69,26 @@ ifEnd int
 functionEnd int
 
 function onMidiEvent
-; @pos -106 0
+; @pos -62 4
 #export onMidiEvent
 #impure
+; Apply an incoming MIDI message.
 ; @config midi.inputs.keys.port 0
 ; @config midi.inputs.keys.callback onMidiEvent
-use midiCodes
 param int status
 param int data1
 param int data2
-local int kind
 
-call noteEventKind status data1 data2
-localSet kind
-push kind
-if
-push kind
 push status
-and CHANNEL_MASK
+push &midiInput:status
+store
 push data1
+push &midiInput:data1
+store
 push data2
-call enqueueEvent
-ifEnd
-functionEnd
-
-function enqueueEvent
-; @pos -43 0
-#export
-#impure
-; Pack kind, channel, note, and
-; velocity into one queued word.
-param int kind
-param int channel
-param int note
-param int velocity
-
-push &noteEventBuffer:writePointer
-push &noteEventBuffer:events
-push count(noteEventBuffer:events)
-push kind
-push channel
-shiftLeft 8
-or
-push note
-shiftLeft 16
-or
-push velocity
-shiftLeft 24
-or
-call queuePush
+push &midiInput:data2
+store
+call midi
 functionEnd
 
 function buffer
@@ -132,6 +105,7 @@ constants midiCodes
 ; @pos -106 -19
 const STATUS_MASK 0xf0
 const CHANNEL_MASK 0x0f
+const KEY_NOTE_SHIFT 8
 const NOTE_OFF 0x80
 const NOTE_ON 0x90
 const CONTROL_CHANGE 0xb0
@@ -193,36 +167,35 @@ note eightVoices
 ; The ninth note steals voice 1; note-offs release
 ; only matching pitches on the same MIDI channel.
 ; Velocity and CC64 sustain pedal are supported.
-; MIDI events are queued and consumed one per audio frame.
 ; Open dx7 and move a preset furthest right to update all voices.
 noteEnd
 
-entry main
-module noteEventBuffer
-; @pos 75 2
+entry midi
+module midiInput
+; @pos -61 29
+; Incoming MIDI status and data bytes.
+int status
+int data1
+int data2
+moduleEnd
+module midiDecoder
+; @pos 62 3
+; Decode one callback
 ; @home left
-; Publish one event per audio frame.
-; Pedal: 1 down, -1 up, 0 no change.
+use midiCodes
 use noteEventCodes
-int[] events 128
-int* readPointer &events
-int* writePointer &events
+int& status &midiInput:status
+int& note &midiInput:data1
+int& velocity &midiInput:data2
 int on ; @watch
 int off ; @watch
 int allOff ; @watch
 int pedal ; @watch
 int channel ; @watch
-int note ; @watch
 int key
-int velocity ; @watch
-local int event
 local int kind
 
-call queuePop 
-- &readPointer &events count(events)
-localSet event
-push event
-and 0xff
+call noteEventKind *status *note *velocity
 localSet kind
 push kind
 push ON
@@ -244,33 +217,22 @@ push PEDAL_UP
 equal
 sub
 store &pedal
-push event
-if
-push event
-shiftRightUnsigned 8
-and 0xff
+push *status
+and CHANNEL_MASK
 store &channel
-push event
-shiftRightUnsigned 16
-and 0xff
-store &note
-; The synth treats this as an opaque,
-; nonzero note identity.
-push event
-shiftRightUnsigned 8
-and 0xffff
+; Preserve the channel/note
+; identity used by the synth.
+push *note
+shiftLeft KEY_NOTE_SHIFT
+or channel
 add 1
 store &key
-push event
-shiftRightUnsigned 24
-store &velocity
-ifEnd
 moduleEnd
 module midiToFrequency
-; @pos 123 2
-; Convert a queued note-on to Hz.
-int& on &noteEventBuffer:on
-int& note &noteEventBuffer:note
+; @pos 126 2
+; Convert note-on pitch to Hz.
+int& on &midiDecoder:on
+int& note &midiInput:data1
 float out
 
 push *on
@@ -279,8 +241,28 @@ call midiNoteToHz *note
 store &out
 ifEnd
 moduleEnd
+module midiDispatch
+; @pos 126 21
+; Apply supported control changes to the instrument.
+fn& action processEvents dx7:events
+int& on &midiDecoder:on
+int& off &midiDecoder:off
+int& allOff &midiDecoder:allOff
+int& pedal &midiDecoder:pedal
+
+push *on
+or *off
+or *allOff
+or *pedal
+if
+call processEvents
+ifEnd
+moduleEnd
+entryEnd
+entry main
 group dx7
-; @pos 167 2
+; @pos 208 6
+expose events entry dx7Synth:events
 ; Eight DX7 voices and shared presets.
 expose on &dx7Synth:on
 expose off &dx7Synth:off
@@ -291,13 +273,13 @@ expose key &dx7Synth:key
 expose velocity &dx7Synth:velocity
 expose frequency &dx7Synth:frequency
 expose out &dx7Synth:out
-init &on &noteEventBuffer:on
-init &off &noteEventBuffer:off
-init &allOff &noteEventBuffer:allOff
-init &pedal &noteEventBuffer:pedal
-init &channel &noteEventBuffer:channel
-init &key &noteEventBuffer:key
-init &velocity &noteEventBuffer:velocity
+init &on &midiDecoder:on
+init &off &midiDecoder:off
+init &allOff &midiDecoder:allOff
+init &pedal &midiDecoder:pedal
+init &channel &midiDecoder:channel
+init &key &midiDecoder:key
+init &velocity &midiInput:data2
 init &frequency &midiToFrequency:out
 pass env outerEnv
 
@@ -869,6 +851,7 @@ const OP6_DETUNE 14
 constantsEnd
 entry main
 group dx7Synth
+expose events entry events
 ; @pos 40 0
 ; @home
 ; Render eight voices using pitch in Hz.
@@ -992,13 +975,13 @@ store &out
 moduleEnd
 module envelope4Stage
 ; @pos 250 0
-; Generic four-stage EG selector.
-; Note-on starts 0; note-off selects 3.
-; Reach 0, 1, 2, then hold stage 2.
+; Trigger starts the attack.
+; Release selects stage 3.
+; Advance through 0, 1, 2, then hold.
 int* trigger
 int* release
-float* value &envelopeRamp:out
-float* target &dx7Target:out
+float& value &envelopeRamp:out
+float& target &dx7Target:out
 int out 3
 
 push *trigger
@@ -1496,99 +1479,78 @@ note algorithm
 ;
 noteEnd
 entry main
+module voiceInput
+; @pos 75 19
+; Frequency, velocity and gate describe the note.
+; Increment eventCounter after writing an event.
+use preset
+float frequency
+int velocity 98
+int gate
+int eventCounter
+int keySync OSC_KEY_SYNC
+moduleEnd
 module noteEvents
 ; @pos 200 19
-; Counter, gate, MIDI velocity.
-int in
+; Turn a changed counter and gate into local pulses.
+int& counter &voiceInput:eventCounter
+int& gate &voiceInput:gate
+int previous
 int trigger
 int release
-int velocity
-; @hide
-int previous
-local int current
-local int changed
 
-; Decode one event snapshot.
-push in
-localSet current
-push current
+push *counter
 push previous
 notEqual
-localSet changed
-push current
-and 128
-push 0
-notEqual
-and changed
+dup
+push *gate
+and
 store &trigger
-push current
-and 128
+push *gate
 equalToZero
-and changed
+and
 store &release
-push current
-and 127
-store &velocity
-push current
+push *counter
 store &previous
 moduleEnd
-module voiceInput
-; @pos 254 19
-; @home left
-use preset
-float frequency ; Hz
-int* trigger &noteEvents:trigger
-int* release &noteEvents:release
-int keySync OSC_KEY_SYNC
-float latchedFrequency 8.1758
-int latchedTrigger
-int latchedRelease
-int reset
-int rateKey
+module rateKey
+; @pos 254 -45
+; Capture the rate-scaling key for this note.
+float& frequency &voiceInput:frequency
+int& trigger &noteEvents:trigger
+int out
 
-; Latch inputs before the operators
-; and envelopes run.
-push frequency
-push latchedFrequency
-notEqual
-if
-call frequencyToRateKey frequency
-store &rateKey
-ifEnd
-push frequency
-store &latchedFrequency
 push *trigger
-store &latchedTrigger
-push *release
-store &latchedRelease
-
-; Send key sync through the oscillator wires.
-push latchedTrigger
-push 0
-notEqual
-push keySync
-push 0
-notEqual
-and
-store &reset
-
+if
+call frequencyToRateKey *frequency
+store &out
+ifEnd
 moduleEnd
 module velocityCapture
-; @pos 254 66
-int* velocity &noteEvents:velocity
-int* trigger &voiceInput:latchedTrigger
-int latchedVelocity 98
+; @pos 254 -20
+; Capture the velocity curve for this note.
+int& velocity &voiceInput:velocity
+int& trigger &noteEvents:trigger
 int velocityCurve -1
 
-; Capture velocity only on note-on.
 push *trigger
 if
-push *velocity
-store &latchedVelocity
-call dx7VelocityCurve latchedVelocity
+call dx7VelocityCurve *velocity
 store &velocityCurve
 ifEnd
+moduleEnd
+module keySync
+; @pos 254 190
+; Reset oscillators on a trigger when key sync is enabled.
+int& trigger &noteEvents:trigger
+int& enabled &voiceInput:keySync
+int out
 
+push *trigger
+push *enabled
+notZero
+and
+store &out
 moduleEnd
 group modulation
 ; @pos 254 90
@@ -1597,7 +1559,7 @@ expose trigger &inputs:trigger
 expose release &inputs:release
 expose key &keyboardKey:out
 expose lfo &lfo:out
-expose lfoDelay &lfo:delayGain
+expose lfoDelay &lfoDelay:out
 expose pitchRatio &pitchModulation:out
 expose amplitude &amplitudeModulation:out
 
@@ -1607,9 +1569,9 @@ expose amplitude &amplitudeModulation:out
 ; @meter pitchRatio 0 2
 ; @meter amplitude 0 7
 
-init &frequency &voiceInput:latchedFrequency
-init &trigger &voiceInput:latchedTrigger
-init &release &voiceInput:latchedRelease
+init &frequency &voiceInput:frequency
+init &trigger &noteEvents:trigger
+init &release &noteEvents:release
 
 pass outerEnv
 pass preset
@@ -1872,68 +1834,41 @@ module inputs
 float* frequency
 int* trigger
 int* release
-float frequencyHz
-int noteOn
-int noteOff
-; @hide
-push *frequency
-store &frequencyHz
-push *trigger
-store &noteOn
-push *release
-store &noteOff
 moduleEnd
 module keyboardKey
 ; @pos 50 0
 ; Capture the unmodulated, transposed key.
 ; Vibrato does not move the level scaling.
 use preset
-float* frequency &inputs:frequencyHz
-int* trigger &inputs:noteOn
+float*& frequency &inputs:frequency
+int*& trigger &inputs:trigger
 int out
-int initialized
 ; @hide
-push *trigger
-push initialized
-push 0
-equal
-or
+push **trigger
 if
-call frequencyToKey *frequency
+call frequencyToKey **frequency
 add TRANSPOSE_SEMITONES
 max 0
 min 127
 store &out
-push 1
-store &initialized
 ifEnd
 moduleEnd
-module lfo
+module lfoPhase
 ; @pos 100 0
-; One shared LFO, independent of OSC key sync.
-; Wave: triangle, saw down/up, square, sine, S&H.
+; Advance the shared LFO and
+; its sample-and-hold source.
 use outerEnv
 use preset
-int* trigger &inputs:noteOn
+int*& trigger &inputs:trigger
 int speed LFO_SPEED
-int delay LFO_DELAY
 int sync LFO_SYNC
-int wave LFO_WAVE
-float out 0.5
-float delayGain 1.0
-; Phase and delay use 30 fractional bits.
 int phase
-int delayPhase
 int randomState
 float held 0.50390625
 local int increment
-local int delayRate
-local float saw
-; @hide
-push *trigger
+
+push **trigger
 if
-push 0
-store &delayPhase
 push sync
 if
 push 536870912
@@ -1970,12 +1905,24 @@ div 256.0
 store &held
 ifEnd
 
+moduleEnd
+module lfo
+; @pos 150 0
+; Select triangle, saw, square,
+; sine or sample-and-hold.
+use preset
+int& phase &lfoPhase:phase
+float& held &lfoPhase:held
+int wave LFO_WAVE
+float out 0.5
+local float saw
+
 push wave
 push 0
 equal
 if
 push 1.0
-push phase
+push *phase
 castToFloat
 div 1073741824.0
 mul 2.0
@@ -1991,7 +1938,7 @@ push 2
 equal
 or
 if
-push phase
+push *phase
 castToFloat
 div 1073741824.0
 add 0.5
@@ -2016,7 +1963,7 @@ push wave
 push 3
 equal
 if
-push phase
+push *phase
 push 536870912
 lessThan
 castToFloat
@@ -2025,10 +1972,10 @@ push wave
 push 4
 equal
 if
-push phase
+push *phase
 castToFloat
 div 1073741824.0
-push phase
+push *phase
 castToFloat
 div 1073741824.0
 round
@@ -2038,13 +1985,32 @@ call sine
 mul 0.5
 add 0.5
 else
-push held
+push *held
 ifEnd float
 ifEnd float
 ifEnd float
 ifEnd float
 
 store &out
+
+moduleEnd
+module lfoDelay
+; @pos 200 0
+; Hold, then fade in
+; the LFO modulation.
+use outerEnv
+use preset
+int*& trigger &inputs:trigger
+int delay LFO_DELAY
+int phase
+float out 1.0
+local int delayRate
+
+push **trigger
+if
+push 0
+store &phase
+ifEnd
 
 ; The DX7 delay has a hold followed by a fade-in.
 push delay
@@ -2060,7 +2026,7 @@ shiftRight 4
 add 1
 shiftLeft
 localSet delayRate
-push delayPhase
+push phase
 push 536870912
 greaterOrEqual
 if
@@ -2077,10 +2043,10 @@ castToFloat
 div
 round
 castToInt
-add delayPhase
+add phase
 min 1073741824
-store &delayPhase
-push delayPhase
+store &phase
+push phase
 castToFloat
 div 1073741824.0
 mul 2.0
@@ -2089,16 +2055,16 @@ max 0.0
 else
 push 1.0
 ifEnd float
-store &delayGain
+store &out
 moduleEnd
 module pitchEnvelope
-; @pos 160 0
+; @pos 260 0
 ; Four stages in octaves; hold L3 until release.
 ; Retrigger starts R1 from the current pitch.
 use outerEnv
 use preset
-int* trigger &inputs:noteOn
-int* release &inputs:noteOff
+int*& trigger &inputs:trigger
+int*& release &inputs:release
 int[] rates 4
 - PITCH_RATE1 PITCH_RATE2 PITCH_RATE3 PITCH_RATE4
 int[] levels 4
@@ -2121,12 +2087,12 @@ store &out
 push 1
 store &initialized
 ifEnd
-push *trigger
+push **trigger
 if
 push 0
 store &stage
 else
-push *release
+push **release
 if
 push 3
 store &stage
@@ -2161,12 +2127,12 @@ store &stage
 ifEnd
 moduleEnd
 module pitchModulation
-; @pos 220 0
+; @pos 330 0
 ; Pitch EG + delayed, bipolar LFO in octaves.
 use preset
 float* envelope &pitchEnvelope:out
 float* lfo &lfo:out
-float* delay &lfo:delayGain
+float* delay &lfoDelay:out
 int depth LFO_PITCH_DEPTH
 int sensitivity PITCH_MOD_SENSITIVITY
 float out 1.0
@@ -2197,13 +2163,13 @@ call exp2
 store &out
 moduleEnd
 module amplitudeModulation
-; @pos 275 0
+; @pos 400 0
 ; Delayed LFO attenuation in octaves.
 ; Approximate measured AMD curve from Hexter:
 ; exp(AMD * .0428993 - .285189) / 8.
 use preset
 float* lfo &lfo:out
-float* delay &lfo:delayGain
+float* delay &lfoDelay:out
 int depth LFO_AMPLITUDE_DEPTH
 float out
 ; @hide
@@ -2296,12 +2262,12 @@ expose out &dx7Gain:out
 ; @meter out 0 1
 
 init &settings &envelopeSettings:operator2
-init &key &voiceInput:rateKey
+init &key &rateKey:out
 init &levelKey &modulation:key
 init &amplitudeLfo &modulation:amplitude
 init &velocityCurve &velocityCapture:velocityCurve
-init &trigger &voiceInput:latchedTrigger
-init &release &voiceInput:latchedRelease
+init &trigger &noteEvents:trigger
+init &release &noteEvents:release
 
 pass outerEnv
 pass dx7Level
@@ -2322,12 +2288,12 @@ expose out &dx7Gain:out
 ; @meter out 0 1
 
 init &settings &envelopeSettings:operator4
-init &key &voiceInput:rateKey
+init &key &rateKey:out
 init &levelKey &modulation:key
 init &amplitudeLfo &modulation:amplitude
 init &velocityCurve &velocityCapture:velocityCurve
-init &trigger &voiceInput:latchedTrigger
-init &release &voiceInput:latchedRelease
+init &trigger &noteEvents:trigger
+init &release &noteEvents:release
 
 pass outerEnv
 pass dx7Level
@@ -2348,12 +2314,12 @@ expose out &dx7Gain:out
 ; @meter out 0 1
 
 init &settings &envelopeSettings:operator6
-init &key &voiceInput:rateKey
+init &key &rateKey:out
 init &levelKey &modulation:key
 init &amplitudeLfo &modulation:amplitude
 init &velocityCurve &velocityCapture:velocityCurve
-init &trigger &voiceInput:latchedTrigger
-init &release &voiceInput:latchedRelease
+init &trigger &noteEvents:trigger
+init &release &noteEvents:release
 
 pass outerEnv
 pass dx7Level
@@ -2365,9 +2331,9 @@ module modulator2
 ; @group operator2
 use outerEnv
 use preset
-float* frequency &voiceInput:latchedFrequency
+float* frequency &voiceInput:frequency
+int* reset &keySync:out
 float* pitchRatio &modulation:pitchRatio
-int* reset &voiceInput:reset
 float phase 0.0
 float out
 float ratio OP2_RATIO
@@ -2376,7 +2342,6 @@ float* amplitude &envelope2:out
 float level OP2_GAIN
 
 ; @hide
-; Reset before advancing this sample.
 push *reset
 if
 push 0.0
@@ -2404,9 +2369,9 @@ module modulator4
 ; @group operator4
 use outerEnv
 use preset
-float* frequency &voiceInput:latchedFrequency
+float* frequency &voiceInput:frequency
+int* reset &keySync:out
 float* pitchRatio &modulation:pitchRatio
-int* reset &voiceInput:reset
 float phase 0.0
 float out
 float ratio OP4_RATIO
@@ -2415,7 +2380,6 @@ float* amplitude &envelope4:out
 float level OP4_GAIN
 
 ; @hide
-; Reset before advancing this sample.
 push *reset
 if
 push 0.0
@@ -2443,9 +2407,9 @@ module modulator6
 ; @group operator6
 use outerEnv
 use preset
-float* frequency &voiceInput:latchedFrequency
+float* frequency &voiceInput:frequency
+int* reset &keySync:out
 float* pitchRatio &modulation:pitchRatio
-int* reset &voiceInput:reset
 float phase 0.0
 float out
 float previousOut
@@ -2459,7 +2423,6 @@ local float angle
 const TAU 6.283185307179586
 
 ; @hide
-; Reset before advancing this sample.
 push *reset
 if
 push 0.0
@@ -2533,12 +2496,12 @@ expose out &dx7Gain:out
 ; @meter out 0 1
 
 init &settings &envelopeSettings:operator1
-init &key &voiceInput:rateKey
+init &key &rateKey:out
 init &levelKey &modulation:key
 init &amplitudeLfo &modulation:amplitude
 init &velocityCurve &velocityCapture:velocityCurve
-init &trigger &voiceInput:latchedTrigger
-init &release &voiceInput:latchedRelease
+init &trigger &noteEvents:trigger
+init &release &noteEvents:release
 
 pass outerEnv
 pass dx7Level
@@ -2559,12 +2522,12 @@ expose out &dx7Gain:out
 ; @meter out 0 1
 
 init &settings &envelopeSettings:operator3
-init &key &voiceInput:rateKey
+init &key &rateKey:out
 init &levelKey &modulation:key
 init &amplitudeLfo &modulation:amplitude
 init &velocityCurve &velocityCapture:velocityCurve
-init &trigger &voiceInput:latchedTrigger
-init &release &voiceInput:latchedRelease
+init &trigger &noteEvents:trigger
+init &release &noteEvents:release
 
 pass outerEnv
 pass dx7Level
@@ -2585,12 +2548,12 @@ expose out &dx7Gain:out
 ; @meter out 0 1
 
 init &settings &envelopeSettings:operator5
-init &key &voiceInput:rateKey
+init &key &rateKey:out
 init &levelKey &modulation:key
 init &amplitudeLfo &modulation:amplitude
 init &velocityCurve &velocityCapture:velocityCurve
-init &trigger &voiceInput:latchedTrigger
-init &release &voiceInput:latchedRelease
+init &trigger &noteEvents:trigger
+init &release &noteEvents:release
 
 pass outerEnv
 pass dx7Level
@@ -2602,9 +2565,9 @@ module carrier1
 ; @group operator1
 use outerEnv
 use preset
-float* frequency &voiceInput:latchedFrequency
+float* frequency &voiceInput:frequency
+int* reset &keySync:out
 float* pitchRatio &modulation:pitchRatio
-int* reset &voiceInput:reset
 float* phaseMod &modulator2:out
 float phase 0.0
 float ratio OP1_RATIO
@@ -2614,7 +2577,6 @@ float out
 float* amplitudeMod &envelope1:out
 
 ; @hide
-; Reset before advancing this sample.
 push *reset
 if
 push 0.0
@@ -2643,9 +2605,9 @@ module carrier3
 ; @group operator3
 use outerEnv
 use preset
-float* frequency &voiceInput:latchedFrequency
+float* frequency &voiceInput:frequency
+int* reset &keySync:out
 float* pitchRatio &modulation:pitchRatio
-int* reset &voiceInput:reset
 float* phaseMod &modulator4:out
 float phase 0.0
 float ratio OP3_RATIO
@@ -2655,7 +2617,6 @@ float out
 float* amplitudeMod &envelope3:out
 
 ; @hide
-; Reset before advancing this sample.
 push *reset
 if
 push 0.0
@@ -2684,9 +2645,9 @@ module carrier5
 ; @group operator5
 use outerEnv
 use preset
-float* frequency &voiceInput:latchedFrequency
+float* frequency &voiceInput:frequency
+int* reset &keySync:out
 float* pitchRatio &modulation:pitchRatio
-int* reset &voiceInput:reset
 float* phaseMod &modulator6:out
 float phase 0.0
 float ratio OP5_RATIO
@@ -2696,7 +2657,6 @@ float* amplitude &envelope5:out
 float level OP5_GAIN
 
 ; @hide
-; Reset before advancing this sample.
 push *reset
 if
 push 0.0
@@ -2761,13 +2721,14 @@ include std/memory/loadAt
 include std/memory/storeAt
 includesEnd
 function selectVoice
-; @pos 101 -10
+; @pos 75 -10
 #impure
-; Resolve named inputs so the
-; allocator can wire the chosen voice.
+; Resolve the selected voice's note inputs.
 param int voice
 param float** frequency
-param int** event
+param int** velocity
+param int** gate
+param int** counter
 
 push voice
 mapBegin int
@@ -2781,52 +2742,65 @@ map 6 &voice7:frequency
 map 7 &voice8:frequency
 mapEnd int
 store frequency
-call voiceEventAddress voice
-store event
+push voice
+mapBegin int
+map 0 &voice1:velocity
+map 1 &voice2:velocity
+map 2 &voice3:velocity
+map 3 &voice4:velocity
+map 4 &voice5:velocity
+map 5 &voice6:velocity
+map 6 &voice7:velocity
+map 7 &voice8:velocity
+mapEnd int
+store velocity
+call voiceGateAddress voice
+store gate
+call voiceCounterAddress voice
+store counter
 functionEnd
-function voiceEventAddress
+function voiceGateAddress
 ; @pos 254 -22
 #impure
-; Address of the named event input.
 param int voice
 push voice
 mapBegin int
-map 0 &voice1:event
-map 1 &voice2:event
-map 2 &voice3:event
-map 3 &voice4:event
-map 4 &voice5:event
-map 5 &voice6:event
-map 6 &voice7:event
-map 7 &voice8:event
+map 0 &voice1:gate
+map 1 &voice2:gate
+map 2 &voice3:gate
+map 3 &voice4:gate
+map 4 &voice5:gate
+map 5 &voice6:gate
+map 6 &voice7:gate
+map 7 &voice8:gate
 mapEnd int
 functionEnd int
-function encodeNoteEvent
-; @pos 301 -22
-; Low byte: gate and velocity; upper bits: counter.
-param int previous
-param int velocity
-
-push previous
-add 256
-and 0x7fffff00
-push velocity
-push 0
-greaterThan
-mul 128
-or velocity
-or
+function voiceCounterAddress
+; @pos 320 -22
+#impure
+param int voice
+push voice
+mapBegin int
+map 0 &voice1:eventCounter
+map 1 &voice2:eventCounter
+map 2 &voice3:eventCounter
+map 3 &voice4:eventCounter
+map 4 &voice5:eventCounter
+map 5 &voice6:eventCounter
+map 6 &voice7:eventCounter
+map 7 &voice8:eventCounter
+mapEnd int
 functionEnd int
 constants polyphony
 ; @pos 75 -25
 const VOICES 8
 const CHANNEL_COUNT 16
 constantsEnd
-entry main
+entry events
 module eventInputs
 ; @pos 150 18
 ; @home left
-; Note events arrive as one-frame pulses.
+; Call events once per control change.
 ; Key is a nonzero ID for note matching.
 ; Frequency is in Hz on note-on.
 ; Pedal: 1 down, -1 up, 0 no change.
@@ -2861,11 +2835,15 @@ int& channels &voiceState:channels
 int& held &voiceState:held
 int nextVoice ; @watch
 float* frequencyTarget &voice1:frequency
-int* eventTarget &voice1:event
+int* velocityTarget &voice1:velocity
+int* gateTarget &voice1:gate
+int* counterTarget &voice1:eventCounter
 
 push **on
 if
-call selectVoice nextVoice &frequencyTarget &eventTarget
+call selectVoice nextVoice
+- &frequencyTarget &velocityTarget
+- &gateTarget &counterTarget
 call storeAt keys nextVoice **key
 call storeAt channels nextVoice **channel
 call storeAt held nextVoice 1
@@ -2874,11 +2852,13 @@ push frequencyTarget
 push **frequency
 swap
 store
-; Publish after the frequency.
-push eventTarget
-call encodeNoteEvent *eventTarget **velocity
-swap
-store
+push **velocity
+store velocityTarget
+push 1
+store gateTarget
+push *counterTarget
+add 1
+store counterTarget
 
 push nextVoice
 add 1
@@ -2919,7 +2899,8 @@ int& keys &voiceState:keys
 int& channels &voiceState:channels
 int& held &voiceState:held
 int& pedals &sustain:pedals
-int* eventTarget &voice1:event
+int* gateTarget &voice1:gate
+int* counterTarget &voice1:eventCounter
 local int voiceKey
 local int pedalUp
 
@@ -2965,12 +2946,16 @@ equalToZero
 and pedalUp
 if
 loopIndex
-call voiceEventAddress
-store &eventTarget
-push eventTarget
-call encodeNoteEvent *eventTarget 0
-swap
-store
+call voiceGateAddress
+store &gateTarget
+loopIndex
+call voiceCounterAddress
+store &counterTarget
+push 0
+store gateTarget
+push *counterTarget
+add 1
+store counterTarget
 push keys
 loopIndex
 push 0
@@ -2980,10 +2965,14 @@ ifEnd
 loopEnd
 ifEnd
 moduleEnd
+entryEnd
+entry main
 group voice1 use dx7Voice
 ; @pos 375 24
 expose frequency &voiceInput:frequency
-expose event &noteEvents:in
+expose velocity &voiceInput:velocity
+expose gate &voiceInput:gate
+expose eventCounter &voiceInput:eventCounter
 expose out &limiter:out
 
 pass outerEnv
@@ -2991,9 +2980,11 @@ pass preset
 
 groupEnd
 group voice2 use dx7Voice
-; @pos 375 37
+; @pos 375 42
 expose frequency &voiceInput:frequency
-expose event &noteEvents:in
+expose velocity &voiceInput:velocity
+expose gate &voiceInput:gate
+expose eventCounter &voiceInput:eventCounter
 expose out &limiter:out
 
 pass outerEnv
@@ -3001,9 +2992,11 @@ pass preset
 
 groupEnd
 group voice3 use dx7Voice
-; @pos 375 50
+; @pos 375 60
 expose frequency &voiceInput:frequency
-expose event &noteEvents:in
+expose velocity &voiceInput:velocity
+expose gate &voiceInput:gate
+expose eventCounter &voiceInput:eventCounter
 expose out &limiter:out
 
 pass outerEnv
@@ -3011,9 +3004,11 @@ pass preset
 
 groupEnd
 group voice4 use dx7Voice
-; @pos 375 63
+; @pos 375 78
 expose frequency &voiceInput:frequency
-expose event &noteEvents:in
+expose velocity &voiceInput:velocity
+expose gate &voiceInput:gate
+expose eventCounter &voiceInput:eventCounter
 expose out &limiter:out
 
 pass outerEnv
@@ -3021,9 +3016,11 @@ pass preset
 
 groupEnd
 group voice5 use dx7Voice
-; @pos 422 24
+; @pos 435 24
 expose frequency &voiceInput:frequency
-expose event &noteEvents:in
+expose velocity &voiceInput:velocity
+expose gate &voiceInput:gate
+expose eventCounter &voiceInput:eventCounter
 expose out &limiter:out
 
 pass outerEnv
@@ -3031,9 +3028,11 @@ pass preset
 
 groupEnd
 group voice6 use dx7Voice
-; @pos 422 37
+; @pos 435 42
 expose frequency &voiceInput:frequency
-expose event &noteEvents:in
+expose velocity &voiceInput:velocity
+expose gate &voiceInput:gate
+expose eventCounter &voiceInput:eventCounter
 expose out &limiter:out
 
 pass outerEnv
@@ -3041,9 +3040,11 @@ pass preset
 
 groupEnd
 group voice7 use dx7Voice
-; @pos 422 50
+; @pos 435 60
 expose frequency &voiceInput:frequency
-expose event &noteEvents:in
+expose velocity &voiceInput:velocity
+expose gate &voiceInput:gate
+expose eventCounter &voiceInput:eventCounter
 expose out &limiter:out
 
 pass outerEnv
@@ -3051,9 +3052,11 @@ pass preset
 
 groupEnd
 group voice8 use dx7Voice
-; @pos 422 63
+; @pos 435 78
 expose frequency &voiceInput:frequency
-expose event &noteEvents:in
+expose velocity &voiceInput:velocity
+expose gate &voiceInput:gate
+expose eventCounter &voiceInput:eventCounter
 expose out &limiter:out
 
 pass outerEnv
@@ -3061,7 +3064,7 @@ pass preset
 
 groupEnd
 module voiceMixer
-; @pos 481 34
+; @pos 500 34
 ; Eight voices, with headroom
 ; for overlapping tails.
 use polyphony
@@ -3091,7 +3094,7 @@ groupEnd
 entryEnd
 groupEnd
 module audioout
-; @pos 219 2
+; @pos 265 2
 use env
 
 float& in &dx7:out
