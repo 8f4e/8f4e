@@ -82,4 +82,8 @@ describe('getSourceGridWidth', () => {
 			])
 		).toBe(27);
 	});
+
+	it('handles very tall blocks without hitting argument limits', () => {
+		expect(getSourceGridWidth(Array(200_000).fill('x'), [])).toBe(12);
+	});
 });
