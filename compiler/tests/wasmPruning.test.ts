@@ -1,8 +1,8 @@
 import { createFunctionId } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
-import wabt from 'wabt';
 import { compileProject, parseProjectSource } from '../src';
 import { createMemory, getExportedFunction } from './testUtils';
+import { disassembleWasm } from './wasmTestUtils';
 
 describe('Wasm pruning', () => {
 	it('keeps transitive callees and remaps referenced locals without inlining', async () => {
@@ -73,13 +73,7 @@ functionEnd`);
 		expect(result.codeBuffer.length).toBeLessThan(210);
 		expect(unpruned.codeBuffer.length).toBeGreaterThan(result.codeBuffer.length);
 
-		const api = await wabt();
-		const wasm = api.readWasm(new Uint8Array(result.codeBuffer), { threads: true });
-		try {
-			const text = wasm.toText({ foldExprs: false });
-			expect(text).not.toMatch(/\(local\s|\bcall\s/);
-		} finally {
-			wasm.destroy();
-		}
+		const text = await disassembleWasm(result.codeBuffer);
+		expect(text).not.toMatch(/\(local\s|\bcall\s/);
 	});
 });
