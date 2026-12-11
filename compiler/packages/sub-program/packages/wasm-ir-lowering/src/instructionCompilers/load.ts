@@ -27,7 +27,7 @@ const loadVariantByteCode: Record<MemoryLoadVariant, WasmIRInstruction[]> = {
 };
 
 const load: InstructionCompiler<LoadLine> = (line, context, facts) => {
-	const [rawAddress] = facts.stackAnalysis.consumedOperands;
+	const [rawAddress] = facts.consumedOperands;
 	const address = rawAddress;
 	const operation = getInstructionSpec(line.instruction).effects.memory;
 	const instructions = loadVariantByteCode[operation.loadVariant];

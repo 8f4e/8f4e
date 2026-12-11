@@ -21,7 +21,8 @@ describe('blockEnd stack analysis', () => {
 				instruction: 'blockEnd',
 				arguments: [],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(facts.stackAnalysis).toEqual({
@@ -49,10 +50,11 @@ describe('blockEnd stack analysis', () => {
 				instruction: 'blockEnd',
 				arguments: [],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
-		expect(facts.stackAnalysis.producedStackItems).toEqual([{ kind: 'value', valueType: 'int' }]);
+		expect(facts.producedStackItems).toEqual([{ kind: 'value', valueType: 'int' }]);
 		expect(context.stack).toEqual([{ kind: 'value', valueType: 'int' }]);
 	});
 
@@ -72,7 +74,7 @@ describe('blockEnd stack analysis', () => {
 			arguments: [],
 		} as CompilerASTLine;
 
-		expect(() => analyzeInstruction(line, context)).toThrow(
+		expect(() => analyzeInstruction(line, context, true)).toThrow(
 			expect.objectContaining({
 				diagnostic: expect.objectContaining({
 					code: ErrorCode.ONLY_FLOATS,
@@ -103,7 +105,7 @@ describe('blockEnd stack analysis', () => {
 			arguments: [],
 		} as CompilerASTLine;
 
-		expect(() => analyzeInstruction(line, context)).toThrow(
+		expect(() => analyzeInstruction(line, context, true)).toThrow(
 			expect.objectContaining({
 				diagnostic: expect.objectContaining({
 					code: ErrorCode.ONLY_INTEGERS,
@@ -129,7 +131,7 @@ describe('blockEnd stack analysis', () => {
 			arguments: [],
 		} as CompilerASTLine;
 
-		expect(() => analyzeInstruction(line, context)).toThrow(
+		expect(() => analyzeInstruction(line, context, true)).toThrow(
 			expect.objectContaining({
 				diagnostic: expect.objectContaining({
 					code: ErrorCode.INSUFFICIENT_OPERANDS,

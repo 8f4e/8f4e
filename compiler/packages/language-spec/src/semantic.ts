@@ -200,7 +200,10 @@ export interface StackAnalysisClampFact {
 }
 
 export interface StackAnalysisLineFacts {
-	readonly stackAnalysis: StackAnalysisResult;
+	readonly consumedOperands: Stack;
+	readonly producedStackItems: Stack;
+	readonly droppedStackItems?: Stack;
+	readonly stackAnalysis?: StackAnalysisResult;
 	/** Proven input address for a dereference through a source local. */
 	readonly pointerAddress?: StackItem;
 	readonly targetFunctionId?: string;

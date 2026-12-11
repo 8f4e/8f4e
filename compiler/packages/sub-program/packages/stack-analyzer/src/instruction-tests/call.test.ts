@@ -54,10 +54,10 @@ describe('call stack analysis', () => {
 			callTarget: { kind: 'fixed', function: fixedTarget },
 		} as const;
 		if (type === 'int') {
-			expect(analyzeInstruction(line, context).targetFunctionId).toBe(fixedTarget.id);
+			expect(analyzeInstruction(line, context, true).targetFunctionId).toBe(fixedTarget.id);
 			expect(context.stack).toMatchObject([{ valueType: 'int' }]);
 		} else {
-			expect(() => analyzeInstruction(line, context)).toThrow(`${ErrorCode.FUNCTION_OVERLOAD_NO_MATCH}`);
+			expect(() => analyzeInstruction(line, context, true)).toThrow(`${ErrorCode.FUNCTION_OVERLOAD_NO_MATCH}`);
 		}
 	});
 
@@ -79,7 +79,8 @@ describe('call stack analysis', () => {
 				arguments: [syntaxValue(classifyIdentifier('foo64'))],
 				callTarget: { kind: 'overload', arity: 1 },
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toHaveLength(1);
@@ -109,7 +110,8 @@ describe('call stack analysis', () => {
 				arguments: [syntaxValue(classifyIdentifier('convert'))],
 				callTarget: { kind: 'overload', arity: 1 },
 			},
-			context
+			context,
+			true
 		);
 
 		expect(facts.targetFunctionId).toBe(floatOverload.id);
@@ -147,7 +149,8 @@ describe('call stack analysis', () => {
 				arguments: [syntaxValue(classifyIdentifier('wrap'))],
 				callTarget: { kind: 'overload', arity: 1 },
 			},
-			context
+			context,
+			true
 		);
 
 		expect(facts.targetFunctionId).toBe(pointerOverload.id);
@@ -218,7 +221,8 @@ describe('call stack analysis', () => {
 				instruction: 'push',
 				arguments: [{ type: ArgumentType.LITERAL, value: 1, isInteger: true }],
 			},
-			context
+			context,
+			true
 		);
 		analyzeInstruction(
 			{
@@ -241,7 +245,8 @@ describe('call stack analysis', () => {
 					},
 				],
 			} as LiteralPushLine,
-			context
+			context,
+			true
 		);
 
 		const facts = analyzeInstruction(
@@ -252,7 +257,8 @@ describe('call stack analysis', () => {
 				arguments: [syntaxValue(classifyIdentifier('risingEdge'))],
 				callTarget: { kind: 'overload', arity: 2 },
 			},
-			context
+			context,
+			true
 		);
 
 		expect(facts.targetFunctionId).toBe(targetFunction.id);
@@ -279,7 +285,8 @@ describe('call stack analysis', () => {
 					arguments: [syntaxValue(classifyIdentifier('foo64'))],
 					callTarget: { kind: 'overload', arity: 1 },
 				} as CompilerASTLine,
-				context
+				context,
+				true
 			);
 		}).toThrowError();
 	});
@@ -308,7 +315,8 @@ describe('call stack analysis', () => {
 					arguments: [syntaxValue(classifyIdentifier('convert'))],
 					callTarget: { kind: 'overload', arity: 1 },
 				},
-				context
+				context,
+				true
 			);
 			throw new Error('Expected FUNCTION_OVERLOAD_NO_MATCH for convert(float64), but call succeeded');
 		} catch (error) {
@@ -343,7 +351,8 @@ describe('call stack analysis', () => {
 					arguments: [syntaxValue(classifyIdentifier('wrap'))],
 					callTarget: { kind: 'overload', arity: 1 },
 				},
-				context
+				context,
+				true
 			);
 			throw new Error('Expected FUNCTION_OVERLOAD_NO_MATCH for wrap(int), but call succeeded');
 		} catch (error) {
@@ -371,7 +380,8 @@ describe('call stack analysis', () => {
 				arguments: [syntaxValue(classifyIdentifier('addr'))],
 				callTarget: { kind: 'overload', arity: 0 },
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toHaveLength(1);

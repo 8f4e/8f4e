@@ -282,6 +282,7 @@ describe('analyzeStack integration', () => {
 				memoryPlan,
 				pointerMetadataByModuleId,
 				functions,
+				includeStackAnalysis: true,
 			} satisfies StackAnalyzerIntegrationInput)
 		).toMatchSnapshot();
 	});

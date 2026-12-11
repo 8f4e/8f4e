@@ -32,7 +32,7 @@ describe('load stack analysis', () => {
 		};
 		const context = createStackAnalyzerTestContext({ stack: [slot] });
 
-		const { stackAnalysis } = analyzeInstruction(load, context);
+		const { stackAnalysis } = analyzeInstruction(load, context, true);
 
 		expect(stackAnalysis.consumedOperands).toEqual([slot]);
 		expect(stackAnalysis.producedStackItems).toEqual(context.stack);
@@ -59,9 +59,10 @@ describe('load stack analysis', () => {
 
 		analyzeInstruction(
 			{ diagnosticSource: { kind: 'document' }, instruction: 'add', lineNumber: 1, arguments: [] },
-			context
+			context,
+			true
 		);
-		analyzeInstruction(load, context);
+		analyzeInstruction(load, context, true);
 
 		expect(context.stack).toEqual([
 			{
@@ -89,7 +90,7 @@ describe('load stack analysis', () => {
 	])('returns an integer when loading from $label', ({ operand }) => {
 		const context = createStackAnalyzerTestContext({ stack: [operand] });
 
-		analyzeInstruction(load, context);
+		analyzeInstruction(load, context, true);
 
 		expect(context.stack).toEqual([{ kind: 'value', valueType: 'int', isNonZero: false }]);
 	});

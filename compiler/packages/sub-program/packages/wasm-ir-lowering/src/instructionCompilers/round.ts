@@ -7,7 +7,7 @@ import { saveByteCode } from './utils/saveByteCode';
  * @see [Instruction docs](../../../../../../docs/instructions/math-helpers.md)
  */
 const round: InstructionCompiler = (line, context, facts) => {
-	const [operand] = facts.stackAnalysis.consumedOperands;
+	const [operand] = facts.consumedOperands;
 
 	return saveByteCode(context, [operand.valueType === 'float64' ? WASM_F64_NEAREST : WASM_F32_NEAREST]);
 };

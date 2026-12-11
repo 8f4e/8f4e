@@ -19,7 +19,8 @@ describe('remainder stack analysis', () => {
 					instruction: 'remainder',
 					arguments: [],
 				} as CompilerASTLine,
-				context
+				context,
+				true
 			);
 		}).toThrowError();
 	});
@@ -38,7 +39,8 @@ describe('remainder stack analysis', () => {
 				instruction: 'remainder',
 				arguments: [],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toEqual([{ kind: 'value', valueType: 'int', isNonZero: true, knownValue: 1 }]);

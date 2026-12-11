@@ -33,7 +33,7 @@ export default function createNumericBinaryCompiler({
 	validate,
 }: NumericBinaryCompilerOptions): InstructionCompiler {
 	return (line, context, facts) => {
-		const [left, right] = facts.stackAnalysis.consumedOperands;
+		const [left, right] = facts.consumedOperands;
 		const numericOperandKind = facts.numericOperandKind!;
 		const isInteger = numericOperandKind === 'int32';
 		const isFloat64 = numericOperandKind === 'float64';

@@ -186,6 +186,7 @@ export function compileSubProgram(program: ComposedProgram, options: CompileOpti
 			memoryPlan,
 			pointerMetadataByModuleId,
 			functions: functionRegistry,
+			includeStackAnalysis: Boolean(options.includeStackAnalysis),
 		})
 	);
 	const assertionPlan = options.enableAssertions

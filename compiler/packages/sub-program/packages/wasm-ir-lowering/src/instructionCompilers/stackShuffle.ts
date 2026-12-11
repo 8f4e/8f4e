@@ -7,7 +7,7 @@ type StackShuffleLine = CompilerASTLine & { readonly instruction: 'dup' | 'swap'
 
 /** Lower structural stack operations using the input-copy order declared in the language spec. */
 const stackShuffle: InstructionCompiler<StackShuffleLine> = (line, context, facts) => {
-	const locals = facts.stackAnalysis.consumedOperands.map(operand =>
+	const locals = facts.consumedOperands.map(operand =>
 		allocateLocal(context, functionValueTypeToLocalMetadata(operand.valueType))
 	);
 	const instructions = locals.slice().reverse().flatMap(wasmLocalSet);

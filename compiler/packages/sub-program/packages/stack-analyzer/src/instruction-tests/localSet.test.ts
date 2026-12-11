@@ -38,14 +38,14 @@ describe('localSet stack analysis', () => {
 		const previous = { kind: 'value', valueType: 'int', isNonZero: false } as const;
 		context.stack.push(previous, operand);
 
-		const facts = analyzeInstruction(localSetLine(type), context);
+		const facts = analyzeInstruction(localSetLine(type), context, true);
 
 		expect(context.stack).toEqual([previous]);
-		expect(facts.stackAnalysis.consumedOperands[0]).toBe(operand);
+		expect(facts.consumedOperands[0]).toBe(operand);
 		expect(context.localValueFacts[0]).toBe(operand);
-		expect(facts.stackAnalysis.stackBefore).toEqual([previous, operand]);
-		expect(facts.stackAnalysis.stackAfter[0]).toBe(previous);
-		expect(facts.stackAnalysis.producedStackItems).toEqual([]);
+		expect(facts.stackAnalysis!.stackBefore).toEqual([previous, operand]);
+		expect(facts.stackAnalysis!.stackAfter[0]).toBe(previous);
+		expect(facts.producedStackItems).toEqual([]);
 	});
 
 	it.each([
@@ -72,7 +72,7 @@ describe('localSet stack analysis', () => {
 			context.stack.push({ kind: 'value', valueType, isNonZero: false });
 			const line = localSetLine(type);
 
-			expect(() => analyzeInstruction(line, context)).toThrow(
+			expect(() => analyzeInstruction(line, context, true)).toThrow(
 				expect.objectContaining({
 					diagnostic: expect.objectContaining({
 						code: code,
@@ -105,7 +105,7 @@ describe('localSet stack analysis', () => {
 		context.stack.push(operand);
 		const line = localSetLine(type);
 
-		expect(() => analyzeInstruction(line, context)).toThrow(
+		expect(() => analyzeInstruction(line, context, true)).toThrow(
 			expect.objectContaining({
 				diagnostic: expect.objectContaining({
 					code: ErrorCode.TYPE_MISMATCH,

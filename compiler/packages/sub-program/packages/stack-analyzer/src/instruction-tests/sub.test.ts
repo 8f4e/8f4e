@@ -22,7 +22,8 @@ describe('sub stack analysis', () => {
 
 		analyzeInstruction(
 			{ diagnosticSource: { kind: 'document' }, lineNumber: 1, instruction: 'sub', arguments: [] } as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toEqual([
@@ -56,7 +57,8 @@ describe('sub stack analysis', () => {
 
 		analyzeInstruction(
 			{ diagnosticSource: { kind: 'document' }, lineNumber: 1, instruction: 'sub', arguments: [] } as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toEqual([
@@ -87,7 +89,8 @@ describe('sub stack analysis', () => {
 
 		analyzeInstruction(
 			{ diagnosticSource: { kind: 'document' }, lineNumber: 1, instruction: 'sub', arguments: [] } as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toEqual([
@@ -109,7 +112,8 @@ describe('sub stack analysis', () => {
 
 		analyzeInstruction(
 			{ diagnosticSource: { kind: 'document' }, lineNumber: 1, instruction: 'sub', arguments: [] } as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toEqual([{ kind: 'value', valueType: 'int', isNonZero: true, knownValue: 8 }]);
@@ -128,7 +132,7 @@ describe('sub stack analysis', () => {
 			arguments: [],
 		} as CompilerASTLine;
 
-		expect(() => analyzeInstruction(line, context)).toThrow(
+		expect(() => analyzeInstruction(line, context, true)).toThrow(
 			expect.objectContaining({
 				diagnostic: expect.objectContaining({
 					code: ErrorCode.INVALID_ADDRESS_ARITHMETIC,

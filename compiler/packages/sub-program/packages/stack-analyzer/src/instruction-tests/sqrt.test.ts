@@ -10,7 +10,8 @@ describe('sqrt stack analysis', () => {
 
 		analyzeInstruction(
 			{ diagnosticSource: { kind: 'document' }, lineNumber: 1, instruction: 'sqrt', arguments: [] } as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toEqual([{ kind: 'value', valueType: 'float64', isNonZero: false }]);

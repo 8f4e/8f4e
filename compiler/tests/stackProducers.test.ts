@@ -105,4 +105,39 @@ functionEnd int int`);
 		const functionLines = result.compiledFunctions![createFunctionId('pair', [])].stackAnalysis!;
 		expect(functionLines.at(-1)!.consumedOperandProducerLines).toEqual([4, 5]);
 	});
+
+	it('produces identical Wasm bytes and omits stackAnalysis when includeStackAnalysis is omitted or false', async () => {
+		const project = parseProjectSource(`8f4e/v1
+entry main
+module test
+int a 2
+push a
+push 3
+add
+drop
+moduleEnd
+entryEnd
+function pair
+push 1
+push 4
+functionEnd int int`);
+		const omitted = await compileProject(project);
+		const disabled = await compileProject(project, { includeStackAnalysis: false });
+		const enabled = await compileProject(project, { includeStackAnalysis: true });
+		const assertedOmitted = await compileProject(project, { enableAssertions: true });
+		const assertedEnabled = await compileProject(project, { enableAssertions: true, includeStackAnalysis: true });
+
+		expect(omitted.codeBuffer).toEqual(enabled.codeBuffer);
+		expect(disabled.codeBuffer).toEqual(enabled.codeBuffer);
+		expect(assertedOmitted.codeBuffer).toEqual(assertedEnabled.codeBuffer);
+
+		expect(omitted.compiledModules.test.stackAnalysis).toBeUndefined();
+		expect(disabled.compiledModules.test.stackAnalysis).toBeUndefined();
+		expect(enabled.compiledModules.test.stackAnalysis?.length).toBeGreaterThan(0);
+
+		const fnId = createFunctionId('pair', []);
+		expect(omitted.compiledFunctions![fnId].stackAnalysis).toBeUndefined();
+		expect(disabled.compiledFunctions![fnId].stackAnalysis).toBeUndefined();
+		expect(enabled.compiledFunctions![fnId].stackAnalysis?.length).toBeGreaterThan(0);
+	});
 });

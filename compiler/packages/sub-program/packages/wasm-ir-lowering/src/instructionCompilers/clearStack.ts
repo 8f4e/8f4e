@@ -7,7 +7,7 @@ import { saveByteCode } from './utils/saveByteCode';
  * @see [Instruction docs](../../../../../../docs/instructions/stack.md)
  */
 const clearStack: InstructionCompiler = (line, context, facts) => {
-	const length = facts.stackAnalysis.droppedStackItems?.length ?? facts.stackAnalysis.consumedOperands.length;
+	const length = facts.droppedStackItems?.length ?? facts.consumedOperands.length;
 
 	return saveByteCode(context, new Array(length).fill(WASM_DROP));
 };

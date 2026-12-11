@@ -26,7 +26,8 @@ describe('loopIndex stack analysis', () => {
 				instruction: 'loopIndex',
 				arguments: [],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toEqual([{ kind: 'value', valueType: 'int', isNonZero: false }]);

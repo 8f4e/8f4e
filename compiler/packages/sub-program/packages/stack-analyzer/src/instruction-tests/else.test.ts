@@ -21,7 +21,8 @@ describe('else stack analysis', () => {
 				instruction: 'else',
 				arguments: [],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(facts.stackAnalysis).toEqual({
@@ -49,7 +50,7 @@ describe('else stack analysis', () => {
 			arguments: [],
 		} as CompilerASTLine;
 
-		expect(() => analyzeInstruction(line, context)).toThrow(
+		expect(() => analyzeInstruction(line, context, true)).toThrow(
 			expect.objectContaining({
 				diagnostic: expect.objectContaining({
 					code: ErrorCode.ONLY_FLOATS,
@@ -85,7 +86,7 @@ describe('else stack analysis', () => {
 				arguments: [],
 			} as CompilerASTLine;
 
-			expect(() => analyzeInstruction(line, context)).toThrow(
+			expect(() => analyzeInstruction(line, context, true)).toThrow(
 				expect.objectContaining({
 					diagnostic: expect.objectContaining({
 						code: ErrorCode.ONLY_FLOATS,
@@ -117,7 +118,7 @@ describe('else stack analysis', () => {
 				arguments: [],
 			} as CompilerASTLine;
 
-			expect(() => analyzeInstruction(line, context)).toThrow(
+			expect(() => analyzeInstruction(line, context, true)).toThrow(
 				expect.objectContaining({
 					diagnostic: expect.objectContaining({
 						code: ErrorCode.ONLY_FLOATS,

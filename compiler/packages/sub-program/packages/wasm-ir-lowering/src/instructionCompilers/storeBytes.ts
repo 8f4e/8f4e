@@ -14,7 +14,7 @@ const storeBytes: InstructionCompiler<StoreBytesLine> = (line, context, facts) =
 	const operation = getInstructionSpec(line.instruction).effects.memory;
 	const accessByteWidth = operation.accessByteWidth;
 
-	const address = facts.stackAnalysis.consumedOperands[facts.stackAnalysis.consumedOperands.length - 1];
+	const address = facts.consumedOperands[facts.consumedOperands.length - 1];
 
 	const addressLocalIndex = allocateLocal(context, { isInteger: true });
 	const byteLocalIndex = allocateLocal(context, { isInteger: true });

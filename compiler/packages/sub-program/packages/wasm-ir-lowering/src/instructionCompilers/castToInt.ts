@@ -8,7 +8,7 @@ import { saveByteCode } from './utils/saveByteCode';
  * @see [Instruction docs](../../../../../../docs/instructions/conversion.md)
  */
 const castToInt: InstructionCompiler = (line, context, facts) => {
-	const [operand] = facts.stackAnalysis.consumedOperands;
+	const [operand] = facts.consumedOperands;
 
 	// Use the non-trapping saturating conversion so NaN and out-of-range floats do not stop the runtime.
 	return saveByteCode(

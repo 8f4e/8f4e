@@ -14,7 +14,8 @@ describe('div stack analysis', () => {
 		expect(() => {
 			analyzeInstruction(
 				{ diagnosticSource: { kind: 'document' }, lineNumber: 1, instruction: 'div', arguments: [] } as CompilerASTLine,
-				context
+				context,
+				true
 			);
 		}).toThrowError();
 	});
@@ -28,7 +29,8 @@ describe('div stack analysis', () => {
 
 		analyzeInstruction(
 			{ diagnosticSource: { kind: 'document' }, lineNumber: 1, instruction: 'div', arguments: [] } as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toEqual([{ kind: 'value', valueType: 'int', isNonZero: true, knownValue: 2 }]);
@@ -43,7 +45,8 @@ describe('div stack analysis', () => {
 
 		analyzeInstruction(
 			{ diagnosticSource: { kind: 'document' }, lineNumber: 1, instruction: 'div', arguments: [] } as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toEqual([{ kind: 'value', valueType: 'int', isNonZero: false, knownValue: 0 }]);

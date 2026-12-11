@@ -18,7 +18,8 @@ describe('shiftRightUnsigned stack analysis', () => {
 				instruction: 'shiftRightUnsigned',
 				arguments: [],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toEqual([{ kind: 'value', valueType: 'int', isNonZero: true, knownValue: 2147483644 }]);

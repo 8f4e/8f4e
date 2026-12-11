@@ -27,15 +27,16 @@ describe('structural stack metadata', () => {
 		context.stack.push(previous, ...operands);
 		const facts = analyzeInstruction(
 			{ diagnosticSource: { kind: 'document' }, lineNumber: 1, instruction, arguments: [] },
-			context
+			context,
+			true
 		);
 		const produced = order.map(index => operands[index]);
-		expect(facts.stackAnalysis.consumedOperands).toEqual(operands);
-		expect(facts.stackAnalysis.producedStackItems).toEqual(produced);
-		expect(facts.stackAnalysis.stackBefore).toEqual([previous, ...operands]);
+		expect(facts.consumedOperands).toEqual(operands);
+		expect(facts.producedStackItems).toEqual(produced);
+		expect(facts.stackAnalysis!.stackBefore).toEqual([previous, ...operands]);
 		expect(context.stack).toEqual([previous, ...produced]);
 		for (const [index, operand] of produced.entries()) {
-			expect(facts.stackAnalysis.producedStackItems[index]).toBe(operand);
+			expect(facts.producedStackItems[index]).toBe(operand);
 			expect(context.stack[index + 1]).toBe(operand);
 		}
 	});

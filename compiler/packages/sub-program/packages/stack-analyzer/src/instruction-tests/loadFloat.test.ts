@@ -21,11 +21,12 @@ describe('loadFloat stack analysis', () => {
 			const context = createStackAnalyzerTestContext({ stack: [operand] });
 			const facts = analyzeInstruction(
 				{ diagnosticSource: { kind: 'document' }, instruction: 'loadFloat', lineNumber: 1, arguments: [] },
-				context
+				context,
+				true
 			);
-			expect(facts.stackAnalysis.consumedOperands).toEqual([operand]);
+			expect(facts.consumedOperands).toEqual([operand]);
 			expect(context.stack).toEqual([{ kind: 'value', valueType: expected, isNonZero: false }]);
-			expect(facts.stackAnalysis.producedStackItems).toEqual(context.stack);
+			expect(facts.producedStackItems).toEqual(context.stack);
 		}
 	);
 
@@ -33,7 +34,8 @@ describe('loadFloat stack analysis', () => {
 		const context = createStackAnalyzerTestContext({ stack: [{ kind: 'value', valueType: 'int' }] });
 		analyzeInstruction(
 			{ diagnosticSource: { kind: 'document' }, instruction: 'loadFloat', lineNumber: 1, arguments: [] },
-			context
+			context,
+			true
 		);
 		expect(context.stack).toEqual([{ kind: 'value', valueType: 'float', isNonZero: false }]);
 	});
@@ -55,12 +57,14 @@ describe('loadFloat stack analysis', () => {
 			const context = createStackAnalyzerTestContext({ stack: reverse ? [offset, pointer] : [pointer, offset] });
 			analyzeInstruction(
 				{ diagnosticSource: { kind: 'document' }, instruction, lineNumber: 1, arguments: [] },
-				context
+				context,
+				true
 			);
 			expect(context.stack[0]).toMatchObject({ kind: 'address', address: {}, pointsTo: pointer.pointsTo });
 			analyzeInstruction(
 				{ diagnosticSource: { kind: 'document' }, instruction: 'loadFloat', lineNumber: 2, arguments: [] },
-				context
+				context,
+				true
 			);
 			expect(context.stack).toEqual([{ kind: 'value', valueType: 'float64', isNonZero: false }]);
 		}

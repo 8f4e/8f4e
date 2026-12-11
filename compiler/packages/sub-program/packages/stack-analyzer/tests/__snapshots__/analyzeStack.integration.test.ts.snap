@@ -8,6 +8,14 @@ exports[`analyzeStack integration > analyzes a sub-program-level module and func
       "functionId": "increment__int",
       "operationFacts": [
         {
+          "consumedOperands": [],
+          "producedStackItems": [
+            {
+              "isNonZero": false,
+              "kind": "value",
+              "valueType": "int",
+            },
+          ],
           "stackAnalysis": {
             "consumedOperands": [],
             "producedStackItems": [
@@ -28,6 +36,15 @@ exports[`analyzeStack integration > analyzes a sub-program-level module and func
           },
         },
         {
+          "consumedOperands": [],
+          "producedStackItems": [
+            {
+              "isNonZero": true,
+              "kind": "value",
+              "knownValue": 1,
+              "valueType": "int",
+            },
+          ],
           "stackAnalysis": {
             "consumedOperands": [],
             "producedStackItems": [
@@ -61,7 +78,27 @@ exports[`analyzeStack integration > analyzes a sub-program-level module and func
           },
         },
         {
+          "consumedOperands": [
+            {
+              "isNonZero": false,
+              "kind": "value",
+              "valueType": "int",
+            },
+            {
+              "isNonZero": true,
+              "kind": "value",
+              "knownValue": 1,
+              "valueType": "int",
+            },
+          ],
           "numericOperandKind": "int32",
+          "producedStackItems": [
+            {
+              "isNonZero": false,
+              "kind": "value",
+              "valueType": "int",
+            },
+          ],
           "stackAnalysis": {
             "consumedOperands": [
               {
@@ -106,6 +143,14 @@ exports[`analyzeStack integration > analyzes a sub-program-level module and func
           },
         },
         {
+          "consumedOperands": [
+            {
+              "isNonZero": false,
+              "kind": "value",
+              "valueType": "int",
+            },
+          ],
+          "producedStackItems": [],
           "stackAnalysis": {
             "consumedOperands": [
               {
@@ -126,6 +171,14 @@ exports[`analyzeStack integration > analyzes a sub-program-level module and func
           },
         },
         {
+          "consumedOperands": [],
+          "producedStackItems": [
+            {
+              "isNonZero": false,
+              "kind": "value",
+              "valueType": "int",
+            },
+          ],
           "stackAnalysis": {
             "consumedOperands": [],
             "producedStackItems": [
@@ -337,6 +390,35 @@ exports[`analyzeStack integration > analyzes a sub-program-level module and func
       "finalStack": [],
       "operationFacts": [
         {
+          "consumedOperands": [],
+          "producedStackItems": [
+            {
+              "address": {
+                "clampRange": {
+                  "byteAddress": 4,
+                  "memoryId": 0,
+                  "moduleId": "main",
+                  "safeByteLength": 16,
+                  "source": "memory-start",
+                },
+                "safeRange": {
+                  "byteAddress": 4,
+                  "memoryId": 0,
+                  "moduleId": "main",
+                  "safeByteLength": 16,
+                  "source": "memory-start",
+                },
+              },
+              "isNonZero": true,
+              "kind": "address",
+              "knownValue": 4,
+              "pointsTo": {
+                "baseType": "int",
+                "pointerDepth": 1,
+              },
+              "valueType": "int",
+            },
+          ],
           "stackAnalysis": {
             "consumedOperands": [],
             "producedStackItems": [
@@ -409,6 +491,56 @@ exports[`analyzeStack integration > analyzes a sub-program-level module and func
               "source": "memory-start",
             },
           },
+          "consumedOperands": [
+            {
+              "address": {
+                "clampRange": {
+                  "byteAddress": 4,
+                  "memoryId": 0,
+                  "moduleId": "main",
+                  "safeByteLength": 16,
+                  "source": "memory-start",
+                },
+                "safeRange": {
+                  "byteAddress": 4,
+                  "memoryId": 0,
+                  "moduleId": "main",
+                  "safeByteLength": 16,
+                  "source": "memory-start",
+                },
+              },
+              "isNonZero": true,
+              "kind": "address",
+              "knownValue": 4,
+              "pointsTo": {
+                "baseType": "int",
+                "pointerDepth": 1,
+              },
+              "valueType": "int",
+            },
+          ],
+          "producedStackItems": [
+            {
+              "address": {
+                "clampRange": {
+                  "byteAddress": 4,
+                  "memoryId": 0,
+                  "moduleId": "main",
+                  "safeByteLength": 16,
+                  "source": "memory-start",
+                },
+                "safeAccessByteWidth": 4,
+              },
+              "isNonZero": true,
+              "kind": "address",
+              "knownValue": 4,
+              "pointsTo": {
+                "baseType": "int",
+                "pointerDepth": 1,
+              },
+              "valueType": "int",
+            },
+          ],
           "stackAnalysis": {
             "consumedOperands": [
               {
@@ -513,6 +645,29 @@ exports[`analyzeStack integration > analyzes a sub-program-level module and func
           },
         },
         {
+          "consumedOperands": [
+            {
+              "address": {
+                "clampRange": {
+                  "byteAddress": 4,
+                  "memoryId": 0,
+                  "moduleId": "main",
+                  "safeByteLength": 16,
+                  "source": "memory-start",
+                },
+                "safeAccessByteWidth": 4,
+              },
+              "isNonZero": true,
+              "kind": "address",
+              "knownValue": 4,
+              "pointsTo": {
+                "baseType": "int",
+                "pointerDepth": 1,
+              },
+              "valueType": "int",
+            },
+          ],
+          "producedStackItems": [],
           "stackAnalysis": {
             "consumedOperands": [
               {
@@ -563,6 +718,15 @@ exports[`analyzeStack integration > analyzes a sub-program-level module and func
           },
         },
         {
+          "consumedOperands": [],
+          "producedStackItems": [
+            {
+              "isNonZero": true,
+              "kind": "value",
+              "knownValue": 5,
+              "valueType": "int",
+            },
+          ],
           "stackAnalysis": {
             "consumedOperands": [],
             "producedStackItems": [
@@ -585,6 +749,20 @@ exports[`analyzeStack integration > analyzes a sub-program-level module and func
           },
         },
         {
+          "consumedOperands": [
+            {
+              "isNonZero": true,
+              "kind": "value",
+              "knownValue": 5,
+              "valueType": "int",
+            },
+          ],
+          "producedStackItems": [
+            {
+              "kind": "value",
+              "valueType": "int",
+            },
+          ],
           "stackAnalysis": {
             "consumedOperands": [
               {
@@ -618,6 +796,13 @@ exports[`analyzeStack integration > analyzes a sub-program-level module and func
           "targetFunctionId": "increment__int",
         },
         {
+          "consumedOperands": [
+            {
+              "kind": "value",
+              "valueType": "int",
+            },
+          ],
+          "producedStackItems": [],
           "stackAnalysis": {
             "consumedOperands": [
               {
