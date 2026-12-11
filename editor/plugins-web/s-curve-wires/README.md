@@ -13,5 +13,5 @@ vertical connections use one straight segment.
 The fragment shader draws a one-pixel staircase without blending shared join pixels twice. Wires entering or leaving
 the selected block use the highlighted stroke color. Dialogs hide all wires.
 
-Palette changes, GPU memory release, and disposal follow the editor's render-layer lifecycle. Verify with
-`npx nx run @8f4e/editor-plugin-s-curve-wires:test:screenshot`.
+Palette changes, GPU memory release, and disposal follow the editor's render-layer lifecycle. Run the package's
+`test` target to verify connection tracking and `test:screenshot` to verify rendering.

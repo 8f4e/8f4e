@@ -123,7 +123,6 @@ The 8f4e project is organized as an Nx monorepo with the following project hiera
 │       ├── <a href="./editor/plugins-web/keyboard-memory">keyboard-memory</a> (Keyboard-to-memory input)
 │       ├── <a href="./editor/plugins-web/keyboard-mode-switching">keyboard-mode-switching</a> (View/edit mode shortcuts and hints)
 │       ├── <a href="./editor/plugins-web/keyboard-navigation">keyboard-navigation</a> (View-mode line selection and block navigation)
-│       ├── <a href="./editor/plugins-web/loose-wires">loose-wires</a> (Slack curved wire rendering)
 │       ├── <a href="./editor/plugins-web/midi-input">midi-input</a> (MIDI device discovery and input callbacks)
 │       ├── <a href="./editor/plugins-web/mouse-input">mouse-input</a> (Browser mouse and wheel input)
 │       ├── <a href="./editor/plugins-web/project-files">project-files</a> (Project Open/Save and one-shot source export)
@@ -140,7 +139,6 @@ The 8f4e project is organized as an Nx monorepo with the following project hiera
 │       ├── <a href="./editor/plugins-web/url-loader">url-loader</a> (Cached downloads as read-only binary configuration values)
 │       ├── <a href="./editor/plugins-web/viewport-mouse-input">viewport-mouse-input</a> (Desktop mouse drag capture outside the canvas)
 │       ├── <a href="./editor/plugins-web/wasm-export">wasm-export</a> (WebAssembly export action)
-│       ├── <a href="./editor/plugins-web/wires">wires</a> (WebGL wire rendering)
 │       └── <a href="./editor/plugins-web/worker-runtime">worker-runtime</a> (Web Worker execution, configuration, and lifecycle management)
 │           └── packages/
 │               └── <a href="./editor/plugins-web/worker-runtime/packages/runtime-web-worker/README.md">runtime-web-worker</a> (Web Worker execution loop and message protocol)
