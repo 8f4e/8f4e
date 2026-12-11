@@ -1,6 +1,6 @@
 import type { EditorPluginContext } from '@8f4e/editor-core';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
-import { createMockState } from '@8f4e/editor-state-testing';
+import { createMockCodeBlock, createMockState } from '@8f4e/editor-state-testing';
 import createStateManager from '@8f4e/state-manager';
 import { createEditorRenderRegistry, type DrawContext, type MemoryViews, textToGlyphIds } from '@8f4e/web-ui';
 import { expect, it, vi } from 'vitest';
@@ -68,6 +68,51 @@ it('reads current bounds and grid dimensions when drawing', () => {
 		textToGlyphIds('changed'),
 		PALETTE_INDICES.inkStrong
 	);
+	test.dispose();
+});
+
+it('highlights the selected block entry with the wire highlight color and thickness', () => {
+	const test = setup();
+	test.store.set('project.activeLevel.selectedBlock', createMockCodeBlock({ entry: 'audio' }));
+	test.render();
+	expect(test.draw.drawFill.mock.calls).toEqual([
+		[16, 64, PALETTE_INDICES.strokeStrong, 224, 2],
+		[16, 254, PALETTE_INDICES.strokeStrong, 224, 2],
+		[16, 64, PALETTE_INDICES.strokeStrong, 2, 192],
+		[238, 64, PALETTE_INDICES.strokeStrong, 2, 192],
+	]);
+	test.dispose();
+});
+
+it('moves the highlight with selection and clears it for blocks without an entry or no selection', () => {
+	const test = setup();
+	test.store.set('project.entryBounds', [
+		...test.state.project.entryBounds,
+		{ entryName: 'control', x: 320, y: 64, width: 128, height: 96 },
+	]);
+	for (const entry of ['audio', 'audio', 'control', undefined]) {
+		test.store.set('project.activeLevel.selectedBlock', createMockCodeBlock({ entry }));
+		test.render();
+		expect(test.draw.drawFill).toHaveBeenCalledWith(
+			16,
+			64,
+			entry === 'audio' ? PALETTE_INDICES.strokeStrong : PALETTE_INDICES.strokeBase,
+			224,
+			entry === 'audio' ? 2 : 1
+		);
+		expect(test.draw.drawFill).toHaveBeenCalledWith(
+			320,
+			64,
+			entry === 'control' ? PALETTE_INDICES.strokeStrong : PALETTE_INDICES.strokeBase,
+			128,
+			entry === 'control' ? 2 : 1
+		);
+	}
+	test.store.set('project.activeLevel.selectedBlock', createMockCodeBlock({ entry: 'audio' }));
+	test.render();
+	test.store.set('project.activeLevel.selectedBlock', undefined);
+	test.render();
+	expect(test.draw.drawFill.mock.calls.every(([, , color]) => color === PALETTE_INDICES.strokeBase)).toBe(true);
 	test.dispose();
 });
 
