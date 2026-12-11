@@ -12,14 +12,15 @@ export const wiresPlugin: EditorPlugin = {
 			const unregisterLayer = renderRegistry.registerRenderLayer('afterSprites', ({ gl, palette }) => {
 				const lines = new LineDrawer(gl);
 				let colors = resolveWireColors(palette);
-				const drawConnection: WireConnectionVisitor = (inputX, inputY, outputX, outputY, highlighted) => {
+				const drawConnection: WireConnectionVisitor = (inputX, inputY, outputX, outputY, highlighted, callable) => {
 					lines.drawLine(
 						inputX,
 						inputY,
 						outputX,
 						outputY,
 						highlighted ? 2 : 1,
-						highlighted ? colors.wireHighlighted : colors.wire
+						highlighted ? colors.wireHighlighted : colors.wire,
+						callable
 					);
 				};
 				return {

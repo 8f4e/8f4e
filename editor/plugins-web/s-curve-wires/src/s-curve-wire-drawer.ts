@@ -20,7 +20,7 @@ function requiredSegments(dx: number, dy: number): number {
 	return Math.min(segments, MAX_SEGMENTS, Math.max(dx, dy));
 }
 
-/** Batches prepared whole-pixel endpoints by segment budget. The shader generates the S-curve geometry. */
+/** Batches solid and dashed strokes by segment budget. The shader generates the S-curve geometry. */
 export function createSCurveWireDrawer(gl: WebGL2RenderingContext) {
 	const program = createProgram(gl, sCurveWireVertexShader, sCurveWireFragmentShader, 'S-curve wires');
 	let buffer: WebGLBuffer | undefined;
@@ -47,7 +47,15 @@ export function createSCurveWireDrawer(gl: WebGL2RenderingContext) {
 				for (const batch of batches) if (batch) batch.used = 0;
 				totalUsed = 0;
 			},
-			drawWire(x1: number, y1: number, x2: number, y2: number, thickness: 1 | 2, color: WireColor): void {
+			drawWire(
+				x1: number,
+				y1: number,
+				x2: number,
+				y2: number,
+				thickness: 1 | 2,
+				color: WireColor,
+				dashed: boolean
+			): void {
 				// Canonical endpoints keep the pixel staircase identical when a connection is reversed.
 				if (x1 > x2 || (x1 === x2 && y1 > y2)) {
 					[x1, x2] = [x2, x1];
@@ -72,7 +80,7 @@ export function createSCurveWireDrawer(gl: WebGL2RenderingContext) {
 				instances[used++] = y1;
 				instances[used++] = x2;
 				instances[used++] = y2;
-				instances[used++] = thickness;
+				instances[used++] = dashed ? -thickness : thickness;
 				instances[used++] = segments;
 				instances[used++] = color[0];
 				instances[used++] = color[1];

@@ -42,14 +42,15 @@ export function createLooseWiresPlugin({ defaultSlack = DEFAULT_SLACK }: LooseWi
 				const unregisterLayer = renderRegistry.registerRenderLayer('afterSprites', ({ gl, palette }) => {
 					const drawer = createSlackWireDrawer(gl);
 					let colors = palette.rgba;
-					const drawConnection: WireConnectionVisitor = (inputX, inputY, outputX, outputY, highlighted) => {
+					const drawConnection: WireConnectionVisitor = (inputX, inputY, outputX, outputY, highlighted, callable) => {
 						drawer.drawWire(
 							inputX,
 							inputY,
 							outputX,
 							outputY,
 							highlighted ? 2 : 1,
-							highlighted ? colors.strokeStrong : colors.strokeBase
+							highlighted ? colors.strokeStrong : colors.strokeBase,
+							callable
 						);
 					};
 					return {
