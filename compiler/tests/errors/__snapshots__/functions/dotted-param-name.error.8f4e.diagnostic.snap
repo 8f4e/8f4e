@@ -1,0 +1,13 @@
+{
+  "code": 1,
+  "domain": "syntax",
+  "instruction": "param",
+  "kind": "source",
+  "location": {
+    "kind": "block",
+    "lineNumber": 1,
+    "projectBlockId": 3,
+    "projectGroupPath": "",
+  },
+  "message": "Invalid param name "input.value": declared names must not contain ".".",
+}

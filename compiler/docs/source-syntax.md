@@ -6,6 +6,8 @@ Entity names and references must contain only ASCII characters. This includes mo
 
 Each entity kind retains its naming rules: module names match `[A-Za-z_][A-Za-z0-9_-]*`, while constants start with an uppercase ASCII letter and contain no lowercase letters. Other valid ASCII punctuation remains accepted. This restriction does not apply to quoted string literals.
 
+Declared names must not contain a dot (`.`). Function, parameter, local, memory, constant, constant namespace, export and fixed reference names are rejected in the declaration position with `INVALID_IDENTIFIER` and the source line. Reference arguments are not checked here.
+
 ## Argument Continuation Lines
 
 Use `- <arguments...>` to append one or more arguments to the previous instruction. This is parser sugar; the compiler sees the same instruction it would have seen if the arguments had been written on one line.

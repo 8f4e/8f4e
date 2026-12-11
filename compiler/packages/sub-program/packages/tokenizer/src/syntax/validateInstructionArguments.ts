@@ -147,6 +147,34 @@ function validateArgumentShape(argument: Argument, rule: SourceArgumentShapeRule
 }
 
 /**
+ * Argument index of the declared name for instructions that declare one.
+ * Scalar and array memory declarations, and fixed reference bindings, always declare their name first.
+ */
+const declarationNameArgumentIndexes: Readonly<Record<string, number>> = {
+	function: 0,
+	param: 1,
+	local: 1,
+	const: 0,
+	constants: 0,
+	'#export': 0,
+};
+
+function validateDeclarationName(instruction: string, args: readonly Argument[]): void {
+	const index =
+		isMemoryDeclarationInstructionName(instruction) || isReferenceSlotInstruction(instruction)
+			? 0
+			: declarationNameArgumentIndexes[instruction];
+	const argument = index === undefined ? undefined : args[index];
+	if (argument?.type !== ArgumentType.IDENTIFIER || !argument.value.includes('.')) {
+		return;
+	}
+	throw new SyntaxIssue(
+		SyntaxErrorCode.INVALID_IDENTIFIER,
+		`Invalid ${instruction} name "${argument.value}": declared names must not contain ".".`
+	);
+}
+
+/**
  * Validates instruction arguments.
  *
  * @param instruction - Instruction name to inspect.
@@ -157,6 +185,8 @@ export default function validateInstructionArguments(instruction: string, args: 
 	if (!isSubProgramInstructionName(instruction)) {
 		throw new SyntaxIssue(SyntaxErrorCode.UNRECOGNISED_INSTRUCTION);
 	}
+
+	validateDeclarationName(instruction, args);
 
 	const spec = getInstructionArgumentSpec(instruction);
 	if (!spec) {

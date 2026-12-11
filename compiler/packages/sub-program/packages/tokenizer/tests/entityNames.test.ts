@@ -45,6 +45,75 @@ describe.each(['café', 'value🚀'])('non-ASCII entity name %s', name => {
 	});
 });
 
+describe.each([
+	{ name: 'voice.tick', code: ['function voice.tick', 'functionEnd'], lineNumber: 0, instruction: 'function' },
+	{
+		name: 'input.value',
+		code: ['function example', 'param int input.value', 'functionEnd'],
+		lineNumber: 1,
+		instruction: 'param',
+	},
+	{
+		name: 'saved.value',
+		code: ['function example', 'local int saved.value', 'functionEnd'],
+		lineNumber: 1,
+		instruction: 'local',
+	},
+	{
+		name: 'memory.value',
+		code: ['module example', 'int memory.value 7', 'moduleEnd'],
+		lineNumber: 1,
+		instruction: 'int',
+	},
+	{
+		name: 'pointer.value',
+		code: ['module example', 'int* pointer.value', 'moduleEnd'],
+		lineNumber: 1,
+		instruction: 'int*',
+	},
+	{
+		name: 'array.value',
+		code: ['module example', 'int[] array.value 2', 'moduleEnd'],
+		lineNumber: 1,
+		instruction: 'int[]',
+	},
+	{
+		name: 'VALUE.NAME',
+		code: ['constants example', 'const VALUE.NAME 7', 'constantsEnd'],
+		lineNumber: 1,
+		instruction: 'const',
+	},
+	{
+		name: 'config.value',
+		code: ['constants config.value', 'const VALUE 7', 'constantsEnd'],
+		lineNumber: 0,
+		instruction: 'constants',
+	},
+	{
+		name: 'result.value',
+		code: ['function example', '#export result.value', 'functionEnd'],
+		lineNumber: 1,
+		instruction: '#export',
+	},
+	{
+		name: 'slot.value',
+		code: ['module example', 'int total', 'int& slot.value &total', 'moduleEnd'],
+		lineNumber: 2,
+		instruction: 'int&',
+	},
+])('dotted declared name $name', ({ code, lineNumber, instruction }) => {
+	it('rejects the $instruction declaration with its source line', () => {
+		expect(parseSourceBlock(code)).toMatchObject({
+			ok: false,
+			issue: { code: SyntaxErrorCode.INVALID_IDENTIFIER, line: { instruction: instruction, lineNumber: lineNumber } },
+		});
+	});
+});
+
+it('leaves dotted reference arguments unchanged', () => {
+	expect(parseLine('push voice.tick', 0)).toMatchObject({ ok: true });
+});
+
 describe('ASCII entity names', () => {
 	it.each([
 		['function compute!$', '#export result!$', 'param int input!$', 'local int saved!$', 'functionEnd'],

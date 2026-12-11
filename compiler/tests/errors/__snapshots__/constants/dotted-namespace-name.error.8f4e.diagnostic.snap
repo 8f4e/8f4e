@@ -1,0 +1,13 @@
+{
+  "code": 1,
+  "domain": "syntax",
+  "instruction": "constants",
+  "kind": "source",
+  "location": {
+    "kind": "block",
+    "lineNumber": 0,
+    "projectBlockId": 3,
+    "projectGroupPath": "",
+  },
+  "message": "Invalid constants name "config.value": declared names must not contain ".".",
+}
