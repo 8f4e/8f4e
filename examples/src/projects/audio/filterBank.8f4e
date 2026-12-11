@@ -47,14 +47,16 @@ const E       2.718281828459045
 
 constantsEnd
 
-function buffer
+entry main
+module buffer
 ; @pos -48 42
-#export buffer
 use env
+fn& void processSample sample
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 note setup
 ; @pos -48 0
@@ -120,7 +122,7 @@ note references
 ; https://www.dsprelated.com/freebooks/filters/Transposed_Direct_Forms.html
 noteEnd
 
-entry main
+entry sample
 module noise
 ; @pos 0 0
 ; Shared white noise, about +/-0.2.

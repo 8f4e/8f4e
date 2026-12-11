@@ -20,9 +20,10 @@ to `audioout:buffer`, and the right symbol defaults to the left. Qualified names
 `synth/voice/output:left`. Both buffers must contain float32 samples with equal nonzero element counts.
 
 The printed command contains `--left <byte-address> --right <byte-address> --buffer-size <sample-count>` followed
-by the runtime options after `--`. Every argument is quoted for a POSIX shell, including filenames with spaces,
-single quotes and shell metacharacters. Sample rate remains an explicit runtime option; the memory map does not
-contain the instrument's compiled sample rate. JACK must already be running at that rate; see the
+by the runtime options after `--`. The Linux runtime calls `main()` for each audio block by default. Pass
+`--entry <export>` after `--` for a project that uses another block export. Every argument is quoted for a POSIX
+shell, including filenames with spaces, single quotes and shell metacharacters. Set the sample rate explicitly when
+launching the runtime, since the memory map has no sample-rate field. JACK must already be running at that rate. See the
 [Linux runtime documentation](../runtime-linux/README.md) for automatic hardware connections and
 Patchbox MIDI-bridge setup. Regenerate the command when rebuilding changes the memory layout.
 

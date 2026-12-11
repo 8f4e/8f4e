@@ -14,36 +14,35 @@ describe('createModule', () => {
 		vi.restoreAllMocks();
 	});
 
-	it('returns the exported buffer function by default', async () => {
-		const buffer = vi.fn();
+	it('uses the main export to fill each audio buffer by default', async () => {
+		const main = vi.fn();
 		mockInstantiation({
-			main: vi.fn(),
+			main,
 			initDefaults: vi.fn(),
-			buffer,
+			buffer: vi.fn(),
 		});
 
 		const result = await createModule(new WebAssembly.Memory({ initial: 1 }), new Uint8Array());
 
-		expect(result.buffer).toBe(buffer);
+		expect(result.buffer).toBe(main);
 	});
 
-	it('returns the configured export as the buffer function', async () => {
-		const alternate = vi.fn();
+	it('uses the configured export to fill each audio buffer', async () => {
+		const entry = 'alternate';
+		const render = vi.fn();
 		mockInstantiation({
 			main: vi.fn(),
 			initDefaults: vi.fn(),
-			buffer: vi.fn(),
-			alternate,
+			[entry]: render,
 		});
 
-		const result = await createModule(new WebAssembly.Memory({ initial: 1 }), new Uint8Array(), 'alternate');
+		const result = await createModule(new WebAssembly.Memory({ initial: 1 }), new Uint8Array(), entry);
 
-		expect(result.buffer).toBe(alternate);
+		expect(result.buffer).toBe(render);
 	});
 
 	it('returns an empty buffer function when the export is missing', async () => {
 		mockInstantiation({
-			main: vi.fn(),
 			initDefaults: vi.fn(),
 		});
 

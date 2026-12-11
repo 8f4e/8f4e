@@ -994,18 +994,18 @@ Audio, worker, test, and texture runtimes are independently enabled plugins:
 ; @config audioRuntime.enabled true
 ; @config audioRuntime.sampleRateConstantName SAMPLE_RATE
 ; @config audioRuntime.sampleRate 48000
-; @config audioRuntime.entry buffer
+; @config audioRuntime.entry main
 ; @config audioRuntime.audioOutBufferLAddress audioout:buffer
 ; @config workerRuntime.enabled true
 ; @config workerRuntime.sampleRateConstantName CONTROL_RATE
 ; @config workerRuntime.sampleRate 50
-; @config workerRuntime.entry main
+; @config workerRuntime.entry controls
 ; @config testRuntime.enabled true
 ; @config textureRuntime.enabled true
 ```
 
-The audio entry defaults to `buffer`; worker and texture entries default to `main`. Each runtime's `enabled` default
-is false.
+The audio, worker, and texture entries default to `main`. The audio runtime calls its entry once per buffer.
+Each runtime's `enabled` default is false.
 Audio and worker runtimes contribute a sample-rate constant named `SAMPLE_RATE` by default; use their
 `sampleRateConstantName` settings
 when running them together. Audio also contributes `AUDIO_BUFFER_SIZE`, configurable through

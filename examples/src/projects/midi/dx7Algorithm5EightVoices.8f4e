@@ -87,15 +87,17 @@ store
 call midi
 functionEnd
 
-function buffer
+entry main
+module buffer
 ; @pos -5 -27
-#export buffer
 use env
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 constants midiCodes
 ; @pos -106 -19
@@ -255,7 +257,7 @@ call processEvents
 ifEnd
 moduleEnd
 entryEnd
-entry main
+entry sample
 group dx7
 ; @pos 208 6
 expose events entry dx7Synth:events

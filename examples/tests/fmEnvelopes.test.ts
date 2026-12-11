@@ -13,7 +13,7 @@ test('FM envelope groups start independently with their own timing and feed the 
 	new Uint8Array(memory.buffer).fill(0xa5);
 	const { instance } = await WebAssembly.instantiate(new Uint8Array(result.codeBuffer), { host: { memory } });
 	(instance.exports.initDefaults as () => void)();
-	const step = instance.exports.main as () => void;
+	const stepSample = instance.exports.sample as () => void;
 	const view = new DataView(memory.buffer);
 	const { modules } = result.memoryPlan;
 	const keyboard = modules.keyboard.memory;
@@ -42,9 +42,9 @@ test('FM envelope groups start independently with their own timing and feed the 
 	expect(new Set(envelopes.map(({ out }) => out)).size).toBe(operators.length);
 	view.setInt32(keyboard.keyCode.byteAddress, 4, true);
 	view.setInt32(keyboard.keyPressed.byteAddress, 1, true);
-	step();
+	stepSample();
 	for (const { attack, read } of envelopes) expect(read('_counter')).toBe(attack - 1);
 
-	step();
+	stepSample();
 	for (const { attack, out } of envelopes) expect(view.getFloat32(out, true)).toBeCloseTo(1 / attack, 6);
 });

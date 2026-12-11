@@ -1,6 +1,6 @@
 8f4e/v1
 
-entry main
+entry sample
 module projectConfig
 ; @pos -202 -14
 ; @config audioRuntime.enabled true
@@ -29,15 +29,17 @@ const AUDIO_BUFFER_SIZE 128
 
 constantsEnd
 
-function buffer
+entry main
+module buffer
 ; @pos -202 6
-#export buffer
 use env
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 function midiChannel
 ; @pos -122 -4

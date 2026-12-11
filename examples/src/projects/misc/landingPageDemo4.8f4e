@@ -1,14 +1,16 @@
 8f4e/v1
 
-function buffer
+entry main
+module buffer
 ; @pos -37 12
-#export buffer
 use env
+fn& void processSample sample
 
 loop 128
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 constants env
 ; @pos 0 0
@@ -24,7 +26,6 @@ note
 ; @mode edit
 ; @config workerRuntime.enabled true
 ; @config workerRuntime.sampleRate 50
-; @config workerRuntime.entry buffer
 ; @config export.fileName landingPageDemo4
 noteEnd
 
@@ -45,7 +46,7 @@ note colors
 ; @config color.detail #e7a92f
 noteEnd
 
-entry main
+entry sample
 module square
 ; @pos 148 -1
 ; @home left

@@ -7,7 +7,7 @@ include std/math/normalize
 include std/math/smoothstep
 includesEnd
 
-entry main
+entry sample
 module assets
 ; @pos -107 -70
 ; @load bin.amen https://static.8f4e.com/assets/we_need_jungle_8s_44100.pcm
@@ -246,15 +246,17 @@ const ASSET_AMEN_SIZE 87256
 
 constantsEnd
 
-function buffer
+entry main
+module buffer
 ; @pos 28 -50
-#export buffer
 use env
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 function read8Normalized
 ; @pos 29 -106

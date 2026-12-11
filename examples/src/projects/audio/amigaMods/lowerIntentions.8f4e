@@ -11,15 +11,17 @@ include std/bitwise/extractBits
 include std/bitwise/extractByte
 includesEnd
 
-function buffer
+entry main
+module buffer
 ; @pos 126 -180
-#export buffer
 use env
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 function maskExtendedEffect
 ; @pos 331 -122
@@ -764,7 +766,7 @@ note colors
 ; @config color.detail rgba(232,228,255,0.86)
 noteEnd
 
-entry main
+entry sample
 module tickClock
 ; @pos -175 -28
 use mod

@@ -8,7 +8,6 @@ export default async function createModule(
 	memoryBuffer: Int32Array;
 	entry: CallableFunction;
 	initDefaults: CallableFunction;
-	buffer: CallableFunction;
 }> {
 	const memoryBuffer = new Int32Array(memoryRef.buffer);
 
@@ -20,8 +19,7 @@ export default async function createModule(
 	})) as unknown as { instance: WebAssembly.Instance; module: WebAssembly.Module };
 
 	const entry = instance.exports[entryName] as CallableFunction;
-	const buffer = instance.exports.buffer as CallableFunction;
 	const initDefaults = instance.exports.initDefaults as CallableFunction;
 
-	return { memoryBuffer, entry, buffer, initDefaults };
+	return { memoryBuffer, entry, initDefaults };
 }

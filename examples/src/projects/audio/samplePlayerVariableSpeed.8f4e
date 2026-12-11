@@ -1,14 +1,16 @@
 8f4e/v1
 
-function buffer
+entry main
+module buffer
 ; @pos -107 -35
-#export buffer
 use env
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 constants env
 ; @pos -107 -50
@@ -68,7 +70,7 @@ note
 ; playhead by fractional sample steps.
 noteEnd
 
-entry main
+entry sample
 module pcmPlayer8bit
 ; @pos 91 -63
 ; @home

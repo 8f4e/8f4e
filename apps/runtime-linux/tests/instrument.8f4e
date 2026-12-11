@@ -1,7 +1,8 @@
 8f4e/v1
 
-function buffer
-#export buffer
+function alternate
+; Exercise the Linux runtime's explicit entry override.
+#export alternate
 call main
 functionEnd
 

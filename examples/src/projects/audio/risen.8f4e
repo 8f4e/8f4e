@@ -7,15 +7,17 @@ include std/events/hasChanged
 include std/math/trig/sine sine sin
 includesEnd
 
-function buffer
+entry main
+module buffer
 ; @pos -242 -26
-#export buffer
 use env
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 function hasChanged
 ; @pos -242 26
@@ -252,7 +254,7 @@ note
 ; @config font templeos8x8
 noteEnd
 
-entry main
+entry sample
 module godClock
 ; @pos -110 -8
 use env

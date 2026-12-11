@@ -143,15 +143,17 @@ ifEnd
 
 functionEnd
 
-function buffer
+entry main
+module buffer
 ; @pos 2 72
-#export buffer
 use env
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 function jankoMap
 ; @pos 189 37
@@ -415,7 +417,7 @@ note
 ; See dx7Algorithm5 for DX7 envelope groups.
 noteEnd
 
-entry main
+entry sample
 module keyboard
 ; @pos 113 46
 ; @config

@@ -46,7 +46,7 @@ export const AUDIO_WORKLET_EDITOR_CONFIG: EditorConfigSchemaContribution = {
 	root: 'audioRuntime',
 	defaults: {
 		enabled: false,
-		entry: 'buffer',
+		entry: 'main',
 		sampleRate: 48000,
 		sampleRateConstantName: 'SAMPLE_RATE',
 		bufferSizeConstantName: 'AUDIO_BUFFER_SIZE',

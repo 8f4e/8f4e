@@ -8,15 +8,17 @@ include std/memory/addAt
 include std/memory/advancePointer
 includesEnd
 
-function buffer
+entry main
+module buffer
 ; @pos -58 -39
-#export buffer
 use env
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 function blepQueuePtr
 ; @pos 152 -130
@@ -167,7 +169,7 @@ note
 ; @config export.fileName minBLEP
 noteEnd
 
-entry main
+entry sample
 module notes
 ; @pos 15 -89
 ; Plays an embedded one-cycle pulse

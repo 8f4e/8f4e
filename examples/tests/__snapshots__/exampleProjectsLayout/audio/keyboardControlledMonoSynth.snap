@@ -1,5 +1,6 @@
 {
   "sourceModuleOrder": [
+    "buffer",
     "keyboard",
     "janko",
     "midiLUT",
@@ -14,8 +15,16 @@
   ],
   "compiledModuleLayout": [
     {
-      "id": "keyboard",
+      "id": "buffer",
       "index": 0,
+      "byteAddress": 536,
+      "allocationUnitAddress": 134,
+      "allocationUnitCount": 0,
+      "skipExecutionInCycle": false
+    },
+    {
+      "id": "keyboard",
+      "index": 1,
       "byteAddress": 540,
       "allocationUnitAddress": 135,
       "allocationUnitCount": 2,
@@ -23,7 +32,7 @@
     },
     {
       "id": "janko",
-      "index": 1,
+      "index": 2,
       "byteAddress": 536,
       "allocationUnitAddress": 134,
       "allocationUnitCount": 1,
@@ -31,7 +40,7 @@
     },
     {
       "id": "midiLUT",
-      "index": 2,
+      "index": 3,
       "byteAddress": 548,
       "allocationUnitAddress": 137,
       "allocationUnitCount": 128,
@@ -39,7 +48,7 @@
     },
     {
       "id": "midiNote2Freq",
-      "index": 3,
+      "index": 4,
       "byteAddress": 1060,
       "allocationUnitAddress": 265,
       "allocationUnitCount": 2,
@@ -47,7 +56,7 @@
     },
     {
       "id": "arEnv",
-      "index": 4,
+      "index": 5,
       "byteAddress": 0,
       "allocationUnitAddress": 0,
       "allocationUnitCount": 5,
@@ -55,7 +64,7 @@
     },
     {
       "id": "phaseAccumulator",
-      "index": 5,
+      "index": 6,
       "byteAddress": 1068,
       "allocationUnitAddress": 267,
       "allocationUnitCount": 3,
@@ -63,7 +72,7 @@
     },
     {
       "id": "vca",
-      "index": 6,
+      "index": 7,
       "byteAddress": 1080,
       "allocationUnitAddress": 270,
       "allocationUnitCount": 1,
@@ -71,7 +80,7 @@
     },
     {
       "id": "audioout",
-      "index": 7,
+      "index": 8,
       "byteAddress": 20,
       "allocationUnitAddress": 5,
       "allocationUnitCount": 129,

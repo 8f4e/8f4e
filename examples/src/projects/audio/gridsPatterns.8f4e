@@ -1,16 +1,18 @@
 8f4e/v1
 
-function buffer
+entry main
+module buffer
 ; @pos -61 0
 ; Runs one cycle for each
 ; sample in the buffer.
-#export buffer
 use env
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 constants env
 ; @pos 0 0
@@ -64,7 +66,7 @@ note drumMachineColors
 ; @config color.detail #c5795d
 noteEnd
 
-entry main
+entry sample
 module clock
 ; @pos -9 24
 ; Clock the sequencer.
@@ -6186,7 +6188,7 @@ store playhead
 ifEnd
 moduleEnd
 entryEnd
-entry main
+entry sample
 module kick
 ; @pos 98 -2
 use env
@@ -6253,7 +6255,7 @@ store playhead
 ifEnd
 moduleEnd
 entryEnd
-entry main
+entry sample
 module snare
 ; @pos 146 -2
 use env
@@ -6320,7 +6322,7 @@ store playhead
 ifEnd
 moduleEnd
 entryEnd
-entry main
+entry sample
 module hiHat
 ; @pos 194 -2
 use env
@@ -6374,7 +6376,7 @@ store &out
 ifEnd
 moduleEnd
 entryEnd
-entry main
+entry sample
 module mixer
 ; @pos 284 1
 

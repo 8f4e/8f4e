@@ -6,15 +6,17 @@ include std/events/risingEdge
 include std/math/trig/sine
 includesEnd
 
-function buffer
+entry main
+module buffer
 ; @pos 2 72
-#export buffer
 use env
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 function jankoMap
 ; @pos 210 48
@@ -265,7 +267,7 @@ note colors
 ; @config color.detail #e1843d
 noteEnd
 
-entry main
+entry sample
 module keyboard
 ; @pos 138 45
 ; @config

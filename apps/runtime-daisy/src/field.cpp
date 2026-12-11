@@ -113,7 +113,7 @@ void startWasm(uint32_t aotSize) {
         !wasm_runtime_validate_app_addr(instance, patch.right, bytes)) fail("Invalid audio offsets");
     left = static_cast<const uint8_t*>(wasm_runtime_addr_app_to_native(instance, patch.left));
     right = static_cast<const uint8_t*>(wasm_runtime_addr_app_to_native(instance, patch.right));
-    render = requireFunction("buffer", 0);
+    render = requireFunction("main", 0);
     onMidi = requireFunction("onMidiEvent", 3);
     wasm_valkind_t midiTypes[3]{};
     wasm_func_get_param_types(onMidi, instance, midiTypes);

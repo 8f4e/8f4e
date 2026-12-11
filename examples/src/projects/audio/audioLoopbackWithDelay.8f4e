@@ -1,14 +1,16 @@
 8f4e/v1
 
-function buffer
+entry main
+module buffer
 ; @pos -47 27
-#export buffer
 use env
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 constants env
 ; @pos 0 0
@@ -58,7 +60,7 @@ note
 ; Switch it off to resume recording.
 noteEnd
 
-entry main
+entry sample
 module audioin
 ; @pos 101 2
 use env

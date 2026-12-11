@@ -6,15 +6,17 @@ include std/audio/hzToRadians
 include std/events/risingEdge
 includesEnd
 
-function buffer
+entry main
+module buffer
 ; @pos -91 21
-#export buffer
 use env
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 constants math
 ; @pos -101 33
@@ -120,7 +122,7 @@ note colors
 ; @config color.detail #81cbd5
 noteEnd
 
-entry main
+entry sample
 module formantFreqs
 ; @pos 20 18
 

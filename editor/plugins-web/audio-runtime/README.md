@@ -12,8 +12,9 @@ run alongside other runtimes, sharing the compiler's memory. Disabling it stops 
 stays installed until editor disposal. For lazy installation, match cached raw configuration with project scope
 so configuration added during editing or inside unopened groups can trigger loading.
 
-Configure `audioRuntime.entry` and `audioRuntime.sampleRate` to select the exported entry and its rate.
-The defaults are `buffer` and `48000` respectively.
+The runtime calls the `main` export once per audio buffer at a default sample rate of 48000 Hz.
+Use `audioRuntime.entry` to select another export, such as `buffer` in a project that defines that entry.
+Use `audioRuntime.sampleRate` to set the sample rate.
 The plugin contributes `SAMPLE_RATE` by default. Set `audioRuntime.sampleRateConstantName` to choose its name:
 
 ```text

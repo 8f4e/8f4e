@@ -5,15 +5,17 @@ includes
 include std/events/risingEdge
 includesEnd
 
-function buffer
+entry main
+module buffer
 ; @pos -43 -8
-#export buffer
 use env
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 constants env
 ; @pos 0 0
@@ -66,7 +68,7 @@ note polyrhythm
 ; Snare A plays left, snare B right.
 noteEnd
 
-entry main
+entry sample
 module tempo
 ; @pos 51 14
 use env

@@ -50,14 +50,16 @@ or
 call queuePush
 functionEnd
 
-function buffer
+entry main
+module buffer
 ; @pos 50 -20
-#export
 use env
+fn& void processSample sample
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 constants env
 ; @pos -74 -44
@@ -122,7 +124,7 @@ note feltPianoOneShot
 ; @config export.fileName feltPianoOneShot
 noteEnd
 
-entry main
+entry sample
 module noteEventBuffer
 ; @pos 25 0
 ; @home left

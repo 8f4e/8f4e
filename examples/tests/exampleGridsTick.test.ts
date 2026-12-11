@@ -3,7 +3,7 @@ import { loadExample } from './exampleRuntime';
 
 describe('Grids clock ticks', () => {
 	it('holds trigger and accent flags between ticks while preserving density controls', async () => {
-		const { modules, view, step } = await loadExample('audio/gridsPatterns.8f4e');
+		const { modules, view, call } = await loadExample('audio/gridsPatterns.8f4e');
 		const output = modules['grids/outputs'].memory;
 		const gates = ['bd', 'sd', 'hh', 'accentBD', 'accentSD', 'accentHH'];
 		const densities = ['densityBD', 'densitySD', 'densityHH'];
@@ -12,11 +12,11 @@ describe('Grids clock ticks', () => {
 		const write = (field: string, value: number) => view.setInt32(output[field].byteAddress, value, true);
 		const tick = () => {
 			view.setInt32(modules.clock.memory.phase.byteAddress, 48000 * 60, true);
-			step();
+			call('sample');
 		};
 
 		densities.forEach((field, index) => write(field, densityValues[index]));
-		step();
+		call('sample');
 		expect(gates.map(read)).toEqual([0, 0, 0, 0, 0, 0]);
 
 		tick();
@@ -25,7 +25,7 @@ describe('Grids clock ticks', () => {
 		expect(densities.map(read)).toEqual(densityValues);
 
 		densities.forEach(field => write(field, 0));
-		step();
+		call('sample');
 		expect(gates.map(read)).toEqual(firstStepGates);
 
 		tick();

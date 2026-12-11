@@ -7,7 +7,7 @@ const noop = () => {
 export default async function createModule(
 	memoryRef: WebAssembly.Memory,
 	codeBuffer: Uint8Array,
-	bufferExportName = 'buffer'
+	bufferExportName = 'main'
 ): Promise<{
 	memoryBuffer: Float32Array;
 	buffer: CallableFunction;

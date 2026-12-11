@@ -30,7 +30,7 @@ struct Options {
   unsigned int buffer_size = 128;
   std::string client_name = "8f4e";
   bool midi = true;
-  std::string entry = "buffer";
+  std::string entry = "main";
   std::string callback = "onMidiEvent";
   unsigned int sample_rate = 48000;
   unsigned int blocks = 0;
@@ -46,7 +46,7 @@ const char *usage =
     "  --client-name <name>   JACK client name (default: 8f4e)\n"
     "  --no-midi             Disable MIDI input and its WASM callback\n"
     "  --gain <number>        Output gain before clipping (default: 0.25)\n"
-    "  --entry <export>       Audio block function (default: buffer)\n"
+    "  --entry <export>       Audio block function (default: main)\n"
     "  --midi-callback <export> MIDI function (default: onMidiEvent)\n"
     "  --blocks <count>       Stop after this many WASM blocks (default: continuous)\n"
     "Hardware audio and MIDI ports connect automatically, including newly attached devices.\n";
