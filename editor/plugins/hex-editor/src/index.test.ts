@@ -237,7 +237,7 @@ it('reuses prepared glyphs between frames and refreshes them on input', () => {
 	expect(test.draw.drawGlyphs.mock.calls[0][2]).not.toBe(offset);
 });
 
-it.each(['', ' 4'])('sizes the scrollbar to the viewer and highlights the thumb (@hex path%s)', width => {
+it.each(['', ' 4'])('draws the scrollbar at the edge of a wider block (@hex path%s)', width => {
 	const test = setup();
 	const { block, state, events, draw } = test;
 	const { vGrid, hGrid, x, y } = state.viewport;
@@ -254,9 +254,12 @@ it.each(['', ' 4'])('sizes the scrollbar to the viewer and highlights the thumb 
 			},
 		],
 	});
-	const viewerWidth = 26 * vGrid;
+	const viewerWidth = block.width - (block.lineNumberColumnWidth + 2) * vGrid;
 	const barX = viewerWidth - 2 * vGrid;
+	expect(viewerWidth).toBeGreaterThan(26 * vGrid);
 	test.render();
+	expect(draw.drawGlyphs).toHaveBeenCalledWith(6 * vGrid, 0, [50, 48], PALETTE_INDICES.inkBase);
+	expect(draw.drawSprite).toHaveBeenCalledWith(20 * vGrid, 0, 33, PALETTE_INDICES.inkBase);
 	expect(draw.drawFill).toHaveBeenCalledWith(0, 0, PALETTE_INDICES.surfaceRaised1, viewerWidth, 8 * hGrid);
 	expect(draw.drawFill).toHaveBeenCalledWith(barX, 0, PALETTE_INDICES.surfaceRaised3, 2 * vGrid, 8 * hGrid);
 	expect(draw.drawFill).toHaveBeenCalledWith(barX, 0, PALETTE_INDICES.mutedSoft, 2 * vGrid, 4 * hGrid);
@@ -501,19 +504,20 @@ it('uses pointer clicks to focus and select cells and to scroll through the data
 	const { block, state, events } = test;
 	const { vGrid, hGrid, x, y } = state.viewport;
 	const startX = block.x - x + (block.lineNumberColumnWidth + 2) * vGrid;
+	const rightEdge = block.x - x + block.width;
 	const startY = block.y - y + block.gaps[0].startGridRow * hGrid;
-	const click = (col: number, row: number) =>
+	const click = (pointerX: number, row: number) =>
 		events.dispatch('codeBlockPointerDown', {
 			codeBlock: block,
-			x: startX + col * vGrid + 1,
+			x: pointerX,
 			y: startY + row * hGrid + 1,
 		});
-	click(9, 1);
+	click(startX + 9 * vGrid + 1, 1);
 	test.key('A');
 	test.key('B');
 	expect(test.bytes()?.[5]).toBe(0xab);
-	click(24, 7);
+	click(rightEdge - 2 * vGrid + 1, 7);
 	expect(test.render()[0]).toBe('0020');
-	click(25, 7);
+	click(rightEdge - vGrid + 1, 7);
 	expect(test.render()[0]).toBe('0020');
 });
