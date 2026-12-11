@@ -31,7 +31,7 @@ interface PickerOptions {
 }
 
 const MAX_FILE_ROWS = 5;
-const COLUMNS = 34;
+const MIN_COLUMNS = 34;
 const CHOOSE = textToGlyphIds('Choose a file');
 const EDIT_MODE = textToGlyphIds('Switch to edit mode to choose');
 const READ_ONLY = textToGlyphIds('Read-only file picker');
@@ -121,7 +121,7 @@ export function installLoadPicker(
 				heightInRows: 1 + fileRows(picker) + Number(picker.unlistedSelection !== undefined),
 				focusTarget: picker.focusTarget,
 			})),
-			minGridWidth: entries.length ? block.lineNumberColumnWidth + 2 + COLUMNS : undefined,
+			minGridWidth: entries.length ? block.lineNumberColumnWidth + 2 + MIN_COLUMNS : undefined,
 		});
 	};
 
@@ -133,6 +133,10 @@ export function installLoadPicker(
 				picker.bounds = undefined;
 				continue;
 			}
+			const x = (block.lineNumberColumnWidth + 2) * vGrid;
+			const width = block.width - x;
+			const columns = width / vGrid;
+			const scrollbarWidth = 2 * vGrid;
 			const scrollRange = maxFirstRow(picker);
 			const trackHeight = fileRows(picker) * hGrid;
 			const thumbHeight =
@@ -143,26 +147,26 @@ export function installLoadPicker(
 			const scrollbar =
 				scrollRange > 0 && travel > 0
 					? {
-							x: (COLUMNS - 2) * vGrid,
-							width: 2 * vGrid,
+							x: width - scrollbarWidth,
+							width: scrollbarWidth,
 							top: Math.round((picker.firstRow / scrollRange) * travel),
 							height: thumbHeight,
 							travel,
 						}
 					: undefined;
 			picker.bounds = {
-				x: (block.lineNumberColumnWidth + 2) * vGrid,
+				x,
 				y: gap.startGridRow * hGrid,
-				width: COLUMNS * vGrid,
+				width,
 				height: gap.heightInRows * hGrid,
 				fileRows: picker.files.slice(picker.firstRow, picker.firstRow + MAX_FILE_ROWS).map(file => ({
 					path: file.path,
-					glyphs: displayLabel(file.label ?? file.path, COLUMNS - (scrollbar ? 4 : 2)),
+					glyphs: displayLabel(file.label ?? file.path, columns - (scrollbar ? 4 : 2)),
 				})),
 				savedGlyphs:
 					picker.unlistedSelection === undefined
 						? undefined
-						: displayLabel(`Saved: ${picker.unlistedSelection}`, COLUMNS - 2),
+						: displayLabel(`Saved: ${picker.unlistedSelection}`, columns - 2),
 				scrollbar,
 			};
 		}
