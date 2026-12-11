@@ -102,4 +102,25 @@ assertEqual &buffer
 push writePointer
 assertEqual &buffer
 moduleEnd
+
+module largeQueueAssertions
+int guardBefore 0
+int[] buffer 4
+int* readPointer &buffer
+int* writePointer &buffer
+
+; Large element counts (e.g. 536870911) must advance forward without wrapping before buffer.
+call queuePush &writePointer &buffer 536870911 11
+call queuePush &writePointer &buffer 536870911 22
+push guardBefore
+assertEqual 0
+push writePointer
+assertEqual &buffer+8
+call queuePop &readPointer &buffer 536870911
+assertEqual 11
+call queuePop &readPointer &buffer 536870911
+assertEqual 22
+push readPointer
+assertEqual &buffer+8
+moduleEnd
 entryEnd
