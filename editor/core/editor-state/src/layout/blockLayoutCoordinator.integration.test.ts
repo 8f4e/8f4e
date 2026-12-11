@@ -263,3 +263,90 @@ it('keeps blocks in world coordinates when the viewport pans or resizes', () => 
 	expect(block).toMatchObject({ x: 2 * vGrid, y: 3 * hGrid });
 	expect(completed).toEqual([]);
 });
+
+it('drains a tail-requeued block after queued siblings and before the next level, emitting completion once', () => {
+	const completed: CodeBlockLayoutsChangedEvent[] = [];
+	const test = setup(event => completed.push(event));
+	test.load(`8f4e/v1
+note first
+first content
+noteEnd
+note second
+second content
+noteEnd
+entry main
+group child
+note nested
+nested content
+noteEnd
+groupEnd
+entryEnd`);
+	const root = test.state.project.activeLevel;
+	const first = root.blocks.find(block => block.name === 'first')!;
+	const second = root.blocks.find(block => block.name === 'second')!;
+	const child = root.blocks.find(block => block.childLevel)!.childLevel!;
+	const nested = child.blocks[0];
+	const contribution = test.store.layout.createContribution();
+	const published: string[] = [];
+	let requeued = false;
+	let active = false;
+	const unsubscribe = test.store.layout.subscribe({
+		request: ({ codeBlock }) => {
+			if (!active) return;
+			published.push(codeBlock.name);
+			if (!requeued && codeBlock === first) {
+				requeued = true;
+				contribution.update(first, { minGridWidth: 50, gaps: [] });
+			}
+		},
+	});
+	cleanups.push(contribution.dispose, unsubscribe);
+	completed.length = 0;
+	active = true;
+	applyCodeBlockSourceEdits(test.store, [
+		{ codeBlock: first, code: ['note first', 'first updated', 'noteEnd'] },
+		{ codeBlock: second, code: ['note second', 'second updated', 'noteEnd'] },
+		{ codeBlock: nested, code: ['note nested', 'nested updated', 'noteEnd'] },
+	]);
+	expect(published).toEqual(['first', 'second', 'first', 'nested']);
+	expect(completed).toEqual([
+		{ level: root, codeBlocks: [first, second] },
+		{ level: child, codeBlocks: [nested] },
+	]);
+	expect(first.width).toBe(50 * test.state.viewport.vGrid);
+});
+
+it('stops draining the old level set when publication clears or replaces pending work', () => {
+	const completed: CodeBlockLayoutsChangedEvent[] = [];
+	const test = setup(event => completed.push(event));
+	test.load(`8f4e/v1
+note first
+first content
+noteEnd
+note second
+second content
+noteEnd`);
+	const root = test.state.project.activeLevel;
+	const first = root.blocks.find(block => block.name === 'first')!;
+	const second = root.blocks.find(block => block.name === 'second')!;
+	const contribution = test.store.layout.createContribution();
+	const published: string[] = [];
+	let replaced = false;
+	let active = false;
+	const unsubscribe = test.store.layout.subscribe({
+		request: ({ codeBlock }) => {
+			if (!active) return;
+			published.push(codeBlock.name);
+			if (!replaced && codeBlock === first) {
+				replaced = true;
+				test.load('8f4e/v1\nnote fresh\nfresh content\nnoteEnd');
+			}
+		},
+	});
+	cleanups.push(contribution.dispose, unsubscribe);
+	completed.length = 0;
+	active = true;
+	setGridSize(test.state, test.events, { vGrid: 12, hGrid: 24 });
+	expect(published).toEqual(['env', 'first', 'fresh', 'env']);
+	expect(completed.some(event => event.codeBlocks.includes(second))).toBe(false);
+});

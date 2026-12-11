@@ -23,21 +23,22 @@ export function createLayoutCoordinator(
 			while (pending.size) {
 				const [level, blocks] = pending.entries().next().value!;
 				if (!completed.has(level)) completed.set(level, new Set());
-				const block = blocks.values().next().value;
-				if (!block) {
+				for (const block of blocks) {
+					blocks.delete(block);
+					if (membership.getOwner(block) !== level) continue;
+					let sourceGridWidth = sourceGridWidths.get(block);
+					if (sourceGridWidth === undefined) {
+						sourceGridWidth = prepareBlockLayout(block, state);
+						sourceGridWidths.set(block, sourceGridWidth);
+					}
+					calculateBlockLayout(block, state, layout.getContribution(block), sourceGridWidth);
+					layout.publishRequests({ codeBlock: block, state });
+					completed.get(level)!.add(block);
+					if (pending.get(level) !== blocks) break;
+				}
+				if (pending.get(level) === blocks && blocks.size === 0) {
 					pending.delete(level);
-					continue;
 				}
-				blocks.delete(block);
-				if (membership.getOwner(block) !== level) continue;
-				let sourceGridWidth = sourceGridWidths.get(block);
-				if (sourceGridWidth === undefined) {
-					sourceGridWidth = prepareBlockLayout(block, state);
-					sourceGridWidths.set(block, sourceGridWidth);
-				}
-				calculateBlockLayout(block, state, layout.getContribution(block), sourceGridWidth);
-				layout.publishRequests({ codeBlock: block, state });
-				completed.get(level)!.add(block);
 			}
 			for (const [level, blocks] of completed) {
 				for (const codeBlock of blocks) {
