@@ -5,6 +5,8 @@ import { resolveConfigSource, resolveConfigValue, serializeToProject } from '@8f
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { urlLoaderPlugin } from './index';
 
+const DIRECTORY = 'https://example.com/samples/';
+const CATALOG = `${DIRECTORY}index.json`;
 const URL = 'https://example.com/kick.pcm';
 const OTHER = 'https://example.com/snare.pcm';
 
@@ -77,6 +79,53 @@ it('provides read-only config with the original URL in serialized source and no 
 		`; @load data.kick ${URL}`,
 		'noteEnd',
 	]);
+});
+
+it('shares the catalog for directory pickers and downloads a file only after it is selected', async () => {
+	const network = deferredFetch();
+	const test = setup(note(`; @load data.kick ${DIRECTORY}`, `; @load data.snare ${DIRECTORY}`));
+	await network.wait(CATALOG);
+	expect(network.fetch).toHaveBeenCalledOnce();
+	expect(resolveConfigValue(test.state, '', 'data.kick')).toBeUndefined();
+	network.pending.get(CATALOG)!.resolve(Response.json({ files: [{ path: 'drums/kick.pcm' }] }));
+
+	test.edit(`; @load data.kick ${DIRECTORY} drums/kick.pcm`, `; @load data.snare ${DIRECTORY}`);
+	const selectedUrl = `${DIRECTORY}drums/kick.pcm`;
+	await network.wait(selectedUrl);
+	network.finish(selectedUrl, Uint8Array.of(7, 9));
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(7, 9)));
+	expect(network.fetch).toHaveBeenCalledTimes(2);
+	expect(resolveConfigValue(test.state, '', 'data.snare')).toBeUndefined();
+});
+
+it('requires an explicit trailing slash to browse an HTTP origin', async () => {
+	const network = deferredFetch();
+	const origin = 'https://example.com';
+	const test = setup(note(`; @load data.root ${origin}`, `; @load data.picker ${origin}/`));
+	await network.wait(`${origin}/`);
+	await network.wait(`${origin}/index.json`);
+	network.finish(`${origin}/`, Uint8Array.of(42));
+	network.pending.get(`${origin}/index.json`)!.resolve(Response.json({ files: [] }));
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.root')).toEqual(Uint8Array.of(42)));
+	expect(resolveConfigValue(test.state, '', 'data.picker')).toBeUndefined();
+});
+
+it('loads a saved file independently of the catalog and rejects paths outside the directory', async () => {
+	const network = deferredFetch();
+	const test = setup(
+		note(`; @load data.kick ${DIRECTORY} drums/kick.pcm`, `; @load data.other ${DIRECTORY} ../snare.pcm`)
+	);
+	const selectedUrl = `${DIRECTORY}drums/kick.pcm`;
+	await network.wait(CATALOG);
+	await network.wait(selectedUrl);
+	network.pending.get(CATALOG)!.resolve(new Response(null, { status: 404 }));
+	network.finish(selectedUrl, Uint8Array.of(42));
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(42)));
+	expect(network.fetch).toHaveBeenCalledTimes(2);
+	expect(resolveConfigValue(test.state, '', 'data.other')).toBeUndefined();
+	expect(test.state.codeErrors['runtime-directives']).toContainEqual(
+		expect.objectContaining({ lineNumber: 2, message: expect.stringContaining('inside the directory') })
+	);
 });
 
 it('shares a download across config paths and unopened project groups, with late schema registration', async () => {
@@ -168,7 +217,7 @@ it('reports failed or malformed loads without supplying a value', async () => {
 	const errors = test.state.codeErrors['runtime-directives'];
 	expect(errors).toEqual(
 		expect.arrayContaining([
-			expect.objectContaining({ lineNumber: 1, message: expect.stringContaining('requires exactly 2') }),
+			expect.objectContaining({ lineNumber: 1, message: expect.stringContaining('requires <path> <url>') }),
 			expect.objectContaining({ lineNumber: 2, message: expect.stringContaining('404') }),
 		])
 	);

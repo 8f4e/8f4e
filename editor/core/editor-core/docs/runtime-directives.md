@@ -650,7 +650,7 @@ moduleEnd
 contents as a read-only native byte array. The destination path must be accepted by an installed binary config schema.
 
 ```txt
-; @load <configPath> <url>
+; @load <configPath> <url> [selected-file]
 ; @load bin.kick https://example.com/samples/drums/kick.pcm
 ```
 
@@ -669,7 +669,17 @@ base URL. With no configured base, relative loads also resolve against the brows
 paths begin at the configured base's origin (or the page's origin without a base). Absolute URLs are independent
 of the configured base. Standard URL resolution applies to dot segments such as `../`.
 
-The loader downloads every active declaration, sharing requests and CacheStorage lookups by the resolved URL.
+Write an HTTP or HTTPS directory URL with a trailing `/` to display a file picker. It reads the
+directory's `index.json`, which contains `{ "files": [{ "path": "drums/kick.pcm", "label": "Kick" }] }`.
+Paths are relative to the directory, and labels are optional. In edit mode, the picker saves the
+selected path as the third argument. A saved selection is loaded directly. The listing and files must allow
+cross-origin requests when hosted on a different origin from the editor.
+
+```txt
+; @load bin.kick https://example.com/samples/ drums/kick.pcm
+```
+
+The loader downloads each active file URL, sharing requests and CacheStorage lookups by the resolved URL.
 Changing the base updates relative loads and cancels requests no longer referenced; unchanged URLs retain their downloads.
 The downloaded data is not embedded in serialized
 project source. Normal config scope and precedence apply; a `@hex` widget can view the value but not edit it.

@@ -1,13 +1,18 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import initEditor, { type Editor, type EditorPluginContext } from '@8f4e/editor-core';
 import { binConfigPlugin } from '@8f4e/editor-plugin-bin-config';
+import { codeBlockBackgroundPlugin } from '@8f4e/editor-plugin-code-block-background';
 import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
 import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import { configSizePlugin } from '@8f4e/editor-plugin-config-size';
 import { createConfigToMemoryBinderPlugin } from '@8f4e/editor-plugin-config-to-memory-binder';
+import { createMouseInputPlugin } from '@8f4e/editor-plugin-mouse-input';
 import { urlLoaderPlugin } from '@8f4e/editor-plugin-url-loader';
+import { resolveConfigValue, serializeToProject } from '@8f4e/editor-state';
 import { createAsciiCanvasRenderer, readAsciiViewport } from '@8f4e/web-ui-testing';
+import { Engine } from 'glugglugglug';
 import { expect, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 test('contributes a loading indicator, loads bytes, and publishes size constants', async () => {
 	const canvas = document.createElement('canvas');
@@ -92,6 +97,79 @@ entryEnd`);
 		);
 		editor.renderFrame();
 		await expect(readAsciiViewport(canvas)).toMatchFileSnapshot('./__snapshots__/url-assets-loaded.viewport.snap');
+	} finally {
+		editor?.dispose();
+		canvas.remove();
+		vi.unstubAllGlobals();
+	}
+});
+
+test('scrolls the directory picker and saves the selected file path', async () => {
+	const directory = 'https://example.com/samples/';
+	const directUrl = 'https://example.com/direct.pcm';
+	const files = Array.from({ length: 10 }, (_, index) => ({ path: `sample-${index}.pcm` }));
+	const selected = files.at(-1)!.path;
+	const project = parseProjectSource(`8f4e/v1
+note config
+; @pos 4 2
+; @mode edit
+; @load bin.direct ${directUrl}
+; @load bin.sample ${directory}
+noteEnd
+entry main
+entryEnd`);
+	const canvas = document.createElement('canvas');
+	canvas.width = 640;
+	canvas.height = 240;
+	canvas.style.outline = 'none';
+	document.body.appendChild(canvas);
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async (url: string) => {
+			if (url === `${directory}index.json`) return Response.json({ files });
+			if (url === directUrl) return new Response(Uint8Array.of(1));
+			if (url === `${directory}${selected}`) return new Response(Uint8Array.of(2, 255));
+			return new Response(null, { status: 404 });
+		})
+	);
+	vi.stubGlobal('caches', undefined);
+	let editor: Editor | undefined;
+	try {
+		editor = await initEditor(canvas, {
+			renderer: new Engine(canvas),
+			initialProject: project,
+			plugins: [
+				codeBlockBackgroundPlugin,
+				codeRenderingPlugin,
+				createMouseInputPlugin({ inputTarget: canvas }),
+				binConfigPlugin,
+				urlLoaderPlugin,
+			],
+		});
+		editor.pauseRendering();
+		const { state } = editor;
+		const block = state.project.activeLevel.blocks.find(block => block.name === 'config')!;
+		await expect.poll(() => block.gaps).toMatchObject([{ sourceLineIndex: 4, heightInRows: 6 }]);
+		await expect.poll(() => resolveConfigValue(state, '', 'bin.direct')).toEqual(Uint8Array.of(1));
+		expect(resolveConfigValue(state, '', 'bin.sample')).toBeUndefined();
+
+		const { hGrid, vGrid } = state.viewport;
+		state.viewport.x = block.x - 4 * vGrid;
+		state.viewport.y = block.y - 2 * hGrid;
+		const [gap] = block.gaps;
+		const x = block.x - state.viewport.x + (block.lineNumberColumnWidth + 2) * vGrid;
+		const bottomRow = block.y - state.viewport.y + (gap.startGridRow + gap.heightInRows - 0.5) * hGrid;
+
+		await userEvent.click(canvas, { position: { x: x + 33 * vGrid, y: bottomRow } });
+		expect(block.focus).toMatchObject({ kind: 'gap', focusTarget: gap.focusTarget });
+
+		await userEvent.click(canvas, { position: { x: x + vGrid, y: bottomRow } });
+		await expect.poll(() => resolveConfigValue(state, '', 'bin.sample')).toEqual(Uint8Array.of(2, 255));
+		expect(serializeToProject(state).notes.find(note => note.code[0] === 'note config')?.code).toContain(
+			`; @load bin.sample ${directory} ${selected}`
+		);
+		editor.renderFrame();
+		await expect(canvas).toMatchScreenshot('directory-file-picker');
 	} finally {
 		editor?.dispose();
 		canvas.remove();
