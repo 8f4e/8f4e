@@ -23,6 +23,7 @@ test('renders two phases of the selection animation', async () => {
 					entry: 'main',
 					name: 'fixture',
 					code: ['group fixture', 'groupEnd'],
+					entryExposures: [],
 					exposures: [],
 					execution: [
 						{

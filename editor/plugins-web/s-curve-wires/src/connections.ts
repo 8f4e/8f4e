@@ -15,6 +15,7 @@ export type WireConnectionVisitor = (
 interface WireGeometry {
 	endpointsByBlock: WeakMap<EditorCodeBlock, WireEndpoints>;
 	outputsByByteAddress: ReadonlyMap<number, WireOutput>;
+	outputsByCallableId: ReadonlyMap<string, WireOutput>;
 }
 
 /** Track settled connection geometry for one renderer, independently of connector presentation. */
@@ -22,15 +23,18 @@ export function createWireConnections(store: EditorPluginContext['store'], event
 	const state = store.getState();
 	const endpointsByBlock = new WeakMap<EditorCodeBlock, WireEndpoints>();
 	const outputsByByteAddress = new Map<number, WireOutput>();
-	const geometry = { endpointsByBlock, outputsByByteAddress };
+	const outputsByCallableId = new Map<string, WireOutput>();
+	const geometry = { endpointsByBlock, outputsByByteAddress, outputsByCallableId };
 	const refresh = ({ level, codeBlocks }: CodeBlockLayoutsChangedEvent) => {
 		if (level !== state.project.activeLevel) return;
 		if (state.viewport.vGrid <= 0 || state.viewport.hGrid <= 0) return;
 		for (const block of codeBlocks) endpointsByBlock.set(block, deriveEndpoints(block, state));
 		outputsByByteAddress.clear();
+		outputsByCallableId.clear();
 		for (const block of level.blocks) {
 			for (const output of endpointsByBlock.get(block)?.outputs ?? []) {
-				outputsByByteAddress.set(output.byteAddress, output);
+				if ('callableId' in output) outputsByCallableId.set(output.callableId, output);
+				else outputsByByteAddress.set(output.byteAddress, output);
 			}
 		}
 	};
@@ -49,6 +53,7 @@ export function createWireConnections(store: EditorPluginContext['store'], event
 			events.off('codeBlockLayoutsChanged', refresh);
 			store.unsubscribe('compiler.result', refreshActiveLevel);
 			outputsByByteAddress.clear();
+			outputsByCallableId.clear();
 		},
 	};
 }
@@ -57,7 +62,7 @@ export function visitConnections(
 	state: State,
 	blockPositions: FrameBlockPositions,
 	memory: Int32Array,
-	{ endpointsByBlock, outputsByByteAddress }: WireGeometry,
+	{ endpointsByBlock, outputsByByteAddress, outputsByCallableId }: WireGeometry,
 	visit: WireConnectionVisitor
 ): void {
 	const selectedBlock = state.project.activeLevel.selectedBlock;
@@ -68,9 +73,12 @@ export function visitConnections(
 
 		const isInputSelected = codeBlock === selectedBlock;
 		for (const input of endpointsByBlock.get(codeBlock)?.inputs ?? []) {
-			const outputAddress =
-				input.source.kind === 'reference' ? input.source.byteAddress : memory[input.source.allocationUnitAddress];
-			const output = outputsByByteAddress.get(outputAddress);
+			const output =
+				input.source.kind === 'callable'
+					? outputsByCallableId.get(input.source.callableId)
+					: outputsByByteAddress.get(
+							input.source.kind === 'reference' ? input.source.byteAddress : memory[input.source.allocationUnitAddress]
+						);
 
 			if (!output) {
 				continue;

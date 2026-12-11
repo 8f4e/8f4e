@@ -62,6 +62,7 @@ function setupGroup(name: string) {
 				entry: 'main',
 				id: 0,
 				name,
+				entryExposures: [],
 				exposures: [],
 				code: [`group ${name}`, 'groupEnd'],
 				execution: [{ type: 'module', id: 0, entry: 'main', code: ['module sample', 'moduleEnd'] }],
@@ -84,6 +85,7 @@ describe('public editor editing handle', () => {
 					id: 0,
 					name: 'synth',
 
+					entryExposures: [],
 					exposures: [],
 					code: ['group synth', 'groupEnd'],
 
@@ -389,6 +391,7 @@ describe('public editor editing handle', () => {
 			type: 'group' as const,
 			entry: 'main',
 			id: 2,
+			entryExposures: [],
 			exposures: [],
 			name: 'child',
 
@@ -402,6 +405,7 @@ describe('public editor editing handle', () => {
 			entry: 'main',
 			id: 1,
 			name: 'parent',
+			entryExposures: [],
 			exposures: [],
 			code: ['group parent', 'groupEnd'],
 			execution: [child],

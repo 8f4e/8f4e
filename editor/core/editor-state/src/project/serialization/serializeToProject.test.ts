@@ -50,6 +50,7 @@ describe('serializeToProject', () => {
 		expect(serializeToProject(state)).toEqual({
 			entries: [],
 			execution: [],
+			signatures: [],
 			functions: [],
 			constants: [],
 			includes: [

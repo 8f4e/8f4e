@@ -7,6 +7,7 @@ import {
 	syntaxErrorMessage,
 } from '@8f4e/tokenizer';
 import { ENTRY_BLOCK_DELIMITER, GROUP_BLOCK_DELIMITER } from './delimiters';
+import { parseProjectEntryExposureLine } from './projectEntryExposure';
 import {
 	getExpectedProjectCloserPrefix,
 	getProjectCloserKeyword,
@@ -15,6 +16,7 @@ import {
 	startsWithInstruction,
 } from './projectKeywords';
 import { type GroupHeader, parseGroupHeader } from './projectLines';
+import { parseProjectMemoryExposureLine } from './projectMemoryExposure';
 
 /** Private source spans, discarded before constructing the canonical project model. */
 export interface SourceLine {
@@ -267,9 +269,19 @@ export function validateProjectCodeBlock(
 	const block = reader.readBlock('flat');
 	if (reader.position !== last + 1)
 		fail(block.end.lineNumber - 1, `closer "${block.end.text.trim()}" is not at the end of the block`, closer);
-	return block.opener === 'group'
-		? block.children.flatMap(line =>
-				!isBlock(line) && line.declaration ? [{ instruction: line.declaration, lineNumber: line.lineNumber - 1 }] : []
-			)
-		: [];
+	if (block.opener !== 'group') return [];
+	const exposureNames = new Set<string>();
+	return block.children.flatMap(line => {
+		if (isBlock(line) || !line.declaration) return [];
+		if (line.declaration === 'expose') {
+			const parseExposure = /^\s*expose\s+\S+\s+entry(?:\s|$)/.test(line.text)
+				? parseProjectEntryExposureLine
+				: parseProjectMemoryExposureLine;
+			const exposure = parseExposure(line.text, line.lineNumber, diagnosticSource);
+			if (exposureNames.has(exposure.name))
+				fail(line.lineNumber - 1, `duplicate exposure "${exposure.name}"`, 'expose');
+			exposureNames.add(exposure.name);
+		}
+		return [{ instruction: line.declaration, lineNumber: line.lineNumber - 1 }];
+	});
 }

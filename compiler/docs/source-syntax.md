@@ -44,7 +44,7 @@ push; instruction comment
 ## Group scope passes
 
 Groups have isolated scopes. Group names must be unique among siblings, including across execution entries;
-groups in different parent scopes may share a name. Use `pass NAME` in a child group to share a function or constant namespace from its
+groups in different parent scopes may share a name. Use `pass NAME` in a child group to share a function, callable signature, or constant namespace from its
 immediate parent, or `pass NAME ALIAS` to make it available under a different local name. Repeat the pass at each group
 boundary when forwarding a name to deeper groups, using the name available in the immediate parent.
 Pass names and aliases must not use a naming pattern reserved for constants (for example, `PARENT_HELPER`).
@@ -55,7 +55,7 @@ Outside nested blocks, a group body accepts only `pass`, `expose`, `init`, blank
 These three declarations are not allowed directly at the project root or inside an entry body.
 Unrecognized or misplaced statements are errors.
 
-Passed functions are called normally, without `use`. A pass shares the complete overload set and retains the
+Passed signatures name types in `fn&` declarations. Passed functions are called normally, without `use`. A pass shares the complete overload set and retains the
 definition's original scope, including its helper functions and constants; it does not copy the function into the child.
 A passed function cannot collide with a local function, local entry, or another function pass. If a name identifies both
 a function and a constant namespace in the parent, a pass forwards both under the same local name. Passed constant

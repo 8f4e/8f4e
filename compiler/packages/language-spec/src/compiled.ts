@@ -4,7 +4,7 @@ import type { ComposedFunctionAST, ComposedModuleAST, FunctionAST, ValidatedFunc
 import type { DiagnosticLocation } from './diagnostics';
 import type { FunctionImportMetadata, FunctionSignature } from './functionTypes';
 import type { MemoryDefaults, MemoryLayoutPlan, MemoryPointerMetadataMap } from './memory';
-import type { ProjectMemoryExposuresByGroupPath } from './project';
+import type { ProjectEntryExposuresByGroupPath, ProjectMemoryExposuresByGroupPath } from './project';
 import type { ReferenceSlotMap } from './referenceSlots';
 import type { StackAnalysisResult } from './semantic';
 
@@ -23,8 +23,20 @@ export type CompiledStackAnalysisLine = {
 	readonly resolvedCall?: ResolvedCall;
 };
 
+/** A permanent module-local callable connection, with no allocated memory. */
+export interface ResolvedCallableBinding {
+	readonly name: string;
+	readonly lineNumber: number;
+	readonly signature: FunctionSignature;
+	readonly targetFunctionId: string;
+	/** Visible source endpoint; public entry aliases remain distinct even when they share a dispatcher. */
+	readonly connectionId: string;
+	readonly targetName: string;
+}
+
 /** Source and semantic metadata for a compiled module. */
 export interface CompiledModule {
+	readonly callableBindings?: readonly ResolvedCallableBinding[];
 	referenceSlots: ReferenceSlotMap;
 	index: number;
 	id: string;
@@ -101,6 +113,7 @@ export type CompileResult = {
 	memoryDefaultsByModuleId: Record<string, MemoryDefaults>;
 	pointerMetadataByModuleId: Record<string, MemoryPointerMetadataMap>;
 	projectMemoryExposuresByGroupPath: ProjectMemoryExposuresByGroupPath;
+	projectEntryExposuresByGroupPath: ProjectEntryExposuresByGroupPath;
 	/** Use these limits to allocate the module's shared memory in a host. */
 	memoryImportLimits: WasmMemoryImportLimits;
 	/** Unrounded footprint of the memory plan, in bytes. */

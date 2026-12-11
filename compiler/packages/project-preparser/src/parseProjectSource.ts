@@ -2,6 +2,7 @@ import { syntaxErrorAt } from '@8f4e/compiler-diagnostics';
 import type {
 	DocumentBlockType,
 	ProjectBlock,
+	ProjectEntryExposure,
 	ProjectEntryName,
 	ProjectExecutableBlock,
 	ProjectGroupObjectModel,
@@ -15,6 +16,7 @@ import {
 } from '@8f4e/language-spec';
 import { classifyProjectScopeLine, SyntaxErrorCode } from '@8f4e/tokenizer';
 import { FORMAT_HEADER } from './delimiters';
+import { parseProjectEntryExposureLine } from './projectEntryExposure';
 import { getEntryName } from './projectLines';
 import { parseProjectMemoryExposureLine } from './projectMemoryExposure';
 import {
@@ -32,6 +34,7 @@ function createScopeBuilder() {
 	return {
 		entries: [] as ProjectEntryName[],
 		execution: [] as ProjectExecutableBlock[],
+		signatures: [] as ProjectBlock[],
 		functions: [] as ProjectBlock[],
 		constants: [] as ProjectBlock[],
 		includes: [] as ProjectBlock[],
@@ -43,7 +46,14 @@ function createScopeBuilder() {
 type ScopeBuilder = ReturnType<typeof createScopeBuilder>;
 type ScopeContext =
 	| { kind: 'root'; project: ScopeBuilder }
-	| { kind: 'group'; project: ScopeBuilder & { code: string[]; exposures: ProjectMemoryExposure[] } }
+	| {
+			kind: 'group';
+			project: ScopeBuilder & {
+				code: string[];
+				exposures: ProjectMemoryExposure[];
+				entryExposures: ProjectEntryExposure[];
+			};
+	  }
 	| { kind: 'entry'; project: ScopeBuilder; name: string };
 
 /** Block ids remain unique expanded-source positions; source spans keep original document rows for errors. */
@@ -71,6 +81,7 @@ function addBlock(
 		target.execution.push({ ...block, type: 'module', entry });
 	} else {
 		const collections = {
+			signature: target.signatures,
 			function: target.functions,
 			constants: target.constants,
 			includes: target.includes,
@@ -94,6 +105,7 @@ function readGroup(
 		entry,
 		code: [node.start.text],
 		exposures: [] as ProjectMemoryExposure[],
+		entryExposures: [] as ProjectEntryExposure[],
 	} satisfies ProjectGroupObjectModel;
 	readScope(node.children, { kind: 'group', project: group }, position);
 	group.code.push(node.end.text);
@@ -105,12 +117,22 @@ function readScopeLine(node: SourceLine, context: ScopeContext): void {
 	const trimmed = line.trim();
 	if (context.kind === 'group') {
 		const { project } = context;
-		if (node.declaration === 'expose') {
+		if (node.declaration === 'expose' && /^expose\s+\S+\s+entry(?:\s|$)/.test(trimmed)) {
+			const exposure = { ...parseProjectEntryExposureLine(trimmed, node.lineNumber), lineNumber: project.code.length };
+			if ([...project.entryExposures, ...project.exposures].some(item => item.name === exposure.name))
+				throw syntaxErrorAt(
+					SyntaxErrorCode.INVALID_BLOCK_STRUCTURE,
+					`Duplicate exposure "${exposure.name}"`,
+					{ kind: 'document' },
+					{ lineNumber: node.lineNumber - 1 }
+				);
+			project.entryExposures.push(exposure);
+		} else if (node.declaration === 'expose') {
 			const exposure = {
 				...parseProjectMemoryExposureLine(trimmed, node.lineNumber),
 				lineNumber: project.code.length,
 			};
-			if (project.exposures.some(item => item.name === exposure.name))
+			if ([...project.exposures, ...project.entryExposures].some(item => item.name === exposure.name))
 				throw syntaxErrorAt(
 					SyntaxErrorCode.INVALID_BLOCK_STRUCTURE,
 					`Parse error at line ${node.lineNumber}: duplicate exposure "${exposure.name}"`,

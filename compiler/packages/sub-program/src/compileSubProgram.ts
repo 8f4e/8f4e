@@ -11,6 +11,7 @@ import type {
 	FunctionMetadataLookup,
 	FunctionRegistry,
 	MemoryLayoutPlan,
+	ProjectEntryExposuresByGroupPath,
 	ProjectMemoryExposuresByGroupPath,
 } from '@8f4e/language-spec';
 import { ALLOCATION_UNIT_BYTE_SIZE, createFunctionId, ErrorCode, INIT_DEFAULTS_EXPORT_NAME } from '@8f4e/language-spec';
@@ -25,7 +26,9 @@ import { lowerToWasmIR } from '@8f4e/wasm-ir-lowering';
 import { pruneWasmIR } from '@8f4e/wasm-ir-pruner';
 import { simplifyWasmLocals } from '@8f4e/wasm-ir-simplifier';
 import { planAssertions } from './assertions';
+import { resolveCallableTargets } from './resolveCallableTargets';
 import { registerFunctions } from './semantic/buildNamespace';
+import { validateCallableSignature } from './semantic/validateCallableSignature';
 
 const DEFAULT_STARTING_MEMORY_ALLOCATION_UNIT_ADDRESS = 1;
 
@@ -49,7 +52,7 @@ function resolveProjectMemoryExposures(
 	program: ComposedProgram,
 	memoryPlan: MemoryLayoutPlan
 ): ProjectMemoryExposuresByGroupPath {
-	const result: ProjectMemoryExposuresByGroupPath = {};
+	const result: ProjectMemoryExposuresByGroupPath = Object.create(null);
 	for (const { targetMemoryId, ...exposure } of program.memoryExposures) {
 		const targetMemory = memoryPlan.modules[exposure.targetModuleId]?.memory[targetMemoryId];
 		if (!targetMemory) {
@@ -111,6 +114,9 @@ function mergeFunctionRegistries(...registries: FunctionRegistry[]): FunctionReg
  */
 export function compileSubProgram(program: ComposedProgram, options: CompileOptions): CompileResult {
 	const { entries } = program;
+	withCompilerStage('signature validation', () => {
+		for (const signature of new Set(program.signatures.values())) validateCallableSignature(signature);
+	});
 	const reservedExportNames = withCompilerStage('entry export validation', () => collectReservedExportNames(entries));
 	const entryNames = entries.map(entry => entry.id);
 	const entryFunctionMetadata = createEntryFunctionMetadata(entryNames);
@@ -122,6 +128,9 @@ export function compileSubProgram(program: ComposedProgram, options: CompileOpti
 	);
 	const subProgramAst = { ...program.ast, functions: registration.declarations.map(({ ast }) => ast) };
 	const functionRegistry = mergeFunctionRegistries(entryFunctionMetadata, registration.registry);
+	const callableBindings = withCompilerStage('callable bindings', () =>
+		resolveCallableTargets(program, functionRegistry)
+	);
 	const constantResolution = withCompilerStage('constant resolution', () =>
 		resolveConstants({
 			ast: subProgramAst,
@@ -160,6 +169,7 @@ export function compileSubProgram(program: ComposedProgram, options: CompileOpti
 
 	const semanticReferences = withCompilerStage('semantic references', () =>
 		resolveSemanticReferences({
+			callableBindings,
 			ast: subProgramAst,
 			registeredFunctions: registration.declarations,
 			memoryPlan,
@@ -224,6 +234,7 @@ export function compileSubProgram(program: ComposedProgram, options: CompileOpti
 	const compiledModules = Object.fromEntries(
 		Object.values(semanticReferences.modules).map(({ ast, referenceSlots, skipExecutionInCycle }, index) => {
 			const module: CompiledModule = {
+				...(callableBindings.has(ast.id) ? { callableBindings: callableBindings.get(ast.id) } : {}),
 				referenceSlots,
 				id: ast.id,
 				executionEntryName: ast.executionEntryName,
@@ -235,7 +246,15 @@ export function compileSubProgram(program: ComposedProgram, options: CompileOpti
 			return [ast.id, module];
 		})
 	);
+	const projectEntryExposuresByGroupPath: ProjectEntryExposuresByGroupPath = Object.create(null);
+	for (const exposure of program.entryExposures) {
+		projectEntryExposuresByGroupPath[exposure.groupPath] = [
+			...(projectEntryExposuresByGroupPath[exposure.groupPath] ?? []),
+			exposure,
+		];
+	}
 	return {
+		projectEntryExposuresByGroupPath,
 		codeBuffer,
 		...(assertionPlan ? { assertionSites: assertionPlan.sites } : {}),
 		compiledModules,

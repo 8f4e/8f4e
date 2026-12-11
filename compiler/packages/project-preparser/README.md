@@ -8,7 +8,7 @@ Template inlining happens on the parsed source tree before construction of the p
 const project: ProjectObjectModel = parseProjectSource(sourceText);
 ```
 
-It understands document delimiters, entries, recursively owned groups, group memory exposures, and block markers.
+It understands document delimiters, entries, recursively owned groups, group memory and entry exposures, and block markers.
 Parsing classifies blocks once: modules and groups become typed nodes in the shared `execution` sequence,
 while hoisted declarations and non-executable blocks retain their own collections. Each scope preserves relative
 module/group declaration order and source block ids. The model is defined only by `@8f4e/language-spec`.
@@ -21,7 +21,8 @@ Lines that look like other block markers remain note content at the project root
 composition. Nested blocks remain separately owned in the model. The reader preserves original line numbers,
 parses each group header once, classifies group-body declarations, and treats document blocks as opaque; notes
 can contain examples of arbitrary markers. Flat group validation returns the classified declaration keywords and
-their zero-based wrapper rows for composition.
+their zero-based wrapper rows for composition. It also checks exposure syntax and the shared public-name namespace
+for memory and entry outputs, so compilation and export reject the same invalid group declarations as file parsing.
 Preprocessors register their additional scope delimiters explicitly. Template transforms also share `mapSourceScope`,
 which follows entry wrappers within one owning scope and leaves child-group recursion to the caller.
 
@@ -41,7 +42,9 @@ This package owns:
 - Preserving entry membership for module and group nodes.
 - Preserving group-level `pass <namespace> [alias]` declarations for the program composer, and rejecting standalone root declarations.
 - Preserving group-level `init` declarations for syntax validation and scoped composition.
-- Parsing `expose <name> &<module>:<memory>` declarations owned by groups.
+- Parsing group memory exposures (`expose <name> &<module>:<memory>`) and callable entry exposures
+  (`expose <name> entry <localEntry|child:publicEntry>`).
+- Preserving named signature blocks in each scope's `signatures` collection.
 - Parsing and resolving include declarations for the public compiler facade.
 
 This package does not own:
@@ -55,6 +58,7 @@ Groups recursively own their project blocks. Their memory exposure declarations 
 the program composer resolves those aliases before the compiler's single global memory-planning pass. Each exposure
 records a zero-based `lineNumber` in its owning group's `code`. The parser records that row while collecting the
 declaration, after nested blocks have been extracted; document line numbers are used separately for parsing errors.
+Entry exposure targets retain a local entry name or a direct child group's name and public port name as typed fields.
 
 Include declarations use `include <path> [exportedName [localName]]`: omit the name to expose all public exports,
 select an exported name to expose its overload family, or add a local name to rename that selection. Repeated selections

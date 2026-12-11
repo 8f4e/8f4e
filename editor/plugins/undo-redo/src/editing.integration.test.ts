@@ -73,6 +73,7 @@ function setupGroup(name: string) {
 				entry: 'main',
 				id: 0,
 				name,
+				entryExposures: [],
 				exposures: [],
 				code: [`group ${name}`, 'groupEnd'],
 				execution: [{ type: 'module', id: 0, entry: 'main', code: ['module sample', 'moduleEnd'] }],
@@ -217,6 +218,7 @@ describe('undo and redo of public source edits through plugin events', () => {
 					id: 2,
 					name: 'synth',
 
+					entryExposures: [],
 					exposures: [],
 					code: ['group synth', 'groupEnd'],
 					execution: [
@@ -229,6 +231,7 @@ describe('undo and redo of public source edits through plugin events', () => {
 							id: 4,
 							name: 'oscillator',
 
+							entryExposures: [],
 							exposures: [],
 							code: ['group oscillator', 'groupEnd'],
 							execution: [module(5, 'tick')],
@@ -273,6 +276,7 @@ describe('undo and redo of public source edits through plugin events', () => {
 					name: 'worker',
 					entry: 'main',
 					code: ['group worker', 'groupEnd'],
+					entryExposures: [],
 					exposures: [],
 					entries: ['foo', 'bar'],
 					execution: [{ type: 'module', id: 2, entry: 'foo', code: ['module work', 'moduleEnd'] }],
@@ -475,6 +479,7 @@ describe('undo and redo of public source edits through plugin events', () => {
 					type: 'group',
 					id: 1,
 					name: 'voice',
+					entryExposures: [],
 					exposures: [],
 
 					code: ['group voice', 'groupEnd'],

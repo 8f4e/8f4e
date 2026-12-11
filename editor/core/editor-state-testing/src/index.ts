@@ -198,6 +198,7 @@ export function createMockState(overrides: StateOverrides = {}): State {
 				},
 				memoryDefaultsByModuleId: {},
 				projectMemoryExposuresByGroupPath: {},
+				projectEntryExposuresByGroupPath: {},
 			},
 		},
 		callbacks: {},

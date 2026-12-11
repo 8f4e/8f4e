@@ -1,10 +1,14 @@
 import type { EditorCodeBlock, State } from '@8f4e/editor-state-types';
 import type { ProjectMemoryExposure, ResolvedProjectMemoryExposure } from '@8f4e/language-spec';
-import { tryParseProjectMemoryExposureLine } from '@8f4e/project-preparser';
+import { tryParseProjectEntryExposureLine, tryParseProjectMemoryExposureLine } from '@8f4e/project-preparser';
 
 /** Collect complete exposure declarations during source preparation for layout and serialization. */
 export function updateProjectGroupMemoryExposureDeclarations(block: EditorCodeBlock): void {
 	if (block.childLevel === undefined) return;
+	block.projectEntryExposures = block.code.flatMap((line, lineNumber) => {
+		const exposure = tryParseProjectEntryExposureLine(line);
+		return exposure ? [{ ...exposure, lineNumber }] : [];
+	});
 	block.projectMemoryExposures = block.code.flatMap((line, lineNumber): ProjectMemoryExposure[] => {
 		const exposure = tryParseProjectMemoryExposureLine(line);
 		return exposure ? [{ ...exposure, lineNumber }] : [];
@@ -17,7 +21,8 @@ export function getProjectGroupMemoryExposures(
 	state: Pick<State, 'compiler'>
 ): readonly ResolvedProjectMemoryExposure[] {
 	if (!block.childLevel) return [];
-	const accepted = state.compiler.result.projectMemoryExposuresByGroupPath[block.childLevel.path];
+	const byGroupPath = state.compiler.result.projectMemoryExposuresByGroupPath;
+	const accepted = Object.hasOwn(byGroupPath, block.childLevel.path) ? byGroupPath[block.childLevel.path] : undefined;
 	if (!accepted?.length) return [];
 	const currentRows = block.projectMemoryExposures;
 	if (

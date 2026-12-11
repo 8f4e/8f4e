@@ -1,4 +1,10 @@
-import type { Argument, ArgumentIdentifier, CompilerASTLine, ValidatedAST } from '@8f4e/language-spec';
+import type {
+	Argument,
+	ArgumentIdentifier,
+	CallableTargetArgument,
+	CompilerASTLine,
+	ValidatedAST,
+} from '@8f4e/language-spec';
 import { ArgumentType, isBinaryCompileTimeExpression } from '@8f4e/language-spec';
 
 function qualifySymbol(prefix: string, symbol: string): string {
@@ -41,10 +47,26 @@ function qualifyArgument(argument: Argument, prefix: string): Argument {
 	return argument;
 }
 
-const FIRST_ARGUMENT_SYMBOL_INSTRUCTIONS = new Set(['module', 'function', 'constants', 'call', 'use']);
+const FIRST_ARGUMENT_SYMBOL_INSTRUCTIONS = new Set(['module', 'function', 'signature', 'constants', 'call', 'use']);
 
 function qualifyLine(line: CompilerASTLine, prefix: string): CompilerASTLine {
 	const argumentsWithQualifiedModules = line.arguments.map(argument => qualifyArgument(argument, prefix));
+	if (line.instruction === 'fn&') {
+		for (let index = 0; index < 2; index++) {
+			const argument = argumentsWithQualifiedModules[index] as ArgumentIdentifier;
+			argumentsWithQualifiedModules[index] = { ...argument, value: qualifySymbol(prefix, argument.value) };
+		}
+		const argument = line.arguments[2];
+		const target = argument.target;
+		const qualifiedTarget: CallableTargetArgument = {
+			...argument,
+			target:
+				target.kind === 'symbol'
+					? { ...target, name: qualifySymbol(prefix, target.name) }
+					: { ...target, groupName: qualifySymbol(prefix, target.groupName) },
+		};
+		argumentsWithQualifiedModules[2] = qualifiedTarget;
+	}
 	if (FIRST_ARGUMENT_SYMBOL_INSTRUCTIONS.has(line.instruction)) {
 		const firstArgument = argumentsWithQualifiedModules[0] as ArgumentIdentifier;
 		argumentsWithQualifiedModules[0] = {
@@ -118,6 +140,14 @@ export function qualifyAst<TAst extends ValidatedAST>(ast: TAst, prefix: string)
 				id: qualifySymbol(prefix, ast.id),
 				lines,
 				constantsLine: getQualifiedLine(ast.constantsLine),
+			} as TAst;
+		case 'signature':
+			return {
+				...ast,
+				name: qualifySymbol(prefix, ast.name),
+				lines,
+				signatureLine: getQualifiedLine(ast.signatureLine),
+				signatureEndLine: getQualifiedLine(ast.signatureEndLine),
 			} as TAst;
 		case 'function':
 			return {

@@ -8,10 +8,9 @@ import {
 	type FunctionMetadata,
 	type FunctionMetadataLookup,
 	type FunctionRegistry,
-	MAX_FUNCTION_PARAMETERS,
-	MAX_FUNCTION_RETURN_VALUES,
 	type RegisteredFunction,
 } from '@8f4e/language-spec';
+import { validateCallableSignature } from './validateCallableSignature';
 
 /** Inputs for registering function metadata and validating whole-program function names. */
 type FunctionRegistrationOptions = {
@@ -39,20 +38,6 @@ function getFunctionExportName(ast: ComposedFunctionAST): string | undefined {
 	return ast.exportLine ? (ast.exportLine.arguments[0]?.value ?? ast.name) : undefined;
 }
 
-/** Checks arity limits with source ownership already bound to the function. */
-function validateFunctionArity(ast: ComposedFunctionAST): void {
-	if (ast.signature.parameters.length > MAX_FUNCTION_PARAMETERS) {
-		let parameterCount = 0;
-		const overflowLine = ast.lines.find(
-			line => line.instruction === 'param' && ++parameterCount > MAX_FUNCTION_PARAMETERS
-		)!;
-		throw getError(ErrorCode.FUNCTION_SIGNATURE_OVERFLOW, overflowLine, { symbol: ast.name });
-	}
-	if (ast.signature.returns.length > MAX_FUNCTION_RETURN_VALUES) {
-		throw getError(ErrorCode.FUNCTION_SIGNATURE_OVERFLOW, ast.functionEndLine, { symbol: ast.name });
-	}
-}
-
 /**
  * Selects the last declaration of each parameter signature and registers its metadata for later compiler stages.
  * This allows semantic reference resolution (e.g. `call` target validation) and
@@ -73,7 +58,7 @@ export function registerFunctions<TFunction extends ComposedFunctionAST>(
 	const arityByName: FunctionRegistry['arityByName'] = Object.create(null);
 	const selectedFunctions = new Map<string, { id: string; ast: TFunction }>();
 	for (const ast of asts) {
-		validateFunctionArity(ast);
+		validateCallableSignature(ast);
 		const parameters = ast.signature.parameters.map(parameter => parameter.type);
 		const id = createFunctionId(ast.name, parameters);
 		const key = JSON.stringify([ast.name, parameters]);

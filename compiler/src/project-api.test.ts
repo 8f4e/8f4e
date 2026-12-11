@@ -32,6 +32,7 @@ const directProject: ProjectObjectModel = {
 			code: ['module counter', 'int value 2', 'push value', 'call one', 'add', 'drop', 'moduleEnd'],
 		},
 	],
+	signatures: [],
 	functions: [{ id: 3, code: ['function one', 'push 1', 'functionEnd int'] }],
 	constants: [],
 	includes: [],

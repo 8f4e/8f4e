@@ -1,4 +1,5 @@
 import type { ArgumentIdentifier, ArgumentLiteral } from './arguments';
+import type { ProjectEntryExposureTarget } from './callableTargets';
 import type { PlannedMemoryDeclaration } from './memory';
 
 /** Project-level source instructions consumed before individual code blocks are tokenized. */
@@ -129,6 +130,8 @@ export interface ProjectObjectModel {
 	readonly entries: readonly ProjectEntryName[];
 	/** Ordered modules and groups. A group expands recursively at its position in this sequence. */
 	readonly execution: readonly ProjectExecutableBlock[];
+	/** Hoisted callable signature blocks. */
+	readonly signatures: readonly ProjectBlock[];
 	/** Hoisted function blocks. */
 	readonly functions: readonly ProjectBlock[];
 	/** Hoisted constants blocks. */
@@ -174,6 +177,13 @@ export function resolveProjectMemoryAlias(
 	return aliases.get(targetModuleId)?.get(targetMemoryId) ?? { targetModuleId, targetMemoryId };
 }
 
+/** Public callable alias to a local entry or a direct child group's exposed entry. */
+export interface ProjectEntryExposure {
+	readonly lineNumber: number;
+	readonly name: string;
+	readonly target: ProjectEntryExposureTarget;
+}
+
 /** Named child project owned by another project object model. */
 export interface ProjectGroupObjectModel extends ProjectObjectModel {
 	readonly type: 'group';
@@ -183,6 +193,8 @@ export interface ProjectGroupObjectModel extends ProjectObjectModel {
 	readonly code: readonly string[];
 	/** Entry in the parent scope that invokes this project's main entry. */
 	readonly entry: ProjectEntryName;
+	/** Ordered public entry aliases exposed to the enclosing project. */
+	readonly entryExposures: readonly ProjectEntryExposure[];
 	/** Ordered public memory aliases exposed to the enclosing project. */
 	readonly exposures: readonly ProjectMemoryExposure[];
 }
@@ -192,6 +204,7 @@ export function createProjectObjectModel(): ProjectObjectModel {
 	return {
 		entries: [],
 		execution: [],
+		signatures: [],
 		functions: [],
 		constants: [],
 		includes: [],
@@ -222,3 +235,10 @@ export type ProjectMemoryExposuresByGroupPath = Record<ProjectGroupPath, Resolve
 
 /** Host callback used to load a function include referenced by a project. */
 export type ProjectIncludeResolver = (includeId: string) => string | Promise<string | undefined> | undefined;
+
+/** Compiler-resolved callable output belonging to a group instance. */
+export interface ResolvedProjectEntryExposure extends ProjectEntryExposure {
+	readonly groupPath: ProjectGroupPath;
+	readonly targetEntryId: string;
+}
+export type ProjectEntryExposuresByGroupPath = Record<ProjectGroupPath, readonly ResolvedProjectEntryExposure[]>;

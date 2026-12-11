@@ -1,9 +1,12 @@
 import type {
+	CallableBindingLine,
 	ComposedConstantsAST,
 	ComposedEntry,
 	ComposedFunctionAST,
 	ComposedModuleAST,
+	ComposedSignatureAST,
 	DiagnosticSource,
+	FunctionSignature,
 	IncludedFunctionBindings,
 	ProjectConstantNamespaceScope,
 	ProjectGroupPath,
@@ -11,6 +14,7 @@ import type {
 	ProjectMemoryAliasTarget,
 	ProjectMemoryExposure,
 	ProjectMemoryInitializerScope,
+	ResolvedProjectEntryExposure,
 	SourceMetadata,
 } from '@8f4e/language-spec';
 
@@ -38,6 +42,10 @@ export interface ComposedProjectMemoryExposure extends ProjectMemoryExposure, Pr
 /** One globally planned AST assembled from a recursive project tree. */
 export interface ComposedProgram {
 	entries: ComposedEntry[];
+	signatures: Map<string, ComposedSignatureAST>;
+	entryAliases: Map<string, Map<string, string>>;
+	entryExposures: ResolvedProjectEntryExposure[];
+	callableBindings: ComposedCallableBinding[];
 	ast: {
 		modules: ComposedModuleAST[];
 		constants: ComposedConstantsAST[];
@@ -47,4 +55,15 @@ export interface ComposedProgram {
 	memoryAliases: ProjectMemoryAliasLookup;
 	projectConstantNamespaceScopes: ProjectConstantNamespaceScope[];
 	projectMemoryInitializerScopes: ProjectMemoryInitializerScope[];
+}
+
+/** A module-owned permanent dependency with a scoped target and its expected type. */
+export interface ComposedCallableBinding {
+	readonly moduleId: string;
+	readonly name: string;
+	readonly target:
+		| { readonly kind: 'symbol'; readonly name: string }
+		| { readonly kind: 'entry'; readonly name: string; readonly publicPortId: string };
+	readonly signature: FunctionSignature;
+	readonly line: CallableBindingLine;
 }

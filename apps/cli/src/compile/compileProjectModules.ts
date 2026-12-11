@@ -5,6 +5,7 @@ import type {
 	CompileOptions,
 	MemoryDefaults,
 	MemoryPointerMetadataMap,
+	ProjectEntryExposuresByGroupPath,
 	ProjectIncludeResolver,
 	ProjectMemoryExposuresByGroupPath,
 	ProjectObjectModel,
@@ -23,6 +24,7 @@ interface CompileProjectModulesResult extends RuntimeMemoryInfo {
 	memoryDefaultsByModuleId: Record<string, MemoryDefaults>;
 	pointerMetadataByModuleId: Record<string, MemoryPointerMetadataMap>;
 	projectMemoryExposuresByGroupPath: ProjectMemoryExposuresByGroupPath;
+	projectEntryExposuresByGroupPath: ProjectEntryExposuresByGroupPath;
 	compiledWasm: string;
 }
 
@@ -44,6 +46,7 @@ export default async function compileProjectModules(
 			memoryDefaultsByModuleId: {},
 			pointerMetadataByModuleId: {},
 			projectMemoryExposuresByGroupPath: {},
+			projectEntryExposuresByGroupPath: {},
 			compiledWasm: '',
 			requiredMemoryBytes: 0,
 		};
@@ -61,6 +64,7 @@ export default async function compileProjectModules(
 		memoryDefaultsByModuleId: result.memoryDefaultsByModuleId,
 		pointerMetadataByModuleId: result.pointerMetadataByModuleId,
 		projectMemoryExposuresByGroupPath: result.projectMemoryExposuresByGroupPath,
+		projectEntryExposuresByGroupPath: result.projectEntryExposuresByGroupPath,
 		compiledWasm: Buffer.from(result.codeBuffer).toString('base64'),
 		memoryImportLimits: result.memoryImportLimits,
 		requiredMemoryBytes: result.requiredMemoryBytes,

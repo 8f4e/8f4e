@@ -93,6 +93,7 @@
   - [localSet](instructions/declarations-and-locals.md#localset)
 
 - [Program structure and functions](instructions/program-structure-and-functions.md)
+  - [signature and fn&](instructions/blocks/signature.md)
   - [expose](instructions/program-structure-and-functions.md#expose)
   - [init](instructions/program-structure-and-functions.md#init)
   - [module](instructions/blocks/module.md#module)

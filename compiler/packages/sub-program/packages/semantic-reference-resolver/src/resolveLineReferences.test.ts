@@ -447,6 +447,7 @@ describe('resolveLineReferences', () => {
 
 	it('throws UNDEFINED_FUNCTION for call with an undeclared function target', () => {
 		const context = {
+			callableTargets: new Map(),
 			referenceSlots: Object.create(null),
 			namespace: {
 				moduleName: 'test',
@@ -467,6 +468,7 @@ describe('resolveLineReferences', () => {
 	it('does not throw for call when the target function name is registered', () => {
 		const targetFunction = { id: 'knownFn', name: 'knownFn', signature: { parameters: [], returns: [] } };
 		const context = {
+			callableTargets: new Map(),
 			referenceSlots: Object.create(null),
 			namespace: {
 				moduleName: 'test',
@@ -484,7 +486,7 @@ describe('resolveLineReferences', () => {
 			arguments: [syntaxValue(classifyIdentifier('knownFn'))],
 		};
 
-		expect(resolveLineReferences(line, context)).toEqual(line);
+		expect(resolveLineReferences(line, context)).toEqual({ ...line, callTarget: { kind: 'overload', arity: 0 } });
 	});
 
 	it('resolves calls by source function name instead of compiler id', () => {
@@ -494,6 +496,7 @@ describe('resolveLineReferences', () => {
 			signature: { parameters: [{ name: 'value', type: 'int' }], returns: [] },
 		};
 		const context = {
+			callableTargets: new Map(),
 			referenceSlots: Object.create(null),
 			namespace: {
 				moduleName: 'test',
@@ -511,7 +514,7 @@ describe('resolveLineReferences', () => {
 			arguments: [syntaxValue(classifyIdentifier('knownFn'))],
 		};
 
-		expect(resolveLineReferences(line, context)).toEqual(line);
+		expect(resolveLineReferences(line, context)).toEqual({ ...line, callTarget: { kind: 'overload', arity: 1 } });
 	});
 
 	it('rejects zero clamp-address access width', () => {
@@ -581,6 +584,7 @@ describe('resolveSemanticReferences', () => {
 		} as ValidatedFunctionAST;
 
 		const result = resolveSemanticReferences({
+			callableBindings: new Map(),
 			ast: { modules: [], constants: [] },
 			registeredFunctions: [{ ast, metadata }],
 			memoryPlan: createEmptyMemoryPlan(),

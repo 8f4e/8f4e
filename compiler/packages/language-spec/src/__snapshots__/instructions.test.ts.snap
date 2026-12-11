@@ -108,6 +108,10 @@ exports[`instruction block classification > snapshots derived block tables 1`] =
       "start": "constants",
     },
     {
+      "end": "signatureEnd",
+      "start": "signature",
+    },
+    {
       "end": "functionEnd",
       "start": "function",
     },
@@ -135,6 +139,13 @@ exports[`instruction block classification > snapshots derived block tables 1`] =
       "end": "constantsEnd",
       "start": "constants",
       "type": "constants",
+    },
+    {
+      "compilationMode": null,
+      "compilesToModule": false,
+      "end": "signatureEnd",
+      "start": "signature",
+      "type": "signature",
     },
     {
       "compilationMode": "function",

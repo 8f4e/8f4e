@@ -340,3 +340,119 @@ entryEnd`);
 		expect(outputY()).toEqual([]);
 	});
 });
+
+describe('callable connections', () => {
+	it('connects each public alias to its declared entry port without reading memory', async () => {
+		const { state, memoryViews, readConnections } = await setup(`8f4e/v1
+signature tick
+signatureEnd
+entry main
+group voice
+; @pos 60 2
+expose first entry advance
+expose second entry advance
+entry advance
+module counter
+int count
+push count
+add 1
+store &count
+moduleEnd
+entryEnd
+groupEnd
+module scheduler
+; @pos 2 2
+fn& tick first voice:first
+fn& tick second voice:second
+call first
+call second
+moduleEnd
+entryEnd`);
+		const edges = readConnections();
+		expect(edges).toHaveLength(2);
+		expect(edges[0][3]).not.toBe(edges[1][3]);
+		memoryViews.int32.fill(-1);
+		expect(readConnections()).toEqual(edges);
+		const voice = state.project.activeLevel.blocks.find(block => block.name === 'voice')!;
+		expect(voice.projectEntryExposures?.map(exposure => exposure.name)).toEqual(['first', 'second']);
+	});
+
+	it('connects a fixed function binding to the selected overload', async () => {
+		const { state, readConnections } = await setup(`8f4e/v1
+signature transform
+; @pos 2 18
+param float value
+signatureEnd float
+function double
+; @pos 60 12
+param int value
+push value
+mul 2
+functionEnd int
+function double
+; @pos 60 2
+param float value
+push value
+mul 2.0
+functionEnd float
+entry main
+module processor
+; @pos 2 2
+fn& transform shape double
+call shape 0.5
+drop
+moduleEnd
+entryEnd`);
+		expect(readConnections()).toHaveLength(1);
+		const target = state.project.activeLevel.blocks.find(
+			block => block.blockType === 'function' && block.code.includes('param float value')
+		)!;
+		expect(readConnections()[0].slice(2, 4)).toEqual([
+			target.x + Math.round(target.width - state.viewport.vGrid * 1.5) - state.viewport.x,
+			target.y + Math.round(state.viewport.hGrid / 2) - state.viewport.y,
+		]);
+	});
+});
+
+it('keeps function and entry wires on their corresponding binding rows', async () => {
+	const { state, readConnections } = await setup(`8f4e/v1
+signature tick
+signatureEnd
+signature transform
+param float value
+signatureEnd float
+function double
+; @pos 60 2
+param float value
+push value
+mul 2.0
+functionEnd float
+entry main
+group counter
+; @pos 60 14
+expose tick entry advance
+entry advance
+module value
+int count
+moduleEnd
+entryEnd
+groupEnd
+module scheduler
+; @pos 3 9
+fn& tick advance counter:tick
+fn& transform shape double
+call advance
+call shape 0.5
+drop
+moduleEnd
+entryEnd`);
+	const scheduler = state.project.activeLevel.blocks.find(block => block.name === 'scheduler')!;
+	const counter = state.project.activeLevel.blocks.find(block => block.name === 'counter')!;
+	const fn = state.project.activeLevel.blocks.find(block => block.name === 'double')!;
+	const edges = readConnections();
+	expect(edges).toHaveLength(2);
+	const halfRow = state.viewport.hGrid / 2;
+	expect(edges[0][1]).toBe(scheduler.y + 2 * state.viewport.hGrid + halfRow - state.viewport.y);
+	expect(edges[0][3]).toBe(counter.y + 2 * state.viewport.hGrid + halfRow - state.viewport.y);
+	expect(edges[1][3]).toBe(fn.y + halfRow - state.viewport.y);
+});

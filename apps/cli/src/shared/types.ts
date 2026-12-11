@@ -6,6 +6,7 @@ import type {
 	MemoryDefaults,
 	MemoryLayoutPlan,
 	MemoryPointerMetadataMap,
+	ProjectEntryExposuresByGroupPath,
 	ProjectIncludeResolver,
 	ProjectMemoryExposuresByGroupPath,
 	WasmMemoryImportLimits,
@@ -26,6 +27,7 @@ export interface CompileProjectResult extends RuntimeMemoryInfo {
 	memoryDefaultsByModuleId: Record<string, MemoryDefaults>;
 	pointerMetadataByModuleId: Record<string, MemoryPointerMetadataMap>;
 	projectMemoryExposuresByGroupPath: ProjectMemoryExposuresByGroupPath;
+	projectEntryExposuresByGroupPath: ProjectEntryExposuresByGroupPath;
 	compiledFunctions?: CompiledFunctionLookup;
 	compiledWasm: string;
 }

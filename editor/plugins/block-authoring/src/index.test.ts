@@ -40,6 +40,7 @@ function setup(installed = true) {
 it.each([
 	['module', 'New Module', 'module quark', 'moduleEnd'],
 	['function', 'New Function', 'function quark', 'functionEnd'],
+	['signature', 'New Signature', 'signature quark', 'signatureEnd'],
 	['note', 'New Note', 'note', 'noteEnd'],
 ] as const)('inserts a %s template at the menu coordinates', async (blockType, title, header, end) => {
 	const test = setup();

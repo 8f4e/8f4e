@@ -22,6 +22,14 @@ Group names form canonical encoded paths. The root project keeps unqualified sym
 identities such as `audio/counter` and `audio/voices/counter`; these identities flow unchanged into compiler result maps.
 Module-name segments use the language-spec character set `[A-Za-z_][A-Za-z0-9_-]*` and remain unencoded.
 
+Named signatures remain scoped compiler metadata. Explicit `pass` declarations forward signature names alongside
+function and constant namespaces. Entry exposures resolve to the selected group instance's dispatcher; forwarding
+requires an exposure at every boundary. Module-local `fn&` declarations retain their names, and bound calls take precedence over passed function names. Target syntax remains structured through qualification and pass
+rewriting: composition resolves symbol names or child/public-entry pairs without reinterpreting source strings.
+Sub-program registration validates function and named-signature limits with one semantic validator and checks each
+binding target's concrete signature. Bindings do not add synthetic functions to the global registry. Semantic reference resolution checks binding-name
+collisions against planned memory, fixed references, constants, and locals before stack analysis and direct-call lowering.
+
 This package is internal to `@8f4e/compiler` and is not a second project object model or a public compilation API.
 
 Exposure declarations already carry their zero-based row in the owning group's source. Composition retains that

@@ -27,3 +27,6 @@ batch. The generator does not prerender connector icons.
 - `npx nx run @8f4e/editor-plugin-connectors:test`
 - `npx nx run @8f4e/editor-plugin-connectors:typecheck`
 - `npx nx run @8f4e/editor-plugin-connectors:test:screenshot`
+
+Callable dependencies declared with `fn&` and exposed group entries use `[>]` connectors. Their geometry comes from
+accepted callable metadata and source rows, without allocating or reading memory for the connection.

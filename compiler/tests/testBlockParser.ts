@@ -11,6 +11,7 @@ function freezeSyntax(value: unknown): void {
 function authoredSourceBlocks(project: ProjectObjectModel): readonly (readonly string[])[] {
 	return [
 		...project.constants.map(block => block.code),
+		...project.signatures.map(block => block.code),
 		...project.functions.map(block => block.code),
 		...project.execution.flatMap(block => (block.type === 'group' ? authoredSourceBlocks(block) : [block.code])),
 	];

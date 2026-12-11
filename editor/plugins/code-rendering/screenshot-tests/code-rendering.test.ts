@@ -42,6 +42,7 @@ test('renders code, notes, tabs, folds, and contributed gaps', async () => {
 					entry: 'main',
 					name: 'fixture',
 					code: ['group fixture', 'groupEnd'],
+					entryExposures: [],
 					exposures: [],
 					execution: [
 						{

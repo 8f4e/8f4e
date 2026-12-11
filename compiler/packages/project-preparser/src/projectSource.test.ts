@@ -78,6 +78,31 @@ it('reports unclosed notes rather than interpreting their embedded block markers
 	);
 });
 
+it.each([
+	['expose tick entry first', 'expose tick entry second'],
+	['expose tick entry first', 'expose tick &counter:value'],
+	['expose tick &counter:value', 'expose tick entry first'],
+])('rejects duplicate public names in flat group declarations: %j', (...declarations) => {
+	expect(() => validateProjectCodeBlock(['group voice', ...declarations, 'groupEnd'])).toThrow(
+		'duplicate exposure "tick"'
+	);
+});
+
+it('keeps malformed entry exposure diagnostics relative to their model-owned group', () => {
+	expect(() =>
+		validateProjectCodeBlock(['group voice', 'expose tick entry advance extra', 'groupEnd'], {
+			diagnosticSource: { kind: 'block', projectBlockId: 7, projectGroupPath: 'outer' },
+		})
+	).toThrowError(
+		expect.objectContaining({
+			diagnostic: expect.objectContaining({
+				instruction: 'expose',
+				location: { kind: 'block', projectBlockId: 7, projectGroupPath: 'outer', lineNumber: 1 },
+			}),
+		})
+	);
+});
+
 it('attaches block-relative source locations to structural diagnostics', () => {
 	let error: unknown;
 	try {

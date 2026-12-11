@@ -8,6 +8,7 @@ function createInput(modules: Array<{ code: string[] }>): ProjectObjectModel {
 		entries: ['main'],
 		execution: [...modules.map((module, id) => ({ ...module, type: 'module' as const, id, entry: 'main' }))],
 		constants: [],
+		signatures: [],
 		functions: [],
 		includes: [],
 		notes: [],

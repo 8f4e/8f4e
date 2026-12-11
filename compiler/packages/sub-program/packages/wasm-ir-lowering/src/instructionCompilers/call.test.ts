@@ -11,6 +11,7 @@ function createCallLine(): SemanticCallLine {
 		diagnosticSource: { kind: 'document' },
 		lineNumber: 1,
 		instruction: 'call',
+		callTarget: { kind: 'overload', arity: 1 },
 		arguments: [{ type: ArgumentType.IDENTIFIER, value: 'convert', referenceKind: 'plain', scope: 'local' }],
 	};
 }

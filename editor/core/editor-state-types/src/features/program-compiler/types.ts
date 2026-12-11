@@ -21,5 +21,6 @@ export interface Compiler {
 		| 'memoryPlan'
 		| 'memoryDefaultsByModuleId'
 		| 'projectMemoryExposuresByGroupPath'
+		| 'projectEntryExposuresByGroupPath'
 	>;
 }

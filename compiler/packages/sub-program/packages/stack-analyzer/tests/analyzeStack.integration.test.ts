@@ -115,6 +115,7 @@ describe('analyzeStack integration', () => {
 							diagnosticSource: { kind: 'document' },
 							lineNumber: 7,
 							instruction: 'call',
+							callTarget: { kind: 'overload', arity: 1 },
 							arguments: [{ type: 'identifier', value: 'increment', referenceKind: 'plain', scope: 'local' }],
 						},
 						{ diagnosticSource: { kind: 'document' }, lineNumber: 8, instruction: 'drop', arguments: [] },

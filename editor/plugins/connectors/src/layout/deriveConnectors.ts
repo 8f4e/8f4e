@@ -1,4 +1,4 @@
-import { displayRowToGridRow, getCompiledModuleForCodeBlock } from '@8f4e/editor-state';
+import { displayRowToGridRow, getCallablePorts, getCompiledModuleForCodeBlock } from '@8f4e/editor-state';
 import { getProjectGroupMemoryExposures } from '@8f4e/editor-state/memory';
 import type { EditorCodeBlock, State } from '@8f4e/editor-state-types';
 import type { PlannedMemoryDeclaration } from '@8f4e/language-spec';
@@ -12,6 +12,15 @@ export default function deriveConnectors(codeBlock: EditorCodeBlock, state: Stat
 
 	const width = state.viewport.vGrid * 3;
 	const height = state.viewport.hGrid;
+	const callable = getCallablePorts(codeBlock, state);
+	for (const port of callable.inputs)
+		widgets.inputs.push({ kind: 'callable', x: 0, y: displayRowToGridRow(port.lineNumber, codeBlock.gaps) * height });
+	for (const port of callable.outputs)
+		widgets.outputs.push({
+			kind: 'callable',
+			x: codeBlock.width - width,
+			y: displayRowToGridRow(port.lineNumber, codeBlock.gaps) * height,
+		});
 	const isProjectGroup = codeBlock.childLevel !== undefined;
 	const addConnector = (memory: PlannedMemoryDeclaration, row: number) => {
 		if (memory.pointerDepth > 0 && memory.numberOfElements === 0) return;

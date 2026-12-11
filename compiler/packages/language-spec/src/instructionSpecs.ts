@@ -29,7 +29,7 @@ export type SourceArgumentShapeRule =
 	| 'pushValue';
 
 /** Top-level source block kinds that own independently parsed compiler ASTs. */
-export type SourceBlockPlacement = 'module' | 'function' | 'constants';
+export type SourceBlockPlacement = 'module' | 'function' | 'constants' | 'signature';
 
 /** Source block kinds that compile into executable compiler units. */
 export type SourceBlockCompilationMode = 'module' | 'function' | null;
@@ -563,6 +563,36 @@ export const instructionSpecs = {
 		docs: { shortDescription: 'Exits the enclosing module when the condition is non-zero.' },
 		stack: stack({ inputs: ['int'], outputs: [] }),
 	},
+	'fn&': {
+		codegen: false,
+		sourceArguments: {
+			minArguments: 3,
+			maxArguments: 3,
+			argumentTypes: ['moduleName', 'moduleName', 'identifier'],
+		},
+		placement: modulePlacement,
+		docs: { shortDescription: 'Permanently binds a callable dependency with a named signature.' },
+	},
+	signature: {
+		codegen: false,
+		sourceArguments: { minArguments: 1, maxArguments: 1, argumentTypes: 'moduleName' },
+		placement: {
+			block: {
+				kind: 'signature',
+				role: 'start',
+				parents: [],
+				nestable: false,
+				sourceBlock: { compilesToModule: false, compilationMode: null },
+			},
+		},
+		docs: { shortDescription: 'Declares a named callable signature without a body.' },
+	},
+	signatureEnd: {
+		codegen: false,
+		sourceArguments: { argumentTypes: 'functionTypeIdentifier' },
+		placement: { sourceBlocks: ['signature'], block: { kind: 'signature', role: 'end' } },
+		docs: { shortDescription: 'Ends a signature and declares its return types.' },
+	},
 	function: {
 		codegen: false,
 		sourceArguments: { minArguments: 1, maxArguments: 1, argumentTypes: 'identifier' },
@@ -923,7 +953,7 @@ export const instructionSpecs = {
 			maxArguments: 2,
 			argumentTypes: ['functionTypeIdentifier', 'identifier'],
 		},
-		placement: functionPlacement,
+		placement: { sourceBlocks: ['function', 'signature'] },
 		functionDeclaration: { preBody: true, importedFunction: true },
 		docs: { shortDescription: 'Declares a parameter for the current function.' },
 		stack: stack({ inputs: [], outputs: [] }),

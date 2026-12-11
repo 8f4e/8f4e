@@ -256,6 +256,10 @@ exports[`resolveSemanticReferences integration > resolves sub-program-level sema
                 "value": "increment",
               },
             ],
+            "callTarget": {
+              "arity": 1,
+              "kind": "overload",
+            },
             "diagnosticSource": {
               "kind": "document",
             },

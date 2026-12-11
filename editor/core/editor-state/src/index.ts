@@ -1,4 +1,5 @@
 export { formatKnownStackValue } from './compiler-metadata/formatKnownStackValue';
+export { type CallablePort, getCallablePorts } from './compiler-metadata/getCallablePorts';
 export { default as getCodeBlockModuleId } from './compiler-metadata/getCodeBlockModuleId';
 export { getCompiledFunctionForCodeBlock } from './compiler-metadata/getCompiledFunctionForCodeBlock';
 export { getCompiledModuleForCodeBlock } from './compiler-metadata/getCompiledModuleForCodeBlock';

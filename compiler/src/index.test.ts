@@ -29,6 +29,7 @@ function compile(fixture: ProjectFixture, options: CompileOptions) {
 				modules.map(module => ({ ...toBlock(module), type: 'module' as const, entry }))
 			),
 		],
+		signatures: [],
 		functions: fixture.functions.map(toBlock),
 		constants: fixture.constants.map(toBlock),
 		includes: [],
