@@ -22,9 +22,9 @@ export const sCurveWiresPlugin: EditorPlugin = {
 					);
 				};
 				return {
-					draw: ({ state, memoryViews, blockPositions }) => {
+					draw: frame => {
 						drawer.reset();
-						if (state.dialogStack.length === 0) connections.visit(blockPositions, memoryViews.int32, drawConnection);
+						if (frame.state.dialogStack.length === 0) connections.visit(frame, drawConnection);
 						drawer.flush();
 					},
 					loadPalette: nextPalette => {

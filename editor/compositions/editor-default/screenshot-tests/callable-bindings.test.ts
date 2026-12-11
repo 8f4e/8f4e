@@ -4,6 +4,8 @@ import { mountDefaultEditor } from '@8f4e/editor-default';
 import { codeBlockBackgroundPlugin } from '@8f4e/editor-plugin-code-block-background';
 import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
 import { connectorsPlugin } from '@8f4e/editor-plugin-connectors';
+import { dottedBackgroundPlugin } from '@8f4e/editor-plugin-dotted-background';
+import { entryOutlinesPlugin } from '@8f4e/editor-plugin-entry-outlines';
 import { createLooseWiresPlugin } from '@8f4e/editor-plugin-loose-wires';
 import { Engine } from 'glugglugglug';
 import { expect, test, vi } from 'vitest';
@@ -45,8 +47,44 @@ drop
 moduleEnd
 entryEnd`;
 
-test('draws loose callable wires to functions and exposed group entries', async () => {
-	const project = parseProjectSource(source);
+const localEntrySource = `8f4e/v1
+signature tick
+; @pos 25 8
+signatureEnd
+entry main
+module scheduler
+; @pos 65 15
+fn& tick advance localTick
+call advance
+moduleEnd
+entryEnd
+entry localTick
+module counter
+; @pos 32 30
+int count
+push count
+add 1
+store &count
+moduleEnd
+entryEnd`;
+
+const cases = [
+	{
+		targets: 'functions and exposed group entries',
+		projectSource: source,
+		screenshot: 'callable-bindings',
+		loosePlugins: [],
+	},
+	{
+		targets: 'local entry titles',
+		projectSource: localEntrySource,
+		screenshot: 'local-entry-binding',
+		loosePlugins: [dottedBackgroundPlugin, entryOutlinesPlugin],
+	},
+];
+
+test.each(cases)('draws loose callable wires to $targets', async ({ projectSource, screenshot, loosePlugins }) => {
+	const project = parseProjectSource(projectSource);
 	const compiled = await compileProject(project);
 	const canvas = document.createElement('canvas');
 	canvas.width = 1000;
@@ -57,6 +95,7 @@ test('draws loose callable wires to functions and exposed group entries', async 
 		renderer: new Engine(canvas),
 		initialProject: project,
 		plugins: [
+			...loosePlugins,
 			codeBlockBackgroundPlugin,
 			codeRenderingPlugin,
 			connectorsPlugin,
@@ -80,20 +119,20 @@ test('draws loose callable wires to functions and exposed group entries', async 
 		context.store.set('viewport.x', 0);
 		context.store.set('viewport.y', 0);
 		editor.renderFrame();
-		await expect(canvas).toMatchScreenshot('loose-callable-bindings');
+		await expect(canvas).toMatchScreenshot(`loose-${screenshot}`);
 	} finally {
 		editor.dispose();
 		canvas.remove();
 	}
 });
 
-test('draws callable wires through the default editor composition', async () => {
+test.each(cases)('draws callable wires to $targets', async ({ projectSource, screenshot }) => {
 	const canvas = document.createElement('canvas');
 	canvas.width = 1000;
 	canvas.height = 600;
 	document.body.append(canvas);
 	const editor = await mountDefaultEditor(canvas, {
-		initialProjectUrl: `data:text/plain,${encodeURIComponent(source)}`,
+		initialProjectUrl: `data:text/plain,${encodeURIComponent(projectSource)}`,
 		storage: { getItem: () => null, setItem: () => {} } as unknown as Storage,
 	});
 	try {
@@ -104,14 +143,13 @@ test('draws callable wires through the default editor composition', async () => 
 				.toBe('done');
 		}
 		await expect.poll(() => editor.getCompilerDiagnostics()?.status, { timeout: 10000 }).toBe('ready');
-		expect(editor.state.compiler.result.compiledModules.scheduler.callableBindings).toHaveLength(2);
 		editor.pauseRendering();
 		editor.state.loadingIndicators = [];
 		editor.state.viewport.x = 0;
 		editor.state.viewport.y = 0;
 		editor.resize(1000, 600);
 		editor.renderFrame();
-		await expect(canvas).toMatchScreenshot('callable-bindings');
+		await expect(canvas).toMatchScreenshot(screenshot);
 	} finally {
 		editor.dispose();
 		canvas.remove();

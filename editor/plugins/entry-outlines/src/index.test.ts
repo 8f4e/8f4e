@@ -71,6 +71,42 @@ it('reads current bounds and grid dimensions when drawing', () => {
 	test.dispose();
 });
 
+it('reserves space before the title when the compiler accepts a local callable binding', () => {
+	const test = setup();
+	const caller = createMockCodeBlock({ name: 'caller', blockType: 'module' });
+	test.store.set('project.activeLevel.blocks', [caller]);
+	const previousResult = test.state.compiler.result;
+	const { result } = createMockState({
+		compiler: {
+			result: {
+				compiledModules: {
+					caller: {
+						ast: { projectBlockId: caller.creationIndex },
+						callableBindings: [{ connectionId: 'audio__void' }],
+					},
+				},
+			},
+		},
+	}).compiler;
+	test.store.set('compiler.result', result);
+	test.render();
+	expect(test.draw.drawFill).toHaveBeenCalledWith(24, 64, PALETTE_INDICES.surfaceOverlay, 24, 16);
+	expect(test.draw.drawGlyphs.mock.calls).toEqual([
+		[24, 64, textToGlyphIds('[>]'), PALETTE_INDICES.secondaryBase],
+		[56, 64, textToGlyphIds('audio'), PALETTE_INDICES.inkStrong],
+	]);
+
+	test.store.set('compiler.result', previousResult);
+	test.render();
+	expect(test.draw.drawGlyphs).toHaveBeenCalledExactlyOnceWith(
+		24,
+		64,
+		textToGlyphIds('audio'),
+		PALETTE_INDICES.inkStrong
+	);
+	test.dispose();
+});
+
 it('highlights the selected block entry with the wire highlight color and a one-pixel border', () => {
 	const test = setup();
 	test.store.set('project.activeLevel.selectedBlock', createMockCodeBlock({ entry: 'audio' }));

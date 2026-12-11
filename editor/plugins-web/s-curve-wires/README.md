@@ -3,7 +3,8 @@
 Install `sCurveWiresPlugin` from `@8f4e/editor-plugin-s-curve-wires` to render pixelated S-shaped connections. It
 resolves its own connections from compiler metadata and live memory, independently of connector presentation.
 Endpoints follow the blocks' rendered positions, including offscreen blocks.
-Dashed callable wires connect to function headers and exposed group entry rows by their compiler identities.
+Dashed callable wires use compiler identities to connect bindings to function headers, exposed group entry rows, and
+local entry titles.
 Memory wires are solid.
 
 The drawer batches one GPU instance per wire by segment budget. Its vertex shader interpolates between the endpoints

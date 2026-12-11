@@ -6,6 +6,9 @@ borders. Bounds updates prepare the geometry and label glyphs used for drawing. 
 entry border color from `strokeBase` to `strokeStrong`, matching highlighted wires. Selection is read from the active
 project level on every frame, including nested groups.
 
+When a module in the active level has a compiler-resolved `fn&` binding to a local entry, the entry's outline draws a
+`[>]` connector before its label.
+
 Editor-state owns entry membership, padded bounds, updates, and insertion hit testing. Creating a module inside
 an entry assigns it to that entry; outside all bounds core allocates a fresh entry. Those semantics work without
 this drawing plugin.

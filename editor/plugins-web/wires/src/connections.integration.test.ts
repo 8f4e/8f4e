@@ -5,7 +5,7 @@ import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
 import { applyCodeBlockSourceEdits, deleteCodeBlocks, setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { EditorCodeBlock } from '@8f4e/editor-state-types';
-import type { FrameBlockPositions } from '@8f4e/web-ui';
+import type { FrameContext } from '@8f4e/web-ui';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createFrameBlockPositionsFixture } from './__tests__/blockPositionsFixture';
 import { createWireConnections, type WireConnectionVisitor } from './connections';
@@ -39,9 +39,12 @@ async function setup(text = source, gridReady = true) {
 	cleanups.push(connections.dispose);
 	events.dispatch('loadProject', { project });
 	publishCompileResult(compiled, state.compilerInputRevision);
-	const readConnections = (blockPositions: FrameBlockPositions = createFrameBlockPositionsFixture(state)) => {
+	const readConnections = ({
+		viewport = state.viewport,
+		blockPositions = createFrameBlockPositionsFixture(state, viewport),
+	}: Partial<Pick<FrameContext, 'viewport' | 'blockPositions'>> = {}) => {
 		const endpoints: Array<Parameters<WireConnectionVisitor>> = [];
-		connections.visit(blockPositions, memoryViews.int32, (...endpoint) => endpoints.push(endpoint));
+		connections.visit({ state, viewport, memoryViews, blockPositions }, (...endpoint) => endpoints.push(endpoint));
 		return endpoints;
 	};
 	return { store, state, events, memoryViews, readConnections, publishCompileResult };
@@ -106,7 +109,9 @@ describe('wire connections', () => {
 				: { ...block, x: block.x - 35, y: block.y - 70 }
 		);
 		expect(
-			readConnections({ ordered: blocks, byCodeBlock: new Map(blocks.map(block => [block.codeBlock, block])) })
+			readConnections({
+				blockPositions: { ordered: blocks, byCodeBlock: new Map(blocks.map(block => [block.codeBlock, block])) },
+			})
 		).toEqual([[original[0] + 12, original[1] + 20, original[2] - 35, original[3] - 70, original[4], original[5]]]);
 		expect(sourceBlock.x).toBe(-10000);
 		expect(readConnections()).toEqual([original]);
@@ -349,6 +354,51 @@ entryEnd`);
 });
 
 describe('callable connections', () => {
+	it('anchors a nested local entry wire to its title in the presented viewport', async () => {
+		const { state, events, readConnections } = await setup(`8f4e/v1
+signature pulse
+signatureEnd
+entry main
+group voice
+pass pulse
+entry main
+module scheduler
+; @pos 2 12
+fn& pulse emit pulseEntry
+call emit
+moduleEnd
+entryEnd
+entry pulseEntry
+module counter
+; @pos 60 2
+int count
+moduleEnd
+entryEnd
+groupEnd
+entryEnd`);
+		const group = state.project.activeLevel.blocks.find(block => block.name === 'voice')!;
+		expect(readConnections()).toEqual([]);
+		events.dispatch('openProjectGroup', { codeBlock: group });
+		const level = state.project.activeLevel;
+		const scheduler = level.blocks.find(block => block.name === 'scheduler')!;
+		const target = level.blocks.find(block => block.name === 'counter')!;
+		const title = state.project.entryBounds.find(bounds => bounds.entryName === 'pulseEntry')!;
+		const viewport = { ...state.viewport, x: state.viewport.x + 17, y: state.viewport.y - 9 };
+		const { x, y, vGrid, hGrid } = viewport;
+		const coordinates = [
+			scheduler.x + Math.round(1.5 * vGrid) - x,
+			scheduler.y + Math.round(2.5 * hGrid) - y,
+			title.x + Math.round(2.5 * vGrid) - x,
+			title.y + Math.round(0.5 * hGrid) - y,
+		];
+		level.selectedBlock = undefined;
+		expect(readConnections({ viewport })).toEqual([[...coordinates, false, true]]);
+		level.selectedBlock = target;
+		expect(readConnections({ viewport })).toEqual([[...coordinates, true, true]]);
+		events.dispatch('goToParentProjectGroup');
+		expect(readConnections()).toEqual([]);
+	});
+
 	it('connects each public alias to its declared entry port without reading memory', async () => {
 		const { state, memoryViews, readConnections } = await setup(`8f4e/v1
 signature tick
