@@ -12,7 +12,7 @@ describe('signature resolution', () => {
 			['add ; comment', 'add (T T -- T)'],
 			['drop', 'drop (T -- )'],
 			['branchIfTrue 1', 'branchIfTrue (int -- )'],
-			['load', 'load (ptr -- int)'],
+			['load', 'load (ptr -- int | ptr)'],
 			['store', 'store (T ptr -- )'],
 			['store &value', 'store (T -- )'],
 			['storeBytes 3', 'storeBytes (int int int ptr -- )'],
