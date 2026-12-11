@@ -5,6 +5,8 @@ import { resolveConfigSource, resolveConfigValue, serializeToProject } from '@8f
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { urlLoaderPlugin } from './index';
 
+const DIRECTORY = 'https://example.com/samples/';
+const CATALOG = `${DIRECTORY}index.json`;
 const URL = 'https://example.com/kick.pcm';
 const OTHER = 'https://example.com/snare.pcm';
 
@@ -77,6 +79,107 @@ it('provides read-only config with the original URL in serialized source and no 
 		`; @load data.kick ${URL}`,
 		'noteEnd',
 	]);
+});
+
+it('shares one catalog and loads just the file selected by the URL', async () => {
+	const network = deferredFetch();
+	const test = setup(note(`; @load data.kick ${DIRECTORY} browse`, `; @load data.snare ${DIRECTORY} browse`));
+	await network.wait(CATALOG);
+	expect(network.fetch).toHaveBeenCalledOnce();
+	expect(resolveConfigValue(test.state, '', 'data.kick')).toBeUndefined();
+	network.pending.get(CATALOG)!.resolve(Response.json({ files: [{ path: 'kick.pcm' }] }));
+
+	const selectedUrl = `${DIRECTORY}kick.pcm`;
+	test.edit(`; @load data.kick ${selectedUrl} browse`, `; @load data.snare ${DIRECTORY} browse`);
+	await network.wait(selectedUrl);
+	network.finish(selectedUrl, Uint8Array.of(7, 9));
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(7, 9)));
+	expect(network.fetch).toHaveBeenCalledTimes(2);
+	expect(resolveConfigValue(test.state, '', 'data.snare')).toBeUndefined();
+});
+
+it('switches catalog requests when entering and leaving a project group', async () => {
+	const network = deferredFetch();
+	const nestedCatalog = 'https://example.com/nested/index.json';
+	const test = setup(
+		`${note(`; @load data.root ${DIRECTORY} browse`)}
+entry main
+group nested
+${note('; @config load.baseUrl https://example.com/nested/', '; @load data.child ./ browse')}
+groupEnd
+entryEnd`
+	);
+	await network.wait(CATALOG);
+	const rootRequest = network.pending.get(CATALOG)!;
+	expect(network.fetch.mock.calls.map(([url]) => url)).toEqual([CATALOG]);
+
+	test.events.dispatch('openProjectGroup', {
+		codeBlock: test.state.project.activeLevel.blocks.find(block => block.name === 'nested')!,
+	});
+	await network.wait(nestedCatalog);
+	expect(rootRequest.signal.aborted).toBe(true);
+	const nestedRequest = network.pending.get(nestedCatalog)!;
+
+	test.events.dispatch('goToParentProjectGroup');
+	await vi.waitFor(() =>
+		expect(network.fetch.mock.calls.map(([url]) => url)).toEqual([CATALOG, nestedCatalog, CATALOG])
+	);
+	expect(nestedRequest.signal.aborted).toBe(true);
+	network.pending.get(CATALOG)!.resolve(Response.json({ files: [{ path: 'kick.pcm' }] }));
+	const block = test.state.project.activeLevel.blocks.find(block => block.name === 'assets')!;
+	await vi.waitFor(() => expect(block.gaps).toMatchObject([{ sourceLineIndex: 1, heightInRows: 2 }]));
+});
+
+it('requests only settled catalog URLs when a replacement changes the relative base', async () => {
+	const network = deferredFetch();
+	const previous = 'https://editor.example/editor/before/drums/index.json';
+	const replacement = 'https://editor.example/editor/after/drums/index.json';
+	const project = (base: string) => note(`; @config load.baseUrl ${base}`, '; @load data.kick drums/ browse');
+	const test = setup(project('./before/'));
+	await network.wait(previous);
+
+	test.load(project('./after/'));
+	await network.wait(replacement);
+	expect(network.pending.get(previous)?.signal.aborted).toBe(true);
+	expect(network.fetch.mock.calls.map(([url]) => url)).toEqual([previous, replacement]);
+	network.pending.get(replacement)!.resolve(Response.json({ files: [{ path: 'kick.pcm' }] }));
+	const block = test.state.project.activeLevel.blocks.find(block => block.name === 'assets')!;
+	await vi.waitFor(() => expect(block.gaps).toMatchObject([{ sourceLineIndex: 2, heightInRows: 2 }]));
+});
+
+it('opens a catalog only when the browse flag is present', async () => {
+	const network = deferredFetch();
+	const test = setup(note(`; @load data.root ${DIRECTORY}`, `; @load data.picker ${DIRECTORY} browse`));
+	await network.wait(DIRECTORY);
+	await network.wait(CATALOG);
+	network.finish(DIRECTORY, Uint8Array.of(42));
+	network.pending.get(CATALOG)!.resolve(Response.json({ files: [] }));
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.root')).toEqual(Uint8Array.of(42)));
+	expect(resolveConfigValue(test.state, '', 'data.picker')).toBeUndefined();
+});
+
+it('loads a saved file and reads the catalog in its own folder', async () => {
+	const network = deferredFetch();
+	const folder = `${DIRECTORY}drums/`;
+	const file = `${folder}kick.pcm`;
+	const index = `${folder}index.json`;
+	const test = setup(
+		note(
+			`; @config load.baseUrl ${DIRECTORY}`,
+			'; @load data.kick drums/kick.pcm browse',
+			`; @load data.other ${file} list`
+		)
+	);
+	await network.wait(index);
+	await network.wait(file);
+	network.pending.get(index)!.resolve(new Response(null, { status: 404 }));
+	network.finish(file, Uint8Array.of(42));
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(42)));
+	expect(network.fetch.mock.calls.map(([url]) => url).sort()).toEqual([index, file].sort());
+	expect(resolveConfigValue(test.state, '', 'data.other')).toBeUndefined();
+	expect(test.state.codeErrors['runtime-directives']).toContainEqual(
+		expect.objectContaining({ lineNumber: 3, message: expect.stringContaining('[browse]') })
+	);
 });
 
 it('shares a download across config paths and unopened project groups, with late schema registration', async () => {
@@ -168,7 +271,7 @@ it('reports failed or malformed loads without supplying a value', async () => {
 	const errors = test.state.codeErrors['runtime-directives'];
 	expect(errors).toEqual(
 		expect.arrayContaining([
-			expect.objectContaining({ lineNumber: 1, message: expect.stringContaining('requires exactly 2') }),
+			expect.objectContaining({ lineNumber: 1, message: expect.stringContaining('requires <path> <url>') }),
 			expect.objectContaining({ lineNumber: 2, message: expect.stringContaining('404') }),
 		])
 	);

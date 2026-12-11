@@ -9,6 +9,37 @@ The loader never encodes downloaded data as base64.
 ; @load bin.snare snare.pcm
 ```
 
+Add `browse` after an HTTP or HTTPS URL to show an inline file picker. A file URL loads the file and
+lists its containing directory. A directory URL ending in `/` starts the picker with no file selected.
+
+```txt
+; @load bin.kick https://example.com/samples/ browse
+```
+
+The picker reads `index.json` from the directory. Publish a `files` array with paths relative to that
+directory. Labels are optional and used for display. If the index returns HTTP 404 or 410, the picker
+shows an empty list. The picker spans the code area, with a scrollbar at the right edge of the block
+when the list overflows.
+
+```json
+{
+  "files": [
+    { "path": "drums/kick.pcm", "label": "Kick" },
+    { "path": "drums/snare.pcm" }
+  ]
+}
+```
+
+In edit mode, selecting a file replaces the URL in project source and keeps `browse`. The loader
+downloads the selected file and uses the `index.json` of its containing directory. The file loads
+even if its directory listing is unavailable.
+
+```txt
+; @load bin.kick https://example.com/samples/drums/kick.pcm browse
+```
+
+When publishing on a different origin, enable CORS on the listing and the files.
+
 The loader registers the optional, group-scoped `load.baseUrl` configuration path. The base is a directory
 whether or not its path ends in a slash. A relative base is resolved against the browser page's base URL.
 Without a configured base, relative loads use the browser page directly. Nested groups do not inherit a

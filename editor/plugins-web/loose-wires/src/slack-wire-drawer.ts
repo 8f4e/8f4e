@@ -6,7 +6,7 @@ const INSTANCE_FLOATS = 9;
 const STRIDE = INSTANCE_FLOATS * FLOAT_BYTES;
 type WireColor = readonly [number, number, number, number];
 
-/** Batches endpoints, width, dash style and color. The shader generates all slack wire geometry. */
+/** Batches endpoints, dash style and color. The shader generates all slack wire geometry. */
 export function createSlackWireDrawer(gl: WebGL2RenderingContext) {
 	const program = createProgram(gl, slackWireVertexShader, slackWireFragmentShader, 'slack wires');
 	let buffer: WebGLBuffer | undefined;
@@ -36,15 +36,7 @@ export function createSlackWireDrawer(gl: WebGL2RenderingContext) {
 			reset(): void {
 				used = 0;
 			},
-			drawWire(
-				x1: number,
-				y1: number,
-				x2: number,
-				y2: number,
-				thickness: 1 | 2,
-				color: WireColor,
-				dashed: boolean
-			): void {
+			drawWire(x1: number, y1: number, x2: number, y2: number, color: WireColor, dashed: boolean): void {
 				// Anchor the pattern to the same endpoint regardless of drawing direction.
 				if (dashed && (x1 > x2 || (x1 === x2 && y1 > y2))) {
 					[x1, x2] = [x2, x1];
@@ -59,7 +51,7 @@ export function createSlackWireDrawer(gl: WebGL2RenderingContext) {
 				instances[used++] = y1;
 				instances[used++] = x2;
 				instances[used++] = y2;
-				instances[used++] = dashed ? -thickness : thickness;
+				instances[used++] = dashed ? 1 : 0;
 				instances[used++] = color[0];
 				instances[used++] = color[1];
 				instances[used++] = color[2];

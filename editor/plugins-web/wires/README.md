@@ -18,10 +18,9 @@ Selecting a block highlights its directly connected incoming and outgoing wires.
 
 Wires follow a Bresenham staircase with one pixel per column for shallow angles or per row for steep angles.
 Memory wires are solid. Callable bindings to functions and exposed group entries are dashed.
-Unselected wires are one pixel thick. Highlighted wires expand to two pixels along the staircase's minor axis
-and retain their stroke pattern. Both endpoints snap to the nearest pixel. Reversing the endpoints preserves
-the same pixels. The comparison below enlarges pixels 3×, with the previous rectangle coverage on the left
-and Bresenham rendering on the right.
+Wires use a one-pixel stroke. Wires connected to the selected block use the highlighted stroke color.
+Both endpoints snap to the nearest pixel. Reversing the endpoints preserves the same pixels. The comparison below
+enlarges pixels 3×, with the previous rectangle coverage on the left and Bresenham rendering on the right.
 
 ![Wire rendering before and after Bresenham rasterization](images/bresenham-comparison.png)
 

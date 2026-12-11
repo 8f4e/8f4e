@@ -14,7 +14,7 @@ import { analyzeExitIfTrue, analyzeLoop } from './controlFlow';
 import { analyzeFunctionEnd, validateEarlyReturnPointerDepth } from './functionEnd';
 import { analyzeLocalSet } from './localSet';
 import { analyzeMapEnd } from './mapEnd';
-import { analyzeClampAddress, analyzeLoadFloat, analyzeStore } from './memory';
+import { analyzeClampAddress, analyzeLoad, analyzeLoadFloat, analyzeStore } from './memory';
 import { analyzeAbs } from './numeric/abs';
 import { analyzeAdd } from './numeric/add';
 import { analyzeAnd } from './numeric/and';
@@ -85,6 +85,8 @@ export function analyzeByInstruction(
 		case 'clampModuleAddress':
 		case 'clampGlobalAddress':
 			return analyzeClampAddress(line, context);
+		case 'load':
+			return analyzeLoad(context);
 		case 'loadFloat':
 			return analyzeLoadFloat(context);
 		case 'store':

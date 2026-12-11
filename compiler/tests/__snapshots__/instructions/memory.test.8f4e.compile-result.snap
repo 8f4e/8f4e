@@ -721,6 +721,22 @@
         {
           "arguments": [
             {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "zero",
+            },
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 0,
+            },
+          ],
+          "instruction": "int*",
+        },
+        {
+          "arguments": [
+            {
               "referenceKind": "intermodular-module-nth-reference",
               "scope": "intermodule",
               "targetMemoryIndex": 0,
@@ -738,9 +754,10 @@
         {
           "arguments": [
             {
-              "isInteger": true,
-              "type": "literal",
-              "value": 0,
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "zero",
             },
           ],
           "instruction": "assertEqual",
@@ -1560,14 +1577,30 @@
           "type": "int*",
         },
       ],
-      "memory": {},
+      "memory": {
+        "zero": {
+          "allocationUnitAddress": 17,
+          "allocationUnitCount": 1,
+          "byteAddress": 68,
+          "default": 0,
+          "elementWordSize": 4,
+          "hasExplicitDefault": true,
+          "id": 1,
+          "isInteger": true,
+          "isUnsigned": false,
+          "numberOfElements": 1,
+          "pointeeBaseType": "int",
+          "pointerDepth": 1,
+          "type": "int*",
+        },
+      },
     },
     "intSplitByteDeclarationAssertions": {
       "anonymousMemory": [
         {
-          "allocationUnitAddress": 19,
+          "allocationUnitAddress": 20,
           "allocationUnitCount": 1,
-          "byteAddress": 76,
+          "byteAddress": 80,
           "default": 2835283968,
           "elementWordSize": 4,
           "hasExplicitDefault": true,
@@ -1579,9 +1612,9 @@
           "type": "int",
         },
         {
-          "allocationUnitAddress": 23,
+          "allocationUnitAddress": 24,
           "allocationUnitCount": 1,
-          "byteAddress": 92,
+          "byteAddress": 96,
           "default": 541065216,
           "elementWordSize": 4,
           "hasExplicitDefault": true,
@@ -1593,9 +1626,9 @@
           "type": "int",
         },
         {
-          "allocationUnitAddress": 24,
+          "allocationUnitAddress": 25,
           "allocationUnitCount": 1,
-          "byteAddress": 96,
+          "byteAddress": 100,
           "default": 32,
           "elementWordSize": 4,
           "hasExplicitDefault": true,
@@ -1609,9 +1642,9 @@
       ],
       "memory": {
         "mixedBytes": {
-          "allocationUnitAddress": 25,
+          "allocationUnitAddress": 26,
           "allocationUnitCount": 1,
-          "byteAddress": 100,
+          "byteAddress": 104,
           "default": 2835283968,
           "elementWordSize": 4,
           "hasExplicitDefault": true,
@@ -1623,9 +1656,9 @@
           "type": "int",
         },
         "splitDecimal": {
-          "allocationUnitAddress": 20,
+          "allocationUnitAddress": 21,
           "allocationUnitCount": 1,
-          "byteAddress": 80,
+          "byteAddress": 84,
           "default": 541065216,
           "elementWordSize": 4,
           "hasExplicitDefault": true,
@@ -1637,9 +1670,9 @@
           "type": "int",
         },
         "splitDecimalFull": {
-          "allocationUnitAddress": 22,
+          "allocationUnitAddress": 23,
           "allocationUnitCount": 1,
-          "byteAddress": 88,
+          "byteAddress": 92,
           "default": 541065216,
           "elementWordSize": 4,
           "hasExplicitDefault": true,
@@ -1651,9 +1684,9 @@
           "type": "int",
         },
         "splitHex": {
-          "allocationUnitAddress": 17,
+          "allocationUnitAddress": 18,
           "allocationUnitCount": 1,
-          "byteAddress": 68,
+          "byteAddress": 72,
           "default": 2835283968,
           "elementWordSize": 4,
           "hasExplicitDefault": true,
@@ -1665,9 +1698,9 @@
           "type": "int",
         },
         "splitHexFull": {
-          "allocationUnitAddress": 18,
+          "allocationUnitAddress": 19,
           "allocationUnitCount": 1,
-          "byteAddress": 72,
+          "byteAddress": 76,
           "default": 2835283968,
           "elementWordSize": 4,
           "hasExplicitDefault": true,
@@ -1679,9 +1712,9 @@
           "type": "int",
         },
         "splitString": {
-          "allocationUnitAddress": 21,
+          "allocationUnitAddress": 22,
           "allocationUnitCount": 1,
-          "byteAddress": 84,
+          "byteAddress": 88,
           "default": 1094844416,
           "elementWordSize": 4,
           "hasExplicitDefault": true,
@@ -1697,9 +1730,9 @@
     "loadFloatAssertions": {
       "memory": {
         "firstInput": {
-          "allocationUnitAddress": 26,
+          "allocationUnitAddress": 27,
           "allocationUnitCount": 1,
-          "byteAddress": 104,
+          "byteAddress": 108,
           "default": 69.1,
           "elementWordSize": 4,
           "hasExplicitDefault": true,
@@ -1711,9 +1744,9 @@
           "type": "float",
         },
         "secondInput": {
-          "allocationUnitAddress": 27,
+          "allocationUnitAddress": 28,
           "allocationUnitCount": 1,
-          "byteAddress": 108,
+          "byteAddress": 112,
           "default": 0.1,
           "elementWordSize": 4,
           "hasExplicitDefault": true,
@@ -1725,9 +1758,9 @@
           "type": "float",
         },
         "thirdInput": {
-          "allocationUnitAddress": 28,
+          "allocationUnitAddress": 29,
           "allocationUnitCount": 1,
-          "byteAddress": 112,
+          "byteAddress": 116,
           "default": -420.1,
           "elementWordSize": 4,
           "hasExplicitDefault": true,
@@ -1751,7 +1784,7 @@
       "intSplitByteDeclarationAssertions",
       "loadFloatAssertions",
     ],
-    "requiredMemoryBytes": 116,
+    "requiredMemoryBytes": 120,
     "wasmExports": [
       "initDefaults",
       "main",

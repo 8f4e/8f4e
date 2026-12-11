@@ -16,6 +16,7 @@ export default function registerGroupNavigation(store: StateManager<State>, even
 		if (project === current) return;
 		rememberCurrentProjectViewport(state);
 		store.set('project.activeLevel', project);
+		events.dispatch('projectLevelNavigated', { level: project });
 		placeCurrentProjectViewport(state, events);
 	}
 

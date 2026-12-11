@@ -17,7 +17,6 @@ export const sCurveWiresPlugin: EditorPlugin = {
 						inputY,
 						outputX,
 						outputY,
-						highlighted ? 2 : 1,
 						highlighted ? colors.strokeStrong : colors.strokeBase,
 						callable
 					);

@@ -48,7 +48,6 @@ export function createLooseWiresPlugin({ defaultSlack = DEFAULT_SLACK }: LooseWi
 							inputY,
 							outputX,
 							outputY,
-							highlighted ? 2 : 1,
 							highlighted ? colors.strokeStrong : colors.strokeBase,
 							callable
 						);

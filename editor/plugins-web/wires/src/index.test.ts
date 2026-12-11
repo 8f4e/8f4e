@@ -64,7 +64,7 @@ describe('wires plugin', () => {
 			expect(gl.drawArraysInstanced).toHaveBeenCalledOnce();
 			const bytes = gl.bufferSubData.mock.calls.at(-1)![2] as Uint8Array;
 			const stroke = selection ? palette.rgba.strokeStrong : palette.rgba.strokeBase;
-			expect(new DataView(bytes.buffer, bytes.byteOffset).getFloat32(16, true)).toBe(selection ? 2 : 1);
+			expect(new DataView(bytes.buffer, bytes.byteOffset).getFloat32(LINE_INSTANCE_LAYOUT.dashed, true)).toBe(0);
 			expect([...bytes.slice(20, 24)]).toEqual(stroke.map(component => Math.round(component * 255)));
 		}
 	});
@@ -100,16 +100,25 @@ call shape 0.5
 drop
 moduleEnd
 entryEnd`);
+		const palette = resolvePalette({});
 		const level = state.project.activeLevel;
-		for (const thickness of [1, 2]) {
-			level.selectedBlock = thickness === 2 ? level.blocks.find(block => block.name === 'sink') : undefined;
+		const sink = level.blocks.find(block => block.name === 'sink');
+		for (const selected of [false, true]) {
+			level.selectedBlock = selected ? sink : undefined;
 			render();
 			expect(gl.drawArraysInstanced).toHaveBeenCalledOnce();
 			expect(gl.drawArraysInstanced.mock.calls[0][3]).toBe(2);
 			const bytes = gl.bufferSubData.mock.calls.at(-1)![2] as Uint8Array;
 			const view = new DataView(bytes.buffer, bytes.byteOffset);
-			expect(view.getFloat32(LINE_INSTANCE_LAYOUT.thickness, true)).toBe(thickness);
-			expect(view.getFloat32(LINE_INSTANCE_BYTE_STRIDE + LINE_INSTANCE_LAYOUT.thickness, true)).toBe(-thickness);
+			expect(view.getFloat32(LINE_INSTANCE_LAYOUT.dashed, true)).toBe(0);
+			expect(view.getFloat32(LINE_INSTANCE_BYTE_STRIDE + LINE_INSTANCE_LAYOUT.dashed, true)).toBe(1);
+			const stroke = selected ? palette.rgba.strokeStrong : palette.rgba.strokeBase;
+			const expectedColor = stroke.map(component => Math.round(component * 255));
+			for (const offset of [0, LINE_INSTANCE_BYTE_STRIDE]) {
+				expect([...bytes.slice(offset + LINE_INSTANCE_LAYOUT.color, offset + LINE_INSTANCE_BYTE_STRIDE)]).toEqual(
+					expectedColor
+				);
+			}
 		}
 	});
 

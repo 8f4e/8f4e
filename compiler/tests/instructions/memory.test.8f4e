@@ -167,8 +167,9 @@ module intPointerDeclarationsCompile
 ; Anonymous pointer declarations
 ; default to address zero.
 int*
+int* zero 0
 push &this:0
 load
-assertEqual 0
+assertEqual zero
 moduleEnd
 entryEnd

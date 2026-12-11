@@ -1,0 +1,17 @@
+{
+  "code": 68,
+  "domain": "semantic",
+  "instruction": "call",
+  "kind": "source",
+  "location": {
+    "kind": "block",
+    "lineNumber": 5,
+    "projectBlockId": 8,
+    "projectGroupPath": "",
+  },
+  "message": "No matching function overload: acceptUnsignedSample. Calls must exactly match one parameter signature. (68)
+Inferred call: acceptUnsignedSample(int16*)
+Available overloads:
+- acceptUnsignedSample(int16u*)",
+  "symbol": "caller",
+}

@@ -35,7 +35,7 @@ interface LoadInstructionOptions<TLoadVariant extends MemoryLoadVariant, TResult
 	resultType: TResultType;
 	shortDescription: string;
 	output: StackValueLabel;
-	effect: StackMutationSpec;
+	effect?: StackMutationSpec;
 }
 
 /**

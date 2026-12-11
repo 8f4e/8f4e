@@ -134,6 +134,7 @@ export type StackValueLabel =
 	| 'float'
 	| 'float64'
 	| 'int'
+	| 'int | ptr'
 	| 'never'
 	| 'ptr'
 	| 'returns...';
@@ -681,9 +682,8 @@ export const instructionSpecs = {
 		loadVariant: 'i32',
 		accessByteWidth: WORD_MEMORY_ACCESS_WIDTH,
 		resultType: 'int',
-		shortDescription: 'Loads a 32-bit integer value from memory.',
-		output: 'int',
-		effect: stackMutation(1, [{ kind: 'int', isNonZero: false }]),
+		shortDescription: 'Loads four bytes as an integer or preserves the type of a pointer read from a typed slot.',
+		output: 'int | ptr',
 	}),
 	load8u: loadInstruction(loadSpec, {
 		loadVariant: 'i32_8u',

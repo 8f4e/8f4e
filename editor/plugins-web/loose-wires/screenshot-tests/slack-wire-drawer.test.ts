@@ -22,14 +22,14 @@ describe('pixelated slack wire shader', () => {
 		y1: number,
 		x2: number,
 		y2: number,
-		{ slack = 0.25, dashed = false, thickness = 1 }: { slack?: number; dashed?: boolean; thickness?: 1 | 2 } = {}
+		{ slack = 0.25, dashed = false }: { slack?: number; dashed?: boolean } = {}
 	) {
 		const gl = engine.gl;
 		const draw = vi.spyOn(gl, 'drawArraysInstanced');
 		try {
 			engine.renderFrame(() => {
 				drawer.reset();
-				drawer.drawWire(x1, y1, x2, y2, thickness, [1, 1, 1, 0.5], dashed);
+				drawer.drawWire(x1, y1, x2, y2, [1, 1, 1, 0.5], dashed);
 				drawer.flush(slack);
 			});
 			// The GPU receives a single instance even when the wire curves.
@@ -82,11 +82,11 @@ describe('pixelated slack wire shader', () => {
 		expect(alphaAt(32, 27)).toBe(0);
 	});
 
-	test('uses the same six-pixel dashes and four-pixel gaps across the highlighted width', () => {
-		const alphaAt = render(4, 8, 28, 8, { slack: 0, dashed: true, thickness: 2 });
+	test('draws one-pixel strokes with six-pixel dashes and four-pixel gaps', () => {
+		const alphaAt = render(4, 8, 28, 8, { slack: 0, dashed: true });
 		for (let x = 4; x <= 28; x++) {
 			const alpha = (x - 4) % 10 < 6 ? 128 : 0;
-			expect(alphaAt(x, 7)).toBe(alpha);
+			expect(alphaAt(x, 7)).toBe(0);
 			expect(alphaAt(x, 8)).toBe(alpha);
 			expect(alphaAt(x, 9)).toBe(0);
 		}

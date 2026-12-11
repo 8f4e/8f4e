@@ -1,11 +1,10 @@
 # Entry outlines
 
 `entryOutlinesPlugin` draws borders and labels for `state.project.entryBounds` below code blocks through
-`registerCanvasBackgroundDrawer`. It translates world coordinates into the rendered viewport and owns border
-thickness, label offsets, and palette selection. Bounds updates prepare the geometry and label glyphs used for drawing.
-Selecting a code block highlights its entry border with `strokeStrong` and a two-pixel stroke, matching highlighted
-wires. Other entry borders use `strokeBase` and a one-pixel stroke. Selection is read from the active project level
-on every frame, including nested groups.
+`registerCanvasBackgroundDrawer`. It translates world coordinates into the rendered viewport and draws one-pixel
+borders. Bounds updates prepare the geometry and label glyphs used for drawing. Selecting a code block changes its
+entry border color from `strokeBase` to `strokeStrong`, matching highlighted wires. Selection is read from the active
+project level on every frame, including nested groups.
 
 Editor-state owns entry membership, padded bounds, updates, and insertion hit testing. Creating a module inside
 an entry assigns it to that entry; outside all bounds core allocates a fresh entry. Those semantics work without
