@@ -17,6 +17,7 @@ export const slackWireVertexShader = `#version 300 es
 	flat out int v_thickness;
 	flat out int v_xMajor;
 	flat out int v_skipEndpoint;
+	flat out vec2 v_dashDistances;
 
 	const vec2 CORNERS[6] = vec2[](
 		vec2(0.0, -0.5), vec2(0.0, 0.5), vec2(1.0, -0.5),
@@ -25,6 +26,19 @@ export const slackWireVertexShader = `#version 300 es
 
 	vec2 sampleWire(float t, float sag) {
 		return mix(a_endpoints.xy, a_endpoints.zw, t) + vec2(0.0, 4.0 * sag * t * (1.0 - t));
+	}
+
+	float wireSpeed(vec2 delta, float sag, float t) {
+		return length(delta + vec2(0.0, 4.0 * sag * (1.0 - 2.0 * t)));
+	}
+
+	float wireDistance(vec2 delta, float sag, float t) {
+		// Three-point Gauss–Legendre integration of the parabola's speed on [0, t].
+		return t * (
+			5.0 * wireSpeed(delta, sag, t * 0.1127017) +
+			8.0 * wireSpeed(delta, sag, t * 0.5) +
+			5.0 * wireSpeed(delta, sag, t * 0.8872983)
+		) / 18.0;
 	}
 
 	void main() {
@@ -36,8 +50,18 @@ export const slackWireVertexShader = `#version 300 es
 			return;
 		}
 
-		vec2 start = floor(sampleWire(float(segment) / float(segments), sag) + 0.5);
-		vec2 end = floor(sampleWire(float(segment + 1) / float(segments), sag) + 0.5);
+		float startT = float(segment) / float(segments);
+		float endT = float(segment + 1) / float(segments);
+		vec2 start = floor(sampleWire(startT, sag) + 0.5);
+		vec2 end = floor(sampleWire(endT, sag) + 0.5);
+		// The phase follows the entire curve, including where the sag changes direction.
+		vec2 dashDistances = vec2(-1.0);
+		if (a_thickness < 0.0) {
+			vec2 wireDelta = a_endpoints.zw - a_endpoints.xy;
+			dashDistances = segments == 1
+				? vec2(0.0, length(end - start))
+				: vec2(wireDistance(wireDelta, sag, startT), wireDistance(wireDelta, sag, endT));
+		}
 		vec2 delta = end - start;
 		bool xMajor = abs(delta.x) >= abs(delta.y);
 		if (!xMajor) {
@@ -50,13 +74,15 @@ export const slackWireVertexShader = `#version 300 es
 			start = end;
 			end = previousStart;
 			skipEndpoint = -skipEndpoint;
+			dashDistances = dashDistances.yx;
 		}
 		delta = end - start;
 		v_start = start;
 		v_delta = delta;
-		v_thickness = int(a_thickness);
+		v_thickness = int(abs(a_thickness));
 		v_xMajor = xMajor ? 1 : 0;
 		v_skipEndpoint = skipEndpoint;
+		v_dashDistances = dashDistances;
 		v_color = a_color;
 
 		// Cover each segment with a narrow quad, not the full bounding box of the wire.
@@ -80,6 +106,7 @@ export const slackWireFragmentShader = `#version 300 es
 	flat in int v_thickness;
 	flat in int v_xMajor;
 	flat in int v_skipEndpoint;
+	flat in vec2 v_dashDistances;
 	out vec4 outColor;
 
 	void main() {
@@ -95,6 +122,10 @@ export const slackWireFragmentShader = `#version 300 es
 		float center = v_start.y + sign(v_delta.y) * minorStep;
 		float offset = pixel.y - center + float(v_thickness / 2);
 		if (offset < 0.0 || offset >= float(v_thickness)) discard;
+		if (v_dashDistances.x >= 0.0) {
+			float distance = mix(v_dashDistances.x, v_dashDistances.y, step / max(v_delta.x, 1.0));
+			if (mod(distance, 10.0) >= 6.0) discard;
+		}
 		outColor = vec4(v_color.rgb * v_color.a, v_color.a);
 	}
 `;

@@ -12,6 +12,7 @@ export const lineVertexShaderSource = `#version 300 es
 	flat out vec2 v_delta;
 	flat out int v_thickness;
 	flat out int v_xMajor;
+	flat out float v_dashDistancePerStep;
 
 	const vec2 CORNERS[4] = vec2[](
 		vec2(0.0, -0.5),
@@ -38,8 +39,9 @@ export const lineVertexShaderSource = `#version 300 es
 		delta = end - start;
 		v_start = start;
 		v_delta = delta;
-		v_thickness = int(a_thickness);
+		v_thickness = int(abs(a_thickness));
 		v_xMajor = xMajor ? 1 : 0;
+		v_dashDistancePerStep = a_thickness < 0.0 ? length(delta) / max(delta.x, 1.0) : 0.0;
 
 		// Keep the quad narrow while covering every staircase pixel and both endpoints.
 		vec2 corner = CORNERS[gl_VertexID];
@@ -65,6 +67,7 @@ export const lineFragmentShaderSource = `#version 300 es
 	flat in vec2 v_delta;
 	flat in int v_thickness;
 	flat in int v_xMajor;
+	flat in float v_dashDistancePerStep;
 	out vec4 outColor;
 
 	void main() {
@@ -81,6 +84,9 @@ export const lineFragmentShaderSource = `#version 300 es
 		float center = v_start.y + sign(v_delta.y) * minorStep;
 		float offset = pixel.y - center + float(v_thickness / 2);
 		if (offset < 0.0 || offset >= float(v_thickness)) {
+			discard;
+		}
+		if (v_dashDistancePerStep > 0.0 && mod(step * v_dashDistancePerStep, 10.0) >= 6.0) {
 			discard;
 		}
 		outColor = vec4(v_color.rgb * v_color.a, v_color.a);

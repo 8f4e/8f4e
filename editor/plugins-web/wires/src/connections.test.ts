@@ -55,6 +55,6 @@ describe('visitConnections', () => {
 			{ endpointsByBlock, outputsByByteAddress, outputsByCallableId: new Map() },
 			visit
 		);
-		expect(visit).toHaveBeenCalledExactlyOnceWith(110, 236, 450, 454, true);
+		expect(visit).toHaveBeenCalledExactlyOnceWith(110, 236, 450, 454, true, false);
 	});
 });

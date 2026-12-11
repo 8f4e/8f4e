@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFrameBlockPositionsFixture } from './__tests__/blockPositionsFixture';
 import { createFakeWebGl } from './__tests__/fake-webgl';
 import { wiresPlugin } from './index';
+import { LINE_INSTANCE_BYTE_STRIDE, LINE_INSTANCE_LAYOUT } from './line-drawer/line-instance';
 
 const source = `8f4e/v1
 entry main
@@ -76,6 +77,40 @@ describe('wires plugin', () => {
 		uninstallWires();
 		render();
 		expect(gl.drawArraysInstanced).not.toHaveBeenCalled();
+	});
+
+	it('batches dashed callable wires with solid memory wires and highlights both styles', async () => {
+		const { state, gl, render } = await setup(`8f4e/v1
+signature transform
+param float value
+signatureEnd float
+function double
+param float value
+push value
+mul 2.0
+functionEnd float
+entry main
+module source
+float output 1
+moduleEnd
+module sink
+float* input &source:output
+fn& transform shape double
+call shape 0.5
+drop
+moduleEnd
+entryEnd`);
+		const level = state.project.activeLevel;
+		for (const thickness of [1, 2]) {
+			level.selectedBlock = thickness === 2 ? level.blocks.find(block => block.name === 'sink') : undefined;
+			render();
+			expect(gl.drawArraysInstanced).toHaveBeenCalledOnce();
+			expect(gl.drawArraysInstanced.mock.calls[0][3]).toBe(2);
+			const bytes = gl.bufferSubData.mock.calls.at(-1)![2] as Uint8Array;
+			const view = new DataView(bytes.buffer, bytes.byteOffset);
+			expect(view.getFloat32(LINE_INSTANCE_LAYOUT.thickness, true)).toBe(thickness);
+			expect(view.getFloat32(LINE_INSTANCE_BYTE_STRIDE + LINE_INSTANCE_LAYOUT.thickness, true)).toBe(-thickness);
+		}
 	});
 
 	it('owns palette changes, GPU memory release, and disposal', async () => {

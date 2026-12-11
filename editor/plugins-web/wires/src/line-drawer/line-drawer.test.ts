@@ -4,13 +4,13 @@ import { LineDrawer } from './line-drawer';
 import { LINE_INSTANCE_BYTE_STRIDE } from './line-instance';
 
 describe('LineDrawer', () => {
-	it('draws compact ordered line instances once', () => {
+	it('draws solid and dashed line instances in one ordered batch', () => {
 		const gl = createFakeWebGl();
 		const lines = new LineDrawer(gl, 1);
 
 		lines.reset();
-		lines.drawLine(1, 2, 11, 12, 3, [1, 0.5, 0, 0.25]);
-		lines.drawLine(20, 21, 30, 31, 4, [0, 1, 0, 1]);
+		lines.drawLine(1, 2, 11, 12, 3, [1, 0.5, 0, 0.25], false);
+		lines.drawLine(20, 21, 30, 31, 4, [0, 1, 0, 1], true);
 		lines.flush();
 
 		expect(gl.createBuffer).toHaveBeenCalledOnce();
@@ -24,7 +24,7 @@ describe('LineDrawer', () => {
 		expect([0, 1, 2, 3, 4].map(index => view.getFloat32(index * 4, true))).toEqual([1, 2, 11, 12, 3]);
 		expect(Array.from(bytes.slice(20, 24))).toEqual([255, 128, 0, 64]);
 		expect([0, 1, 2, 3, 4].map(index => view.getFloat32(LINE_INSTANCE_BYTE_STRIDE + index * 4, true))).toEqual([
-			20, 21, 30, 31, 4,
+			20, 21, 30, 31, -4,
 		]);
 		expect(gl.drawArraysInstanced).toHaveBeenCalledWith(gl.TRIANGLE_STRIP, 0, 4, 2);
 	});
@@ -34,7 +34,7 @@ describe('LineDrawer', () => {
 		const lines = new LineDrawer(gl);
 
 		lines.reset();
-		lines.drawLine(0, 0, 10, 10, 1, [1, 1, 1, 1]);
+		lines.drawLine(0, 0, 10, 10, 1, [1, 1, 1, 1], false);
 		lines.flush();
 		expect(gl.drawArraysInstanced).toHaveBeenCalledOnce();
 
@@ -58,7 +58,7 @@ describe('LineDrawer', () => {
 		expect(gl.bufferData).toHaveBeenCalledWith(gl.ARRAY_BUFFER, 0, gl.DYNAMIC_DRAW);
 
 		lines.reset();
-		lines.drawLine(0, 0, 10, 10, 1, [1, 1, 1, 1]);
+		lines.drawLine(0, 0, 10, 10, 1, [1, 1, 1, 1], false);
 		lines.flush();
 
 		expect(gl.bufferData).toHaveBeenCalledTimes(2);
@@ -71,7 +71,7 @@ describe('LineDrawer', () => {
 		const render = (count: number): Uint8Array | undefined => {
 			gl.bufferSubData.mockClear();
 			lines.reset();
-			for (let i = 0; i < count; i++) lines.drawLine(i, 0, i + 1, 1, 1, [1, 0.5, 0, 0.25]);
+			for (let i = 0; i < count; i++) lines.drawLine(i, 0, i + 1, 1, 1, [1, 0.5, 0, 0.25], false);
 			lines.flush();
 			if (count === 0) {
 				expect(gl.bufferSubData).not.toHaveBeenCalled();

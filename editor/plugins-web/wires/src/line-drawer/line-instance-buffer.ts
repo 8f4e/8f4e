@@ -47,15 +47,17 @@ export class LineInstanceBuffer {
 	 * @param y2 - Ending Y coordinate in canvas pixels.
 	 * @param thickness - Positive integer thickness in canvas pixels.
 	 * @param color - Red, green, blue, and alpha components in the range 0 to 1.
+	 * @param dashed - Whether to draw the line with gaps.
 	 */
-	append(x1: number, y1: number, x2: number, y2: number, thickness: number, color: LineColor): void {
+	append(x1: number, y1: number, x2: number, y2: number, thickness: number, color: LineColor, dashed: boolean): void {
 		this.ensureCapacity(this._count + 1);
 		const offset = this._count * LINE_INSTANCE_BYTE_STRIDE;
 		this.view.setFloat32(offset + LINE_INSTANCE_LAYOUT.x1, x1, true);
 		this.view.setFloat32(offset + LINE_INSTANCE_LAYOUT.y1, y1, true);
 		this.view.setFloat32(offset + LINE_INSTANCE_LAYOUT.x2, x2, true);
 		this.view.setFloat32(offset + LINE_INSTANCE_LAYOUT.y2, y2, true);
-		this.view.setFloat32(offset + LINE_INSTANCE_LAYOUT.thickness, thickness, true);
+		// Encode the dash flag in the sign bit to keep the instance layout compact.
+		this.view.setFloat32(offset + LINE_INSTANCE_LAYOUT.thickness, dashed ? -thickness : thickness, true);
 		this.bytes[offset + LINE_INSTANCE_LAYOUT.color] = Math.round(color[0] * 255);
 		this.bytes[offset + LINE_INSTANCE_LAYOUT.color + 1] = Math.round(color[1] * 255);
 		this.bytes[offset + LINE_INSTANCE_LAYOUT.color + 2] = Math.round(color[2] * 255);

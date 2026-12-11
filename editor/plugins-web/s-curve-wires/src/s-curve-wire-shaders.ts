@@ -10,6 +10,7 @@ export const sCurveWireVertexShader = `#version 300 es
 	flat out vec4 v_color;
 	flat out vec4 v_segment;
 	flat out vec2 v_previousStart;
+	flat out vec2 v_dashDistanceAndStep;
 	flat out int v_hasPrevious;
 	flat out int v_thickness;
 
@@ -23,6 +24,19 @@ export const sCurveWireVertexShader = `#version 300 es
 		return floor(mix(start, end, vec2(t, smoothstep(0.0, 1.0, t))) + 0.5);
 	}
 
+	float wireSpeed(vec2 delta, float t) {
+		return length(vec2(delta.x, delta.y * 6.0 * t * (1.0 - t)));
+	}
+
+	float wireDistance(vec2 delta, float t) {
+		// Three-point Gauss–Legendre integration of the cubic's speed on [0, t].
+		return t * (
+			5.0 * wireSpeed(delta, t * 0.1127017) +
+			8.0 * wireSpeed(delta, t * 0.5) +
+			5.0 * wireSpeed(delta, t * 0.8872983)
+		) / 18.0;
+	}
+
 	void main() {
 		vec2 from = a_endpoints.xy;
 		vec2 to = a_endpoints.zw;
@@ -33,13 +47,25 @@ export const sCurveWireVertexShader = `#version 300 es
 			return;
 		}
 
-		vec2 start = sampleWire(from, to, float(segment) / float(segments));
-		vec2 end = sampleWire(from, to, float(segment + 1) / float(segments));
+		float startT = float(segment) / float(segments);
+		float endT = float(segment + 1) / float(segments);
+		vec2 start = sampleWire(from, to, startT);
+		vec2 end = sampleWire(from, to, endT);
 		v_segment = vec4(start, end);
 		v_previousStart = segment > 0 ? sampleWire(from, to, float(segment - 1) / float(segments)) : start;
 		v_hasPrevious = segment > 0 ? 1 : 0;
-		v_thickness = int(a_thicknessAndSegments.x);
+		v_thickness = int(abs(a_thicknessAndSegments.x));
 		v_color = a_color;
+		// A negative width encodes a dashed stroke without adding another instance attribute.
+		v_dashDistanceAndStep = vec2(-1.0);
+		if (a_thicknessAndSegments.x < 0.0) {
+			vec2 wireDelta = to - from;
+			float startDistance = segments == 1 ? 0.0 : wireDistance(wireDelta, startT);
+			float endDistance = segments == 1 ? length(wireDelta) : wireDistance(wireDelta, endT);
+			vec2 span = abs(end - start);
+			float distancePerStep = (endDistance - startDistance) / max(max(span.x, span.y), 1.0);
+			v_dashDistanceAndStep = vec2(startDistance, distancePerStep);
+		}
 
 		vec2 delta = end - start;
 		bool xMajor = abs(delta.x) >= abs(delta.y);
@@ -72,6 +98,7 @@ export const sCurveWireFragmentShader = `#version 300 es
 	flat in vec4 v_color;
 	flat in vec4 v_segment;
 	flat in vec2 v_previousStart;
+	flat in vec2 v_dashDistanceAndStep;
 	flat in int v_hasPrevious;
 	flat in int v_thickness;
 	out vec4 outColor;
@@ -103,6 +130,14 @@ export const sCurveWireFragmentShader = `#version 300 es
 		if (!coversPixel(pixel, v_segment.xy, v_segment.zw)) discard;
 		// Share only the pixels actually covered by the previous segment, even if its major axis differs.
 		if (v_hasPrevious != 0 && coversPixel(pixel, v_previousStart, v_segment.xy)) discard;
+		if (v_dashDistanceAndStep.x >= 0.0) {
+			// Every pixel across the stroke at this Bresenham step uses the same phase.
+			vec2 delta = v_segment.zw - v_segment.xy;
+			vec2 offset = pixel - v_segment.xy;
+			float step = abs(delta.x) >= abs(delta.y) ? offset.x : offset.y * sign(delta.y);
+			float distance = v_dashDistanceAndStep.x + step * v_dashDistanceAndStep.y;
+			if (mod(distance, 10.0) >= 6.0) discard;
+		}
 		outColor = vec4(v_color.rgb * v_color.a, v_color.a);
 	}
 `;

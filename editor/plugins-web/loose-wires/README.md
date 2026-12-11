@@ -4,8 +4,8 @@ Install `createLooseWiresPlugin()` from `@8f4e/editor-plugin-loose-wires` to ren
 its own connections from compiler metadata and live memory, independently of connector presentation. Endpoints follow
 the blocks' rendered positions, including when blocks are offscreen. The connection tracker observes accepted compiler
 metadata changes separately from settled block layouts.
-Callable bindings connect to function headers and exposed group entry rows by their compiler identities, independently
-of memory addresses.
+Dashed callable wires connect to function headers and exposed group entry rows by their compiler identities.
+Memory wires are solid.
 
 The drawer batches one instance per wire. Its vertex shader calculates a downward sag from the horizontal span (capped
 at 96 canvas pixels) and generates short segments. Its fragment shader draws them on the pixel grid and skips shared

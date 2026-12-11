@@ -3,13 +3,14 @@ import type { CodeBlockLayoutsChangedEvent, EditorCodeBlock, EventDispatcher, St
 import type { FrameBlockPositions } from '@8f4e/web-ui';
 import { deriveEndpoints, type WireEndpoints, type WireOutput } from './deriveEndpoints';
 
-/** Receives the viewport-relative endpoints and whether either endpoint is on the selected block. */
+/** Receives viewport-relative endpoints, selection highlighting and whether the connection is callable. */
 export type WireConnectionVisitor = (
 	inputX: number,
 	inputY: number,
 	outputX: number,
 	outputY: number,
-	highlighted: boolean
+	highlighted: boolean,
+	callable: boolean
 ) => void;
 
 interface WireGeometry {
@@ -87,7 +88,14 @@ export function visitConnections(
 			if (!renderedOutput) continue;
 
 			const highlighted = isInputSelected || output.codeBlock === selectedBlock;
-			visit(x + input.x, y + input.y, renderedOutput.x + output.x, renderedOutput.y + output.y, highlighted);
+			visit(
+				x + input.x,
+				y + input.y,
+				renderedOutput.x + output.x,
+				renderedOutput.y + output.y,
+				highlighted,
+				input.source.kind === 'callable'
+			);
 		}
 	}
 }
