@@ -6,7 +6,7 @@
 const syntax = parseSourceBlock(sourceLines);
 ```
 
-The tokenizer owns source-to-AST parsing and syntax-level validation that can be decided from tokens, block placement, or argument shape alone. It also exports focused syntax helpers for argument parsing, memory-reference token classification, block classification, and instruction argument validation.
+The tokenizer owns source-to-AST parsing and syntax-level validation that can be decided from tokens, block placement, or argument shape alone. It also exports focused syntax helpers for argument parsing, memory-reference token classification, and instruction argument validation.
 
 Memory metadata queries (`count`, `sizeof`, `min`, and `max`) use one argument parser for local targets, targets
 in other modules, and local pointees.
