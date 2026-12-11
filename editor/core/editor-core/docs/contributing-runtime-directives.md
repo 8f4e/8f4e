@@ -174,6 +174,10 @@ further config resolution can cause another notification if the effective config
 Configuration changes do not invalidate layout by themselves; features whose layout depends on config update their
 own layout contributions in response.
 
+For work scoped to the visible level, also observe `projectLevelNavigated`. Core emits it after group navigation
+switches to the destination level and before placing its viewport. Project edits, restoration and replacement
+publish settled source and configuration through `projectDirectivesChanged`.
+
 Consumers that edit config call `store.setConfigValue(groupPath, path, value)`. The configuration service routes the
 write to the winning provider. It returns false for a missing, read-only or unchanged value. Consumers do not edit the
 provider's source directly: the `@config` plugin implements its own write-back through `setDirectiveArguments`.
