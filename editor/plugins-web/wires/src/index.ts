@@ -23,9 +23,9 @@ export const wiresPlugin: EditorPlugin = {
 					);
 				};
 				return {
-					draw: ({ state, memoryViews, blockPositions }) => {
+					draw: frame => {
 						lines.reset();
-						if (state.dialogStack.length === 0) connections.visit(blockPositions, memoryViews.int32, drawConnection);
+						if (frame.state.dialogStack.length === 0) connections.visit(frame, drawConnection);
 						lines.flush();
 					},
 					loadPalette: nextPalette => {

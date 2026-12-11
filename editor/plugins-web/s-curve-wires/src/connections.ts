@@ -27,11 +27,7 @@ interface WireGeometry {
 }
 
 /** Track settled connection geometry for one renderer, independently of connector presentation. */
-export function createWireConnections(
-	store: EditorPluginContext['store'],
-	events: EventDispatcher,
-	entryWires: boolean
-) {
+export function createWireConnections(store: EditorPluginContext['store'], events: EventDispatcher) {
 	const state = store.getState();
 	const endpointsByBlock = new WeakMap<EditorCodeBlock, WireEndpoints>();
 	const outputsByByteAddress = new Map<number, WireOutput>();
@@ -64,19 +60,17 @@ export function createWireConnections(
 		}
 	};
 	refreshActiveLevel();
+	refreshEntryOutputs();
 	events.on('codeBlockLayoutsChanged', refresh);
 	store.subscribe('compiler.result', refreshActiveLevel);
-	if (entryWires) {
-		refreshEntryOutputs();
-		store.subscribe('project.entryBounds', refreshEntryOutputs);
-	}
+	store.subscribe('project.entryBounds', refreshEntryOutputs);
 	return {
 		/** Visit active connections, including offscreen endpoints, using current pointer values. */
 		visit: (frame: FrameContext, visitor: WireConnectionVisitor) => visitConnections(frame, geometry, visitor),
 		dispose: () => {
 			events.off('codeBlockLayoutsChanged', refresh);
 			store.unsubscribe('compiler.result', refreshActiveLevel);
-			if (entryWires) store.unsubscribe('project.entryBounds', refreshEntryOutputs);
+			store.unsubscribe('project.entryBounds', refreshEntryOutputs);
 			outputsByByteAddress.clear();
 			outputsByCallableId.clear();
 			entryOutputsByCallableId.clear();

@@ -10,7 +10,7 @@ import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { connectorsPlugin } from '@8f4e/editor-plugin-connectors';
 import { coordinateGridPlugin } from '@8f4e/editor-plugin-coordinate-grid';
 import { createElasticViewportPlugin } from '@8f4e/editor-plugin-elastic-viewport';
-import { createSCurveWiresPlugin } from '@8f4e/editor-plugin-s-curve-wires';
+import { sCurveWiresPlugin } from '@8f4e/editor-plugin-s-curve-wires';
 import { displayRowToGridRow } from '@8f4e/editor-state';
 import type { InternalPointerEvent } from '@8f4e/editor-state-types';
 import { type GlyphIds, textToGlyphIds } from '@8f4e/web-ui';
@@ -47,7 +47,7 @@ async function initDefaults(codeBuffer: Uint8Array, memory: WebAssembly.Memory) 
 	(instance.exports.initDefaults as CallableFunction)();
 }
 
-async function setup(text = source, plugins: readonly EditorPlugin[] = [connectorsPlugin, createSCurveWiresPlugin()]) {
+async function setup(text = source, plugins: readonly EditorPlugin[] = [connectorsPlugin, sCurveWiresPlugin]) {
 	const project = parseProjectSource(text);
 	const compiled = await compileProject(project);
 	const { minPages, maxPages } = compiled.memoryImportLimits;
@@ -188,7 +188,7 @@ module amplifier
 float* input &oscillator:output
 moduleEnd
 entryEnd`,
-		[createSCurveWiresPlugin()]
+		[sCurveWiresPlugin]
 	);
 	const blocks = editor.state.project.activeLevel.blocks;
 	const outputBlock = blocks.find(block => block.name === 'oscillator')!;
@@ -243,7 +243,7 @@ entryEnd`,
 		[
 			coordinateGridPlugin,
 			connectorsPlugin,
-			createSCurveWiresPlugin(),
+			sCurveWiresPlugin,
 			createElasticViewportPlugin({ prefersReducedMotion: () => false }),
 		]
 	);

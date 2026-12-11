@@ -1,3 +1,4 @@
+import { createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
 import { createMockCodeBlock, createMockState } from '@8f4e/editor-state-testing';
 import { describe, expect, it, vi } from 'vitest';
 import { createFrameBlockPositionsFixture } from './__tests__/blockPositionsFixture';
@@ -49,10 +50,13 @@ describe('visitConnections', () => {
 		const visit = vi.fn();
 		const memory = Int32Array.from(kind === 'reference' ? [] : [0, 0, outputAddress]);
 		visitConnections(
-			state,
-			createFrameBlockPositionsFixture(state),
-			memory,
-			{ endpointsByBlock, outputsByByteAddress, outputsByCallableId: new Map() },
+			{
+				state,
+				viewport: state.viewport,
+				blockPositions: createFrameBlockPositionsFixture(state),
+				memoryViews: createTestMemoryViews({ int32: memory }),
+			},
+			{ endpointsByBlock, outputsByByteAddress, outputsByCallableId: new Map(), entryOutputsByCallableId: new Map() },
 			visit
 		);
 		expect(visit).toHaveBeenCalledExactlyOnceWith(110, 236, 450, 454, true, false);

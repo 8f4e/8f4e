@@ -1,13 +1,11 @@
 # S-curve wires plugin
 
-Install `createSCurveWiresPlugin()` from `@8f4e/editor-plugin-s-curve-wires` to render pixelated S-shaped connections. It
+Install `sCurveWiresPlugin` from `@8f4e/editor-plugin-s-curve-wires` to render pixelated S-shaped connections. It
 resolves its own connections from compiler metadata and live memory, independently of connector presentation.
 Endpoints follow the blocks' rendered positions, including offscreen blocks.
 Dashed callable wires use compiler identities to connect bindings to function headers, exposed group entry rows, and
 local entry titles.
 Memory wires are solid.
-
-Compositions that omit entry titles can use `createSCurveWiresPlugin({ entryWires: false })`.
 
 The drawer batches one GPU instance per wire by segment budget. Its vertex shader interpolates between the endpoints
 along a cubic S-curve with horizontal tangents at both connectors and an inflection at the midpoint. Horizontal and

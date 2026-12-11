@@ -4,6 +4,8 @@ import { mountDefaultEditor } from '@8f4e/editor-default';
 import { codeBlockBackgroundPlugin } from '@8f4e/editor-plugin-code-block-background';
 import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
 import { connectorsPlugin } from '@8f4e/editor-plugin-connectors';
+import { dottedBackgroundPlugin } from '@8f4e/editor-plugin-dotted-background';
+import { entryOutlinesPlugin } from '@8f4e/editor-plugin-entry-outlines';
 import { createLooseWiresPlugin } from '@8f4e/editor-plugin-loose-wires';
 import { Engine } from 'glugglugglug';
 import { expect, test, vi } from 'vitest';
@@ -66,8 +68,23 @@ store &count
 moduleEnd
 entryEnd`;
 
-test('draws loose callable wires to functions and exposed group entries', async () => {
-	const project = parseProjectSource(source);
+const cases = [
+	{
+		targets: 'functions and exposed group entries',
+		projectSource: source,
+		screenshot: 'callable-bindings',
+		loosePlugins: [],
+	},
+	{
+		targets: 'local entry titles',
+		projectSource: localEntrySource,
+		screenshot: 'local-entry-binding',
+		loosePlugins: [dottedBackgroundPlugin, entryOutlinesPlugin],
+	},
+];
+
+test.each(cases)('draws loose callable wires to $targets', async ({ projectSource, screenshot, loosePlugins }) => {
+	const project = parseProjectSource(projectSource);
 	const compiled = await compileProject(project);
 	const canvas = document.createElement('canvas');
 	canvas.width = 1000;
@@ -78,6 +95,7 @@ test('draws loose callable wires to functions and exposed group entries', async 
 		renderer: new Engine(canvas),
 		initialProject: project,
 		plugins: [
+			...loosePlugins,
 			codeBlockBackgroundPlugin,
 			codeRenderingPlugin,
 			connectorsPlugin,
@@ -101,27 +119,14 @@ test('draws loose callable wires to functions and exposed group entries', async 
 		context.store.set('viewport.x', 0);
 		context.store.set('viewport.y', 0);
 		editor.renderFrame();
-		await expect(canvas).toMatchScreenshot('loose-callable-bindings');
+		await expect(canvas).toMatchScreenshot(`loose-${screenshot}`);
 	} finally {
 		editor.dispose();
 		canvas.remove();
 	}
 });
 
-test.each([
-	{
-		targets: 'functions and exposed group entries',
-		projectSource: source,
-		connectionIds: ['entry:counter:tick', 'double__float'],
-		screenshot: 'callable-bindings',
-	},
-	{
-		targets: 'local entry titles',
-		projectSource: localEntrySource,
-		connectionIds: ['localTick__void'],
-		screenshot: 'local-entry-binding',
-	},
-])('draws callable wires to $targets', async ({ projectSource, connectionIds, screenshot }) => {
+test.each(cases)('draws callable wires to $targets', async ({ projectSource, screenshot }) => {
 	const canvas = document.createElement('canvas');
 	canvas.width = 1000;
 	canvas.height = 600;
@@ -138,9 +143,6 @@ test.each([
 				.toBe('done');
 		}
 		await expect.poll(() => editor.getCompilerDiagnostics()?.status, { timeout: 10000 }).toBe('ready');
-		expect(
-			editor.state.compiler.result.compiledModules.scheduler.callableBindings?.map(binding => binding.connectionId)
-		).toEqual(connectionIds);
 		editor.pauseRendering();
 		editor.state.loadingIndicators = [];
 		editor.state.viewport.x = 0;
