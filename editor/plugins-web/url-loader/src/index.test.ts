@@ -81,16 +81,16 @@ it('provides read-only config with the original URL in serialized source and no 
 	]);
 });
 
-it('shares the catalog for directory pickers and downloads a file only after it is selected', async () => {
+it('shares one catalog and loads just the file selected by the URL', async () => {
 	const network = deferredFetch();
-	const test = setup(note(`; @load data.kick ${DIRECTORY}`, `; @load data.snare ${DIRECTORY}`));
+	const test = setup(note(`; @load data.kick ${DIRECTORY} browse`, `; @load data.snare ${DIRECTORY} browse`));
 	await network.wait(CATALOG);
 	expect(network.fetch).toHaveBeenCalledOnce();
 	expect(resolveConfigValue(test.state, '', 'data.kick')).toBeUndefined();
-	network.pending.get(CATALOG)!.resolve(Response.json({ files: [{ path: 'drums/kick.pcm' }] }));
+	network.pending.get(CATALOG)!.resolve(Response.json({ files: [{ path: 'kick.pcm' }] }));
 
-	test.edit(`; @load data.kick ${DIRECTORY} drums/kick.pcm`, `; @load data.snare ${DIRECTORY}`);
-	const selectedUrl = `${DIRECTORY}drums/kick.pcm`;
+	const selectedUrl = `${DIRECTORY}kick.pcm`;
+	test.edit(`; @load data.kick ${selectedUrl} browse`, `; @load data.snare ${DIRECTORY} browse`);
 	await network.wait(selectedUrl);
 	network.finish(selectedUrl, Uint8Array.of(7, 9));
 	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(7, 9)));
@@ -98,33 +98,38 @@ it('shares the catalog for directory pickers and downloads a file only after it 
 	expect(resolveConfigValue(test.state, '', 'data.snare')).toBeUndefined();
 });
 
-it('requires an explicit trailing slash to browse an HTTP origin', async () => {
+it('opens a catalog only when the browse flag is present', async () => {
 	const network = deferredFetch();
-	const origin = 'https://example.com';
-	const test = setup(note(`; @load data.root ${origin}`, `; @load data.picker ${origin}/`));
-	await network.wait(`${origin}/`);
-	await network.wait(`${origin}/index.json`);
-	network.finish(`${origin}/`, Uint8Array.of(42));
-	network.pending.get(`${origin}/index.json`)!.resolve(Response.json({ files: [] }));
+	const test = setup(note(`; @load data.root ${DIRECTORY}`, `; @load data.picker ${DIRECTORY} browse`));
+	await network.wait(DIRECTORY);
+	await network.wait(CATALOG);
+	network.finish(DIRECTORY, Uint8Array.of(42));
+	network.pending.get(CATALOG)!.resolve(Response.json({ files: [] }));
 	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.root')).toEqual(Uint8Array.of(42)));
 	expect(resolveConfigValue(test.state, '', 'data.picker')).toBeUndefined();
 });
 
-it('loads a saved file independently of the catalog and rejects paths outside the directory', async () => {
+it('loads a saved file and reads the catalog in its own folder', async () => {
 	const network = deferredFetch();
+	const folder = `${DIRECTORY}drums/`;
+	const file = `${folder}kick.pcm`;
+	const index = `${folder}index.json`;
 	const test = setup(
-		note(`; @load data.kick ${DIRECTORY} drums/kick.pcm`, `; @load data.other ${DIRECTORY} ../snare.pcm`)
+		note(
+			`; @config load.baseUrl ${DIRECTORY}`,
+			'; @load data.kick drums/kick.pcm browse',
+			`; @load data.other ${file} list`
+		)
 	);
-	const selectedUrl = `${DIRECTORY}drums/kick.pcm`;
-	await network.wait(CATALOG);
-	await network.wait(selectedUrl);
-	network.pending.get(CATALOG)!.resolve(new Response(null, { status: 404 }));
-	network.finish(selectedUrl, Uint8Array.of(42));
+	await network.wait(index);
+	await network.wait(file);
+	network.pending.get(index)!.resolve(new Response(null, { status: 404 }));
+	network.finish(file, Uint8Array.of(42));
 	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(42)));
-	expect(network.fetch).toHaveBeenCalledTimes(2);
+	expect(network.fetch.mock.calls.map(([url]) => url).sort()).toEqual([index, file].sort());
 	expect(resolveConfigValue(test.state, '', 'data.other')).toBeUndefined();
 	expect(test.state.codeErrors['runtime-directives']).toContainEqual(
-		expect.objectContaining({ lineNumber: 2, message: expect.stringContaining('inside the directory') })
+		expect.objectContaining({ lineNumber: 3, message: expect.stringContaining('[browse]') })
 	);
 });
 

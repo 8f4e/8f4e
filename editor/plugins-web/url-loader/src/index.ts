@@ -31,26 +31,24 @@ type LoadSource = {
 };
 
 function resolveLoadSource(args: readonly string[], baseUrl?: string): LoadSource {
-	if (args.length < 2 || args.length > 3) {
-		return { error: '@load requires <path> <url> [selected-file]' };
+	const [, rawUrl, option] = args;
+	if (args.length < 2 || args.length > 3 || (option !== undefined && option !== 'browse')) {
+		return { error: '@load requires <path> <url> [browse]' };
 	}
-	const [, rawUrl, selectedPath] = args;
 	const url = resolveLoadUrl(rawUrl, baseUrl);
 	if (url === undefined) return { error: `@load: cannot resolve URL '${rawUrl}'` };
+	if (option === undefined) return { url };
 
-	const protocol = new URL(url).protocol;
-	const hasDirectorySlash = rawUrl.split(/[?#]/, 1)[0].endsWith('/');
-	if ((protocol === 'https:' || protocol === 'http:') && hasDirectorySlash) {
-		if (selectedPath === undefined) return { directoryUrl: url };
-		const selectedUrl = resolveDirectoryFileUrl(url, selectedPath);
-		return selectedUrl === undefined
-			? { directoryUrl: url, selectedPath, error: '@load: selected file must be a relative path inside the directory' }
-			: { directoryUrl: url, selectedPath, url: selectedUrl };
+	const parsed = new URL(url);
+	if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+		return { error: '@load: browse requires an HTTP or HTTPS URL' };
 	}
 
-	return selectedPath === undefined
-		? { url }
-		: { error: '@load: a selected file requires a directory URL ending in /' };
+	const directory = new URL('.', parsed);
+	const fileName = parsed.pathname.slice(directory.pathname.length);
+	if (!fileName) return { directoryUrl: directory.href };
+	const selectedPath = URL.canParse(fileName) ? `./${fileName}` : fileName;
+	return { directoryUrl: directory.href, selectedPath, url };
 }
 
 /** Provides read-only binary config values and directory pickers for @load. */
@@ -157,6 +155,8 @@ export const urlLoaderPlugin: EditorPlugin = {
 		async function loadCatalog(directoryUrl: string) {
 			const controller = new AbortController();
 			catalogs.set(directoryUrl, { status: 'pending', controller });
+			// A replacement can publish the active level before its base URL is settled.
+			await Promise.resolve();
 			try {
 				const files = await fetchDirectoryManifest(directoryUrl, controller.signal);
 				if (controller.signal.aborted) return;
@@ -176,8 +176,20 @@ export const urlLoaderPlugin: EditorPlugin = {
 				void loadCatalog(directoryUrl);
 				picker.refresh();
 			},
-			selectFile: (codeBlock, { directive }, value) => {
-				store.projectTransactions.setDirectiveArguments([{ codeBlock, directive, argumentIndex: 2, value }], {
+			selectFile: (codeBlock, { directive, directoryUrl, selectedPath }, path) => {
+				const url = resolveDirectoryFileUrl(directoryUrl, path);
+				if (url === undefined) return;
+
+				// Preserve the authored URL style when it still resolves to the chosen file.
+				const reference = directive.args[1].split(/[?#]/, 1)[0];
+				const directoryReference =
+					selectedPath === undefined && !reference.endsWith('/')
+						? `${reference}/`
+						: reference.slice(0, reference.lastIndexOf('/') + 1);
+				const candidate = directoryReference + path;
+				const baseUrl = baseUrls.get(getDirectiveGroupPath(codeBlock));
+				const value = resolveLoadUrl(candidate, baseUrl) === url ? candidate : url;
+				store.projectTransactions.setDirectiveArguments([{ codeBlock, directive, argumentIndex: 1, value }], {
 					history: 'checkpoint',
 				});
 			},

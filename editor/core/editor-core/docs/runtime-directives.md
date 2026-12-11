@@ -650,7 +650,7 @@ moduleEnd
 contents as a read-only native byte array. The destination path must be accepted by an installed binary config schema.
 
 ```txt
-; @load <configPath> <url> [selected-file]
+; @load <configPath> <url> [browse]
 ; @load bin.kick https://example.com/samples/drums/kick.pcm
 ```
 
@@ -669,14 +669,23 @@ base URL. With no configured base, relative loads also resolve against the brows
 paths begin at the configured base's origin (or the page's origin without a base). Absolute URLs are independent
 of the configured base. Standard URL resolution applies to dot segments such as `../`.
 
-Write an HTTP or HTTPS directory URL with a trailing `/` to display a file picker. It reads the
-directory's `index.json`, which contains `{ "files": [{ "path": "drums/kick.pcm", "label": "Kick" }] }`.
-Paths are relative to the directory, and labels are optional. In edit mode, the picker saves the
-selected path as the third argument. A saved selection is loaded directly. The listing and files must allow
-cross-origin requests when hosted on a different origin from the editor.
+Add `browse` after an HTTP or HTTPS URL to show an inline file picker. A file URL loads that file
+and lists its containing directory. A directory URL ending in `/` starts with no file selected.
 
 ```txt
-; @load bin.kick https://example.com/samples/ drums/kick.pcm
+; @load bin.kick https://example.com/samples/ browse
+```
+
+The picker reads the directory's `index.json`, which contains
+`{ "files": [{ "path": "drums/kick.pcm", "label": "Kick" }] }`. Paths are relative to the directory,
+and labels are optional. An index that returns HTTP 404 or 410 yields an empty list.
+
+In edit mode, choosing a file replaces the URL and keeps `browse`. The file loads directly, and the
+picker displays the list from its containing directory. The listing and files must allow cross-origin
+requests when hosted on a different origin from the editor.
+
+```txt
+; @load bin.kick https://example.com/samples/drums/kick.pcm browse
 ```
 
 The loader downloads each active file URL, sharing requests and CacheStorage lookups by the resolved URL.

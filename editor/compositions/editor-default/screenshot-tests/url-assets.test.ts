@@ -104,17 +104,17 @@ entryEnd`);
 	}
 });
 
-test('scrolls the directory picker at the block edge and saves the selected file path', async () => {
+test('scrolls the directory picker at the block edge and saves the selected file URL', async () => {
 	const directory = 'https://example.com/samples/';
 	const directUrl = 'https://example.com/direct.pcm';
 	const files = Array.from({ length: 10 }, (_, index) => ({ path: `sample-${index}.pcm` }));
-	const selected = files.at(-1)!.path;
+	const selectedUrl = `${directory}${files.at(-1)!.path}`;
 	const project = parseProjectSource(`8f4e/v1
 note config
 ; @pos 4 2
 ; @mode edit
 ; @load bin.direct ${directUrl}
-; @load bin.sample ${directory}
+; @load bin.sample ${directory} browse
 noteEnd
 entry main
 entryEnd`);
@@ -128,7 +128,7 @@ entryEnd`);
 		vi.fn(async (url: string) => {
 			if (url === `${directory}index.json`) return Response.json({ files });
 			if (url === directUrl) return new Response(Uint8Array.of(1));
-			if (url === `${directory}${selected}`) return new Response(Uint8Array.of(2, 255));
+			if (url === selectedUrl) return new Response(Uint8Array.of(2, 255));
 			return new Response(null, { status: 404 });
 		})
 	);
@@ -166,8 +166,9 @@ entryEnd`);
 		await userEvent.click(canvas, { position: { x: blockRight - 3 * vGrid, y: bottomRow } });
 		await expect.poll(() => resolveConfigValue(state, '', 'bin.sample')).toEqual(Uint8Array.of(2, 255));
 		expect(serializeToProject(state).notes.find(note => note.code[0] === 'note config')?.code).toContain(
-			`; @load bin.sample ${directory} ${selected}`
+			`; @load bin.sample ${selectedUrl} browse`
 		);
+		expect(block.gaps).toMatchObject([{ sourceLineIndex: 4, heightInRows: 6 }]);
 		editor.renderFrame();
 		await expect(canvas).toMatchScreenshot('directory-file-picker');
 	} finally {

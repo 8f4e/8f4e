@@ -31,6 +31,8 @@ export async function fetchDirectoryManifest(
 	const directory = new URL(directoryUrl);
 	const indexUrl = new URL('index.json', directory).href;
 	const response = await fetch(indexUrl, { signal });
+	signal?.throwIfAborted();
+	if (response.status === 404 || response.status === 410) return [];
 	if (!response.ok) throw new Error(`Failed to fetch directory index: ${indexUrl} (${response.status})`);
 	const manifest: unknown = await response.json();
 	signal?.throwIfAborted();

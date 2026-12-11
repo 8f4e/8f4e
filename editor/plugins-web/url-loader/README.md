@@ -9,10 +9,17 @@ The loader never encodes downloaded data as base64.
 ; @load bin.snare snare.pcm
 ```
 
-Write an HTTP or HTTPS directory URL with a trailing `/` to display an inline file picker. It reads
-`index.json` in that directory. Publish a `files` array with paths relative to the directory.
-Labels are optional and used for display. The picker spans the code area, with a scrollbar at the
-right edge of the block when the list overflows.
+Add `browse` after an HTTP or HTTPS URL to show an inline file picker. A file URL loads the file and
+lists its containing directory. A directory URL ending in `/` starts the picker with no file selected.
+
+```txt
+; @load bin.kick https://example.com/samples/ browse
+```
+
+The picker reads `index.json` from the directory. Publish a `files` array with paths relative to that
+directory. Labels are optional and used for display. If the index returns HTTP 404 or 410, the picker
+shows an empty list. The picker spans the code area, with a scrollbar at the right edge of the block
+when the list overflows.
 
 ```json
 {
@@ -23,14 +30,15 @@ right edge of the block when the list overflows.
 }
 ```
 
-In edit mode, selecting a file adds or updates the third argument in project source. A saved selection
-loads directly from the directory even if the listing is unavailable. A directory without a selection
-supplies no config value. When publishing on a different origin, enable CORS on the listing and
-on the files.
+In edit mode, selecting a file replaces the URL in project source and keeps `browse`. The loader
+downloads the selected file and uses the `index.json` of its containing directory. The file loads
+even if its directory listing is unavailable.
 
 ```txt
-; @load bin.kick https://example.com/samples/ drums/kick.pcm
+; @load bin.kick https://example.com/samples/drums/kick.pcm browse
 ```
+
+When publishing on a different origin, enable CORS on the listing and the files.
 
 The loader registers the optional, group-scoped `load.baseUrl` configuration path. The base is a directory
 whether or not its path ends in a slash. A relative base is resolved against the browser page's base URL.

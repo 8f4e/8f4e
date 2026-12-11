@@ -29,3 +29,13 @@ test.each(['../kick.pcm', '%2e%2e/kick.pcm', '/samples/kick.pcm', '//other.examp
 		await expect(fetchDirectoryManifest(DIRECTORY)).rejects.toThrow('relative file path');
 	}
 );
+
+test.each([404, 410])('treats a missing index (%s) as an empty directory', async status => {
+	vi.stubGlobal('fetch', async () => new Response(null, { status }));
+	await expect(fetchDirectoryManifest(DIRECTORY)).resolves.toEqual([]);
+});
+
+test('reports other HTTP failures when loading the index', async () => {
+	vi.stubGlobal('fetch', async () => new Response(null, { status: 403 }));
+	await expect(fetchDirectoryManifest(DIRECTORY)).rejects.toThrow('403');
+});
