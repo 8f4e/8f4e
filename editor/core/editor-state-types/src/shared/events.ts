@@ -15,6 +15,8 @@ export interface EditorLifecycleEvents {
 	projectWillReplace: void;
 	/** Parsed project source and resolved config are current. Synchronous contributions settle before generated source and project completion. */
 	projectDirectivesChanged: { sourceChanged: boolean; configChanged: boolean };
+	/** Group navigation switched the active level. The destination viewport is placed after this notification. */
+	projectLevelNavigated: { level: ProjectLevel };
 	compilationSucceeded: ProgramArtifacts;
 	codeBlockLayoutContributionsChanged: { codeBlock?: EditorCodeBlock };
 	codeBlockLayoutsChanged: CodeBlockLayoutsChangedEvent;

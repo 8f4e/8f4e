@@ -155,8 +155,6 @@ export const urlLoaderPlugin: EditorPlugin = {
 		async function loadCatalog(directoryUrl: string) {
 			const controller = new AbortController();
 			catalogs.set(directoryUrl, { status: 'pending', controller });
-			// A replacement can publish the active level before its base URL is settled.
-			await Promise.resolve();
 			try {
 				const files = await fetchDirectoryManifest(directoryUrl, controller.signal);
 				if (controller.signal.aborted) return;
@@ -229,12 +227,12 @@ export const urlLoaderPlugin: EditorPlugin = {
 		}
 
 		events.on('projectDirectivesChanged', syncDirectives);
-		store.subscribe('project.activeLevel.blocks', syncCatalogs);
+		events.on('projectLevelNavigated', syncCatalogs);
 		syncRequests();
 		syncCatalogs();
 		return () => {
 			events.off('projectDirectivesChanged', syncDirectives);
-			store.unsubscribe('project.activeLevel.blocks', syncCatalogs);
+			events.off('projectLevelNavigated', syncCatalogs);
 			picker.dispose();
 			for (const catalog of catalogs.values()) catalog.controller?.abort();
 			catalogs.clear();

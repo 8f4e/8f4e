@@ -98,6 +98,55 @@ it('shares one catalog and loads just the file selected by the URL', async () =>
 	expect(resolveConfigValue(test.state, '', 'data.snare')).toBeUndefined();
 });
 
+it('switches catalog requests when entering and leaving a project group', async () => {
+	const network = deferredFetch();
+	const nestedCatalog = 'https://example.com/nested/index.json';
+	const test = setup(
+		`${note(`; @load data.root ${DIRECTORY} browse`)}
+entry main
+group nested
+${note('; @config load.baseUrl https://example.com/nested/', '; @load data.child ./ browse')}
+groupEnd
+entryEnd`
+	);
+	await network.wait(CATALOG);
+	const rootRequest = network.pending.get(CATALOG)!;
+	expect(network.fetch.mock.calls.map(([url]) => url)).toEqual([CATALOG]);
+
+	test.events.dispatch('openProjectGroup', {
+		codeBlock: test.state.project.activeLevel.blocks.find(block => block.name === 'nested')!,
+	});
+	await network.wait(nestedCatalog);
+	expect(rootRequest.signal.aborted).toBe(true);
+	const nestedRequest = network.pending.get(nestedCatalog)!;
+
+	test.events.dispatch('goToParentProjectGroup');
+	await vi.waitFor(() =>
+		expect(network.fetch.mock.calls.map(([url]) => url)).toEqual([CATALOG, nestedCatalog, CATALOG])
+	);
+	expect(nestedRequest.signal.aborted).toBe(true);
+	network.pending.get(CATALOG)!.resolve(Response.json({ files: [{ path: 'kick.pcm' }] }));
+	const block = test.state.project.activeLevel.blocks.find(block => block.name === 'assets')!;
+	await vi.waitFor(() => expect(block.gaps).toMatchObject([{ sourceLineIndex: 1, heightInRows: 2 }]));
+});
+
+it('requests only settled catalog URLs when a replacement changes the relative base', async () => {
+	const network = deferredFetch();
+	const previous = 'https://editor.example/editor/before/drums/index.json';
+	const replacement = 'https://editor.example/editor/after/drums/index.json';
+	const project = (base: string) => note(`; @config load.baseUrl ${base}`, '; @load data.kick drums/ browse');
+	const test = setup(project('./before/'));
+	await network.wait(previous);
+
+	test.load(project('./after/'));
+	await network.wait(replacement);
+	expect(network.pending.get(previous)?.signal.aborted).toBe(true);
+	expect(network.fetch.mock.calls.map(([url]) => url)).toEqual([previous, replacement]);
+	network.pending.get(replacement)!.resolve(Response.json({ files: [{ path: 'kick.pcm' }] }));
+	const block = test.state.project.activeLevel.blocks.find(block => block.name === 'assets')!;
+	await vi.waitFor(() => expect(block.gaps).toMatchObject([{ sourceLineIndex: 2, heightInRows: 2 }]));
+});
+
 it('opens a catalog only when the browse flag is present', async () => {
 	const network = deferredFetch();
 	const test = setup(note(`; @load data.root ${DIRECTORY}`, `; @load data.picker ${DIRECTORY} browse`));
