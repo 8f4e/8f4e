@@ -47,18 +47,6 @@ function validateArgumentShape(argument: Argument, rule: SourceArgumentShapeRule
 	};
 
 	switch (rule) {
-		case 'callableTarget':
-			if (
-				argument.type !== ArgumentType.IDENTIFIER ||
-				argument.value.startsWith('&') ||
-				(argument.value.includes(':') && !argument.value.split(':').every(isValidModuleName)) ||
-				argument.value.split(':').length > 2
-			) {
-				invalid(
-					`Invalid argument for ${instruction}: expected a function, entry, or group:exposedEntry without an & prefix.`
-				);
-			}
-			return;
 		case 'identifier':
 			if (argument.type !== ArgumentType.IDENTIFIER) {
 				invalid(`Invalid argument for ${instruction}: expected identifier.`);

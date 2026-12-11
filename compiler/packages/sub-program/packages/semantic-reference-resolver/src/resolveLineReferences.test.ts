@@ -581,6 +581,7 @@ describe('resolveSemanticReferences', () => {
 		} as ValidatedFunctionAST;
 
 		const result = resolveSemanticReferences({
+			callableBindings: new Map(),
 			ast: { modules: [], constants: [] },
 			registeredFunctions: [{ ast, metadata }],
 			memoryPlan: createEmptyMemoryPlan(),

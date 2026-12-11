@@ -5,6 +5,7 @@ import type {
 	ArgumentLiteral,
 	ArgumentStringLiteral,
 } from './arguments';
+import type { CallableTarget } from './callableTargets';
 import type { SourceMetadata } from './compiled';
 import type { DiagnosticSource } from './diagnostics';
 import type { FunctionDocumentation, FunctionSignature } from './functionTypes';
@@ -99,7 +100,8 @@ export type BlockEndLine = ASTLineBase<'blockEnd', [] | [ArgumentIdentifier]> & 
 };
 export type LocalSetLine = ASTLineBase<'localSet', [ArgumentIdentifier]>;
 
-export type CallableBindingLine = ASTLineBase<'fn&', [ArgumentIdentifier, ArgumentIdentifier, ArgumentIdentifier]>;
+export type CallableTargetArgument = ArgumentIdentifier & { readonly target: CallableTarget };
+export type CallableBindingLine = ASTLineBase<'fn&', [ArgumentIdentifier, ArgumentIdentifier, CallableTargetArgument]>;
 export type SignatureLine = ASTLineBase<'signature', [ArgumentIdentifier]>;
 export type SignatureEndLine = ASTLineBase<'signatureEnd', ArgumentIdentifier[]>;
 

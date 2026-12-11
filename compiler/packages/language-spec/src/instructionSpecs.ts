@@ -12,7 +12,6 @@ export type OperandRule = 'int' | 'float' | 'matching' | 'sameType';
 
 /** Source argument shapes that the tokenizer can validate before semantic resolution. */
 export type SourceArgumentShapeRule =
-	| 'callableTarget'
 	| 'identifier'
 	| 'moduleName'
 	| 'identifierOrStringLiteral'
@@ -569,7 +568,7 @@ export const instructionSpecs = {
 		sourceArguments: {
 			minArguments: 3,
 			maxArguments: 3,
-			argumentTypes: ['moduleName', 'moduleName', 'callableTarget'],
+			argumentTypes: ['moduleName', 'moduleName', 'identifier'],
 		},
 		placement: modulePlacement,
 		docs: { shortDescription: 'Permanently binds a callable dependency with a named signature.' },

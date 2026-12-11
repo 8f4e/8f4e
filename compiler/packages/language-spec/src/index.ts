@@ -2,6 +2,7 @@ export * from './addressValues';
 export * from './arguments';
 export * from './assertions';
 export * from './ast';
+export * from './callableTargets';
 export * from './compiled';
 export * from './constants';
 export * from './diagnostics';

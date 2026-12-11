@@ -165,6 +165,7 @@ export function compileSubProgram(program: ComposedProgram, options: CompileOpti
 
 	const semanticReferences = withCompilerStage('semantic references', () =>
 		resolveSemanticReferences({
+			callableBindings,
 			ast: subProgramAst,
 			registeredFunctions: registration.declarations,
 			memoryPlan,

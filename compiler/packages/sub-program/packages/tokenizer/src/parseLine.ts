@@ -1,5 +1,6 @@
 import type { Argument, CompilerASTLine } from '@8f4e/language-spec';
 import { parseArgument } from './syntax/parseArgument';
+import { parseCallableTarget } from './syntax/parseCallableTarget';
 import { LocatedSyntaxIssue, SyntaxErrorCode, SyntaxIssue } from './syntax/syntaxError';
 import validateInstructionArguments from './syntax/validateInstructionArguments';
 
@@ -73,9 +74,11 @@ export function parseInstructionSourceLine(line: string, lineNumber: number): Pa
 		const tokens = tokenizeInstruction(line);
 		const [first = '', ...args] = tokens;
 		instruction = first;
+		const parsedArguments = args.map(parseArgument);
+		if (instruction === 'fn&' && parsedArguments[2]) parsedArguments[2] = parseCallableTarget(parsedArguments[2]);
 		return {
 			instruction,
-			arguments: args.map(parseArgument),
+			arguments: parsedArguments,
 		};
 	} catch (error) {
 		if (error instanceof SyntaxIssue) {

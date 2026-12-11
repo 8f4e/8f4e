@@ -4,7 +4,7 @@
 
 This package is the place for data and types that describe the 8f4e language itself:
 
-- AST, argument, diagnostic, and compiled-output contracts.
+- AST, argument, diagnostic, and compiled-output contracts, including parsed callable and entry-exposure targets.
 - `ProjectObjectModel` and its project block, group, entry, identity, and include-resolver contracts.
 - Instruction names, instruction specs, source argument shape rules, stack signatures, and instruction effects.
 - Memory declaration types, memory data contracts, and memory layout metadata types.
@@ -27,6 +27,9 @@ Named `SignatureAST` blocks live in `ProjectObjectModel.signatures`. A module's 
 callable connections; compiled modules expose their resolved targets and signatures through `callableBindings`.
 `projectEntryExposuresByGroupPath` describes public group entry ports and their concrete dispatcher identities.
 Bindings allocate no memory, and source calls through them resolve to ordinary direct calls.
+`CallableTargetArgument.target` retains a symbol name or a child group/public-entry pair from tokenization.
+`ProjectEntryExposure.target` distinguishes local entries from child public entries. Composition qualifies and
+resolves these typed targets without reinterpreting their source spelling.
 
 Stack reports expose readonly snapshots and operand facts. Independent snapshots can share unchanged values and
 their address and pointee metadata.

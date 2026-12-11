@@ -460,7 +460,9 @@ moduleEnd
 entryEnd`;
 	const result = parseProjectSource(serializeProjectTo8f4e(parseProjectSource(source)));
 	expect(result.signatures.map(block => block.code)).toEqual([['signature tick', 'signatureEnd']]);
-	expect(getProjectGroups(result)[0].entryExposures).toMatchObject([{ name: 'tick', target: 'advance' }]);
+	expect(getProjectGroups(result)[0].entryExposures).toMatchObject([
+		{ name: 'tick', target: { kind: 'local-entry', name: 'advance' } },
+	]);
 	expect(getProjectModules(result)[0].code).toContain('fn& tick advance voice:tick');
 });
 
@@ -488,7 +490,9 @@ entryEnd`)
 			{ codeBlock: group, code: ['group voice', 'expose tick entry second', 'groupEnd'] },
 		]);
 		const reopened = parseProjectSource(serializeProjectTo8f4e(serializeToProject(state)));
-		expect(getProjectGroups(reopened)[0].entryExposures).toMatchObject([{ name: 'tick', target: 'second' }]);
+		expect(getProjectGroups(reopened)[0].entryExposures).toMatchObject([
+			{ name: 'tick', target: { kind: 'local-entry', name: 'second' } },
+		]);
 	} finally {
 		dispose();
 	}

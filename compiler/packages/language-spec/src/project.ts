@@ -1,4 +1,5 @@
 import type { ArgumentIdentifier, ArgumentLiteral } from './arguments';
+import type { ProjectEntryExposureTarget } from './callableTargets';
 import type { PlannedMemoryDeclaration } from './memory';
 
 /** Project-level source instructions consumed before individual code blocks are tokenized. */
@@ -180,7 +181,7 @@ export function resolveProjectMemoryAlias(
 export interface ProjectEntryExposure {
 	readonly lineNumber: number;
 	readonly name: string;
-	readonly target: string;
+	readonly target: ProjectEntryExposureTarget;
 }
 
 /** Named child project owned by another project object model. */

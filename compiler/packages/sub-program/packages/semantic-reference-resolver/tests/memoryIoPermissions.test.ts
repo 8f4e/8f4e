@@ -28,6 +28,7 @@ function resolveFunction(body: string[], isImpure = false) {
 	};
 
 	return resolveSemanticReferences({
+		callableBindings: new Map(),
 		ast: { modules: [], constants: [] },
 		registeredFunctions: [{ ast, metadata }],
 		memoryPlan: { modules: {}, moduleList: [] },

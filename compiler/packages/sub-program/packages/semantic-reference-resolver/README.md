@@ -2,7 +2,7 @@
 
 This pass resolves source bindings and produces executable module and function bodies after constants, memory layout, pointer counts, and function registration are available.
 
-Function registration supplies resolved signatures, imports, exports, and impurity flags. The resolver consumes those declarations once. It assigns each parameter and local declaration a binding identity, so references keep their original target even when a later declaration reuses the name.
+Function registration supplies resolved signatures, imports, exports, and impurity flags. The resolver consumes those declarations once. The names introduced by module-local `fn&` bindings are checked here against planned memory, fixed references, constants, and local declarations. It assigns each parameter and local declaration a binding identity, so references keep their original target even when a later declaration reuses the name.
 
 The output contains:
 

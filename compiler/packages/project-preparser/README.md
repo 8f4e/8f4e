@@ -58,6 +58,7 @@ Groups recursively own their project blocks. Their memory exposure declarations 
 the program composer resolves those aliases before the compiler's single global memory-planning pass. Each exposure
 records a zero-based `lineNumber` in its owning group's `code`. The parser records that row while collecting the
 declaration, after nested blocks have been extracted; document line numbers are used separately for parsing errors.
+Entry exposure targets retain a local entry name or a direct child group's name and public port name as typed fields.
 
 Include declarations use `include <path> [exportedName [localName]]`: omit the name to expose all public exports,
 select an exported name to expose its overload family, or add a local name to rename that selection. Repeated selections

@@ -255,6 +255,7 @@ describe('resolveSemanticReferences integration', () => {
 		} as const;
 
 		const result = resolveSemanticReferences({
+			callableBindings: new Map(),
 			ast,
 			registeredFunctions: [{ ast: ast.functions[0], metadata: functions.byId.increment__int }],
 			memoryPlan,

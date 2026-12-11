@@ -28,7 +28,13 @@ export function parseProjectEntryExposureLine(
 			{ lineNumber: lineNumber - 1, instruction: 'expose' }
 		);
 	}
-	return { name, target };
+	return {
+		name,
+		target:
+			parts.length === 1
+				? { kind: 'local-entry', name: parts[0] }
+				: { kind: 'exposed-entry', groupName: parts[0], publicName: parts[1] },
+	};
 }
 
 /** Reads complete entry exposures for live editor projections. */

@@ -19,9 +19,17 @@ function rewriteCalls<TAst extends ComposedFunctionAST | ComposedModuleAST>(
 		...ast,
 		lines: ast.lines.map(line => {
 			if (line.instruction === 'fn&') {
-				const target = aliases.get(line.arguments[2].value);
+				const reference = line.arguments[2];
+				const target = reference.target.kind === 'symbol' ? aliases.get(reference.target.name) : undefined;
 				return target
-					? { ...line, arguments: [line.arguments[0], line.arguments[1], { ...line.arguments[2], value: target }] }
+					? {
+							...line,
+							arguments: [
+								line.arguments[0],
+								line.arguments[1],
+								{ ...reference, target: { kind: 'symbol' as const, name: target } },
+							],
+						}
 					: line;
 			}
 			if (line.instruction !== 'call' || localBindings.has(line.arguments[0].value)) return line;

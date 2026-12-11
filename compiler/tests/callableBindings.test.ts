@@ -95,7 +95,14 @@ describe('permanent callable bindings', () => {
 				{
 					...project,
 					execution: project.execution.map(block =>
-						block === outer ? { ...outer, entryExposures: [{ name: 'tick', target: 'missing', lineNumber: 1 }] } : block
+						block === outer
+							? {
+									...outer,
+									entryExposures: [
+										{ name: 'tick', target: { kind: 'local-entry' as const, name: 'missing' }, lineNumber: 1 },
+									],
+								}
+							: block
 					),
 				},
 				{ parseBlock: parser.parseBlock }
@@ -133,6 +140,46 @@ entryEnd`);
 		).toBe(42);
 	});
 
+	it('qualifies child entry targets and keeps the same binding name private to each nested module', async () => {
+		const { result, memory, exports } = await instantiate(`8f4e/v1
+signature tick
+signatureEnd
+entry main
+group outer
+pass tick
+entry main
+group voice
+expose tick entry advance
+entry advance
+module counter
+int count
+push count
+add 1
+store &count
+moduleEnd
+entryEnd
+groupEnd
+module first
+fn& tick run voice:tick
+call run
+moduleEnd
+module second
+fn& tick run voice:tick
+call run
+moduleEnd
+entryEnd
+groupEnd
+entryEnd`);
+		exports.main();
+		const count = result.memoryPlan.modules['outer/voice/counter'].memory.count;
+		expect(new Int32Array(memory.buffer)[count.allocationUnitAddress]).toBe(2);
+		for (const name of ['outer/first', 'outer/second']) {
+			expect(result.compiledModules[name].callableBindings).toMatchObject([
+				{ name: 'run', connectionId: 'entry:outer/voice:tick', targetFunctionId: 'outer/voice/advance__void' },
+			]);
+		}
+	});
+
 	it.each([
 		['missing signature', 'fn& missing run helper', ErrorCode.UNDEFINED_CALLABLE_SIGNATURE],
 		['missing target', 'fn& tick run missing', ErrorCode.INVALID_CALLABLE_BINDING_TARGET],
@@ -140,6 +187,12 @@ entryEnd`);
 		['return mismatch', 'fn& tick run helper', ErrorCode.CALLABLE_SIGNATURE_MISMATCH],
 		['duplicate binding', 'fn& tick run main\nfn& tick run main', ErrorCode.DUPLICATE_IDENTIFIER],
 		['memory collision', 'int run\nfn& tick run main', ErrorCode.DUPLICATE_IDENTIFIER],
+		['following memory collision', 'fn& tick run main\nint run', ErrorCode.DUPLICATE_IDENTIFIER],
+		['fixed reference collision', 'int value\nint& run &value\nfn& tick run main', ErrorCode.DUPLICATE_IDENTIFIER],
+		['local collision', 'local int run\nfn& tick run main', ErrorCode.DUPLICATE_IDENTIFIER],
+		['following local collision', 'fn& tick run main\nlocal int run', ErrorCode.DUPLICATE_IDENTIFIER],
+		['constant collision', 'const RUN 7\nfn& tick RUN main', ErrorCode.DUPLICATE_IDENTIFIER],
+		['following constant collision', 'fn& tick RUN main\nconst RUN 7', ErrorCode.DUPLICATE_IDENTIFIER],
 	] as const)('rejects %s at the binding declaration', async (_label, binding, code) => {
 		const text = `8f4e/v1\nsignature tick\nsignatureEnd\nfunction helper\npush 1\nfunctionEnd int\nentry main\nmodule scheduler\n${binding}\nmoduleEnd\nentryEnd`;
 		await expect(compileProject(parseProjectSource(text))).rejects.toMatchObject({

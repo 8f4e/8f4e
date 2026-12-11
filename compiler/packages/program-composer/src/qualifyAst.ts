@@ -1,4 +1,10 @@
-import type { Argument, ArgumentIdentifier, CompilerASTLine, ValidatedAST } from '@8f4e/language-spec';
+import type {
+	Argument,
+	ArgumentIdentifier,
+	CallableTargetArgument,
+	CompilerASTLine,
+	ValidatedAST,
+} from '@8f4e/language-spec';
 import { ArgumentType, isBinaryCompileTimeExpression } from '@8f4e/language-spec';
 
 function qualifySymbol(prefix: string, symbol: string): string {
@@ -46,10 +52,20 @@ const FIRST_ARGUMENT_SYMBOL_INSTRUCTIONS = new Set(['module', 'function', 'signa
 function qualifyLine(line: CompilerASTLine, prefix: string): CompilerASTLine {
 	const argumentsWithQualifiedModules = line.arguments.map(argument => qualifyArgument(argument, prefix));
 	if (line.instruction === 'fn&') {
-		for (let index = 0; index < 3; index++) {
+		for (let index = 0; index < 2; index++) {
 			const argument = argumentsWithQualifiedModules[index] as ArgumentIdentifier;
 			argumentsWithQualifiedModules[index] = { ...argument, value: qualifySymbol(prefix, argument.value) };
 		}
+		const argument = line.arguments[2];
+		const target = argument.target;
+		const qualifiedTarget: CallableTargetArgument = {
+			...argument,
+			target:
+				target.kind === 'symbol'
+					? { ...target, name: qualifySymbol(prefix, target.name) }
+					: { ...target, groupName: qualifySymbol(prefix, target.groupName) },
+		};
+		argumentsWithQualifiedModules[2] = qualifiedTarget;
 	}
 	if (FIRST_ARGUMENT_SYMBOL_INSTRUCTIONS.has(line.instruction)) {
 		const firstArgument = argumentsWithQualifiedModules[0] as ArgumentIdentifier;

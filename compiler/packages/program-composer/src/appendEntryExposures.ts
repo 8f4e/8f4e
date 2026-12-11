@@ -13,18 +13,25 @@ export function appendEntryExposures(
 ): void {
 	const aliases = new Map<string, string>();
 	for (const exposure of exposures) {
-		const [child, publicName] = exposure.target.split(':');
+		const sourceTarget = exposure.target;
 		const target =
-			publicName === undefined
-				? entries.get(child)?.id
-				: childGroups.has(child)
-					? program.entryAliases.get(`${groupPath}/${child}`)?.get(publicName)
+			sourceTarget.kind === 'local-entry'
+				? entries.get(sourceTarget.name)?.id
+				: childGroups.has(sourceTarget.groupName)
+					? program.entryAliases.get(`${groupPath}/${sourceTarget.groupName}`)?.get(sourceTarget.publicName)
 					: undefined;
 		if (!target)
 			throw getError(
 				ErrorCode.INVALID_PROJECT_ENTRY_EXPOSURE_TARGET,
 				{ ...exposure, diagnosticSource, instruction: 'expose' },
-				{ details: { identifier: exposure.target } }
+				{
+					details: {
+						identifier:
+							sourceTarget.kind === 'local-entry'
+								? sourceTarget.name
+								: `${sourceTarget.groupName}:${sourceTarget.publicName}`,
+					},
+				}
 			);
 		aliases.set(exposure.name, target);
 		program.entryExposures.push({ ...exposure, groupPath, targetEntryId: target });

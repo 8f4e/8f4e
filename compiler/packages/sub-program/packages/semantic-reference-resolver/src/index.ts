@@ -1,5 +1,6 @@
 import { getError } from '@8f4e/compiler-diagnostics';
 import type {
+	CallableBindingLine,
 	CompilerASTLine,
 	ConstantResolutionBlockFacts,
 	ConstantsAST,
@@ -17,6 +18,7 @@ import type {
 	ProjectMemoryAliasLookup,
 	ReferenceSlotMap,
 	RegisteredFunction,
+	ResolvedCallableBinding,
 	ResolvedMapLine,
 	SemanticReferenceLine,
 	SourceLocalBinding,
@@ -64,6 +66,7 @@ export interface ResolveSemanticReferencesInput<
 	};
 	memoryReferences: MemoryReferenceResolutionReport;
 	functions: FunctionRegistry;
+	callableBindings: ReadonlyMap<string, readonly ResolvedCallableBinding[]>;
 }
 
 export interface ResolvedOperation {
@@ -152,6 +155,11 @@ function registerFunctionParameter(
 		throw getError(ErrorCode.DUPLICATE_PARAMETER_NAME, line, { symbol: context.codeBlockId });
 	}
 	bindLocal(context, paramName, paramType);
+}
+
+function assertNoCallableCollision(context: ReferenceResolutionContext, name: string): void {
+	const declaration = context.callableDeclarations.get(name);
+	if (declaration) throw getError(ErrorCode.DUPLICATE_IDENTIFIER, declaration, { details: { identifier: name } });
 }
 
 function applyLocalLine(line: CompilerASTLine, context: ReferenceResolutionContext): void {
@@ -259,8 +267,26 @@ function createModuleContext(
 	astIndex: number
 ): ReferenceResolutionContext {
 	const plannedModule = input.memoryPlan.modules[ast.id];
+	const referenceSlots = input.memoryReferences.modules[astIndex]!.referenceSlots;
+	const bindingsByLine = new Map(
+		(input.callableBindings.get(ast.id) ?? []).map(binding => [binding.lineNumber, binding])
+	);
+	const callableDeclarations = new Map<string, CallableBindingLine>();
+	for (const line of ast.lines) {
+		if (line.instruction !== 'fn&') continue;
+		const { name } = bindingsByLine.get(line.lineNumber)!;
+		if (
+			callableDeclarations.has(name) ||
+			Object.hasOwn(plannedModule.memory, name) ||
+			Object.hasOwn(referenceSlots, name)
+		) {
+			throw getError(ErrorCode.DUPLICATE_IDENTIFIER, line, { details: { identifier: name } });
+		}
+		callableDeclarations.set(name, line);
+	}
 	return createCompilationContext<ReferenceResolutionContext>({
-		referenceSlots: input.memoryReferences.modules[astIndex]!.referenceSlots,
+		referenceSlots,
+		callableDeclarations,
 		namespace: {
 			moduleName: undefined,
 			functions: input.functions,
@@ -284,6 +310,7 @@ function createFunctionContext(
 ): ReferenceResolutionContext {
 	return createCompilationContext<ReferenceResolutionContext>({
 		referenceSlots: EMPTY_REFERENCE_SLOTS,
+		callableDeclarations: new Map(),
 		namespace: {
 			moduleName: undefined,
 			functions: input.functions,
@@ -327,6 +354,8 @@ function resolveBody(
 ): ResolvedOperation[] {
 	const body: ResolvedOperation[] = [];
 	for (const [sourceLineIndex, originalLine] of lines.entries()) {
+		if (originalLine.instruction === 'local') assertNoCallableCollision(context, originalLine.arguments[1].value);
+		else if (originalLine.instruction === 'const') assertNoCallableCollision(context, originalLine.arguments[0].value);
 		const sourceLine = applyResolvedArgumentFacts(
 			originalLine,
 			constantReferences?.lineFacts[sourceLineIndex],

@@ -403,7 +403,8 @@ function resolveConstantsInASTWithNamespaces(
 			return collectLineFacts(line, [line.arguments[0], resolvedValue] as CompilerASTLine['arguments']);
 		}
 
-		if (line.instruction === 'use') {
+		// Callable declarations contain symbol names and parsed targets, not constant operands.
+		if (line.instruction === 'use' || line.instruction === 'fn&') {
 			return undefined;
 		}
 
