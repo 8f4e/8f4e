@@ -2,14 +2,15 @@ import { getVisualLineWidth } from './text-geometry/tabLayout';
 
 /** Measure the source with line numbers and padding, without imposing a minimum width. */
 export function getSourceGridWidth(code: readonly string[], tabStopsByLine: readonly (readonly number[])[]): number {
-	// Calculate line number column width
-	const lineNumberColumnWidth = code.length.toString().length;
+	const prefixWidth = code.length.toString().length + 1;
+	let maxWidth = 0;
 
-	// Prepare code with line numbers (matching project logic)
-	const codeWithLineNumbers = code.map((line, index) => {
-		const prefix = `${index}`.padStart(lineNumberColumnWidth, '0') + ' ';
-		return prefix.length + getVisualLineWidth(line, tabStopsByLine[index] || []);
-	});
+	for (let index = 0; index < code.length; index++) {
+		const rowWidth = prefixWidth + getVisualLineWidth(code[index], tabStopsByLine[index] || []);
+		if (rowWidth > maxWidth) {
+			maxWidth = rowWidth;
+		}
+	}
 
-	return Math.max(...codeWithLineNumbers, 0) + 4;
+	return maxWidth + 4;
 }
