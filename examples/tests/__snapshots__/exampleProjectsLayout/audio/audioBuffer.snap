@@ -1,5 +1,6 @@
 {
   "sourceModuleOrder": [
+    "bufferDriver",
     "phaseAccumulator",
     "audioout",
     "math",
@@ -7,8 +8,16 @@
   ],
   "compiledModuleLayout": [
     {
-      "id": "phaseAccumulator",
+      "id": "bufferDriver",
       "index": 0,
+      "byteAddress": 516,
+      "allocationUnitAddress": 129,
+      "allocationUnitCount": 0,
+      "skipExecutionInCycle": false
+    },
+    {
+      "id": "phaseAccumulator",
+      "index": 1,
       "byteAddress": 516,
       "allocationUnitAddress": 129,
       "allocationUnitCount": 3,
@@ -16,7 +25,7 @@
     },
     {
       "id": "audioout",
-      "index": 1,
+      "index": 2,
       "byteAddress": 0,
       "allocationUnitAddress": 0,
       "allocationUnitCount": 129,

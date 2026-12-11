@@ -1,14 +1,20 @@
 8f4e/v1
 
-function buffer
+signature action
+; @pos -116 -18
+signatureEnd
+
+entry buffer
+module bufferDriver
 ; @pos -116 -9
-#export buffer
 use env
+fn& action processSample main
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 constants env
 ; @pos 0 0

@@ -4,14 +4,16 @@ signature action
 ; @pos 0 26
 signatureEnd
 
-function buffer
+entry buffer
+module bufferDriver
 ; @pos 0 -27
-#export buffer
 use env
+fn& action processSample main
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 constants env
 ; @pos 0 0

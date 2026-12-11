@@ -10,15 +10,21 @@ include std/bitwise/extractBits
 include std/bitwise/extractByte
 includesEnd
 
-function buffer
+signature action
+; @pos 47 -137
+signatureEnd
+
+entry buffer
+module bufferDriver
 ; @pos 91 -128
-#export buffer
 use env
+fn& action processSample main
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 function sampleNumberCanLoop
 ; @pos 311 -139

@@ -246,15 +246,21 @@ const ASSET_AMEN_SIZE 87256
 
 constantsEnd
 
-function buffer
+signature action
+; @pos 72 -59
+signatureEnd
+
+entry buffer
+module bufferDriver
 ; @pos 28 -50
-#export buffer
 use env
+fn& action processSample main
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 function read8Normalized
 ; @pos 29 -106

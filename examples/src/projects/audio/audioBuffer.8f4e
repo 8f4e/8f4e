@@ -6,15 +6,21 @@ include std/audio/hzToRadians
 include std/math/trig/sine
 includesEnd
 
-function buffer
+signature action
+; @pos -54 18
+signatureEnd
+
+entry buffer
+module bufferDriver
 ; @pos -30 27
-#export buffer
 use env
+fn& action processSample main
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 constants math
 ; @pos -30 37

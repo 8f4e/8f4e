@@ -100,14 +100,20 @@ or
 call queuePush
 functionEnd
 
-function buffer
+signature action
+; @pos 74 -27
+signatureEnd
+
+entry buffer
+module bufferDriver
 ; @pos 74 -18
-#export
 use env
+fn& action processSample main
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 constants env
 ; @pos -74 -44

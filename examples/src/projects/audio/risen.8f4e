@@ -7,15 +7,21 @@ include std/events/hasChanged
 include std/math/trig/sine sine sin
 includesEnd
 
-function buffer
+signature action
+; @pos -192 -26
+signatureEnd
+
+entry buffer
+module bufferDriver
 ; @pos -242 -26
-#export buffer
 use env
+fn& action processSample main
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 function hasChanged
 ; @pos -242 26

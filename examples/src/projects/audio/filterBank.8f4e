@@ -47,14 +47,20 @@ const E       2.718281828459045
 
 constantsEnd
 
-function buffer
+signature action
+; @pos -72 33
+signatureEnd
+
+entry buffer
+module bufferDriver
 ; @pos -48 42
-#export buffer
 use env
+fn& action processSample main
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 note setup
 ; @pos -48 0

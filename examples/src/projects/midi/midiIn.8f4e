@@ -29,15 +29,21 @@ const AUDIO_BUFFER_SIZE 128
 
 constantsEnd
 
-function buffer
+signature action
+; @pos -246 -3
+signatureEnd
+
+entry buffer
+module bufferDriver
 ; @pos -202 6
-#export buffer
 use env
+fn& action processSample main
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 function midiChannel
 ; @pos -122 -4

@@ -5,15 +5,21 @@ includes
 include std/events/risingEdge
 includesEnd
 
-function buffer
+signature action
+; @pos -78 -8
+signatureEnd
+
+entry buffer
+module bufferDriver
 ; @pos -43 -8
-#export buffer
 use env
+fn& action processSample main
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 constants env
 ; @pos 0 0

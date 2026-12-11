@@ -91,15 +91,17 @@ store
 call midi
 functionEnd
 
-function buffer
+entry buffer
+module bufferDriver
 ; @pos -5 -27
-#export buffer
 use env
+fn& action processSample main
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 constants midiCodes
 ; @pos -106 -19

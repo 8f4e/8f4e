@@ -15,15 +15,21 @@ include std/math/trig/advancePhase
 
 includesEnd
 
-function buffer
+signature action
+; @pos -244 -15
+signatureEnd
+
+entry buffer
+module bufferDriver
 ; @pos -279 -6
-#export buffer
 use env
+fn& action processSample main
 
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 constants cloudsReverb
 ; @pos -301 4

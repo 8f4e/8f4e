@@ -9,14 +9,20 @@ include std/memory/nearestValue
 include std/memory/loadAt
 includesEnd
 
-function buffer
+signature action
+; @pos 120 -29
+signatureEnd
+
+entry buffer
+module bufferDriver
 ; @pos 120 -20
-#export
 use env
+fn& action processSample main
 loop AUDIO_BUFFER_SIZE
-call main
+call processSample
 loopEnd
-functionEnd
+moduleEnd
+entryEnd
 
 function midiPitchClass
 ; @pos 175 -36
