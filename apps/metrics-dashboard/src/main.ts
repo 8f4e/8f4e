@@ -1,17 +1,11 @@
+import { createDashboardController, type DashboardTab } from './dashboardController';
 import { bundlesMarkup, createBundleReport, type SizeMetric } from './reports/bundles';
 import { bytecodeMarkup, createBytecodeReport } from './reports/bytecode';
-import {
-	type CoverageDashboardTab,
-	coverageMarkup,
-	createCoverageReport,
-	isCoverageDashboardTab,
-} from './reports/compiler-coverage';
+import { coverageMarkup, createCoverageReport, isCoverageDashboardTab } from './reports/compiler-coverage';
 import type { CoverageMeasurementMode } from './reports/coverage-series';
 import { createTsdocReport, tsdocMarkup } from './reports/tsdoc';
-import { debounce, escapeHtml, getErrorMessage, requireElement } from './shared/dom';
+import { debounce, escapeHtml, requireElement } from './shared/dom';
 import './styles.css';
-
-type DashboardTab = 'bundles' | 'bytecode' | 'tsdoc' | CoverageDashboardTab;
 
 const app = requireElement<HTMLDivElement>('#app');
 app.innerHTML = `
@@ -41,6 +35,7 @@ app.innerHTML = `
 		</div>
 	</header>
 	<main>
+		<div id="report-status" hidden></div>
 		${bundlesMarkup}
 		${bytecodeMarkup}
 		${tsdocMarkup}
@@ -49,17 +44,11 @@ app.innerHTML = `
 `;
 
 const lastUpdated = requireElement<HTMLParagraphElement>('#last-updated');
+const reportStatus = requireElement<HTMLDivElement>('#report-status');
 const bundles = createBundleReport(lastUpdated);
 const bytecode = createBytecodeReport(lastUpdated);
 const tsdoc = createTsdocReport(lastUpdated);
 const coverage = createCoverageReport(lastUpdated);
-
-const state = {
-	tab: 'bundles' as DashboardTab,
-	metric: 'gzip' as SizeMetric,
-	coverageMode: 'legacy' as CoverageMeasurementMode,
-	coverageRuntime: undefined as string | undefined,
-};
 
 const metricControl = requireElement<HTMLDivElement>('#metric-control');
 const coverageModeControl = requireElement<HTMLDivElement>('#coverage-mode-control');
@@ -68,76 +57,98 @@ const tabButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-tab]'
 const metricButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-metric]')];
 const coverageModeButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-coverage-mode]')];
 
-init().catch((error: unknown) => {
-	app.innerHTML = `<div class="error-state"><h1>Metrics Dashboard</h1><p>${escapeHtml(getErrorMessage(error))}</p></div>`;
+const controller = createDashboardController(
+	{
+		bundles: () => bundles.load(),
+		bytecode: () => bytecode.load(),
+		tsdoc: () => tsdoc.load(),
+		coverage: () => coverage.load(),
+	},
+	{
+		onCoverageReady: () => {
+			controller.state.coverageMode = coverage.preferredMode();
+			const runtimes = coverage.runtimeOptions();
+			coverageRuntimeControl.replaceChildren(...runtimes.map(runtime => new Option(runtime.label, runtime.key)));
+			controller.state.coverageRuntime = runtimes[0]?.key;
+		},
+		onRender: (state, activeStatus) => {
+			const isReady = activeStatus.state === 'ready';
+			bundles.view.hidden = !isReady || state.tab !== 'bundles';
+			bytecode.view.hidden = !isReady || state.tab !== 'bytecode';
+			tsdoc.view.hidden = !isReady || state.tab !== 'tsdoc';
+			coverage.view.hidden = !isReady || !isCoverageDashboardTab(state.tab);
+			metricControl.hidden = state.tab !== 'bundles';
+			coverageModeControl.hidden = !isCoverageDashboardTab(state.tab);
+			coverageRuntimeControl.hidden =
+				!isCoverageDashboardTab(state.tab) ||
+				state.coverageMode !== 'jitless' ||
+				coverageRuntimeControl.options.length < 2;
+
+			for (const button of tabButtons) {
+				button.classList.toggle('is-active', button.dataset.tab === state.tab);
+			}
+
+			for (const button of metricButtons) {
+				button.classList.toggle('is-active', button.dataset.metric === state.metric);
+			}
+			for (const button of coverageModeButtons) {
+				const active = button.dataset.coverageMode === state.coverageMode;
+				button.classList.toggle('is-active', active);
+				button.setAttribute('aria-pressed', String(active));
+			}
+
+			if (activeStatus.state === 'loading') {
+				lastUpdated.textContent = 'Loading...';
+				reportStatus.hidden = false;
+				reportStatus.innerHTML = `<div class="empty-table">Loading report...</div>`;
+				return;
+			}
+
+			if (activeStatus.state === 'error') {
+				lastUpdated.textContent = 'Failed to load report';
+				reportStatus.hidden = false;
+				reportStatus.innerHTML = `<div class="error-state"><p>${escapeHtml(activeStatus.message)}</p></div>`;
+				return;
+			}
+
+			reportStatus.hidden = true;
+			reportStatus.innerHTML = '';
+
+			if (state.tab === 'bytecode') {
+				bytecode.render();
+			} else if (state.tab === 'tsdoc') {
+				tsdoc.render();
+			} else if (isCoverageDashboardTab(state.tab)) {
+				coverage.render(state.tab, state.coverageMode, state.coverageRuntime);
+			} else {
+				bundles.render(state.metric);
+			}
+		},
+	}
+);
+
+for (const button of tabButtons) {
+	button.addEventListener('click', () => {
+		controller.setTab(button.dataset.tab as DashboardTab);
+	});
+}
+
+for (const button of metricButtons) {
+	button.addEventListener('click', () => {
+		controller.setMetric(button.dataset.metric as SizeMetric);
+	});
+}
+
+for (const button of coverageModeButtons) {
+	button.addEventListener('click', () => {
+		controller.setCoverageMode(button.dataset.coverageMode as CoverageMeasurementMode);
+	});
+}
+
+coverageRuntimeControl.addEventListener('change', () => {
+	controller.setCoverageRuntime(coverageRuntimeControl.value);
 });
 
-async function init() {
-	for (const button of tabButtons) {
-		button.addEventListener('click', () => {
-			state.tab = button.dataset.tab as DashboardTab;
-			render();
-		});
-	}
+window.addEventListener('resize', debounce(controller.render, 100));
 
-	for (const button of metricButtons) {
-		button.addEventListener('click', () => {
-			state.metric = button.dataset.metric as SizeMetric;
-			render();
-		});
-	}
-
-	for (const button of coverageModeButtons) {
-		button.addEventListener('click', () => {
-			state.coverageMode = button.dataset.coverageMode as CoverageMeasurementMode;
-			render();
-		});
-	}
-	coverageRuntimeControl.addEventListener('change', () => {
-		state.coverageRuntime = coverageRuntimeControl.value;
-		render();
-	});
-
-	window.addEventListener('resize', debounce(render, 100));
-
-	await Promise.all([bundles.load(), bytecode.load(), tsdoc.load(), coverage.load()]);
-	state.coverageMode = coverage.preferredMode();
-	const runtimes = coverage.runtimeOptions();
-	coverageRuntimeControl.replaceChildren(...runtimes.map(runtime => new Option(runtime.label, runtime.key)));
-	state.coverageRuntime = runtimes[0]?.key;
-	render();
-}
-
-function render() {
-	bundles.view.hidden = state.tab !== 'bundles';
-	bytecode.view.hidden = state.tab !== 'bytecode';
-	tsdoc.view.hidden = state.tab !== 'tsdoc';
-	coverage.view.hidden = !isCoverageDashboardTab(state.tab);
-	metricControl.hidden = state.tab !== 'bundles';
-	coverageModeControl.hidden = !isCoverageDashboardTab(state.tab);
-	coverageRuntimeControl.hidden =
-		!isCoverageDashboardTab(state.tab) || state.coverageMode !== 'jitless' || coverageRuntimeControl.options.length < 2;
-
-	for (const button of tabButtons) {
-		button.classList.toggle('is-active', button.dataset.tab === state.tab);
-	}
-
-	for (const button of metricButtons) {
-		button.classList.toggle('is-active', button.dataset.metric === state.metric);
-	}
-	for (const button of coverageModeButtons) {
-		const active = button.dataset.coverageMode === state.coverageMode;
-		button.classList.toggle('is-active', active);
-		button.setAttribute('aria-pressed', String(active));
-	}
-
-	if (state.tab === 'bytecode') {
-		bytecode.render();
-	} else if (state.tab === 'tsdoc') {
-		tsdoc.render();
-	} else if (isCoverageDashboardTab(state.tab)) {
-		coverage.render(state.tab, state.coverageMode, state.coverageRuntime);
-	} else {
-		bundles.render(state.metric);
-	}
-}
+void controller.start();
