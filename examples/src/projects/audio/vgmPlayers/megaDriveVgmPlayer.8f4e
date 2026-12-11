@@ -1,9 +1,5 @@
 8f4e/v1
 
-signature action
-; @pos 0 26
-signatureEnd
-
 function buffer
 ; @pos 0 -27
 #export buffer
@@ -127,9 +123,6 @@ includes
 include std/memory/readAndAdvance
 include std/memory/loadAt
 includesEnd
-signature action
-; @pos -200 -30
-signatureEnd
 function readU32
 ; @pos -100 0
 #impure
@@ -236,8 +229,8 @@ module parser
 ; Parse one pass through the command stream, retaining every command.
 use fileConfig
 use vgm
-fn& action prepare prepare
-fn& action readCommand command
+fn& void prepare prepare
+fn& void readCommand command
 int& opcode &opcode:out
 
 call prepare
@@ -562,8 +555,8 @@ entry main
 module playback
 ; @pos 153 27
 ; Playback controls and a consumed restart trigger.
-fn& action initializePlayer vgmPlayer:initialize
-fn& action initialize init
+fn& void initializePlayer vgmPlayer:initialize
+fn& void initialize init
 int playing 1
 ; @switch &playing
 int restart 1
@@ -845,8 +838,8 @@ module scheduler
 ; @pos 295 11
 ; Dispatch every command before
 ; rendering this sample.
-fn& action readEvent vgmPlayer:readEvent
-fn& action dispatchCommand dispatch
+fn& void readEvent vgmPlayer:readEvent
+fn& void dispatchCommand dispatch
 int& running &vgmPlayer:running
 int& remaining &vgmPlayer:remaining
 int& ended &vgmPlayer:ended
@@ -879,7 +872,7 @@ module ymCommands
 const WRITE_BANK0 0x52
 const WRITE_BANK1 0x53
 const BANK_SHIFT 8
-fn& action write ym2612:write
+fn& void write ym2612:write
 int& opcode &vgmPlayer:opcode
 int8u& data &vgmData:bytes
 int& offset &vgmPlayer:payloadOffset
@@ -915,7 +908,7 @@ module psgCommands
 const WRITE 0x50
 const STEREO_WRITE 0x4f
 const ALL_STEREO_ROUTES 0xff
-fn& action write psg:write
+fn& void write psg:write
 int& opcode &vgmPlayer:opcode
 int8u& data &vgmData:bytes
 int& offset &vgmPlayer:payloadOffset

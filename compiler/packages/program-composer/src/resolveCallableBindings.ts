@@ -1,6 +1,8 @@
 import { getError } from '@8f4e/compiler-diagnostics';
-import { ErrorCode } from '@8f4e/language-spec';
+import { ErrorCode, type FunctionSignature } from '@8f4e/language-spec';
 import type { ComposedProgram } from './types';
+
+const VOID_SIGNATURE: FunctionSignature = { parameters: [], returns: [] };
 
 /** Resolves scoped callable dependencies without rewriting their source calls. */
 export function resolveCallableBindings(program: ComposedProgram): void {
@@ -9,7 +11,10 @@ export function resolveCallableBindings(program: ComposedProgram): void {
 			if (line.instruction !== 'fn&') continue;
 			const [signatureName, local, reference] = line.arguments;
 			const name = local.value.slice(local.value.lastIndexOf('/') + 1);
-			const signature = program.signatures.get(signatureName.value);
+			const unqualifiedSignatureName = signatureName.value.slice(signatureName.value.lastIndexOf('/') + 1);
+			const signature =
+				program.signatures.get(signatureName.value)?.signature ??
+				(unqualifiedSignatureName === 'void' ? VOID_SIGNATURE : undefined);
 			if (!signature)
 				throw getError(ErrorCode.UNDEFINED_CALLABLE_SIGNATURE, line, { details: { identifier: signatureName.value } });
 			const sourceTarget = reference.target;
@@ -30,7 +35,7 @@ export function resolveCallableBindings(program: ComposedProgram): void {
 								publicPortId: `entry:${sourceTarget.groupName}:${sourceTarget.publicName}`,
 							}
 						: { kind: 'symbol', name: targetName },
-				signature: signature.signature,
+				signature,
 				line,
 			});
 		}
