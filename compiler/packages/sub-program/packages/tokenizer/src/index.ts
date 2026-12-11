@@ -1,4 +1,4 @@
-export { parseFunctionDocumentationTagLine } from './parseFunctionDocumentation';
+export { parseCommentContinuationLine, parseFunctionDocumentationTagLine } from './parseFunctionDocumentation';
 export { findInstructionCommentStart } from './parseLine';
 
 import instructionParser from './syntax/instructionParser';
