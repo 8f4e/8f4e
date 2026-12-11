@@ -18,7 +18,6 @@ export const wiresPlugin: EditorPlugin = {
 						inputY,
 						outputX,
 						outputY,
-						highlighted ? 2 : 1,
 						highlighted ? colors.wireHighlighted : colors.wire,
 						callable
 					);

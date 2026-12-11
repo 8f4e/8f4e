@@ -210,6 +210,9 @@ test.each(['view', 'edit'] as const)('opens a keyboard-focused group button in %
 		expect(state.project.activeLevel).toBe(root);
 
 		if (mode === 'edit') {
+			await expect
+				.poll(() => state.loadingIndicators.find(item => item.id === 'plugin:entry-outlines')?.status)
+				.toBe('done');
 			context.store.set('loadingIndicators', []);
 			const now = vi.spyOn(performance, 'now').mockReturnValue(0);
 			try {

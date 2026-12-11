@@ -167,7 +167,7 @@ entryEnd`),
 	});
 	const editor = await view.mounted();
 	await vi.dynamicImportSettled();
-	for (const id of ['connectors', 's-curve-wires']) {
+	for (const id of ['connectors', 's-curve-wires', 'entry-outlines']) {
 		await expect
 			.poll(() => editor.state.loadingIndicators.find(item => item.id === `plugin:${id}`)?.status)
 			.toBe('done');

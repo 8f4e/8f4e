@@ -2,7 +2,7 @@ export const lineVertexShaderSource = `#version 300 es
 	precision highp float;
 
 	layout(location = 0) in vec4 a_endpoints;
-	layout(location = 1) in float a_thickness;
+	layout(location = 1) in float a_dashed;
 	layout(location = 2) in vec4 a_color;
 
 	uniform vec2 u_pixelToClip;
@@ -10,7 +10,6 @@ export const lineVertexShaderSource = `#version 300 es
 	out vec4 v_color;
 	flat out vec2 v_start;
 	flat out vec2 v_delta;
-	flat out int v_thickness;
 	flat out int v_xMajor;
 	flat out float v_dashDistancePerStep;
 
@@ -39,15 +38,14 @@ export const lineVertexShaderSource = `#version 300 es
 		delta = end - start;
 		v_start = start;
 		v_delta = delta;
-		v_thickness = int(abs(a_thickness));
 		v_xMajor = xMajor ? 1 : 0;
-		v_dashDistancePerStep = a_thickness < 0.0 ? length(delta) / max(delta.x, 1.0) : 0.0;
+		v_dashDistancePerStep = a_dashed > 0.0 ? length(delta) / max(delta.x, 1.0) : 0.0;
 
 		// Keep the quad narrow while covering every staircase pixel and both endpoints.
 		vec2 corner = CORNERS[gl_VertexID];
 		vec2 direction = vec2(1.0, delta.y / max(delta.x, 1.0));
 		vec2 pixelPosition = mix(start, end, corner.x) + 0.5 + direction * (corner.x - 0.5);
-		pixelPosition.y += corner.y * float(v_thickness + 2);
+		pixelPosition.y += corner.y * 3.0;
 		if (!xMajor) {
 			pixelPosition = pixelPosition.yx;
 		}
@@ -65,7 +63,6 @@ export const lineFragmentShaderSource = `#version 300 es
 	in vec4 v_color;
 	flat in vec2 v_start;
 	flat in vec2 v_delta;
-	flat in int v_thickness;
 	flat in int v_xMajor;
 	flat in float v_dashDistancePerStep;
 	out vec4 outColor;
@@ -82,8 +79,7 @@ export const lineFragmentShaderSource = `#version 300 es
 		// This is Bresenham's minor-axis step, evaluated directly for each fragment.
 		float minorStep = floor(step * abs(v_delta.y) / max(v_delta.x, 1.0) + 0.5);
 		float center = v_start.y + sign(v_delta.y) * minorStep;
-		float offset = pixel.y - center + float(v_thickness / 2);
-		if (offset < 0.0 || offset >= float(v_thickness)) {
+		if (pixel.y != center) {
 			discard;
 		}
 		if (v_dashDistancePerStep > 0.0 && mod(step * v_dashDistancePerStep, 10.0) >= 6.0) {

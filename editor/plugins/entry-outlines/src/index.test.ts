@@ -71,15 +71,15 @@ it('reads current bounds and grid dimensions when drawing', () => {
 	test.dispose();
 });
 
-it('highlights the selected block entry with the wire highlight color and thickness', () => {
+it('highlights the selected block entry with the wire highlight color and a one-pixel border', () => {
 	const test = setup();
 	test.store.set('project.activeLevel.selectedBlock', createMockCodeBlock({ entry: 'audio' }));
 	test.render();
 	expect(test.draw.drawFill.mock.calls).toEqual([
-		[16, 64, PALETTE_INDICES.strokeStrong, 224, 2],
-		[16, 254, PALETTE_INDICES.strokeStrong, 224, 2],
-		[16, 64, PALETTE_INDICES.strokeStrong, 2, 192],
-		[238, 64, PALETTE_INDICES.strokeStrong, 2, 192],
+		[16, 64, PALETTE_INDICES.strokeStrong, 224, 1],
+		[16, 255, PALETTE_INDICES.strokeStrong, 224, 1],
+		[16, 64, PALETTE_INDICES.strokeStrong, 1, 192],
+		[239, 64, PALETTE_INDICES.strokeStrong, 1, 192],
 	]);
 	test.dispose();
 });
@@ -98,14 +98,14 @@ it('moves the highlight with selection and clears it for blocks without an entry
 			64,
 			entry === 'audio' ? PALETTE_INDICES.strokeStrong : PALETTE_INDICES.strokeBase,
 			224,
-			entry === 'audio' ? 2 : 1
+			1
 		);
 		expect(test.draw.drawFill).toHaveBeenCalledWith(
 			320,
 			64,
 			entry === 'control' ? PALETTE_INDICES.strokeStrong : PALETTE_INDICES.strokeBase,
 			128,
-			entry === 'control' ? 2 : 1
+			1
 		);
 	}
 	test.store.set('project.activeLevel.selectedBlock', createMockCodeBlock({ entry: 'audio' }));

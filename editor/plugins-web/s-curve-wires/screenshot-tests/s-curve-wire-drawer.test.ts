@@ -4,7 +4,7 @@ import { createSCurveWireDrawer } from '../src/s-curve-wire-drawer';
 
 type Point = readonly [number, number];
 type WireColor = readonly [number, number, number, number];
-type Wire = { from: Point; to: Point; thickness: 1 | 2; color?: WireColor; dashed?: boolean };
+type Wire = { from: Point; to: Point; color?: WireColor; dashed?: boolean };
 const DEFAULT_COLOR: WireColor = [1, 1, 1, 0.5];
 
 describe('pixelated S-curve wire shader', () => {
@@ -29,8 +29,8 @@ describe('pixelated S-curve wire shader', () => {
 		try {
 			engine.renderFrame(() => {
 				drawer.reset();
-				for (const { from, to, thickness, color = DEFAULT_COLOR, dashed = false } of wires) {
-					drawer.drawWire(...from, ...to, thickness, color, dashed);
+				for (const { from, to, color = DEFAULT_COLOR, dashed = false } of wires) {
+					drawer.drawWire(...from, ...to, color, dashed);
 				}
 				drawer.flush();
 			});
@@ -49,8 +49,8 @@ describe('pixelated S-curve wire shader', () => {
 		return { pixels, batches };
 	}
 
-	function render(from: Point, to: Point, thickness: 1 | 2 = 1) {
-		return renderWires([{ from, to, thickness }]).pixels;
+	function render(from: Point, to: Point) {
+		return renderWires([{ from, to }]).pixels;
 	}
 
 	function alphaAt(pixels: Uint8Array, x: number, y: number): number {
@@ -116,21 +116,19 @@ describe('pixelated S-curve wire shader', () => {
 		{ from: [10, 12], to: [13, 10] },
 	];
 	test.each(curvedCases)('draws a reversible continuous curve from $from to $to', ({ from, to }) => {
-		for (const thickness of [1, 2] as const) {
-			const pixels = render(from, to, thickness);
-			expectContinuousWire(pixels, from, to);
-			expect(render(to, from, thickness)).toEqual(pixels);
-		}
+		const pixels = render(from, to);
+		expectContinuousWire(pixels, from, to);
+		expect(render(to, from)).toEqual(pixels);
 	});
 
 	test('keeps horizontal, vertical and coincident connectors pixel-aligned', () => {
-		const horizontal = render([4, 20], [60, 20], 2);
+		const horizontal = render([4, 20], [60, 20]);
 		drawer.releaseMemory();
 		const vertical = render([20, 60], [20, 4]);
 		const point = render([32, 32], [32, 32]);
 		for (let y = 0; y < size; y++) {
 			for (let x = 0; x < size; x++) {
-				expect(alphaAt(horizontal, x, y)).toBe(x >= 4 && x <= 60 && (y === 19 || y === 20) ? 128 : 0);
+				expect(alphaAt(horizontal, x, y)).toBe(x >= 4 && x <= 60 && y === 20 ? 128 : 0);
 				expect(alphaAt(vertical, x, y)).toBe(x === 20 && y >= 4 && y <= 60 ? 128 : 0);
 				expect(alphaAt(point, x, y)).toBe(x === 32 && y === 32 ? 128 : 0);
 			}
@@ -138,24 +136,23 @@ describe('pixelated S-curve wire shader', () => {
 	});
 
 	test('draws visible parts of long wires with both endpoints offscreen', () => {
-		const { pixels, batches } = renderWires([{ from: [-40_000, -20_000], to: [40_064, 20_064], thickness: 1 }]);
+		const { pixels, batches } = renderWires([{ from: [-40_000, -20_000], to: [40_064, 20_064] }]);
 		expect(batches).toEqual([[384, 1]]);
 		expect(alphaAt(pixels, 32, 32)).toBe(128);
 		expect(alphaAt(pixels, 32, 34)).toBe(0);
 		expect(alphaAt(pixels, 32, 30)).toBe(0);
 	});
 
-	test('keeps six-pixel dashes and four-pixel gaps across the full width of a highlighted stroke', () => {
+	test('draws six-pixel dashes and four-pixel gaps on straight wires', () => {
 		const { pixels, batches } = renderWires([
-			{ from: [4, 8], to: [60, 8], thickness: 1 },
-			{ from: [4, 20], to: [60, 20], thickness: 2, dashed: true },
-			{ from: [24, 28], to: [24, 60], thickness: 1, dashed: true },
+			{ from: [4, 8], to: [60, 8] },
+			{ from: [4, 20], to: [60, 20], dashed: true },
+			{ from: [24, 28], to: [24, 60], dashed: true },
 		]);
 		expect(batches).toEqual([[6, 3]]);
 		for (let step = 0; step <= 56; step++) {
 			const alpha = step % 10 < 6 ? 128 : 0;
 			expect(alphaAt(pixels, 4 + step, 8)).toBe(128);
-			expect(alphaAt(pixels, 4 + step, 19)).toBe(alpha);
 			expect(alphaAt(pixels, 4 + step, 20)).toBe(alpha);
 			if (step <= 32) expect(alphaAt(pixels, 24, 28 + step)).toBe(alpha);
 		}
@@ -164,7 +161,7 @@ describe('pixelated S-curve wire shader', () => {
 	test('carries dash phase across curve segments, endpoint reversal and viewport clipping', () => {
 		const from: Point = [8, 12];
 		const to: Point = [56, 44];
-		const curve: Wire = { from, to, thickness: 1, dashed: true };
+		const curve: Wire = { from, to, dashed: true };
 		const { pixels } = renderWires([curve]);
 		expect(renderWires([{ ...curve, from: to, to: from }]).pixels).toEqual(pixels);
 		// The same gap spans the segment join at (38, 34).
@@ -186,10 +183,10 @@ describe('pixelated S-curve wire shader', () => {
 	test('batches straight and short wires by segment budget regardless of stroke style', () => {
 		const highlight: WireColor = [0, 1, 0, 1];
 		const { pixels, batches } = renderWires([
-			{ from: [4, 8], to: [28, 8], thickness: 1 },
-			{ from: [36, 40], to: [60, 56], thickness: 2, color: highlight },
-			{ from: [6, 24], to: [6, 40], thickness: 2, color: highlight },
-			{ from: [36, 4], to: [60, 20], thickness: 1 },
+			{ from: [4, 8], to: [28, 8] },
+			{ from: [36, 40], to: [60, 56], color: highlight },
+			{ from: [6, 24], to: [6, 40], color: highlight },
+			{ from: [36, 4], to: [60, 20] },
 		]);
 		expect(batches).toEqual([
 			[6, 2],
@@ -198,8 +195,10 @@ describe('pixelated S-curve wire shader', () => {
 		expect(alphaAt(pixels, 4, 8)).toBe(128);
 		const selectedPixel = ((size - 1 - 56) * size + 60) * 4;
 		expect([...pixels.subarray(selectedPixel, selectedPixel + 4)]).toEqual([0, 255, 0, 255]);
-		expect(alphaAt(pixels, 5, 32)).toBe(255);
-		const next = renderWires([{ from: [4, 8], to: [28, 8], thickness: 1, color: highlight }]);
+		expect(alphaAt(pixels, 5, 32)).toBe(0);
+		expect(alphaAt(pixels, 6, 32)).toBe(255);
+		expect(alphaAt(pixels, 7, 32)).toBe(0);
+		const next = renderWires([{ from: [4, 8], to: [28, 8], color: highlight }]);
 		expect(next.batches).toEqual([[6, 1]]);
 		expect(alphaAt(next.pixels, 60, 56)).toBe(0);
 		expect(renderWires([])).toEqual({ pixels: new Uint8Array(size * size * 4), batches: [] });
