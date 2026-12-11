@@ -11,7 +11,8 @@ The loader never encodes downloaded data as base64.
 
 Write an HTTP or HTTPS directory URL with a trailing `/` to display an inline file picker. It reads
 `index.json` in that directory. Publish a `files` array with paths relative to the directory.
-Labels are optional and used for display.
+Labels are optional and used for display. The picker spans the code area, with a scrollbar at the
+right edge of the block when the list overflows.
 
 ```json
 {

@@ -104,7 +104,7 @@ entryEnd`);
 	}
 });
 
-test('scrolls the directory picker and saves the selected file path', async () => {
+test('scrolls the directory picker at the block edge and saves the selected file path', async () => {
 	const directory = 'https://example.com/samples/';
 	const directUrl = 'https://example.com/direct.pcm';
 	const files = Array.from({ length: 10 }, (_, index) => ({ path: `sample-${index}.pcm` }));
@@ -157,13 +157,13 @@ entryEnd`);
 		state.viewport.x = block.x - 4 * vGrid;
 		state.viewport.y = block.y - 2 * hGrid;
 		const [gap] = block.gaps;
-		const x = block.x - state.viewport.x + (block.lineNumberColumnWidth + 2) * vGrid;
+		const blockRight = block.x - state.viewport.x + block.width;
 		const bottomRow = block.y - state.viewport.y + (gap.startGridRow + gap.heightInRows - 0.5) * hGrid;
 
-		await userEvent.click(canvas, { position: { x: x + 33 * vGrid, y: bottomRow } });
+		await userEvent.click(canvas, { position: { x: blockRight - vGrid, y: bottomRow } });
 		expect(block.focus).toMatchObject({ kind: 'gap', focusTarget: gap.focusTarget });
 
-		await userEvent.click(canvas, { position: { x: x + vGrid, y: bottomRow } });
+		await userEvent.click(canvas, { position: { x: blockRight - 3 * vGrid, y: bottomRow } });
 		await expect.poll(() => resolveConfigValue(state, '', 'bin.sample')).toEqual(Uint8Array.of(2, 255));
 		expect(serializeToProject(state).notes.find(note => note.code[0] === 'note config')?.code).toContain(
 			`; @load bin.sample ${directory} ${selected}`
