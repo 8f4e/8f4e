@@ -2,8 +2,8 @@ import { getError } from '@8f4e/compiler-diagnostics';
 import { createFunctionId, ErrorCode, type FunctionRegistry, type ResolvedCallableBinding } from '@8f4e/language-spec';
 import type { ComposedProgram } from '@8f4e/program-composer/internal';
 
-/** Registers private callable aliases while retaining the concrete target id for ordinary direct calls. */
-export function registerCallableBindings(
+/** Resolves each module-local dependency to its concrete target and declared signature. */
+export function resolveCallableTargets(
 	program: ComposedProgram,
 	functions: FunctionRegistry
 ): Map<string, ResolvedCallableBinding[]> {
@@ -30,12 +30,6 @@ export function registerCallableBindings(
 				details: { identifier: binding.line.arguments[2].value },
 			});
 		}
-		functions.arityByName[binding.aliasId] = parameters.length;
-		functions.byId[createFunctionId(binding.aliasId, parameters)] = {
-			...target,
-			name: binding.aliasId,
-			signature: binding.signature,
-		};
 		const entries = byModule.get(binding.moduleId) ?? [];
 		entries.push({
 			name: binding.name,

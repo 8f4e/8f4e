@@ -10,6 +10,7 @@ The output contains:
 - registered function metadata;
 - source bindings with types and parameter positions, without WebAssembly local indexes;
 - executable bodies containing resolved arguments, binding references, and ordinary operand pushes;
+- call targets that carry a concrete function for fixed bindings or the validated arity for ordinary overload selection;
 - module execution metadata such as `skipExecutionInCycle`.
 
 Declaration instructions are absent from executable bodies. Loop defaults and `#loopCap` are normalized into explicit loop caps. Body array positions identify executable operations; each operation also retains its original source-line index as provenance. Arithmetic and call operands are expanded here into ordinary resolved pushes followed by a stack-only operation. Several operations may therefore share one source line. Unresolved push arguments cannot cross this handoff. Memory IO restrictions on pure functions are checked here, after resolving pointer dereferences.

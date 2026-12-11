@@ -337,6 +337,9 @@ export type ResolvedLocalSetLine = LocalSetLine & { binding: SourceLocalBinding 
 
 export type SemanticCallLine = Omit<CallLine, 'arguments'> & {
 	readonly arguments: readonly [ArgumentIdentifier];
+	readonly callTarget:
+		| { readonly kind: 'fixed'; readonly function: FunctionMetadata }
+		| { readonly kind: 'overload'; readonly arity: number };
 };
 
 export type ResolvedInlineOperandLine = Omit<InlineOperandLine, 'arguments'> & {

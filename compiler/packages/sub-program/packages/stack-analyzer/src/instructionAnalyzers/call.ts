@@ -17,7 +17,8 @@ function formatFunctionCallSignature(functionName: string, parameters: readonly 
 function resolveTargetFunction(line: SemanticCallLine, context: CompilationContext): FunctionMetadata {
 	const functionName = line.arguments[0].value;
 	const functionRegistry = context.namespace.functions!;
-	const arity = functionRegistry.arityByName[functionName]!;
+	const fixedTarget = line.callTarget.kind === 'fixed' ? line.callTarget.function : undefined;
+	const arity = line.callTarget.kind === 'overload' ? line.callTarget.arity : fixedTarget!.signature.parameters.length;
 
 	if (context.stack.length < arity) {
 		throw getError(ErrorCode.INSUFFICIENT_OPERANDS, line, { symbol: context.codeBlockId });
@@ -25,13 +26,20 @@ function resolveTargetFunction(line: SemanticCallLine, context: CompilationConte
 
 	const operands = context.stack.slice(context.stack.length - arity);
 	const inferredParameterTypes = operands.map(operand => requireFunctionValueType(operand, line, context));
-	const exactMatch = functionRegistry.byId[createFunctionId(functionName, inferredParameterTypes)];
+	const exactMatch = fixedTarget
+		? fixedTarget.signature.parameters.every((parameter, index) => parameter.type === inferredParameterTypes[index])
+			? fixedTarget
+			: undefined
+		: functionRegistry.byId[createFunctionId(functionName, inferredParameterTypes)];
 	if (exactMatch) {
 		return exactMatch;
 	}
 
-	const availableOverloadSignatures = Object.values(functionRegistry.byId)
-		.filter(functionMetadata => functionMetadata.name === functionName)
+	const availableOverloadSignatures = (
+		fixedTarget
+			? [fixedTarget]
+			: Object.values(functionRegistry.byId).filter(functionMetadata => functionMetadata.name === functionName)
+	)
 		.map(functionMetadata =>
 			formatFunctionCallSignature(
 				functionName,

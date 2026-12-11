@@ -32,6 +32,35 @@ function registerFunction(context: CompilationContext, ...targetFunctions: Funct
 }
 
 describe('call stack analysis', () => {
+	it.each(['int', 'float'] as const)('checks a fixed target before global overloads for %s arguments', type => {
+		const context = createStackAnalyzerTestContext();
+		const fixedTarget = {
+			id: 'increment__int',
+			name: 'increment',
+			signature: { parameters: [{ name: 'value', type: 'int' }], returns: ['int'] },
+		} satisfies FunctionMetadata;
+		const globalOverload = {
+			id: 'apply__float',
+			name: 'apply',
+			signature: { parameters: [{ name: 'value', type: 'float' }], returns: ['float'] },
+		} satisfies FunctionMetadata;
+		registerFunction(context, fixedTarget, globalOverload);
+		context.stack.push({ kind: 'value', valueType: type, isNonZero: false });
+		const line = {
+			diagnosticSource: { kind: 'document' },
+			lineNumber: 1,
+			instruction: 'call',
+			arguments: [syntaxValue(classifyIdentifier('apply'))],
+			callTarget: { kind: 'fixed', function: fixedTarget },
+		} as const;
+		if (type === 'int') {
+			expect(analyzeInstruction(line, context).targetFunctionId).toBe(fixedTarget.id);
+			expect(context.stack).toMatchObject([{ valueType: 'int' }]);
+		} else {
+			expect(() => analyzeInstruction(line, context)).toThrow(`${ErrorCode.FUNCTION_OVERLOAD_NO_MATCH}`);
+		}
+	});
+
 	it('tracks float64 parameter and return types on stack', () => {
 		const context = createStackAnalyzerTestContext();
 		const targetFunction = {
@@ -48,6 +77,7 @@ describe('call stack analysis', () => {
 				lineNumber: 1,
 				instruction: 'call',
 				arguments: [syntaxValue(classifyIdentifier('foo64'))],
+				callTarget: { kind: 'overload', arity: 1 },
 			} as CompilerASTLine,
 			context
 		);
@@ -77,6 +107,7 @@ describe('call stack analysis', () => {
 				lineNumber: 1,
 				instruction: 'call',
 				arguments: [syntaxValue(classifyIdentifier('convert'))],
+				callTarget: { kind: 'overload', arity: 1 },
 			},
 			context
 		);
@@ -114,6 +145,7 @@ describe('call stack analysis', () => {
 				lineNumber: 1,
 				instruction: 'call',
 				arguments: [syntaxValue(classifyIdentifier('wrap'))],
+				callTarget: { kind: 'overload', arity: 1 },
 			},
 			context
 		);
@@ -218,6 +250,7 @@ describe('call stack analysis', () => {
 				lineNumber: 3,
 				instruction: 'call',
 				arguments: [syntaxValue(classifyIdentifier('risingEdge'))],
+				callTarget: { kind: 'overload', arity: 2 },
 			},
 			context
 		);
@@ -244,6 +277,7 @@ describe('call stack analysis', () => {
 					lineNumber: 1,
 					instruction: 'call',
 					arguments: [syntaxValue(classifyIdentifier('foo64'))],
+					callTarget: { kind: 'overload', arity: 1 },
 				} as CompilerASTLine,
 				context
 			);
@@ -272,6 +306,7 @@ describe('call stack analysis', () => {
 					lineNumber: 1,
 					instruction: 'call',
 					arguments: [syntaxValue(classifyIdentifier('convert'))],
+					callTarget: { kind: 'overload', arity: 1 },
 				},
 				context
 			);
@@ -306,6 +341,7 @@ describe('call stack analysis', () => {
 					lineNumber: 1,
 					instruction: 'call',
 					arguments: [syntaxValue(classifyIdentifier('wrap'))],
+					callTarget: { kind: 'overload', arity: 1 },
 				},
 				context
 			);
@@ -333,6 +369,7 @@ describe('call stack analysis', () => {
 				lineNumber: 1,
 				instruction: 'call',
 				arguments: [syntaxValue(classifyIdentifier('addr'))],
+				callTarget: { kind: 'overload', arity: 0 },
 			} as CompilerASTLine,
 			context
 		);

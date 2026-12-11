@@ -1,5 +1,11 @@
 import { readFile } from 'node:fs/promises';
-import { ErrorCode, getProjectGroups, getProjectModules } from '@8f4e/language-spec';
+import {
+	ErrorCode,
+	getProjectGroups,
+	getProjectModules,
+	MAX_FUNCTION_PARAMETERS,
+	MAX_FUNCTION_RETURN_VALUES,
+} from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
 import { compileProject, parseProjectSource, parseSourceBlock } from '../src';
 import { createTestBlockParser } from './testBlockParser';
@@ -251,4 +257,48 @@ entryEnd`);
 	expect(
 		new Int32Array(memory.buffer)[result.memoryPlan.modules['voice/caller'].memory.out.allocationUnitAddress]
 	).toBe(42);
+});
+
+describe.each(['function', 'signature'] as const)('%s signature limits', kind => {
+	const end = kind === 'function' ? 'functionEnd' : 'signatureEnd';
+
+	it('accepts the maximum parameter count', async () => {
+		const parameters = Array.from({ length: MAX_FUNCTION_PARAMETERS }, (_, index) => `param int value${index}`);
+		await expect(
+			compileProject(parseProjectSource(['8f4e/v1', `${kind} wide`, ...parameters, end].join('\n')))
+		).resolves.toBeDefined();
+	});
+
+	it('reports the first excess parameter at its declaration', async () => {
+		const parameters = Array.from({ length: MAX_FUNCTION_PARAMETERS + 1 }, (_, index) => `param int value${index}`);
+		await expect(
+			compileProject(parseProjectSource(['8f4e/v1', `${kind} wide`, ...parameters, end].join('\n')))
+		).rejects.toMatchObject({
+			diagnostic: {
+				code: ErrorCode.FUNCTION_SIGNATURE_OVERFLOW,
+				domain: 'semantic',
+				instruction: 'param',
+				location: { kind: 'block', lineNumber: MAX_FUNCTION_PARAMETERS + 1 },
+			},
+		});
+	});
+
+	it.each([MAX_FUNCTION_RETURN_VALUES, MAX_FUNCTION_RETURN_VALUES + 1])(
+		'checks %i return values at the closing line',
+		async count => {
+			const body = kind === 'function' ? Array.from({ length: count }, () => 'push 1') : [];
+			const closing = `${end} ${Array.from({ length: count }, () => 'int').join(' ')}`;
+			const compilation = compileProject(parseProjectSource(['8f4e/v1', `${kind} wide`, ...body, closing].join('\n')));
+			if (count === MAX_FUNCTION_RETURN_VALUES) await expect(compilation).resolves.toBeDefined();
+			else
+				await expect(compilation).rejects.toMatchObject({
+					diagnostic: {
+						code: ErrorCode.FUNCTION_SIGNATURE_OVERFLOW,
+						domain: 'semantic',
+						instruction: end,
+						location: { kind: 'block', lineNumber: body.length + 1 },
+					},
+				});
+		}
+	);
 });

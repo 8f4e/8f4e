@@ -10,8 +10,6 @@ import {
 	type FunctionLine,
 	type IncludedFunctionBindings,
 	IncludeErrorCode,
-	MAX_FUNCTION_PARAMETERS,
-	MAX_FUNCTION_RETURN_VALUES,
 	type ProjectGroupPath,
 	type ProjectMemoryExposure,
 	type ProjectMemoryInitializerLine,
@@ -204,16 +202,6 @@ function appendUnit(
 		);
 		if (program.signatures.has(ast.name))
 			throw getError(ErrorCode.DUPLICATE_IDENTIFIER, ast.signatureLine, { details: { identifier: ast.name } });
-		if (
-			ast.signature.parameters.length > MAX_FUNCTION_PARAMETERS ||
-			ast.signature.returns.length > MAX_FUNCTION_RETURN_VALUES
-		) {
-			const overflow =
-				ast.signature.parameters.length > MAX_FUNCTION_PARAMETERS
-					? ast.lines.filter(line => line.instruction === 'param')[MAX_FUNCTION_PARAMETERS]
-					: ast.signatureEndLine;
-			throw getError(ErrorCode.FUNCTION_SIGNATURE_OVERFLOW, overflow, { symbol: ast.name });
-		}
 		program.signatures.set(ast.name, ast);
 	}
 

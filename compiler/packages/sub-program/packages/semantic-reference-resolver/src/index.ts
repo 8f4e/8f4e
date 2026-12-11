@@ -272,9 +272,10 @@ function createModuleContext(
 		(input.callableBindings.get(ast.id) ?? []).map(binding => [binding.lineNumber, binding])
 	);
 	const callableDeclarations = new Map<string, CallableBindingLine>();
+	const callableTargets = new Map<string, FunctionMetadata>();
 	for (const line of ast.lines) {
 		if (line.instruction !== 'fn&') continue;
-		const { name } = bindingsByLine.get(line.lineNumber)!;
+		const { name, targetFunctionId } = bindingsByLine.get(line.lineNumber)!;
 		if (
 			callableDeclarations.has(name) ||
 			Object.hasOwn(plannedModule.memory, name) ||
@@ -283,10 +284,12 @@ function createModuleContext(
 			throw getError(ErrorCode.DUPLICATE_IDENTIFIER, line, { details: { identifier: name } });
 		}
 		callableDeclarations.set(name, line);
+		callableTargets.set(line.arguments[1].value, input.functions.byId[targetFunctionId]);
 	}
 	return createCompilationContext<ReferenceResolutionContext>({
 		referenceSlots,
 		callableDeclarations,
+		callableTargets,
 		namespace: {
 			moduleName: undefined,
 			functions: input.functions,
@@ -311,6 +314,7 @@ function createFunctionContext(
 	return createCompilationContext<ReferenceResolutionContext>({
 		referenceSlots: EMPTY_REFERENCE_SLOTS,
 		callableDeclarations: new Map(),
+		callableTargets: new Map(),
 		namespace: {
 			moduleName: undefined,
 			functions: input.functions,

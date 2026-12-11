@@ -1,11 +1,10 @@
 import { getError } from '@8f4e/compiler-diagnostics';
-import { type CallLine, ErrorCode } from '@8f4e/language-spec';
+import { ErrorCode } from '@8f4e/language-spec';
 import type { ComposedProgram } from './types';
 
-/** Assigns module-private callable identities without modifying the parser-owned AST. */
+/** Resolves scoped callable dependencies without rewriting their source calls. */
 export function resolveCallableBindings(program: ComposedProgram): void {
-	program.ast.modules = program.ast.modules.map(ast => {
-		const aliases = new Map<string, string>();
+	for (const ast of program.ast.modules) {
 		for (const line of ast.lines) {
 			if (line.instruction !== 'fn&') continue;
 			const [signatureName, local, reference] = line.arguments;
@@ -20,12 +19,9 @@ export function resolveCallableBindings(program: ComposedProgram): void {
 					: sourceTarget.name;
 			if (!targetName)
 				throw getError(ErrorCode.INVALID_CALLABLE_BINDING_TARGET, line, { details: { identifier: reference.value } });
-			const aliasId = `${ast.id}:callable:${name}`;
-			aliases.set(local.value, aliasId);
 			program.callableBindings.push({
 				moduleId: ast.id,
 				name,
-				aliasId,
 				target:
 					sourceTarget.kind === 'exposed-entry'
 						? {
@@ -38,15 +34,5 @@ export function resolveCallableBindings(program: ComposedProgram): void {
 				line,
 			});
 		}
-		return {
-			...ast,
-			lines: ast.lines.map(line => {
-				if (line.instruction !== 'call') return line;
-				const alias = aliases.get(line.arguments[0].value);
-				return alias
-					? ({ ...line, arguments: [{ ...line.arguments[0], value: alias }, ...line.arguments.slice(1)] } as CallLine)
-					: line;
-			}),
-		};
-	});
+	}
 }

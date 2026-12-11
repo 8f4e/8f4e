@@ -26,8 +26,9 @@ import { lowerToWasmIR } from '@8f4e/wasm-ir-lowering';
 import { pruneWasmIR } from '@8f4e/wasm-ir-pruner';
 import { simplifyWasmLocals } from '@8f4e/wasm-ir-simplifier';
 import { planAssertions } from './assertions';
-import { registerCallableBindings } from './registerCallableBindings';
+import { resolveCallableTargets } from './resolveCallableTargets';
 import { registerFunctions } from './semantic/buildNamespace';
+import { validateCallableSignature } from './semantic/validateCallableSignature';
 
 const DEFAULT_STARTING_MEMORY_ALLOCATION_UNIT_ADDRESS = 1;
 
@@ -113,6 +114,9 @@ function mergeFunctionRegistries(...registries: FunctionRegistry[]): FunctionReg
  */
 export function compileSubProgram(program: ComposedProgram, options: CompileOptions): CompileResult {
 	const { entries } = program;
+	withCompilerStage('signature validation', () => {
+		for (const signature of new Set(program.signatures.values())) validateCallableSignature(signature);
+	});
 	const reservedExportNames = withCompilerStage('entry export validation', () => collectReservedExportNames(entries));
 	const entryNames = entries.map(entry => entry.id);
 	const entryFunctionMetadata = createEntryFunctionMetadata(entryNames);
@@ -125,7 +129,7 @@ export function compileSubProgram(program: ComposedProgram, options: CompileOpti
 	const subProgramAst = { ...program.ast, functions: registration.declarations.map(({ ast }) => ast) };
 	const functionRegistry = mergeFunctionRegistries(entryFunctionMetadata, registration.registry);
 	const callableBindings = withCompilerStage('callable bindings', () =>
-		registerCallableBindings(program, functionRegistry)
+		resolveCallableTargets(program, functionRegistry)
 	);
 	const constantResolution = withCompilerStage('constant resolution', () =>
 		resolveConstants({

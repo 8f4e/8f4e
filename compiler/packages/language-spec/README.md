@@ -27,6 +27,8 @@ Named `SignatureAST` blocks live in `ProjectObjectModel.signatures`. A module's 
 callable connections; compiled modules expose their resolved targets and signatures through `callableBindings`.
 `projectEntryExposuresByGroupPath` describes public group entry ports and their concrete dispatcher identities.
 Bindings allocate no memory, and source calls through them resolve to ordinary direct calls.
+`SemanticCallLine.callTarget` carries the concrete function metadata for a fixed binding, or the validated arity
+for ordinary overload selection. Module-local bindings do not introduce entries in the global function registry.
 `CallableTargetArgument.target` retains a symbol name or a child group/public-entry pair from tokenization.
 `ProjectEntryExposure.target` distinguishes local entries from child public entries. Composition qualifies and
 resolves these typed targets without reinterpreting their source spelling.
