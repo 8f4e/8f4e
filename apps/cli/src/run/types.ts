@@ -1,5 +1,5 @@
 import type { PlannedMemoryDeclaration } from '@8f4e/language-spec';
-import type { CompileProjectResult } from '../shared/types';
+import type { RuntimeMemoryInfo } from '../shared/types';
 
 export interface RuntimeRunner {
 	initialize(): void;
@@ -21,7 +21,6 @@ export interface MemoryLookup {
 	resolve(id: string): ResolvedMemoryReference;
 }
 
-export type CreateRuntimeRunnerOptions = Pick<
-	CompileProjectResult,
-	'compiledWasm' | 'memoryPlan' | 'memoryImportLimits'
->;
+export type CreateRuntimeRunnerOptions = Pick<RuntimeMemoryInfo, 'memoryPlan' | 'memoryImportLimits'> & {
+	codeBuffer: Uint8Array;
+};

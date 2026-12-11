@@ -1,8 +1,6 @@
-import { parseProjectSource } from '@8f4e/compiler';
 import { promises as fs } from 'fs';
 import path from 'path';
-import { compileProject } from '../compile/compileProject';
-import { createRuntimeRunner } from '../run/runtimeRunner';
+import { prepareRuntime } from '../run/prepareRuntime';
 
 interface CaptureCommandArgs {
 	inputPath?: string;
@@ -21,18 +19,6 @@ function parsePositiveInteger(raw: string, flag: string): number {
 		throw new Error(`Invalid ${flag} value: ${raw}`);
 	}
 	return parsed;
-}
-
-function parseAssignment(raw: string): { id: string; value: string } {
-	const eqIndex = raw.indexOf('=');
-	if (eqIndex <= 0 || eqIndex === raw.length - 1) {
-		throw new Error(`Invalid assignment: ${raw}`);
-	}
-
-	return {
-		id: raw.slice(0, eqIndex),
-		value: raw.slice(eqIndex + 1),
-	};
 }
 
 function parseCaptureArgs(args: string[]): CaptureCommandArgs {
@@ -114,49 +100,12 @@ export async function runCaptureCommand(args: string[]): Promise<void> {
 		throw new Error(getCaptureUsage());
 	}
 
-	const resolvedInput = path.resolve(process.cwd(), parsed.inputPath);
-	if (path.extname(resolvedInput) !== '.8f4e') {
-		throw new Error('Invalid input file: expected a .8f4e project file');
-	}
-
-	const inputRaw = await fs.readFile(resolvedInput, 'utf8');
-	const project = parseProjectSource(inputRaw);
-
-	const compileResult = await compileProject(project);
-
-	const runner = await createRuntimeRunner(compileResult);
-
-	runner.initialize();
-
-	for (const raw of parsed.sets) {
-		const { id, value } = parseAssignment(raw);
-		const numericValue = Number(value);
-		if (Number.isNaN(numericValue)) {
-			throw new Error(`Invalid numeric value for --set ${id}: ${value}`);
-		}
-		runner.write(id, numericValue);
-	}
-
-	for (const raw of parsed.setJsons) {
-		const { id, value } = parseAssignment(raw);
-		const parsedValue = JSON.parse(value) as unknown;
-		if (typeof parsedValue === 'number') {
-			runner.write(id, parsedValue);
-			continue;
-		}
-		if (Array.isArray(parsedValue) && parsedValue.every(item => typeof item === 'number')) {
-			runner.write(id, parsedValue);
-			continue;
-		}
-		throw new Error(`Invalid JSON value for --set-json ${id}: expected number or number[]`);
-	}
-
-	for (const raw of parsed.loadFiles) {
-		const { id, value } = parseAssignment(raw);
-		const resolvedFile = path.resolve(process.cwd(), value);
-		const bytes = await fs.readFile(resolvedFile);
-		runner.writeBytes(id, bytes);
-	}
+	const runner = await prepareRuntime({
+		inputPath: parsed.inputPath,
+		sets: parsed.sets,
+		setJsons: parsed.setJsons,
+		loadFiles: parsed.loadFiles,
+	});
 
 	const chunks: Uint8Array[] = [];
 	for (let i = 0; i < parsed.repeat; i += 1) {

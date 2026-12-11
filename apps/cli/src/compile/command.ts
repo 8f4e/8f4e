@@ -3,7 +3,7 @@ import type { CompileOptions } from '@8f4e/language-spec';
 import { promises as fs } from 'fs';
 import path from 'path';
 import type { RuntimeMemoryInfo } from '../shared/types';
-import { compileProject } from './compileProject';
+import compileProjectModules from './compileProjectModules';
 import { applyEnvOverrides } from './envOverrides';
 
 interface CompileCommandArgs {
@@ -121,12 +121,15 @@ export async function runCompileCommand(args: string[]): Promise<void> {
 	const inputRaw = await fs.readFile(resolvedInput, 'utf8');
 	const project = applyEnvOverrides(parseProjectSource(inputRaw), envOverrides);
 
-	const { compiledWasm, memoryImportLimits, requiredMemoryBytes, memoryPlan } = await compileProject(project, {
-		compilerOptions,
+	const { codeBuffer, memoryImportLimits, requiredMemoryBytes, memoryPlan } = await compileProjectModules(project, {
+		compilerOptions: {
+			...compilerOptions,
+			startingMemoryAllocationUnitAddress: compilerOptions.startingMemoryAllocationUnitAddress ?? 0,
+		},
 	});
 
 	await fs.mkdir(path.dirname(resolvedWasmOutput), { recursive: true });
-	await fs.writeFile(resolvedWasmOutput, Buffer.from(compiledWasm, 'base64'));
+	await fs.writeFile(resolvedWasmOutput, codeBuffer);
 	if (resolvedMemoryOutput) {
 		const memoryInfo: RuntimeMemoryInfo = { requiredMemoryBytes, memoryImportLimits, memoryPlan };
 		await fs.mkdir(path.dirname(resolvedMemoryOutput), { recursive: true });

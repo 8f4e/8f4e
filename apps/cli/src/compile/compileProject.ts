@@ -18,6 +18,7 @@ export async function compileProject(
 		compilerOptions,
 		resolveInclude: options.resolveInclude,
 	});
+	const compiledWasm = Buffer.from(moduleResult.codeBuffer).toString('base64');
 
 	const outputProject: Record<string, unknown> = { ...project };
 	if (includeModules) {
@@ -29,7 +30,7 @@ export async function compileProject(
 		outputProject.projectEntryExposuresByGroupPath = moduleResult.projectEntryExposuresByGroupPath;
 	}
 	if (includeWasm) {
-		outputProject.compiledWasm = moduleResult.compiledWasm;
+		outputProject.compiledWasm = compiledWasm;
 		if (moduleResult.memoryImportLimits) outputProject.memoryImportLimits = moduleResult.memoryImportLimits;
 	}
 
@@ -43,7 +44,7 @@ export async function compileProject(
 		projectMemoryExposuresByGroupPath: moduleResult.projectMemoryExposuresByGroupPath,
 		projectEntryExposuresByGroupPath: moduleResult.projectEntryExposuresByGroupPath,
 		compiledFunctions: moduleResult.compiledFunctions,
-		compiledWasm: moduleResult.compiledWasm,
+		compiledWasm,
 		memoryImportLimits: moduleResult.memoryImportLimits,
 		requiredMemoryBytes: moduleResult.requiredMemoryBytes,
 	};
