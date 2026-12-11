@@ -37,6 +37,7 @@ export interface AnalyzeStackSubProgramInput {
 	memoryPlan: MemoryLayoutPlan;
 	pointerMetadataByModuleId: Record<string, MemoryPointerMetadataMap>;
 	functions: FunctionRegistry;
+	includeStackAnalysis?: boolean;
 }
 
 export interface StackAnalyzedModule {
@@ -193,9 +194,10 @@ function applyStackLineEffect(line: SemanticReferenceLine, context: CompilationC
 
 function analyzeSemanticReferenceLine(
 	line: SemanticReferenceLine,
-	context: CompilationContext
+	context: CompilationContext,
+	includeStackAnalysis: boolean
 ): StackAnalysisLineFacts {
-	const facts = analyzeInstruction(line, context);
+	const facts = analyzeInstruction(line, context, includeStackAnalysis);
 	applyStackLineEffect(line, context);
 	return facts;
 }
@@ -204,7 +206,8 @@ function analyzeSemanticReferenceLine(
 function analyzeBodyOperations(
 	sourceLines: readonly CompilerASTLine[],
 	body: readonly ResolvedOperation[],
-	context: CompilationContext
+	context: CompilationContext,
+	includeStackAnalysis: boolean
 ): { operationFacts: StackAnalysisLineFacts[]; stackAnalysis: UnattributedStackAnalysisLine[] } {
 	const operationFacts: StackAnalysisLineFacts[] = [];
 	const stackAnalysis: UnattributedStackAnalysisLine[] = [];
@@ -212,9 +215,10 @@ function analyzeBodyOperations(
 	let untouchedSourceValues = 0;
 	for (const { sourceLineIndex, line } of body) {
 		const facts = withSourceDiagnostic(sourceLines[sourceLineIndex], 'stack analysis', () =>
-			analyzeSemanticReferenceLine(line, context)
+			analyzeSemanticReferenceLine(line, context, includeStackAnalysis)
 		);
 		operationFacts.push(facts);
+		if (!includeStackAnalysis) continue;
 		const operation = facts.stackAnalysis;
 		const preservedInputCount = Math.max(
 			0,
@@ -271,16 +275,24 @@ function createModuleContext(
 	});
 }
 
-function analyzeModule(input: AnalyzeStackSubProgramInput, resolved: ModuleSemanticReferences): StackAnalyzedModule {
+function analyzeModule(
+	input: AnalyzeStackSubProgramInput,
+	resolved: ModuleSemanticReferences,
+	includeStackAnalysis: boolean
+): StackAnalyzedModule {
 	const { ast, body } = resolved;
 	const context = createModuleContext(input, resolved);
-	const { operationFacts, stackAnalysis } = analyzeBodyOperations(ast.lines, body, context);
+	const { operationFacts, stackAnalysis } = analyzeBodyOperations(ast.lines, body, context, includeStackAnalysis);
 	if (context.stack.length > 0)
 		throw getError(ErrorCode.STACK_EXPECTED_ZERO_ELEMENTS, ast.lines[ast.lines.length - 1], {
 			symbol: context.codeBlockId,
 			stack: context.stack,
 		});
-	return { operationFacts, stackAnalysis: recordStackProducers(stackAnalysis), finalStack: context.stack };
+	return {
+		operationFacts,
+		stackAnalysis: includeStackAnalysis ? recordStackProducers(stackAnalysis) : [],
+		finalStack: context.stack,
+	};
 }
 
 function createFunctionContext(
@@ -308,32 +320,39 @@ function createFunctionContext(
 
 function analyzeFunction(
 	input: AnalyzeStackSubProgramInput,
-	resolved: FunctionSemanticReferences
+	resolved: FunctionSemanticReferences,
+	includeStackAnalysis: boolean
 ): StackAnalyzedFunction {
 	const { ast, metadata, body } = resolved;
 	const context = createFunctionContext(input, resolved);
-	const { operationFacts, stackAnalysis } = analyzeBodyOperations(ast.lines, body, context);
+	const { operationFacts, stackAnalysis } = analyzeBodyOperations(ast.lines, body, context, includeStackAnalysis);
 	if (!metadata.import) {
-		const facts = analyzeInstruction(ast.functionEndLine, context);
-		stackAnalysis.push(toCompiledStackAnalysisLine(ast.functionEndLine, facts, input.functions));
+		const facts = analyzeInstruction(ast.functionEndLine, context, includeStackAnalysis);
+		if (includeStackAnalysis) {
+			stackAnalysis.push(toCompiledStackAnalysisLine(ast.functionEndLine, facts, input.functions));
+		}
 	}
 	return {
 		functionId: metadata.id,
 		operationFacts,
-		stackAnalysis: recordStackProducers(stackAnalysis),
+		stackAnalysis: includeStackAnalysis ? recordStackProducers(stackAnalysis) : [],
 		finalStack: context.stack,
 	};
 }
 
 export function analyzeStack(input: AnalyzeStackSubProgramInput): StackAnalysisSubProgramReport {
+	const includeStackAnalysis = input.includeStackAnalysis ?? true;
 	const functions = Object.fromEntries(
 		Object.values(input.semanticReferences.functions).map(resolved => {
-			const report = analyzeFunction(input, resolved);
+			const report = analyzeFunction(input, resolved, includeStackAnalysis);
 			return [report.functionId, report];
 		})
 	);
 	const modules = Object.fromEntries(
-		Object.values(input.semanticReferences.modules).map(resolved => [resolved.ast.id, analyzeModule(input, resolved)])
+		Object.values(input.semanticReferences.modules).map(resolved => [
+			resolved.ast.id,
+			analyzeModule(input, resolved, includeStackAnalysis),
+		])
 	);
 	return { modules, functions };
 }
