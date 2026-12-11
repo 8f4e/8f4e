@@ -68,6 +68,8 @@ function maxFirstRow(picker: Picker): number {
 	return picker.files.length - fileRows(picker);
 }
 
+import { pickerRowLabel } from './pickerLabel';
+
 function displayLabel(label: string, columns: number): GlyphIds {
 	return textToGlyphIds(label.length <= columns ? label : `${label.slice(0, columns - 3)}...`);
 }
@@ -164,7 +166,7 @@ export function installLoadPicker(
 				fileAreaHeight,
 				fileRows: picker.files.slice(picker.firstRow, picker.firstRow + visibleRows).map(file => ({
 					path: file.path,
-					glyphs: displayLabel(file.label ?? file.path, columns - (scrollbar ? 4 : 2)),
+					glyphs: displayLabel(pickerRowLabel(file), columns - (scrollbar ? 4 : 2)),
 				})),
 				savedGlyphs:
 					picker.unlistedSelection === undefined
