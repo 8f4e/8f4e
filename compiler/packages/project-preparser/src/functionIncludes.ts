@@ -11,6 +11,7 @@ import type {
 import { IncludeErrorCode } from '@8f4e/language-spec';
 import { isProjectGapLine, parseLine } from '@8f4e/tokenizer';
 import { INCLUDES_BLOCK_DELIMITER } from './delimiters';
+import { startsWithInstruction } from './projectKeywords';
 import { isBlock, readProjectSource, sourceLines } from './projectSource';
 
 type ResolvedFunctionSource = {
@@ -79,20 +80,12 @@ function privateExportName(prefix: string, publicName: string): string {
 	return `${prefix}unselected__${publicName}`;
 }
 
-function startsWithInstruction(line: string, instruction: string): boolean {
-	const trimmed = line.trim();
-	const nextCharacter = trimmed[instruction.length];
-	return (
-		trimmed === instruction || (trimmed.startsWith(instruction) && (nextCharacter === ' ' || nextCharacter === '\t'))
-	);
-}
-
 function getIncludeExport(source: IncludeFileSource, block: FunctionIncludeBlock): IncludeExport | undefined {
 	const { includeId } = source;
 	let includeExport: IncludeExport | undefined;
 
 	for (const [lineIndex, line] of block.code.entries()) {
-		if (!startsWithInstruction(line, '#export')) {
+		if (!startsWithInstruction(line.trim(), '#export')) {
 			continue;
 		}
 
