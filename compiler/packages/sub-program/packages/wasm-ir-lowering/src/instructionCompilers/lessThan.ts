@@ -4,7 +4,7 @@ import createNumericBinaryCompiler from './utils/createNumericBinaryCompiler';
 
 /**
  * Instruction compiler for `lessThan`.
- * @see [Instruction docs](../../docs/instructions/comparison.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/comparison.md)
  */
 const lessThan = createNumericBinaryCompiler({
 	opcodes: {

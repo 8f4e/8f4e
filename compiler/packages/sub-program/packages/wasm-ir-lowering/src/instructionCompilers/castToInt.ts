@@ -5,7 +5,7 @@ import { saveByteCode } from './utils/saveByteCode';
 
 /**
  * Instruction compiler for `castToInt`.
- * @see [Instruction docs](../../docs/instructions/conversion.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/conversion.md)
  */
 const castToInt: InstructionCompiler = (line, context, facts) => {
 	const [operand] = facts.stackAnalysis.consumedOperands;

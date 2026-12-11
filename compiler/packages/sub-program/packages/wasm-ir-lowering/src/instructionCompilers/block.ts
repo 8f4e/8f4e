@@ -7,7 +7,7 @@ import { saveByteCode } from './utils/saveByteCode';
 
 /**
  * Instruction compiler for `block`.
- * @see [Instruction docs](../../docs/instructions/control-flow.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/control-flow.md)
  */
 const block: InstructionCompiler<PairedBlockLine> = (line, context) => {
 	const { blockState, wasmBlockType } = createResultBlockState(line.blockBlock.resultTypes, BlockType.BLOCK);

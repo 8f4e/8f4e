@@ -4,7 +4,7 @@ import { saveByteCode } from './utils/saveByteCode';
 
 /**
  * Instruction compiler for `sqrt`.
- * @see [Instruction docs](../../docs/instructions/math-helpers.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/math-helpers.md)
  */
 const sqrt: InstructionCompiler = (line, context, facts) => {
 	const [operand] = facts.stackAnalysis.consumedOperands;

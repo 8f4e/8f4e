@@ -6,7 +6,7 @@ import { saveByteCode } from './utils/saveByteCode';
 
 /**
  * Instruction compiler for `loopEnd`.
- * @see [Instruction docs](../../docs/instructions/control-flow.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/control-flow.md)
  */
 const loopEnd: InstructionCompiler = (line, context) => {
 	popBlock(context);

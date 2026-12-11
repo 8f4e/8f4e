@@ -8,7 +8,7 @@ import { saveByteCode } from './utils/saveByteCode';
 
 /**
  * Instruction compiler for `loop`.
- * @see [Instruction docs](../../docs/instructions/control-flow.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/control-flow.md)
  */
 const loop: InstructionCompiler<ResolvedLoopLine> = (line, context) => {
 	const loopCounterIndex = allocateLocal(context, { isInteger: true });

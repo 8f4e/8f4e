@@ -7,7 +7,7 @@ import { saveByteCode } from './utils/saveByteCode';
 
 /**
  * Instruction compiler for `if`.
- * @see [Instruction docs](../../docs/instructions/control-flow.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/control-flow.md)
  */
 const _if: InstructionCompiler<PairedIfLine> = (line, context) => {
 	const { blockState, wasmBlockType } = createResultBlockState(line.ifBlock.resultTypes, BlockType.CONDITION);

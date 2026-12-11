@@ -4,7 +4,7 @@ import createNumericBinaryCompiler from './utils/createNumericBinaryCompiler';
 
 /**
  * Instruction compiler for `equal`.
- * @see [Instruction docs](../../docs/instructions/comparison.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/comparison.md)
  */
 const equal = createNumericBinaryCompiler({
 	opcodes: {

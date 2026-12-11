@@ -19,7 +19,7 @@ type StoreLine = ASTLineBase<'store', []>;
 
 /**
  * Instruction compiler for `store`.
- * @see [Instruction docs](../../docs/instructions/memory.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/memory.md)
  */
 const store: InstructionCompiler<StoreLine> = (line, context, facts) => {
 	const operation = getInstructionSpec(line.instruction).effects.memory;

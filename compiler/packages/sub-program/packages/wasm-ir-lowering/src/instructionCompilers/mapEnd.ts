@@ -40,7 +40,7 @@ const eqOpcode: Record<StackAnalysisNumericValueKind, WASMInstructionCode> = {
  *    Earlier source rows overwrite later matches, preserving first-match precedence.
  * 4. Push `resultLocal`.
  *
- * @see [Instruction docs](../../docs/instructions/control-flow.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/control-flow.md)
  */
 const mapEnd: InstructionCompiler<MapEndLine> = (_line, context, facts) => {
 	const { inputKind, outputKind } = facts.map!;

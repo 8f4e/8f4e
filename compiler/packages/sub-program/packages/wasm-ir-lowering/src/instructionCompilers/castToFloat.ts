@@ -4,7 +4,7 @@ import { saveByteCode } from './utils/saveByteCode';
 
 /**
  * Instruction compiler for `castToFloat`.
- * @see [Instruction docs](../../docs/instructions/conversion.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/conversion.md)
  */
 const castToFloat: InstructionCompiler = (line, context) => {
 	return saveByteCode(context, [WASM_F32_CONVERT_I32_S]);

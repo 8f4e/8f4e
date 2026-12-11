@@ -7,7 +7,7 @@ import { saveByteCode } from './utils/saveByteCode';
 
 /**
  * Instruction compiler for `storeBytes`.
- * @see [Instruction docs](../../docs/instructions/memory.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/memory.md)
  */
 const storeBytes: InstructionCompiler<StoreBytesLine> = (line, context, facts) => {
 	const count = line.arguments[0].value;

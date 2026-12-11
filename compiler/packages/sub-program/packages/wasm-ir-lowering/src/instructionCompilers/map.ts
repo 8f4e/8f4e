@@ -5,7 +5,7 @@ import { ArgumentType } from '@8f4e/language-spec';
  * Instruction compiler for `map`.
  * Records a key→value mapping entry within a map block. No bytecode is emitted;
  * lowering happens at `mapEnd`.
- * @see [Instruction docs](../../docs/instructions/control-flow.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/control-flow.md)
  */
 const map: InstructionCompiler<ResolvedMapLine> = (line: ResolvedMapLine, context) => {
 	const { mapState } = context.activeMapBlock!;

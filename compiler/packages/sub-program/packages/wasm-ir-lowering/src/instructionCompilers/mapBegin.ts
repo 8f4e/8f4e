@@ -5,7 +5,7 @@ import { pushBlock } from '@8f4e/semantic-utils';
 /**
  * Instruction compiler for `mapBegin`.
  * Opens a map block scope and records the input type for the mapping operation.
- * @see [Instruction docs](../../docs/instructions/control-flow.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/control-flow.md)
  */
 const mapBegin: InstructionCompiler<MapBeginLine> = (line: MapBeginLine, context) => {
 	const inputType = line.arguments[0].value;
