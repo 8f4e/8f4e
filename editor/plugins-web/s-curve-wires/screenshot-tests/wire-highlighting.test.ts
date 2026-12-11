@@ -3,7 +3,7 @@ import initEditor, { type EditorPlugin, type EditorPluginContext } from '@8f4e/e
 import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import { Engine } from 'glugglugglug';
 import { expect, onTestFinished, test } from 'vitest';
-import { sCurveWiresPlugin } from '../src';
+import { createSCurveWiresPlugin } from '../src';
 
 test('highlights the incoming and outgoing wires of the selected block only', async () => {
 	const project = parseProjectSource(`8f4e/v1
@@ -54,7 +54,7 @@ entryEnd`);
 	const editor = await initEditor(canvas, {
 		renderer,
 		initialProject: project,
-		plugins: [configDirectivePlugin, sCurveWiresPlugin, captureContext],
+		plugins: [configDirectivePlugin, createSCurveWiresPlugin(), captureContext],
 	});
 	onTestFinished(() => editor.dispose());
 	editor.pauseRendering();

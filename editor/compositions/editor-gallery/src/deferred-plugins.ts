@@ -105,7 +105,7 @@ export function createDeferredEditorPlugin({
 			id: 's-curve-wires',
 			scope: 'view',
 			matches: () => true,
-			load: () => import('@8f4e/editor-plugin-s-curve-wires').then(module => module.sCurveWiresPlugin),
+			load: () => import('@8f4e/editor-plugin-s-curve-wires').then(module => module.createSCurveWiresPlugin()),
 		},
 		{
 			id: 'assertion-markers',
