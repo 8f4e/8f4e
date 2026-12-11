@@ -4,7 +4,7 @@ import { createSCurveWireDrawer } from '../src/s-curve-wire-drawer';
 
 type Point = readonly [number, number];
 type WireColor = readonly [number, number, number, number];
-type Wire = { from: Point; to: Point; thickness: 1 | 2; color?: WireColor };
+type Wire = { from: Point; to: Point; thickness: 1 | 2; color?: WireColor; dashed?: boolean };
 const DEFAULT_COLOR: WireColor = [1, 1, 1, 0.5];
 
 describe('pixelated S-curve wire shader', () => {
@@ -29,8 +29,8 @@ describe('pixelated S-curve wire shader', () => {
 		try {
 			engine.renderFrame(() => {
 				drawer.reset();
-				for (const { from, to, thickness, color = DEFAULT_COLOR } of wires) {
-					drawer.drawWire(...from, ...to, thickness, color);
+				for (const { from, to, thickness, color = DEFAULT_COLOR, dashed = false } of wires) {
+					drawer.drawWire(...from, ...to, thickness, color, dashed);
 				}
 				drawer.flush();
 			});
@@ -143,6 +143,44 @@ describe('pixelated S-curve wire shader', () => {
 		expect(alphaAt(pixels, 32, 32)).toBe(128);
 		expect(alphaAt(pixels, 32, 34)).toBe(0);
 		expect(alphaAt(pixels, 32, 30)).toBe(0);
+	});
+
+	test('keeps six-pixel dashes and four-pixel gaps across the full width of a highlighted stroke', () => {
+		const { pixels, batches } = renderWires([
+			{ from: [4, 8], to: [60, 8], thickness: 1 },
+			{ from: [4, 20], to: [60, 20], thickness: 2, dashed: true },
+			{ from: [24, 28], to: [24, 60], thickness: 1, dashed: true },
+		]);
+		expect(batches).toEqual([[6, 3]]);
+		for (let step = 0; step <= 56; step++) {
+			const alpha = step % 10 < 6 ? 128 : 0;
+			expect(alphaAt(pixels, 4 + step, 8)).toBe(128);
+			expect(alphaAt(pixels, 4 + step, 19)).toBe(alpha);
+			expect(alphaAt(pixels, 4 + step, 20)).toBe(alpha);
+			if (step <= 32) expect(alphaAt(pixels, 24, 28 + step)).toBe(alpha);
+		}
+	});
+
+	test('carries dash phase across curve segments, endpoint reversal and viewport clipping', () => {
+		const from: Point = [8, 12];
+		const to: Point = [56, 44];
+		const curve: Wire = { from, to, thickness: 1, dashed: true };
+		const { pixels } = renderWires([curve]);
+		expect(renderWires([{ ...curve, from: to, to: from }]).pixels).toEqual(pixels);
+		// The same gap spans the segment join at (38, 34).
+		expect(alphaAt(pixels, 36, 32)).toBe(128);
+		expect(alphaAt(pixels, 38, 34)).toBe(0);
+		expect(alphaAt(pixels, 39, 35)).toBe(0);
+		expect(alphaAt(pixels, 40, 36)).toBe(128);
+		expect(alphaAt(render(from, to), 39, 35)).toBe(128);
+		// The phase remains anchored to the wire when its first connector moves offscreen.
+		const shift = 13;
+		const clipped = renderWires([{ ...curve, from: [from[0] - shift, from[1]], to: [to[0] - shift, to[1]] }]);
+		for (let y = 0; y < size; y++) {
+			for (let x = 0; x < size - shift; x++) {
+				expect(alphaAt(clipped.pixels, x, y)).toBe(alphaAt(pixels, x + shift, y));
+			}
+		}
 	});
 
 	test('batches straight and short wires by segment budget regardless of stroke style', () => {

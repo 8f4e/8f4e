@@ -69,7 +69,14 @@ describe('wire connections', () => {
 		const sink = blocks.find(block => block.name === 'sink')!;
 		const { x, y } = state.viewport;
 		expect(readConnections()).toEqual([
-			[sink.x + 14 - x, sink.y + 43 - y, sourceBlock.x + sourceBlock.width - 13 - x, sourceBlock.y + 43 - y, false],
+			[
+				sink.x + 14 - x,
+				sink.y + 43 - y,
+				sourceBlock.x + sourceBlock.width - 13 - x,
+				sourceBlock.y + 43 - y,
+				false,
+				false,
+			],
 		]);
 	});
 
@@ -100,14 +107,14 @@ describe('wire connections', () => {
 		);
 		expect(
 			readConnections({ ordered: blocks, byCodeBlock: new Map(blocks.map(block => [block.codeBlock, block])) })
-		).toEqual([[original[0] + 12, original[1] + 20, original[2] - 35, original[3] - 70, original[4]]]);
+		).toEqual([[original[0] + 12, original[1] + 20, original[2] - 35, original[3] - 70, original[4], original[5]]]);
 		expect(sourceBlock.x).toBe(-10000);
 		expect(readConnections()).toEqual([original]);
 		state.viewport.x += 20;
 		state.viewport.y -= 8;
 		sink.x += 5;
 		expect(readConnections()).toEqual([
-			[original[0] - 15, original[1] + 8, original[2] - 20, original[3] + 8, original[4]],
+			[original[0] - 15, original[1] + 8, original[2] - 20, original[3] + 8, original[4], original[5]],
 		]);
 	});
 
@@ -370,6 +377,7 @@ moduleEnd
 entryEnd`);
 		const edges = readConnections();
 		expect(edges).toHaveLength(2);
+		expect(edges.map(edge => edge[5])).toEqual([true, true]);
 		expect(edges[0][3]).not.toBe(edges[1][3]);
 		memoryViews.int32.fill(-1);
 		expect(readConnections()).toEqual(edges);
@@ -404,6 +412,7 @@ drop
 moduleEnd
 entryEnd`);
 		expect(readConnections()).toHaveLength(1);
+		expect(readConnections()[0][5]).toBe(true);
 		const target = state.project.activeLevel.blocks.find(
 			block => block.blockType === 'function' && block.code.includes('param float value')
 		)!;
