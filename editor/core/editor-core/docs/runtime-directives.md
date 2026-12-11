@@ -471,11 +471,12 @@ pointer's own storage. A config path shows data from any binary-typed config val
 `bin` namespace registered by the separate bin-config plugin.
 
 Use `@hex target [width [height]]` to set the number of bytes per row and visible rows. Width accepts 1 to 64 columns
-and defaults to 4. Height accepts 4 to 64 rows and defaults to 8. The widget shows relative hexadecimal offsets,
-an ASCII preview, and a scrollbar below the directive. Focus a byte, navigate with the arrow keys, and in edit mode
-type two hexadecimal digits to overwrite the byte and advance. Escape returns focus to source. Memory edits affect
-the running program. The config provider controls how config edits persist, and the `@config` provider writes them
-back to project source. Multiple widgets can view the same data with independent selection and scrolling.
+and defaults to 4. Height accepts 4 to 64 rows and defaults to 8. Below the directive, the widget places relative
+hexadecimal offsets, hex bytes, and an ASCII preview at the left. The scrollbar sits at the right edge of the code
+block. Focus a byte and navigate with the arrow keys. In edit mode, type two hexadecimal digits to overwrite the
+byte and advance. Escape returns focus to source. Memory edits affect the running program. The config provider controls
+how config edits persist, and the `@config` provider writes them back to project source. Multiple widgets can view the
+same data with independent selection and scrolling.
 
 ### `@bind`
 

@@ -22,9 +22,8 @@ function prepareScrollbar(editor: HexEditorState, rowHeight: number) {
 }
 
 /** Prepare visible offsets and pixel positions independently of the current byte values. */
-export function prepareHexPresentation(editor: HexEditorState, { vGrid, hGrid }: GridSize) {
+export function prepareHexPresentation(editor: HexEditorState, { vGrid, hGrid }: GridSize, width: number) {
 	const columns = getColumns(editor);
-	const width = columns.width * vGrid;
 	const positions = Array.from({ length: editor.columns }, (_, col) => ({
 		hexX: (columns.hex + col * 3) * vGrid,
 		asciiX: (columns.ascii + col) * vGrid,
