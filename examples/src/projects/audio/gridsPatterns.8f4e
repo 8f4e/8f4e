@@ -1,9 +1,8 @@
 8f4e/v1
 
-includes
-; @pos -64 13
-include std/events/risingEdge
-includesEnd
+signature action
+; @pos -64 -10
+signatureEnd
 
 function buffer
 ; @pos -61 0
@@ -18,7 +17,7 @@ loopEnd
 functionEnd
 
 constants env
-; @pos 0 -25
+; @pos 0 0
 ; Auto-generated environment constants
 ; Changes will be overwritten
 
@@ -31,23 +30,6 @@ const ASSET_SNARE_SIZE 19688
 const ASSET_HIHAT_SIZE 21500
 
 constantsEnd
-
-note drumMachineColors
-; @pos -156 -16
-; @config color.canvas #070809
-; @config color.surface #141619
-; @config color.ink #e4dfd3
-; @config color.primary #ed9865
-; @config color.secondary #df7b73
-; @config color.positive #9fbd94
-; @config color.warning #e8b968
-; @config color.negative #dc7878
-; @config color.muted #8e969f
-; @config color.stroke rgba(228,148,94,0.30)
-; @config color.tertiary #a4abb2
-; @config color.highlight #f0c383
-; @config color.detail #c5795d
-noteEnd
 
 note
 ; @pos -156 -37
@@ -69,21 +51,34 @@ note
 
 noteEnd
 
+note drumMachineColors
+; @pos -156 -16
+; @config color.canvas #070809
+; @config color.surface #141619
+; @config color.ink #e4dfd3
+; @config color.primary #ed9865
+; @config color.secondary #df7b73
+; @config color.positive #9fbd94
+; @config color.warning #e8b968
+; @config color.negative #dc7878
+; @config color.muted #8e969f
+; @config color.stroke rgba(228,148,94,0.30)
+; @config color.tertiary #a4abb2
+; @config color.highlight #f0c383
+; @config color.detail #c5795d
+noteEnd
+
 entry main
 module clock
-; @pos -9 -2
+; @pos -9 24
+; Clock the sequencer.
 use env
+fn& action advance tick
 
 const STEPS_PER_BEAT 8
 int bpm 120
 ; @slider &bpm 40 240 1
 int phase
-int out
-; @watch out
-
-push 0
-store &out
-
 push phase
 push bpm
 push STEPS_PER_BEAT
@@ -104,15 +99,14 @@ mul
 sub
 store &phase
 
-push 1
-store &out
+call advance
 ifEnd
 moduleEnd
+entryEnd
+entry tick
 group grids
-; @pos 33 -2
+; @pos 48 -2
 ; @home
-expose trigger &sequencer:trigger
-init &trigger &clock:out
 
 expose bd &outputs:bd
 expose sd &outputs:sd
@@ -141,9 +135,9 @@ expose accentSD &outputs:accentSD
 expose accentHH &outputs:accentHH
 
 
+
 includes
 ; @pos -244 0
-include std/events/risingEdge
 include std/bitwise/extractBits
 includesEnd
 function mapBalance
@@ -162,14 +156,11 @@ function accentHit
 ; @pos -286 14
 ; Flags hits whose level
 ; is greater than 192.
-param int hit
 param int level
 
-push hit
 push level
 push 192
 greaterThan
-and
 functionEnd int
 function selectRows
 ; @pos -286 29
@@ -359,11 +350,10 @@ X, Y and density range from 0 to 255.
 Density zero mutes that channel.
 Higher values include weaker hits.
 
-Gate calculations run on rising clock edges.
-The BD, SD and HH outputs pulse
-once per triggered step.
-The accent outputs pulse on
-hits with a level above 192.
+The clock runs the tick entry.
+BD, SD and HH flag hits for that tick.
+Accent flags mark hits with
+a level above 192.
 Step numbers run from 0 to 31.
 noteEnd
 note sources
@@ -386,43 +376,21 @@ noteEnd
 entry main
 module sequencer
 ; @pos -163 0
-
-int* trigger
+; Advance once per explicit clock step.
 int step
 int nextStep
-int previousTrigger
-int tick
 
-; Trigger outputs last one sample.
-push &outputs:bd
-push 0
-push end(outputs:)-&outputs:bd
-fill
-
-push *trigger
-call risingEdge
-- &previousTrigger
-store &tick
-
-push tick
-if
 push nextStep
 store &step
-
 push step
 push 1
 add
 push 31
 and
 store &nextStep
-
-call gate
-ifEnd
 moduleEnd
-entryEnd
-entry gate
 module mapReader
-; @pos -96 0
+; @pos -106 0
 ; @home left
 int& step &sequencer:step
 int bank 0
@@ -498,14 +466,10 @@ call readMap
 store &levelHH
 moduleEnd
 module outputs
-; @pos -53 0
-
-int& levelBD
-- &mapReader:levelBD
-int& levelSD
-- &mapReader:levelSD
-int& levelHH
-- &mapReader:levelHH
+; @pos -63 0
+int& levelBD &mapReader:levelBD
+int& levelSD &mapReader:levelSD
+int& levelHH &mapReader:levelHH
 int densityBD 128
 int densitySD 128
 int densityHH 128
@@ -520,30 +484,30 @@ push *levelBD
 push densityBD
 call densityHit
 store &bd
+push bd
+push *levelBD
+call accentHit
+and
+store &accentBD
 
 push *levelSD
 push densitySD
 call densityHit
 store &sd
+push sd
+push *levelSD
+call accentHit
+and
+store &accentSD
 
 push *levelHH
 push densityHH
 call densityHit
 store &hh
-
-push bd
-push *levelBD
-call accentHit
-store &accentBD
-
-push sd
-push *levelSD
-call accentHit
-store &accentSD
-
 push hh
 push *levelHH
 call accentHit
+and
 store &accentHH
 moduleEnd
 entryEnd
@@ -6212,25 +6176,31 @@ int   0   0   0
 moduleEnd
 entryEnd
 groupEnd
+module kickStart
+; @pos 98 -30
+; Restart the drum on a hit.
+int& trigger &grids:bd
+int16& buffer &kick:buffer
+int16*& playhead &kick:playhead
+
+push *trigger
+if
+push buffer
+store playhead
+ifEnd
+moduleEnd
+entryEnd
+entry main
 module kick
-; @pos 90 -2
+; @pos 98 -2
 use env
 
 int16[] buffer
 - ASSET_KICK_SIZE/2
-int& trigger &grids:bd
-int previous
 const BYTES ASSET_KICK_SIZE
 int16* playhead &buffer+BYTES
 float out
 ; @wave2 &buffer count(buffer) playhead
-
-push *trigger
-call risingEdge &previous
-if
-push &buffer
-store &playhead
-ifEnd
 
 push playhead
 push &buffer+BYTES
@@ -6248,21 +6218,21 @@ add
 store &playhead
 ifEnd
 moduleEnd
+entryEnd
+entry tick
 module kickGain
-; @pos 118 51
+; @pos 126 51
 ; Holds normal/accented
 ; gain for each hit.
 
 int& trigger &grids:bd
 int& accent
 - &grids:accentBD
-int previous
 float normal 0.6
 float accented 1.0
 float out 1.0
 
 push *trigger
-call risingEdge &previous
 if
 push *accent
 if
@@ -6273,25 +6243,31 @@ ifEnd float
 store &out
 ifEnd
 moduleEnd
+module snareStart
+; @pos 146 -30
+; Restart the drum on a hit.
+int& trigger &grids:sd
+int16& buffer &snare:buffer
+int16*& playhead &snare:playhead
+
+push *trigger
+if
+push buffer
+store playhead
+ifEnd
+moduleEnd
+entryEnd
+entry main
 module snare
-; @pos 138 -2
+; @pos 146 -2
 use env
 
 int16[] buffer
 - ASSET_SNARE_SIZE/2
-int& trigger &grids:sd
-int previous
 const BYTES ASSET_SNARE_SIZE
 int16* playhead &buffer+BYTES
 float out
 ; @wave2 &buffer count(buffer) playhead
-
-push *trigger
-call risingEdge &previous
-if
-push &buffer
-store &playhead
-ifEnd
 
 push playhead
 push &buffer+BYTES
@@ -6309,21 +6285,21 @@ add
 store &playhead
 ifEnd
 moduleEnd
+entryEnd
+entry tick
 module snareGain
-; @pos 152 51
+; @pos 160 51
 ; Holds normal/accented
 ; gain for each hit.
 
 int& trigger &grids:sd
 int& accent
 - &grids:accentSD
-int previous
 float normal 0.6
 float accented 1.0
 float out 1.0
 
 push *trigger
-call risingEdge &previous
 if
 push *accent
 if
@@ -6334,25 +6310,31 @@ ifEnd float
 store &out
 ifEnd
 moduleEnd
+module hiHatStart
+; @pos 194 -30
+; Restart the drum on a hit.
+int& trigger &grids:hh
+int16& buffer &hiHat:buffer
+int16*& playhead &hiHat:playhead
+
+push *trigger
+if
+push buffer
+store playhead
+ifEnd
+moduleEnd
+entryEnd
+entry main
 module hiHat
-; @pos 186 -2
+; @pos 194 -2
 use env
 
 int16[] buffer
 - ASSET_HIHAT_SIZE/2
-int& trigger &grids:hh
-int previous
 const BYTES ASSET_HIHAT_SIZE
 int16* playhead &buffer+BYTES
 float out
 ; @wave2 &buffer count(buffer) playhead
-
-push *trigger
-call risingEdge &previous
-if
-push &buffer
-store &playhead
-ifEnd
 
 push playhead
 push &buffer+BYTES
@@ -6370,21 +6352,21 @@ add
 store &playhead
 ifEnd
 moduleEnd
+entryEnd
+entry tick
 module hiHatGain
-; @pos 186 51
+; @pos 194 51
 ; Holds normal/accented
 ; gain for each hit.
 
 int& trigger &grids:hh
 int& accent
 - &grids:accentHH
-int previous
 float normal 0.6
 float accented 1.0
 float out 1.0
 
 push *trigger
-call risingEdge &previous
 if
 push *accent
 if
@@ -6395,8 +6377,10 @@ ifEnd float
 store &out
 ifEnd
 moduleEnd
+entryEnd
+entry main
 module mixer
-; @pos 276 1
+; @pos 284 1
 
 float& bd &kick:out
 float& sd &snare:out
@@ -6437,7 +6421,7 @@ min
 store &out
 moduleEnd
 module audioout
-; @pos 318 9
+; @pos 326 9
 use env
 
 float& in &mixer:out
