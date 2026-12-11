@@ -4,7 +4,7 @@ import createNumericBinaryCompiler from './utils/createNumericBinaryCompiler';
 
 /**
  * Instruction compiler for `greaterOrEqualUnsigned`.
- * @see [Instruction docs](../../docs/instructions/comparison.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/comparison.md)
  */
 const greaterOrEqualUnsigned = createNumericBinaryCompiler({
 	opcodes: {

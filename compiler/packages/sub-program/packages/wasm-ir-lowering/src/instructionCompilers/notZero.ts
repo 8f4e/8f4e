@@ -5,7 +5,7 @@ import { saveByteCode } from './utils/saveByteCode';
 
 /**
  * Instruction compiler for `notZero`.
- * @see [Instruction docs](../../docs/instructions/comparison.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/comparison.md)
  */
 const notZero: InstructionCompiler = (line, context, facts) => {
 	const [operand] = facts.stackAnalysis.consumedOperands;

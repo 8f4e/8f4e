@@ -4,7 +4,7 @@ import { saveByteCode } from './utils/saveByteCode';
 
 /**
  * Instruction compiler for `drop`.
- * @see [Instruction docs](../../docs/instructions/stack.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/stack.md)
  */
 const drop: InstructionCompiler = (line, context) => {
 	return saveByteCode(context, [WASM_DROP]);

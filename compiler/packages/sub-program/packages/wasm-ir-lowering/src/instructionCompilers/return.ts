@@ -11,7 +11,7 @@ import { saveByteCode } from './utils/saveByteCode';
  * The return type is already declared by `functionEnd`; the WASM validator
  * ensures the stack matches. Takes no arguments.
  *
- * @see [Instruction docs](../../docs/instructions/blocks/function.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/blocks/function.md)
  */
 const _return: InstructionCompiler = (line, context) => {
 	saveByteCode(context, [WASM_RETURN]);

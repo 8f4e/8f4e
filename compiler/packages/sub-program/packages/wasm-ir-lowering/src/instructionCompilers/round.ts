@@ -4,7 +4,7 @@ import { saveByteCode } from './utils/saveByteCode';
 
 /**
  * Instruction compiler for `round`.
- * @see [Instruction docs](../../docs/instructions/math-helpers.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/math-helpers.md)
  */
 const round: InstructionCompiler = (line, context, facts) => {
 	const [operand] = facts.stackAnalysis.consumedOperands;

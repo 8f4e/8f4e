@@ -21,7 +21,7 @@ import { saveByteCode } from './utils/saveByteCode';
 
 /**
  * Instruction compiler for `ensureNonZero`.
- * @see [Instruction docs](../../docs/instructions/math-helpers.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/math-helpers.md)
  */
 const ensureNonZero: InstructionCompiler = (line, context, facts) => {
 	const [operand] = facts.stackAnalysis.consumedOperands;

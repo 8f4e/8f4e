@@ -39,7 +39,7 @@ function isResolvedReferencePushLine(line: ResolvedPushLine): line is ResolvedRe
 
 /**
  * Instruction compiler for `push`.
- * @see [Instruction docs](../../docs/instructions/stack.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/stack.md)
  */
 const push: InstructionCompiler<CodegenPushLine> = (line: CodegenPushLine, context, facts) => {
 	if (!('resolvedTarget' in line)) {

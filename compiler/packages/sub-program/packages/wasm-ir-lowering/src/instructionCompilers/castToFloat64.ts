@@ -5,7 +5,7 @@ import { saveByteCode } from './utils/saveByteCode';
 /**
  * Instruction compiler for `castToFloat64`.
  * Casts int32 and float32 values to float64. Float64 input is a no-op.
- * @see [Instruction docs](../../docs/instructions/conversion.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/conversion.md)
  */
 const castToFloat64: InstructionCompiler = (line, context, facts) => {
 	const [operand] = facts.stackAnalysis.consumedOperands;

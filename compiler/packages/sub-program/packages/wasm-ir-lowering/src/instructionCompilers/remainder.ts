@@ -4,7 +4,7 @@ import { saveByteCode } from './utils/saveByteCode';
 
 /**
  * Instruction compiler for `remainder`.
- * @see [Instruction docs](../../docs/instructions/arithmetic.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/arithmetic.md)
  */
 const remainder: InstructionCompiler = (line, context) => {
 	return saveByteCode(context, [WASM_I32_REM_S]);

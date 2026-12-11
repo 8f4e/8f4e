@@ -17,7 +17,7 @@ import { saveByteCode } from './utils/saveByteCode';
 
 /**
  * Instruction compiler for `abs`.
- * @see [Instruction docs](../../docs/instructions/math-helpers.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/math-helpers.md)
  */
 const abs: InstructionCompiler = (_line, context, facts) => {
 	const [operand] = facts.stackAnalysis.consumedOperands;

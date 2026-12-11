@@ -9,7 +9,7 @@ type LoadFloatLine = ASTLineBase<FloatLoadInstructionSpecName, []>;
 
 /**
  * Instruction compiler for `loadFloat`.
- * @see [Instruction docs](../../docs/instructions/memory.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/memory.md)
  */
 const loadFloat: InstructionCompiler<LoadFloatLine> = (line, context, facts) => {
 	const [rawAddress] = facts.stackAnalysis.consumedOperands;

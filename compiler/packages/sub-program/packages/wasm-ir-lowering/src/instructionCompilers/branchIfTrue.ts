@@ -4,7 +4,7 @@ import { saveByteCode } from './utils/saveByteCode';
 
 /**
  * Instruction compiler for `branchIfTrue`.
- * @see [Instruction docs](../../docs/instructions/control-flow.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/control-flow.md)
  */
 const branchIfTrue: InstructionCompiler<BranchIfTrueLine> = (line: BranchIfTrueLine, context) => {
 	return saveByteCode(context, br_if(line.arguments[0].value));

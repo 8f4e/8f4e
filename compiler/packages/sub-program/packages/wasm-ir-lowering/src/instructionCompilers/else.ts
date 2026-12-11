@@ -6,7 +6,7 @@ import { saveByteCode } from './utils/saveByteCode';
 
 /**
  * Instruction compiler for `else`.
- * @see [Instruction docs](../../docs/instructions/control-flow.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/control-flow.md)
  */
 const _else: InstructionCompiler = (line, context) => {
 	const block = popBlock(context) as ConditionBlockStackFrame;

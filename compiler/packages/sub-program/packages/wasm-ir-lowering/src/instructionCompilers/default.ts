@@ -4,7 +4,7 @@ import type { InstructionCompiler, ResolvedDefaultLine } from '@8f4e/language-sp
  * Instruction compiler for `default`.
  * Records an explicit default value within a map block. No bytecode is emitted;
  * lowering happens at `mapEnd`.
- * @see [Instruction docs](../../docs/instructions/control-flow.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/control-flow.md)
  */
 const _default: InstructionCompiler<ResolvedDefaultLine> = (line: ResolvedDefaultLine, context) => {
 	const { mapState } = context.activeMapBlock!;

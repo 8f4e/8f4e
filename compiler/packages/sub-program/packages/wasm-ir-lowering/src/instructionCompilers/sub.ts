@@ -4,7 +4,7 @@ import createNumericBinaryCompiler from './utils/createNumericBinaryCompiler';
 
 /**
  * Instruction compiler for `sub`.
- * @see [Instruction docs](../../docs/instructions/arithmetic.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/arithmetic.md)
  */
 const sub = createNumericBinaryCompiler({
 	opcodes: {

@@ -4,7 +4,7 @@ import { saveByteCode } from './utils/saveByteCode';
 
 /**
  * Instruction compiler for `shiftLeft`.
- * @see [Instruction docs](../../docs/instructions/bitwise.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/bitwise.md)
  */
 const shiftLeft: InstructionCompiler = (line, context) => {
 	return saveByteCode(context, [WASM_I32_SHL]);

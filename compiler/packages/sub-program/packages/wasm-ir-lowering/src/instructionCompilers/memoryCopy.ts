@@ -7,7 +7,7 @@ import { saveByteCode } from './utils/saveByteCode';
 
 /**
  * Instruction compiler for `memoryCopy`.
- * @see [Instruction docs](../../docs/instructions/memory.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/memory.md)
  */
 const memoryCopy: InstructionCompiler<ResolvedMemoryCopyLine> = (line, context, facts) => {
 	const operation = getInstructionSpec(line.instruction).effects.memory;

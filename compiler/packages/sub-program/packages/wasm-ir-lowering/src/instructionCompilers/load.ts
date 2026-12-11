@@ -15,7 +15,7 @@ type LoadLine = ASTLineBase<LoadInstructionSpecName, []>;
 
 /**
  * Instruction compiler for `load` variants.
- * @see [Instruction docs](../../docs/instructions/memory.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/memory.md)
  */
 const loadVariantByteCode: Record<MemoryLoadVariant, WasmIRInstruction[]> = {
 	i32: i32load(2, 0),

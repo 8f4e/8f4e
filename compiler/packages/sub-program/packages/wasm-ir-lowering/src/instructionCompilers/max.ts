@@ -2,7 +2,7 @@ import createMinMax from './createMinMax';
 
 /**
  * Instruction compiler for `max`.
- * @see [Instruction docs](../../docs/instructions/arithmetic.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/arithmetic.md)
  */
 const max = createMinMax('max');
 

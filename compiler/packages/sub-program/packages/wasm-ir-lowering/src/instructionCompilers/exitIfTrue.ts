@@ -11,7 +11,7 @@ import { saveByteCode } from './utils/saveByteCode';
  *
  * Only valid inside module blocks.
  *
- * @see [Instruction docs](../../docs/instructions/control-flow.md)
+ * @see [Instruction docs](../../../../../../docs/instructions/control-flow.md)
  */
 const exitIfTrue: InstructionCompiler<ExitIfTrueLine> = (line, context, facts) => {
 	const drops = (facts.stackAnalysis.droppedStackItems ?? []).flatMap(() => [WASM_DROP]);
