@@ -53,7 +53,7 @@ export default async function compileAndUpdateMemory(
 		memoryPlan,
 		memoryDefaultsByModuleId,
 	};
-	const { memoryRef, recreated, memoryGeneration } = getOrCreateMemory(
+	const { memoryRef, recreated, memoryGeneration, commit } = getOrCreateMemory(
 		memoryImportLimits,
 		memoryPlan,
 		previousCompileState?.memoryPlan
@@ -95,6 +95,7 @@ export default async function compileAndUpdateMemory(
 	}
 
 	previousCompileState = currentCompileState;
+	commit();
 	syntax.commit();
 
 	return {

@@ -500,4 +500,43 @@ moduleEnd`.split('\n'),
 			expect(readMarker(second, marker.byteAddress)).toBe(1234);
 		}
 	);
+
+	it('keeps the last initialized memory when Wasm instantiation fails after allocation', async () => {
+		const first = await compileModule('int value 42');
+		const valueMeta = first.memoryPlan.modules.mymod!.memory.value!;
+		expect(new Int32Array(first.memoryRef.buffer, valueMeta.byteAddress, 1)[0]).toBe(42);
+
+		await expect(
+			compileAndUpdateMemory(
+				{
+					entries: ['main'],
+					execution: [
+						{
+							type: 'module',
+							id: 0,
+							entry: 'main',
+							code: ['module mymod', 'int value 42', 'int extra 0', 'call missingHostFn', 'drop', 'moduleEnd'],
+						},
+					],
+					signatures: [],
+					functions: [
+						{
+							id: 1,
+							code: ['function missingHostFn', '#import', 'functionEnd int'],
+						},
+					],
+					constants: [],
+					includes: [],
+					notes: [],
+					unknown: [],
+				},
+				{ startingMemoryAllocationUnitAddress: 0 }
+			)
+		).rejects.toThrow();
+
+		const reverted = await compileModule('int value 42');
+		expect(reverted.memoryRef).toBe(first.memoryRef);
+		expect(reverted.memoryGeneration).toBe(first.memoryGeneration);
+		expect(new Int32Array(reverted.memoryRef.buffer, valueMeta.byteAddress, 1)[0]).toBe(42);
+	});
 });

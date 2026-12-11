@@ -54,6 +54,7 @@ describe('getOrCreateMemory', () => {
 			async ({ moduleIds }) => {
 				const previous = await createMemoryPlan();
 				const first = getOrCreateMemory(onePage, previous);
+				first.commit();
 				const current = await createMemoryPlan(moduleIds);
 				const result = getOrCreateMemory(onePage, current, previous);
 
@@ -66,6 +67,7 @@ describe('getOrCreateMemory', () => {
 		it('reuses memory when the module layout is unchanged despite source reordering', async () => {
 			const previous = await createMemoryPlan(['module1', 'module2']);
 			const first = getOrCreateMemory(onePage, previous);
+			first.commit();
 
 			const current = await createMemoryPlan(['module2', 'module1']);
 			const result = getOrCreateMemory({ ...onePage }, current, previous);
@@ -79,15 +81,34 @@ describe('getOrCreateMemory', () => {
 			const firstProgram = await createMemoryPlan();
 			const secondProgram = await createMemoryPlan(['module1', 'module2']);
 			const first = getOrCreateMemory(onePage, firstProgram);
+			first.commit();
 			const reused = getOrCreateMemory(onePage, firstProgram, firstProgram);
 			const changedStructure = getOrCreateMemory(onePage, secondProgram, firstProgram);
+			changedStructure.commit();
 			const changedLimits = getOrCreateMemory(twoPages, secondProgram, secondProgram);
+			changedLimits.commit();
 			const latest = getOrCreateMemory(twoPages, secondProgram, secondProgram);
 
 			expect(reused.memoryGeneration).toBe(first.memoryGeneration);
 			expect(changedStructure.memoryGeneration).toBe(first.memoryGeneration + 1);
 			expect(changedLimits.memoryGeneration).toBe(changedStructure.memoryGeneration + 1);
 			expect(latest.memoryGeneration).toBe(changedLimits.memoryGeneration);
+		});
+
+		it('keeps the committed memory when a replacement allocation is not committed', async () => {
+			const firstProgram = await createMemoryPlan();
+			const secondProgram = await createMemoryPlan(['module1', 'module2']);
+			const first = getOrCreateMemory(onePage, firstProgram);
+			first.commit();
+
+			const tentative = getOrCreateMemory(onePage, secondProgram, firstProgram);
+			expect(tentative.recreated).toBe(true);
+			expect(tentative.memoryRef).not.toBe(first.memoryRef);
+
+			const reused = getOrCreateMemory(onePage, firstProgram, firstProgram);
+			expect(reused.recreated).toBe(false);
+			expect(reused.memoryRef).toBe(first.memoryRef);
+			expect(reused.memoryGeneration).toBe(first.memoryGeneration);
 		});
 	});
 
@@ -108,6 +129,7 @@ describe('getOrCreateMemory', () => {
 		])('recreates memory when its import limits change to $minPages–$maxPages', async limits => {
 			const program = await createMemoryPlan();
 			const first = getOrCreateMemory({ minPages: 1, maxPages: 2 }, program);
+			first.commit();
 			const next = getOrCreateMemory(limits, program, program);
 
 			expect(next.memoryRef).not.toBe(first.memoryRef);
