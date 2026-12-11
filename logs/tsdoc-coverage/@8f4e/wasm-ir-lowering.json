@@ -2014,5 +2014,41 @@
 				}
 			}
 		}
+	},
+	{
+		"commit": "0e2d04e3d7ec6a8db8cd19a49e47575e7bc8dc76",
+		"recordedAt": "2026-12-11T08:46:12.717Z",
+		"coverage": {
+			"documented": 102,
+			"total": 200,
+			"percentage": 51,
+			"byKind": {
+				"function": {
+					"documented": 34,
+					"total": 51,
+					"percentage": 66.7
+				},
+				"type": {
+					"documented": 3,
+					"total": 15,
+					"percentage": 20
+				},
+				"variable": {
+					"documented": 63,
+					"total": 91,
+					"percentage": 69.2
+				},
+				"interface": {
+					"documented": 2,
+					"total": 4,
+					"percentage": 50
+				},
+				"property-signature": {
+					"documented": 0,
+					"total": 39,
+					"percentage": 0
+				}
+			}
+		}
 	}
 ]

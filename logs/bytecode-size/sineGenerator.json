@@ -1228,5 +1228,11 @@
 		"version": "16.0.0",
 		"benchmark": "sineGenerator.8f4e",
 		"emittedBytes": 469
+	},
+	{
+		"commit": "0e2d04e3d7ec6a8db8cd19a49e47575e7bc8dc76",
+		"version": "16.1.0",
+		"benchmark": "sineGenerator.8f4e",
+		"emittedBytes": 469
 	}
 ]
