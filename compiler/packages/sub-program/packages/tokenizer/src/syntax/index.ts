@@ -1,7 +1,6 @@
 export { default as extractElementCountBase } from './extractElementCountBase';
 export { default as extractMemoryPointerBase } from './extractMemoryPointerBase';
 export { default as extractUseDependencies } from './extractUseDependencies';
-export { type CodeBlockType, getBlockType, isCompilableBlockType } from './getBlockType';
 export { default as getPointerDepth } from './getPointerDepth';
 export { default as hasElementCountPrefix } from './hasElementCountPrefix';
 export { default as instructionParser } from './instructionParser';
