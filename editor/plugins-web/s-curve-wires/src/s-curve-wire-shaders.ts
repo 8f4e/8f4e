@@ -3,7 +3,7 @@ export const sCurveWireVertexShader = `#version 300 es
 	precision highp int;
 
 	layout(location = 0) in vec4 a_endpoints;
-	layout(location = 1) in vec2 a_thicknessAndSegments;
+	layout(location = 1) in vec2 a_dashAndSegments;
 	layout(location = 2) in vec4 a_color;
 	uniform vec2 u_pixelToClip;
 
@@ -12,7 +12,6 @@ export const sCurveWireVertexShader = `#version 300 es
 	flat out vec2 v_previousStart;
 	flat out vec2 v_dashDistanceAndStep;
 	flat out int v_hasPrevious;
-	flat out int v_thickness;
 
 	const vec2 CORNERS[6] = vec2[](
 		vec2(0.0, -0.5), vec2(0.0, 0.5), vec2(1.0, -0.5),
@@ -40,7 +39,7 @@ export const sCurveWireVertexShader = `#version 300 es
 	void main() {
 		vec2 from = a_endpoints.xy;
 		vec2 to = a_endpoints.zw;
-		int segments = int(a_thicknessAndSegments.y);
+		int segments = int(a_dashAndSegments.y);
 		int segment = gl_VertexID / 6;
 		if (segment >= segments) {
 			gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
@@ -54,11 +53,9 @@ export const sCurveWireVertexShader = `#version 300 es
 		v_segment = vec4(start, end);
 		v_previousStart = segment > 0 ? sampleWire(from, to, float(segment - 1) / float(segments)) : start;
 		v_hasPrevious = segment > 0 ? 1 : 0;
-		v_thickness = int(abs(a_thicknessAndSegments.x));
 		v_color = a_color;
-		// A negative width encodes a dashed stroke without adding another instance attribute.
 		v_dashDistanceAndStep = vec2(-1.0);
-		if (a_thicknessAndSegments.x < 0.0) {
+		if (a_dashAndSegments.x > 0.0) {
 			vec2 wireDelta = to - from;
 			float startDistance = segments == 1 ? 0.0 : wireDistance(wireDelta, startT);
 			float endDistance = segments == 1 ? length(wireDelta) : wireDistance(wireDelta, endT);
@@ -84,7 +81,7 @@ export const sCurveWireVertexShader = `#version 300 es
 		vec2 corner = CORNERS[gl_VertexID % 6];
 		vec2 direction = vec2(1.0, delta.y / max(delta.x, 1.0));
 		vec2 pixelPosition = mix(start, end, corner.x) + 0.5 + direction * (corner.x - 0.5);
-		pixelPosition.y += corner.y * float(v_thickness + 2);
+		pixelPosition.y += corner.y * 3.0;
 		if (!xMajor) pixelPosition = pixelPosition.yx;
 		gl_Position = vec4(pixelPosition * u_pixelToClip + vec2(-1.0, 1.0), 0.0, 1.0);
 	}
@@ -100,7 +97,6 @@ export const sCurveWireFragmentShader = `#version 300 es
 	flat in vec2 v_previousStart;
 	flat in vec2 v_dashDistanceAndStep;
 	flat in int v_hasPrevious;
-	flat in int v_thickness;
 	out vec4 outColor;
 
 	bool coversPixel(vec2 pixel, vec2 start, vec2 end) {
@@ -121,8 +117,7 @@ export const sCurveWireFragmentShader = `#version 300 es
 		// The staircase advances one whole pixel at a time along its major axis.
 		float minorStep = floor(step * abs(delta.y) / max(delta.x, 1.0) + 0.5);
 		float center = start.y + sign(delta.y) * minorStep;
-		float offset = pixel.y - center + float(v_thickness / 2);
-		return offset >= 0.0 && offset < float(v_thickness);
+		return pixel.y == center;
 	}
 
 	void main() {
@@ -131,7 +126,6 @@ export const sCurveWireFragmentShader = `#version 300 es
 		// Share only the pixels actually covered by the previous segment, even if its major axis differs.
 		if (v_hasPrevious != 0 && coversPixel(pixel, v_previousStart, v_segment.xy)) discard;
 		if (v_dashDistanceAndStep.x >= 0.0) {
-			// Every pixel across the stroke at this Bresenham step uses the same phase.
 			vec2 delta = v_segment.zw - v_segment.xy;
 			vec2 offset = pixel - v_segment.xy;
 			float step = abs(delta.x) >= abs(delta.y) ? offset.x : offset.y * sign(delta.y);

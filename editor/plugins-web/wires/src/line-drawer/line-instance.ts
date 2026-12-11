@@ -6,7 +6,7 @@ export const LINE_INSTANCE_LAYOUT = {
 	y1: FLOAT_BYTES,
 	x2: 2 * FLOAT_BYTES,
 	y2: 3 * FLOAT_BYTES,
-	thickness: 4 * FLOAT_BYTES,
+	dashed: 4 * FLOAT_BYTES,
 	color: 5 * FLOAT_BYTES,
 } as const;
 

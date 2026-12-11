@@ -6,7 +6,7 @@ export const slackWireVertexShader = `#version 300 es
 	precision highp float;
 
 	layout(location = 0) in vec4 a_endpoints;
-	layout(location = 1) in float a_thickness;
+	layout(location = 1) in float a_dashed;
 	layout(location = 2) in vec4 a_color;
 	uniform vec2 u_pixelToClip;
 	uniform float u_slack;
@@ -14,7 +14,6 @@ export const slackWireVertexShader = `#version 300 es
 	flat out vec4 v_color;
 	flat out vec2 v_start;
 	flat out vec2 v_delta;
-	flat out int v_thickness;
 	flat out int v_xMajor;
 	flat out int v_skipEndpoint;
 	flat out vec2 v_dashDistances;
@@ -56,7 +55,7 @@ export const slackWireVertexShader = `#version 300 es
 		vec2 end = floor(sampleWire(endT, sag) + 0.5);
 		// The phase follows the entire curve, including where the sag changes direction.
 		vec2 dashDistances = vec2(-1.0);
-		if (a_thickness < 0.0) {
+		if (a_dashed > 0.0) {
 			vec2 wireDelta = a_endpoints.zw - a_endpoints.xy;
 			dashDistances = segments == 1
 				? vec2(0.0, length(end - start))
@@ -79,7 +78,6 @@ export const slackWireVertexShader = `#version 300 es
 		delta = end - start;
 		v_start = start;
 		v_delta = delta;
-		v_thickness = int(abs(a_thickness));
 		v_xMajor = xMajor ? 1 : 0;
 		v_skipEndpoint = skipEndpoint;
 		v_dashDistances = dashDistances;
@@ -89,7 +87,7 @@ export const slackWireVertexShader = `#version 300 es
 		vec2 corner = CORNERS[gl_VertexID % 6];
 		vec2 direction = vec2(1.0, delta.y / max(delta.x, 1.0));
 		vec2 pixelPosition = mix(start, end, corner.x) + 0.5 + direction * (corner.x - 0.5);
-		pixelPosition.y += corner.y * float(v_thickness + 2);
+		pixelPosition.y += corner.y * 3.0;
 		if (!xMajor) pixelPosition = pixelPosition.yx;
 		gl_Position = vec4(pixelPosition * u_pixelToClip + vec2(-1.0, 1.0), 0.0, 1.0);
 	}
@@ -103,7 +101,6 @@ export const slackWireFragmentShader = `#version 300 es
 	flat in vec4 v_color;
 	flat in vec2 v_start;
 	flat in vec2 v_delta;
-	flat in int v_thickness;
 	flat in int v_xMajor;
 	flat in int v_skipEndpoint;
 	flat in vec2 v_dashDistances;
@@ -120,8 +117,7 @@ export const slackWireFragmentShader = `#version 300 es
 		// Evaluate the staircase at whole pixels, including the final connector.
 		float minorStep = floor(step * abs(v_delta.y) / max(v_delta.x, 1.0) + 0.5);
 		float center = v_start.y + sign(v_delta.y) * minorStep;
-		float offset = pixel.y - center + float(v_thickness / 2);
-		if (offset < 0.0 || offset >= float(v_thickness)) discard;
+		if (pixel.y != center) discard;
 		if (v_dashDistances.x >= 0.0) {
 			float distance = mix(v_dashDistances.x, v_dashDistances.y, step / max(v_delta.x, 1.0));
 			if (mod(distance, 10.0) >= 6.0) discard;
