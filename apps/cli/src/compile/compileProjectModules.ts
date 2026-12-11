@@ -25,7 +25,7 @@ interface CompileProjectModulesResult extends RuntimeMemoryInfo {
 	pointerMetadataByModuleId: Record<string, MemoryPointerMetadataMap>;
 	projectMemoryExposuresByGroupPath: ProjectMemoryExposuresByGroupPath;
 	projectEntryExposuresByGroupPath: ProjectEntryExposuresByGroupPath;
-	compiledWasm: string;
+	codeBuffer: Uint8Array;
 }
 
 function hasCompilableProgramBlocks(project: ProjectObjectModel): boolean {
@@ -47,7 +47,7 @@ export default async function compileProjectModules(
 			pointerMetadataByModuleId: {},
 			projectMemoryExposuresByGroupPath: {},
 			projectEntryExposuresByGroupPath: {},
-			compiledWasm: '',
+			codeBuffer: new Uint8Array(0),
 			requiredMemoryBytes: 0,
 		};
 	}
@@ -65,7 +65,7 @@ export default async function compileProjectModules(
 		pointerMetadataByModuleId: result.pointerMetadataByModuleId,
 		projectMemoryExposuresByGroupPath: result.projectMemoryExposuresByGroupPath,
 		projectEntryExposuresByGroupPath: result.projectEntryExposuresByGroupPath,
-		compiledWasm: Buffer.from(result.codeBuffer).toString('base64'),
+		codeBuffer: result.codeBuffer,
 		memoryImportLimits: result.memoryImportLimits,
 		requiredMemoryBytes: result.requiredMemoryBytes,
 	};

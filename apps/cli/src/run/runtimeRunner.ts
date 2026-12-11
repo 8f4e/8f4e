@@ -13,7 +13,7 @@ type WebAssemblyInstanceLike = {
 type WebAssemblyApiLike = {
 	Memory: new (descriptor: { initial: number; maximum: number; shared: boolean }) => WebAssemblyMemoryLike;
 	instantiate: (
-		bytes: Buffer,
+		bytes: Uint8Array,
 		imports: { host: { memory: WebAssemblyMemoryLike } }
 	) => Promise<{ instance: WebAssemblyInstanceLike }>;
 };
@@ -127,7 +127,7 @@ function readBytes(view: DataView, data: PlannedMemoryDeclaration): Uint8Array {
 }
 
 export async function createRuntimeRunner(options: CreateRuntimeRunnerOptions): Promise<RuntimeRunner> {
-	const { compiledWasm, memoryPlan, memoryImportLimits } = options;
+	const { codeBuffer, memoryPlan, memoryImportLimits } = options;
 	if (!memoryImportLimits) throw new Error('Cannot run a project with no compiled Wasm');
 	const { minPages, maxPages } = memoryImportLimits;
 	const lookup: MemoryLookup = createMemoryLookup(memoryPlan);
@@ -136,8 +136,7 @@ export async function createRuntimeRunner(options: CreateRuntimeRunnerOptions): 
 		maximum: maxPages,
 		shared: true,
 	});
-	const program = Buffer.from(compiledWasm, 'base64');
-	const { instance } = await getWebAssemblyApi().instantiate(program, {
+	const { instance } = await getWebAssemblyApi().instantiate(codeBuffer, {
 		host: { memory },
 	});
 	const view = new DataView(memory.buffer);
