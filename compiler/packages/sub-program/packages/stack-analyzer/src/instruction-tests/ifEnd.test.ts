@@ -21,10 +21,11 @@ describe('ifEnd stack analysis', () => {
 				instruction: 'ifEnd',
 				arguments: [],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
-		expect(facts.stackAnalysis.producedStackItems).toEqual([{ kind: 'value', valueType: 'float' }]);
+		expect(facts.producedStackItems).toEqual([{ kind: 'value', valueType: 'float' }]);
 		expect(context.stack).toEqual([{ kind: 'value', valueType: 'float' }]);
 	});
 
@@ -47,10 +48,11 @@ describe('ifEnd stack analysis', () => {
 				instruction: 'ifEnd',
 				arguments: [],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
-		expect(facts.stackAnalysis.producedStackItems).toEqual([
+		expect(facts.producedStackItems).toEqual([
 			{ kind: 'value', valueType: 'float' },
 			{ kind: 'value', valueType: 'int' },
 		]);
@@ -76,7 +78,7 @@ describe('ifEnd stack analysis', () => {
 			arguments: [],
 		} as CompilerASTLine;
 
-		expect(() => analyzeInstruction(line, context)).toThrow(
+		expect(() => analyzeInstruction(line, context, true)).toThrow(
 			expect.objectContaining({
 				diagnostic: expect.objectContaining({
 					code: ErrorCode.ONLY_FLOATS,
@@ -112,7 +114,7 @@ describe('ifEnd stack analysis', () => {
 				arguments: [],
 			} as CompilerASTLine;
 
-			expect(() => analyzeInstruction(line, context)).toThrow(
+			expect(() => analyzeInstruction(line, context, true)).toThrow(
 				expect.objectContaining({
 					diagnostic: expect.objectContaining({
 						code: ErrorCode.ONLY_FLOATS,
@@ -144,7 +146,7 @@ describe('ifEnd stack analysis', () => {
 				arguments: [],
 			} as CompilerASTLine;
 
-			expect(() => analyzeInstruction(line, context)).toThrow(
+			expect(() => analyzeInstruction(line, context, true)).toThrow(
 				expect.objectContaining({
 					diagnostic: expect.objectContaining({
 						code: ErrorCode.ONLY_FLOATS,

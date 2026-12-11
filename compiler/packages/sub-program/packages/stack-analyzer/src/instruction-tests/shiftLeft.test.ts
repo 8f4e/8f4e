@@ -18,7 +18,8 @@ describe('shiftLeft stack analysis', () => {
 				instruction: 'shiftLeft',
 				arguments: [],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toEqual([{ kind: 'value', valueType: 'int', isNonZero: true, knownValue: 8 }]);

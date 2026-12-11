@@ -80,7 +80,8 @@ describe('push stack analysis', () => {
 					},
 				],
 			} as LiteralPushLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack[0]).toMatchObject({
@@ -103,7 +104,8 @@ describe('push stack analysis', () => {
 				instruction: 'push',
 				arguments: [{ type: ArgumentType.STRING_LITERAL, value: 'hi' }],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		// 'h'=104, 'i'=105 → two stack items
@@ -129,7 +131,8 @@ describe('push stack analysis', () => {
 					},
 				],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack[0]).toMatchObject({ kind: 'value', valueType: 'float64' });
@@ -152,7 +155,8 @@ describe('push stack analysis', () => {
 					},
 				],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack[0]).toMatchObject({ kind: 'value', valueType: 'float64' });
@@ -168,7 +172,8 @@ describe('push stack analysis', () => {
 				instruction: 'push',
 				arguments: [{ type: ArgumentType.LITERAL, value: 3.14, isInteger: false }],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack[0]).toMatchObject({ kind: 'value', valueType: 'float' });
@@ -186,7 +191,7 @@ describe('push stack analysis', () => {
 		});
 		const context = createStackAnalyzerTestContext();
 
-		analyzeInstruction(resolvedMemoryPushLine('myF64', memoryItem), context);
+		analyzeInstruction(resolvedMemoryPushLine('myF64', memoryItem), context, true);
 
 		expect(context.stack[0]).toMatchObject({ kind: 'value', valueType: 'float64' });
 	});
@@ -202,7 +207,7 @@ describe('push stack analysis', () => {
 		});
 		const context = createStackAnalyzerTestContext();
 
-		analyzeInstruction(resolvedMemoryPushLine('myF32', memoryItem), context);
+		analyzeInstruction(resolvedMemoryPushLine('myF32', memoryItem), context, true);
 
 		expect(context.stack[0]).toMatchObject({ kind: 'value', valueType: 'float' });
 	});
@@ -217,7 +222,7 @@ describe('push stack analysis', () => {
 		});
 		const context = createStackAnalyzerTestContext();
 
-		analyzeInstruction(resolvedMemoryPointerPushLine('floatPointer', memoryItem), context);
+		analyzeInstruction(resolvedMemoryPointerPushLine('floatPointer', memoryItem), context, true);
 
 		expect(context.stack[0]).toMatchObject({ kind: 'value', valueType: 'float64' });
 		// F64_LOAD opcode
@@ -233,7 +238,7 @@ describe('push stack analysis', () => {
 		});
 		const context = createStackAnalyzerTestContext();
 
-		analyzeInstruction(resolvedMemoryPointerPushLine('floatPointerPointer', memoryItem), context);
+		analyzeInstruction(resolvedMemoryPointerPushLine('floatPointerPointer', memoryItem), context, true);
 
 		expect(context.stack[0]).toMatchObject({ kind: 'address', valueType: 'int' });
 		// no F64_LOAD opcode for one-level dereference
@@ -266,21 +271,21 @@ describe('push stack analysis', () => {
 			...context,
 			stack: [] as typeof context.stack,
 		};
-		analyzeInstruction(resolvedMemoryPushLine('myInt', memory.myInt), contextInt);
+		analyzeInstruction(resolvedMemoryPushLine('myInt', memory.myInt), contextInt, true);
 		expect(contextInt.stack[0]).toMatchObject({ kind: 'value', valueType: 'int' });
 
 		const contextFloat = {
 			...context,
 			stack: [] as typeof context.stack,
 		};
-		analyzeInstruction(resolvedMemoryPushLine('myFloat', memory.myFloat), contextFloat);
+		analyzeInstruction(resolvedMemoryPushLine('myFloat', memory.myFloat), contextFloat, true);
 		expect(contextFloat.stack[0]).toMatchObject({ kind: 'value', valueType: 'float' });
 
 		const contextF64 = {
 			...context,
 			stack: [] as typeof context.stack,
 		};
-		analyzeInstruction(resolvedMemoryPushLine('myF64', memory.myF64), contextF64);
+		analyzeInstruction(resolvedMemoryPushLine('myF64', memory.myF64), contextF64, true);
 		expect(contextF64.stack[0]).toMatchObject({ kind: 'value', valueType: 'float64' });
 	});
 
@@ -296,7 +301,7 @@ describe('push stack analysis', () => {
 		});
 		const context = createStackAnalyzerTestContext();
 
-		analyzeInstruction(resolvedMemoryPushLine('ptr', memoryItem), context);
+		analyzeInstruction(resolvedMemoryPushLine('ptr', memoryItem), context, true);
 
 		expect(context.stack[0]).toMatchObject({
 			kind: 'address',

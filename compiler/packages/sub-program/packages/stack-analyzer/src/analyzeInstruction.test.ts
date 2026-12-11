@@ -19,7 +19,7 @@ describe('analyzeInstruction', () => {
 			arguments: [],
 		} as CompilerASTLine;
 
-		const facts = analyzeInstruction(line, context);
+		const facts = analyzeInstruction(line, context, true);
 
 		expect(facts.stackAnalysis).toEqual({
 			stackBefore: [
@@ -46,7 +46,7 @@ describe('analyzeInstruction', () => {
 			arguments: [],
 		} as CompilerASTLine;
 
-		expect(() => analyzeInstruction(line, context)).toThrow(`${ErrorCode.INSUFFICIENT_OPERANDS}`);
+		expect(() => analyzeInstruction(line, context, true)).toThrow(`${ErrorCode.INSUFFICIENT_OPERANDS}`);
 	});
 
 	it('records push-produced stack metadata', () => {
@@ -58,11 +58,9 @@ describe('analyzeInstruction', () => {
 			arguments: [{ type: ArgumentType.LITERAL, value: 7, isInteger: true }],
 		} as CompilerASTLine;
 
-		const facts = analyzeInstruction(line, context);
+		const facts = analyzeInstruction(line, context, true);
 
-		expect(facts.stackAnalysis.producedStackItems).toEqual([
-			{ kind: 'value', valueType: 'int', isNonZero: true, knownValue: 7 },
-		]);
+		expect(facts.producedStackItems).toEqual([{ kind: 'value', valueType: 'int', isNonZero: true, knownValue: 7 }]);
 		expect(context.stack).toEqual([{ kind: 'value', valueType: 'int', isNonZero: true, knownValue: 7 }]);
 	});
 
@@ -81,13 +79,13 @@ describe('analyzeInstruction', () => {
 			arguments: [{ type: ArgumentType.LITERAL, value: Math.PI, isInteger: false, isFloat64: true }],
 		} as CompilerASTLine;
 
-		const float32Facts = analyzeInstruction(float32Line, context);
-		const float64Facts = analyzeInstruction(float64Line, context);
+		const float32Facts = analyzeInstruction(float32Line, context, true);
+		const float64Facts = analyzeInstruction(float64Line, context, true);
 
-		expect(float32Facts.stackAnalysis.producedStackItems).toEqual([
+		expect(float32Facts.producedStackItems).toEqual([
 			{ kind: 'value', valueType: 'float', isNonZero: true, knownValue: Math.fround(Math.PI) },
 		]);
-		expect(float64Facts.stackAnalysis.producedStackItems).toEqual([
+		expect(float64Facts.producedStackItems).toEqual([
 			{ kind: 'value', valueType: 'float64', isNonZero: true, knownValue: Math.PI },
 		]);
 	});
@@ -111,9 +109,9 @@ describe('analyzeInstruction', () => {
 			arguments: [],
 		} as CompilerASTLine;
 
-		const facts = analyzeInstruction(line, context);
+		const facts = analyzeInstruction(line, context, true);
 
-		expect(facts.stackAnalysis.producedStackItems).toEqual([
+		expect(facts.producedStackItems).toEqual([
 			{ kind: 'value', valueType: 'float', isNonZero: expected !== 0, knownValue: expected },
 		]);
 	});
@@ -131,17 +129,19 @@ describe('analyzeInstruction', () => {
 
 		const divisionFacts = analyzeInstruction(
 			{ diagnosticSource: { kind: 'document' }, lineNumber: 1, instruction: 'div', arguments: [] } as CompilerASTLine,
-			divisionContext
+			divisionContext,
+			true
 		);
 		const absFacts = analyzeInstruction(
 			{ diagnosticSource: { kind: 'document' }, lineNumber: 1, instruction: 'abs', arguments: [] } as CompilerASTLine,
-			absContext
+			absContext,
+			true
 		);
 
-		expect(divisionFacts.stackAnalysis.producedStackItems).toEqual([
+		expect(divisionFacts.producedStackItems).toEqual([
 			{ kind: 'value', valueType: 'float64', isNonZero: true, knownValue: 1.6 },
 		]);
-		expect(absFacts.stackAnalysis.producedStackItems).toEqual([
+		expect(absFacts.producedStackItems).toEqual([
 			{ kind: 'value', valueType: 'float', isNonZero: true, knownValue: Math.fround(3.2) },
 		]);
 	});
@@ -182,7 +182,7 @@ describe('analyzeInstruction', () => {
 			],
 		} as CompilerASTLine;
 
-		const facts = analyzeInstruction(line, context);
+		const facts = analyzeInstruction(line, context, true);
 
 		expect(facts.map).toEqual({ inputKind: 'float64', outputKind: 'float32' });
 	});
@@ -207,11 +207,33 @@ describe('analyzeInstruction', () => {
 			arguments: [{ type: ArgumentType.LITERAL, value: ALLOCATION_UNIT_BYTE_SIZE * 2, isInteger: true }],
 		} as CompilerASTLine;
 
-		const facts = analyzeInstruction(line, context);
+		const facts = analyzeInstruction(line, context, true);
 
 		expect(facts.clamp).toEqual({
 			accessByteWidth: ALLOCATION_UNIT_BYTE_SIZE * 2,
 			range,
 		});
+	});
+
+	it('omits stackAnalysis snapshots when includeStackAnalysis is false while keeping execution facts', () => {
+		const context = createStackAnalyzerTestContext();
+		context.stack.push({ kind: 'value', valueType: 'int', isInteger: true });
+		context.stack.push({ kind: 'value', valueType: 'int', isInteger: true });
+		const line = {
+			diagnosticSource: { kind: 'document' },
+			lineNumber: 1,
+			instruction: 'add',
+			arguments: [],
+		} as CompilerASTLine;
+
+		const facts = analyzeInstruction(line, context, false);
+
+		expect(facts.stackAnalysis).toBeUndefined();
+		expect(facts.consumedOperands).toEqual([
+			{ kind: 'value', valueType: 'int', isInteger: true },
+			{ kind: 'value', valueType: 'int', isInteger: true },
+		]);
+		expect(facts.producedStackItems).toEqual([{ kind: 'value', valueType: 'int', isNonZero: false }]);
+		expect(facts.numericOperandKind).toBe('int32');
 	});
 });

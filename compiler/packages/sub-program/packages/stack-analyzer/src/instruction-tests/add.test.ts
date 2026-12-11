@@ -22,7 +22,8 @@ describe('add stack analysis', () => {
 
 		analyzeInstruction(
 			{ diagnosticSource: { kind: 'document' }, lineNumber: 1, instruction: 'add', arguments: [] } as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toEqual([
@@ -56,7 +57,8 @@ describe('add stack analysis', () => {
 
 		analyzeInstruction(
 			{ diagnosticSource: { kind: 'document' }, lineNumber: 1, instruction: 'add', arguments: [] } as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toEqual([
@@ -88,7 +90,8 @@ describe('add stack analysis', () => {
 
 			analyzeInstruction(
 				{ diagnosticSource: { kind: 'document' }, lineNumber: 1, instruction: 'add', arguments: [] } as CompilerASTLine,
-				context
+				context,
+				true
 			);
 
 			expect(context.stack).toEqual([
@@ -115,7 +118,7 @@ describe('add stack analysis', () => {
 			arguments: [],
 		} as CompilerASTLine;
 
-		expect(() => analyzeInstruction(line, context)).toThrow(
+		expect(() => analyzeInstruction(line, context, true)).toThrow(
 			expect.objectContaining({
 				diagnostic: expect.objectContaining({
 					code: ErrorCode.INVALID_ADDRESS_ARITHMETIC,

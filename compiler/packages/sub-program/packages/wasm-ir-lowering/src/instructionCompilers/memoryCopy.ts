@@ -12,8 +12,8 @@ import { saveByteCode } from './utils/saveByteCode';
 const memoryCopy: InstructionCompiler<ResolvedMemoryCopyLine> = (line, context, facts) => {
 	const operation = getInstructionSpec(line.instruction).effects.memory;
 	const destinationIndex = operation.addressOperandIndex;
-	const destination = facts.stackAnalysis.consumedOperands[destinationIndex];
-	const source = facts.stackAnalysis.consumedOperands[destinationIndex + 1];
+	const destination = facts.consumedOperands[destinationIndex];
+	const source = facts.consumedOperands[destinationIndex + 1];
 	const byteLength = line.arguments[0].value;
 	const memoryCopyByteCode = wasmMemoryCopy();
 

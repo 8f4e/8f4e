@@ -13,7 +13,8 @@ describe('equal stack analysis', () => {
 
 		analyzeInstruction(
 			{ diagnosticSource: { kind: 'document' }, lineNumber: 1, instruction: 'equal', arguments: [] } as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toEqual([{ kind: 'value', valueType: 'int', isNonZero: false }]);

@@ -18,7 +18,8 @@ describe('lessThan stack analysis', () => {
 				instruction: 'lessThan',
 				arguments: [],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toEqual([{ kind: 'value', valueType: 'int', isNonZero: false }]);

@@ -15,7 +15,7 @@ describe.each(['float', 'float64'] as const)('castToInt %s facts', valueType => 
 		const context = createStackAnalyzerTestContext({
 			stack: [{ kind: 'value', valueType, isNonZero: true }],
 		});
-		analyzeInstruction(line, context);
+		analyzeInstruction(line, context, true);
 		expect(context.stack).toEqual([{ kind: 'value', valueType: 'int', isNonZero: false }]);
 	});
 
@@ -34,7 +34,7 @@ describe.each(['float', 'float64'] as const)('castToInt %s facts', valueType => 
 		const context = createStackAnalyzerTestContext({
 			stack: [{ kind: 'value', valueType, isNonZero: knownValue !== 0, knownValue }],
 		});
-		analyzeInstruction(line, context);
+		analyzeInstruction(line, context, true);
 		expect(context.stack).toEqual([
 			{ kind: 'value', valueType: 'int', isNonZero: expected !== 0, knownValue: expected },
 		]);

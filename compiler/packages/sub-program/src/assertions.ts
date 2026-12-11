@@ -34,9 +34,7 @@ export function planAssertions(
 		for (const [operationIndex, { line }] of body.entries()) {
 			if (line.instruction !== 'assert' && line.instruction !== 'assertEqual') continue;
 			const valueType =
-				line.instruction === 'assert'
-					? 'int'
-					: report.operationFacts[operationIndex].stackAnalysis.consumedOperands[0].valueType;
+				line.instruction === 'assert' ? 'int' : report.operationFacts[operationIndex].consumedOperands[0].valueType;
 			const fieldName =
 				line.instruction === 'assert' ? ASSERTION_IMPORT_NAMES.assert : ASSERTION_IMPORT_NAMES.assertEqual[valueType];
 			let imported = importsByName.get(fieldName);

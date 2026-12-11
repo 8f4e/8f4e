@@ -17,9 +17,9 @@ describe('store stack analysis', () => {
 		const address: StackItem = { kind: 'value', valueType: 'int' };
 		context.stack.push(value, address);
 
-		const facts = analyzeInstruction(store, context);
+		const facts = analyzeInstruction(store, context, true);
 
-		expect(facts.stackAnalysis.consumedOperands).toEqual([value, address]);
+		expect(facts.consumedOperands).toEqual([value, address]);
 		expect(context.stack).toHaveLength(0);
 	});
 
@@ -27,6 +27,6 @@ describe('store stack analysis', () => {
 		const context = createStackAnalyzerTestContext();
 		context.stack.push({ kind: 'value', valueType: 'int' }, { kind: 'value', valueType: 'float' });
 
-		expect(() => analyzeInstruction(store, context)).toThrow('Type mismatch.');
+		expect(() => analyzeInstruction(store, context, true)).toThrow('Type mismatch.');
 	});
 });

@@ -8,7 +8,7 @@ import { saveByteCode } from './utils/saveByteCode';
  * @see [Instruction docs](../../docs/instructions/comparison.md)
  */
 const equalToZero: InstructionCompiler = (line, context, facts) => {
-	const [operand] = facts.stackAnalysis.consumedOperands;
+	const [operand] = facts.consumedOperands;
 
 	if (operand.valueType === 'int') {
 		return saveByteCode(context, [WASM_I32_EQZ]);

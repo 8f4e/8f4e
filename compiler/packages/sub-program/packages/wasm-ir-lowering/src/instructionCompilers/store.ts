@@ -23,8 +23,8 @@ type StoreLine = ASTLineBase<'store', []>;
  */
 const store: InstructionCompiler<StoreLine> = (line, context, facts) => {
 	const operation = getInstructionSpec(line.instruction).effects.memory;
-	const address = facts.stackAnalysis.consumedOperands[operation.addressOperandIndex];
-	const value = facts.stackAnalysis.consumedOperands[operation.valueOperandIndex];
+	const address = facts.consumedOperands[operation.addressOperandIndex];
+	const value = facts.consumedOperands[operation.valueOperandIndex];
 	const valueIsInteger = value.valueType === 'int';
 	const valueIsFloat64 = value.valueType === 'float64';
 	const pointee = address.kind === 'address' ? address.pointsTo : undefined;

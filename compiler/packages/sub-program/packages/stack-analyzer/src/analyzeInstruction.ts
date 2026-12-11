@@ -19,7 +19,7 @@ import { validateInstruction } from './validateInstruction';
 export function analyzeInstruction(
 	line: SemanticReferenceLine,
 	context: CompilationContext,
-	includeStackAnalysis = true
+	includeStackAnalysis: boolean
 ): StackAnalysisLineFacts {
 	const spec = getInstructionSpec(line.instruction);
 	// Branches, joins, and loop backedges need dataflow merging before local facts can survive them.
@@ -35,7 +35,7 @@ export function analyzeInstruction(
 		line.instruction === 'push' && 'resolvedTarget' in line && line.resolvedTarget.kind === 'local-pointer'
 			? context.localValueFacts[line.resolvedTarget.binding.id]
 			: undefined;
-	const stackBefore = includeStackAnalysis ? context.stack.slice() : [];
+	const stackBefore = includeStackAnalysis ? context.stack.slice() : undefined;
 	validateInstruction(line, context);
 	const { consumed, produced, dropped, targetFunctionId, numericOperandKind, map, clamp } = analyzeByInstruction(
 		line,
@@ -46,16 +46,21 @@ export function analyzeInstruction(
 		(hasBinaryMatchingOperands(getInstructionSpec(line.instruction))
 			? getNumericOperandKind(consumed[0], consumed[1])
 			: undefined);
-	const stackAnalysis: StackAnalysisResult = {
-		stackBefore,
-		stackAfter: includeStackAnalysis ? context.stack.slice() : [],
+	const stackAnalysis: StackAnalysisResult | undefined = stackBefore
+		? {
+				stackBefore,
+				stackAfter: context.stack.slice(),
+				consumedOperands: consumed,
+				producedStackItems: produced,
+				...(dropped ? { droppedStackItems: dropped } : {}),
+			}
+		: undefined;
+
+	return {
 		consumedOperands: consumed,
 		producedStackItems: produced,
 		...(dropped ? { droppedStackItems: dropped } : {}),
-	};
-
-	return {
-		stackAnalysis,
+		...(stackAnalysis ? { stackAnalysis } : {}),
 		...(pointerAddress ? { pointerAddress } : {}),
 		...(targetFunctionId ? { targetFunctionId } : {}),
 		...(derivedNumericOperandKind ? { numericOperandKind: derivedNumericOperandKind } : {}),

@@ -8,7 +8,7 @@ import { saveByteCode } from './utils/saveByteCode';
  * @see [Instruction docs](../../docs/instructions/conversion.md)
  */
 const castToFloat64: InstructionCompiler = (line, context, facts) => {
-	const [operand] = facts.stackAnalysis.consumedOperands;
+	const [operand] = facts.consumedOperands;
 
 	if (operand.valueType === 'int') {
 		return saveByteCode(context, [WASM_F64_CONVERT_I32_S]);

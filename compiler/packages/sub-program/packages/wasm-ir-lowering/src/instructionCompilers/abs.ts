@@ -20,7 +20,7 @@ import { saveByteCode } from './utils/saveByteCode';
  * @see [Instruction docs](../../docs/instructions/math-helpers.md)
  */
 const abs: InstructionCompiler = (_line, context, facts) => {
-	const [operand] = facts.stackAnalysis.consumedOperands;
+	const [operand] = facts.consumedOperands;
 
 	if (operand.valueType === 'int') {
 		const valueLocalIndex = allocateLocal(context, { isInteger: true });

@@ -24,7 +24,7 @@ import { saveByteCode } from './utils/saveByteCode';
  * @see [Instruction docs](../../docs/instructions/math-helpers.md)
  */
 const ensureNonZero: InstructionCompiler = (line, context, facts) => {
-	const [operand] = facts.stackAnalysis.consumedOperands;
+	const [operand] = facts.consumedOperands;
 	if (operand.isNonZero) return context;
 
 	const isInteger = operand.valueType === 'int';

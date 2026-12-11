@@ -49,7 +49,7 @@ describe('clampAddress stack analysis', () => {
 			address: { clampRange: range },
 		});
 
-		analyzeInstruction(createLine('clampAddress'), context);
+		analyzeInstruction(createLine('clampAddress'), context, true);
 
 		expect(context.stack).toEqual([
 			{
@@ -75,7 +75,7 @@ describe('clampAddress stack analysis', () => {
 			address: { clampRange: range },
 		});
 
-		analyzeInstruction(createLine('clampAddress', 1), context);
+		analyzeInstruction(createLine('clampAddress', 1), context, true);
 
 		expect(context.stack).toEqual([
 			{
@@ -107,7 +107,7 @@ describe('clampAddress stack analysis', () => {
 			address: { clampRange: shiftedRange },
 		});
 
-		analyzeInstruction(createLine('clampAddress'), context);
+		analyzeInstruction(createLine('clampAddress'), context, true);
 
 		expect(context.stack).toEqual([
 			{
@@ -127,7 +127,7 @@ describe('clampAddress stack analysis', () => {
 		const context = createStackAnalyzerTestContext();
 		context.stack.push({ kind: 'value', valueType: 'int', isNonZero: false });
 
-		expect(() => analyzeInstruction(createLine('clampAddress'), context)).toThrow(
+		expect(() => analyzeInstruction(createLine('clampAddress'), context, true)).toThrow(
 			expect.objectContaining({ diagnostic: expect.objectContaining({ code: ErrorCode.ADDRESS_RANGE_REQUIRED }) })
 		);
 	});
@@ -147,7 +147,7 @@ describe('clampAddress stack analysis', () => {
 		});
 		context.stack.push({ kind: 'value', valueType: 'int', isNonZero: true, knownValue: 999 });
 
-		analyzeInstruction(createLine('clampModuleAddress'), context);
+		analyzeInstruction(createLine('clampModuleAddress'), context, true);
 
 		expect(context.stack).toEqual([
 			{
@@ -172,7 +172,7 @@ describe('clampAddress stack analysis', () => {
 		const context = createStackAnalyzerTestContext();
 		context.stack.push({ kind: 'value', valueType: 'int', isNonZero: true, knownValue: 1024 });
 
-		analyzeInstruction(createLine('clampGlobalAddress'), context);
+		analyzeInstruction(createLine('clampGlobalAddress'), context, true);
 
 		expect(context.stack).toEqual([
 			{
@@ -197,7 +197,7 @@ describe('clampAddress stack analysis', () => {
 			},
 		});
 
-		expect(() => analyzeInstruction(createLine('clampAddress'), context)).toThrow(
+		expect(() => analyzeInstruction(createLine('clampAddress'), context, true)).toThrow(
 			expect.objectContaining({ diagnostic: expect.objectContaining({ code: ErrorCode.ADDRESS_RANGE_TOO_SMALL }) })
 		);
 	});

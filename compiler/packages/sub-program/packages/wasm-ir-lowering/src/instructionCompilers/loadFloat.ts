@@ -12,10 +12,10 @@ type LoadFloatLine = ASTLineBase<FloatLoadInstructionSpecName, []>;
  * @see [Instruction docs](../../docs/instructions/memory.md)
  */
 const loadFloat: InstructionCompiler<LoadFloatLine> = (line, context, facts) => {
-	const [rawAddress] = facts.stackAnalysis.consumedOperands;
+	const [rawAddress] = facts.consumedOperands;
 	const address = rawAddress;
 	const operation = getInstructionSpec(line.instruction).effects.memory;
-	const isFloat64 = facts.stackAnalysis.producedStackItems[0].valueType === 'float64';
+	const isFloat64 = facts.producedStackItems[0].valueType === 'float64';
 	const accessByteWidth = isFloat64 ? DOUBLE_WORD_MEMORY_ACCESS_WIDTH : operation.accessByteWidth;
 
 	const instructions = isFloat64 ? f64load(3, 0) : f32load(2, 0);

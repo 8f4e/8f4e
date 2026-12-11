@@ -42,7 +42,7 @@ describe('memoryCopy stack analysis', () => {
 			}
 		);
 
-		analyzeInstruction(line, context);
+		analyzeInstruction(line, context, true);
 
 		expect(context.stack).toHaveLength(0);
 	});
@@ -54,7 +54,7 @@ describe('memoryCopy stack analysis', () => {
 			{ kind: 'value', valueType: 'int', isNonZero: false }
 		);
 
-		analyzeInstruction(line, context);
+		analyzeInstruction(line, context, true);
 
 		expect(context.stack).toHaveLength(0);
 	});
@@ -71,7 +71,8 @@ describe('memoryCopy stack analysis', () => {
 				...line,
 				arguments: [{ type: ArgumentType.LITERAL, value: 0, isInteger: true }],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toHaveLength(0);

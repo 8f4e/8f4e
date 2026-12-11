@@ -6,7 +6,7 @@ import { saveByteCode } from './utils/saveByteCode';
 /** Lowers a byte fill, omitting its runtime guard when the linear-memory range is proven safe. */
 const fill: InstructionCompiler<ASTLineBase<'fill', []>> = (line, context, facts) => {
 	const operation = getInstructionSpec(line.instruction).effects.memory;
-	const operands = facts.stackAnalysis.consumedOperands;
+	const operands = facts.consumedOperands;
 	const length = operands[operation.lengthOperandIndex].knownValue;
 	const safe =
 		length !== undefined &&

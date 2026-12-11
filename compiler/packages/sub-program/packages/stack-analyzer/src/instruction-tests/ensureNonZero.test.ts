@@ -52,7 +52,7 @@ describe('ensureNonZero facts', () => {
 					? []
 					: [{ type: ArgumentType.LITERAL, value: fallback, isInteger: Number.isInteger(fallback) }],
 		};
-		analyzeInstruction(line, context);
+		analyzeInstruction(line, context, true);
 		expect(context.stack).toEqual([
 			{
 				kind: 'value',

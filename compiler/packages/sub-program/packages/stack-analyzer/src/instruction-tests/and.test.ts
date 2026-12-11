@@ -18,7 +18,7 @@ describe('and stack analysis', () => {
 		} as CompilerASTLine;
 
 		expect(() => {
-			analyzeInstruction(line, context);
+			analyzeInstruction(line, context, true);
 		}).toThrowError();
 	});
 
@@ -31,7 +31,8 @@ describe('and stack analysis', () => {
 
 		analyzeInstruction(
 			{ diagnosticSource: { kind: 'document' }, lineNumber: 1, instruction: 'and', arguments: [] } as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toEqual([{ kind: 'value', valueType: 'int', isNonZero: true, knownValue: 2 }]);

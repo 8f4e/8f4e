@@ -17,7 +17,8 @@ describe('exitIfTrue stack analysis', () => {
 				instruction: 'exitIfTrue',
 				arguments: [],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toEqual([fallthrough]);

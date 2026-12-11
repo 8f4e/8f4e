@@ -15,7 +15,8 @@ describe('equalToZero stack analysis', () => {
 				instruction: 'equalToZero',
 				arguments: [],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toEqual([{ kind: 'value', valueType: 'int', isNonZero: false }]);
@@ -32,7 +33,8 @@ describe('equalToZero stack analysis', () => {
 				instruction: 'equalToZero',
 				arguments: [],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toEqual([{ kind: 'value', valueType: 'int', isNonZero: false }]);
@@ -49,7 +51,8 @@ describe('equalToZero stack analysis', () => {
 				instruction: 'equalToZero',
 				arguments: [],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toEqual([{ kind: 'value', valueType: 'int', isNonZero: false }]);

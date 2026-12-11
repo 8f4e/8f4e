@@ -20,7 +20,7 @@ describe('storeBytes stack analysis', () => {
 		} as CompilerASTLine;
 
 		expect(() => {
-			analyzeInstruction(line, context);
+			analyzeInstruction(line, context, true);
 		}).toThrow();
 	});
 
@@ -53,7 +53,8 @@ describe('storeBytes stack analysis', () => {
 				instruction: 'storeBytes',
 				arguments: [{ type: ArgumentType.LITERAL, value: 3, isInteger: true }],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toHaveLength(0);
@@ -86,7 +87,8 @@ describe('storeBytes stack analysis', () => {
 				instruction: 'storeBytes',
 				arguments: [{ type: ArgumentType.LITERAL, value: 2, isInteger: true }],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toHaveLength(0);
@@ -115,7 +117,8 @@ describe('storeBytes stack analysis', () => {
 				instruction: 'storeBytes',
 				arguments: [{ type: ArgumentType.LITERAL, value: 0, isInteger: true }],
 			} as CompilerASTLine,
-			context
+			context,
+			true
 		);
 
 		expect(context.stack).toHaveLength(0);

@@ -37,7 +37,7 @@ export interface AnalyzeStackSubProgramInput {
 	memoryPlan: MemoryLayoutPlan;
 	pointerMetadataByModuleId: Record<string, MemoryPointerMetadataMap>;
 	functions: FunctionRegistry;
-	includeStackAnalysis?: boolean;
+	includeStackAnalysis: boolean;
 }
 
 export interface StackAnalyzedModule {
@@ -66,7 +66,7 @@ function toCompiledStackAnalysisLine(
 	return {
 		lineNumber: line.lineNumber,
 		instruction: line.instruction,
-		stackAnalysis: facts.stackAnalysis,
+		stackAnalysis: facts.stackAnalysis!,
 		...(facts.targetFunctionId
 			? {
 					resolvedCall: {
@@ -219,7 +219,7 @@ function analyzeBodyOperations(
 		);
 		operationFacts.push(facts);
 		if (!includeStackAnalysis) continue;
-		const operation = facts.stackAnalysis;
+		const operation = facts.stackAnalysis!;
 		const preservedInputCount = Math.max(
 			0,
 			operation.stackBefore.length -
@@ -341,7 +341,7 @@ function analyzeFunction(
 }
 
 export function analyzeStack(input: AnalyzeStackSubProgramInput): StackAnalysisSubProgramReport {
-	const includeStackAnalysis = input.includeStackAnalysis ?? true;
+	const { includeStackAnalysis } = input;
 	const functions = Object.fromEntries(
 		Object.values(input.semanticReferences.functions).map(resolved => {
 			const report = analyzeFunction(input, resolved, includeStackAnalysis);

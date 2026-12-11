@@ -7,7 +7,7 @@ import { saveByteCode } from './utils/saveByteCode';
  * @see [Instruction docs](../../docs/instructions/math-helpers.md)
  */
 const sqrt: InstructionCompiler = (line, context, facts) => {
-	const [operand] = facts.stackAnalysis.consumedOperands;
+	const [operand] = facts.consumedOperands;
 
 	return saveByteCode(context, [operand.valueType === 'float64' ? WASM_F64_SQRT : WASM_F32_SQRT]);
 };

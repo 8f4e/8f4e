@@ -37,20 +37,18 @@ export function createStackFacts({
 	producedStackItems = [],
 	droppedStackItems,
 	...facts
-}: Partial<Omit<StackAnalysisLineFacts, 'stackAnalysis'>> & {
+}: Partial<
+	Omit<StackAnalysisLineFacts, 'stackAnalysis' | 'consumedOperands' | 'producedStackItems' | 'droppedStackItems'>
+> & {
 	consumedOperands?: Stack;
 	producedStackItems?: Stack;
 	droppedStackItems?: Stack;
 } = {}): StackAnalysisLineFacts {
 	return {
 		...facts,
-		stackAnalysis: {
-			stackBefore: [],
-			stackAfter: [],
-			consumedOperands,
-			producedStackItems,
-			...(droppedStackItems ? { droppedStackItems } : {}),
-		},
+		consumedOperands,
+		producedStackItems,
+		...(droppedStackItems ? { droppedStackItems } : {}),
 	};
 }
 
