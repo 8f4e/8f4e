@@ -5,7 +5,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
   "compiledModules": {
     "audioout": {
       "ast": {
-        "executionEntryName": "main",
+        "executionEntryName": "sample",
         "id": "audioout",
         "lines": [
           {
@@ -405,7 +405,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
         },
         "type": "module",
       },
-      "executionEntryName": "main",
+      "executionEntryName": "sample",
       "id": "audioout",
       "index": 2,
       "referenceSlots": {
@@ -451,10 +451,10 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
         },
       },
     },
-    "bufferDriver": {
+    "buffer": {
       "ast": {
-        "executionEntryName": "buffer",
-        "id": "bufferDriver",
+        "executionEntryName": "main",
+        "id": "buffer",
         "lines": [
           {
             "arguments": [
@@ -462,7 +462,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
                 "referenceKind": "plain",
                 "scope": "local",
                 "type": "identifier",
-                "value": "bufferDriver",
+                "value": "buffer",
               },
             ],
             "diagnosticSource": {
@@ -509,10 +509,10 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
                 "scope": "local",
                 "target": {
                   "kind": "symbol",
-                  "name": "main",
+                  "name": "sample",
                 },
                 "type": "identifier",
-                "value": "main",
+                "value": "sample",
               },
             ],
             "diagnosticSource": {
@@ -584,7 +584,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "bufferDriver",
+              "value": "buffer",
             },
           ],
           "diagnosticSource": {
@@ -597,32 +597,32 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
         },
         "projectBlockId": 14,
         "sourceIdentity": {
-          "codeBlockId": "bufferDriver",
+          "codeBlockId": "buffer",
           "projectGroupPath": "",
         },
         "type": "module",
       },
       "callableBindings": [
         {
-          "connectionId": "main__void",
+          "connectionId": "sample__void",
           "lineNumber": 3,
           "name": "processSample",
           "signature": {
             "parameters": [],
             "returns": [],
           },
-          "targetFunctionId": "main__void",
-          "targetName": "main",
+          "targetFunctionId": "sample__void",
+          "targetName": "sample",
         },
       ],
-      "executionEntryName": "buffer",
-      "id": "bufferDriver",
+      "executionEntryName": "main",
+      "id": "buffer",
       "index": 0,
       "referenceSlots": {},
     },
     "phaseAccumulator": {
       "ast": {
-        "executionEntryName": "main",
+        "executionEntryName": "sample",
         "id": "phaseAccumulator",
         "lines": [
           {
@@ -1027,7 +1027,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
         },
         "type": "module",
       },
-      "executionEntryName": "main",
+      "executionEntryName": "sample",
       "id": "phaseAccumulator",
       "index": 1,
       "referenceSlots": {
@@ -1079,7 +1079,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
       },
     },
   },
-  "compiledWasm": "AGFzbQEAAAABBAFgAAACEQEEaG9zdAZtZW1vcnkCAwEBAwQDAAAAByADDGluaXREZWZhdWx0cwAABmJ1ZmZlcgABBG1haW4AAgwBAQqoAwMXAEEAQQBBkAT8CwBBgARBAEEI/AgAAAskAQF/QQAhAAJAA0AgAEGAAU4EQAwCCyAAQQFqIQAQAgwACwsL6AIOAX0BfQF9AX8BfQF/AX0BfwF/AX0BfwF9AX0BfUMAAAAAIQFDAAAAACECQYgEKgIAQYQEKgIAQYD3AiEKIQkgCUPbD8lAlCAKsiELIAtDAAAAAFsEQEMAAIA/IQsLIAuVkiEAQYgEIAA4AgBBiAQqAgBD2w9JQF4EQEPbD0nAIQFBiAQgATgCAAtBiAQqAgAhDEMAAAAAIQ0gDEPbD8k/XgRAQ9sPSUAgDJMhDAsgDEPbD8k/QwAAgL+UXQRAQ9sPSUBDAACAv5QgDJMhDAsgDCAMlCENIA1D0QxQuZRDiIgIPJIgDZRDq6oqvpIgDZRDAACAP5IgDJQhAkGMBCACOAIAQQAhB0EAIQhBgAQoAgBBjAQqAgBDAAAAP5QhBCEDIAQgAyEFIQYgBUH8/wNNBEAgBSAGOAIABQtBgAQoAgBBBGohB0GABCAHNgIAQYAEKAIAQYAETgRAQQAhCEGABCAINgIACwsLCwEBCAAAAAAAANxD",
+  "compiledWasm": "AGFzbQEAAAABBAFgAAACEQEEaG9zdAZtZW1vcnkCAwEBAwQDAAAAByADDGluaXREZWZhdWx0cwAABG1haW4AAQZzYW1wbGUAAgwBAQqoAwMXAEEAQQBBkAT8CwBBgARBAEEI/AgAAAskAQF/QQAhAAJAA0AgAEGAAU4EQAwCCyAAQQFqIQAQAgwACwsL6AIOAX0BfQF9AX8BfQF/AX0BfwF/AX0BfwF9AX0BfUMAAAAAIQFDAAAAACECQYgEKgIAQYQEKgIAQYD3AiEKIQkgCUPbD8lAlCAKsiELIAtDAAAAAFsEQEMAAIA/IQsLIAuVkiEAQYgEIAA4AgBBiAQqAgBD2w9JQF4EQEPbD0nAIQFBiAQgATgCAAtBiAQqAgAhDEMAAAAAIQ0gDEPbD8k/XgRAQ9sPSUAgDJMhDAsgDEPbD8k/QwAAgL+UXQRAQ9sPSUBDAACAv5QgDJMhDAsgDCAMlCENIA1D0QxQuZRDiIgIPJIgDZRDq6oqvpIgDZRDAACAP5IgDJQhAkGMBCACOAIAQQAhB0EAIQhBgAQoAgBBjAQqAgBDAAAAP5QhBCEDIAQgAyEFIQYgBUH8/wNNBEAgBSAGOAIABQtBgAQoAgBBBGohB0GABCAHNgIAQYAEKAIAQYAETgRAQQAhCEGABCAINgIACwsLCwEBCAAAAAAAANxD",
   "constants": [
     {
       "code": [
@@ -1123,23 +1123,23 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
     },
   ],
   "entries": [
-    "buffer",
     "main",
+    "sample",
   ],
   "execution": [
     {
       "code": [
-        "module bufferDriver",
+        "module buffer",
         "; @pos -30 27",
         "use env",
-        "fn& action processSample main",
+        "fn& action processSample sample",
         "",
         "loop AUDIO_BUFFER_SIZE",
         "call processSample",
         "loopEnd",
         "moduleEnd",
       ],
-      "entry": "buffer",
+      "entry": "main",
       "id": 14,
       "type": "module",
     },
@@ -1180,7 +1180,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
         "",
         "moduleEnd",
       ],
-      "entry": "main",
+      "entry": "sample",
       "id": 94,
       "type": "module",
     },
@@ -1229,7 +1229,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
         "",
         "moduleEnd",
       ],
-      "entry": "main",
+      "entry": "sample",
       "id": 128,
       "type": "module",
     },
@@ -1258,7 +1258,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
         "value": 0,
       },
     },
-    "bufferDriver": {},
+    "buffer": {},
     "phaseAccumulator": {
       "0": {
         "hasExplicitDefault": true,
@@ -1458,7 +1458,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
         "byteAddress": 516,
         "declarations": [],
         "endByteAddress": 516,
-        "id": "bufferDriver",
+        "id": "buffer",
         "lineNumber": 0,
         "memory": {},
       },
@@ -1862,13 +1862,13 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
           },
         },
       },
-      "bufferDriver": {
+      "buffer": {
         "allocatedByteLength": 0,
         "allocationUnitCount": 0,
         "byteAddress": 516,
         "declarations": [],
         "endByteAddress": 516,
-        "id": "bufferDriver",
+        "id": "buffer",
         "lineNumber": 0,
         "memory": {},
       },
@@ -2152,7 +2152,7 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
   ],
   "pointerMetadataByModuleId": {
     "audioout": {},
-    "bufferDriver": {},
+    "buffer": {},
     "phaseAccumulator": {},
   },
   "projectEntryExposuresByGroupPath": {},

@@ -7,7 +7,7 @@ include std/math/normalize
 include std/math/smoothstep
 includesEnd
 
-entry main
+entry sample
 module assets
 ; @pos -107 -70
 ; @load bin.amen https://static.8f4e.com/assets/we_need_jungle_8s_44100.pcm
@@ -250,11 +250,11 @@ signature action
 ; @pos 72 -59
 signatureEnd
 
-entry buffer
-module bufferDriver
+entry main
+module buffer
 ; @pos 28 -50
 use env
-fn& action processSample main
+fn& action processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample

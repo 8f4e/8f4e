@@ -10,11 +10,11 @@ signature action
 ; @pos -33 72
 signatureEnd
 
-entry buffer
-module bufferDriver
+entry main
+module buffer
 ; @pos 2 72
 use env
-fn& action processSample main
+fn& action processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample
@@ -271,7 +271,7 @@ note colors
 ; @config color.detail #e1843d
 noteEnd
 
-entry main
+entry sample
 module keyboard
 ; @pos 138 45
 ; @config

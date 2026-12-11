@@ -4,11 +4,11 @@ signature action
 ; @pos 0 26
 signatureEnd
 
-entry buffer
-module bufferDriver
+entry main
+module buffer
 ; @pos 0 -27
 use env
-fn& action processSample main
+fn& action processSample sample
 loop AUDIO_BUFFER_SIZE
 call processSample
 loopEnd
@@ -65,7 +65,7 @@ note music
 ; FM synthesis is approximate; this is a playable demonstration.
 noteEnd
 
-entry main
+entry sample
 module vgmData
 ; @pos 78 12
 ; @home left
@@ -560,7 +560,7 @@ moduleEnd
 entryEnd
 groupEnd
 entryEnd
-entry main
+entry sample
 module playback
 ; @pos 153 27
 ; Playback controls and a consumed restart trigger.
@@ -945,7 +945,7 @@ store &stereo
 ifEnd
 moduleEnd
 entryEnd
-entry main
+entry sample
 group ym2612
 ; @pos 451 4
 ; Six-channel FM with native register

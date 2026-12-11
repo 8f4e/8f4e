@@ -4,11 +4,11 @@ signature action
 ; @pos -142 -35
 signatureEnd
 
-entry buffer
-module bufferDriver
+entry main
+module buffer
 ; @pos -107 -35
 use env
-fn& action processSample main
+fn& action processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample
@@ -74,7 +74,7 @@ note
 ; playhead by fractional sample steps.
 noteEnd
 
-entry main
+entry sample
 module pcmPlayer8bit
 ; @pos 91 -63
 ; @home

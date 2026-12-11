@@ -20,7 +20,7 @@ describe('createModule', () => {
 	])('selects the configured entry export %s', async (configuredEntry, expectedExport) => {
 		const main = vi.fn();
 		const alternate = vi.fn();
-		mockInstantiation({ main, alternate, initDefaults: vi.fn(), buffer: vi.fn() });
+		mockInstantiation({ main, alternate, initDefaults: vi.fn() });
 
 		const result = await createModule(new WebAssembly.Memory({ initial: 1 }), new Uint8Array(), configuredEntry);
 

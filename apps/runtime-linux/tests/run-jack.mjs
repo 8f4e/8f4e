@@ -41,12 +41,19 @@ for (const period of [64, 256]) {
 		});
 		assert.equal(probe.status, 0, `${probe.stdout}\n${probe.stderr}\n${log}`);
 		process.stdout.write(probe.stdout);
-		const bounded = spawnSync(runtime, [...args, '--no-midi', '--blocks', '4'], {
+		const bounded = spawnSync(runtime, [...args, '--entry', 'alternate', '--no-midi', '--blocks', '4'], {
 			env,
 			encoding: 'utf8',
 			timeout: 5000,
 		});
 		assert.equal(bounded.status, 0, bounded.stderr);
+		const missingEntry = spawnSync(runtime, [...args, '--entry', 'missing', '--no-midi', '--blocks', '4'], {
+			env,
+			encoding: 'utf8',
+			timeout: 5000,
+		});
+		assert.equal(missingEntry.status, 1, missingEntry.stderr);
+		assert.match(missingEntry.stderr, /Missing WASM function export: missing/);
 		const wrongRate = spawnSync(runtime, [...args, '--sample-rate', '44100'], { env, encoding: 'utf8', timeout: 5000 });
 		assert.equal(wrongRate.status, 1, wrongRate.stderr);
 		assert.match(wrongRate.stderr, /JACK sample rate does not match/);

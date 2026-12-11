@@ -3,7 +3,7 @@
     "startingMemoryAllocationUnitAddress": 0
   },
   "compiledModules": {
-    "bufferDriver": {
+    "buffer": {
       "callableBindings": [
         {
           "name": "processSample",
@@ -12,17 +12,17 @@
             "parameters": [],
             "returns": []
           },
-          "targetFunctionId": "main__void",
-          "connectionId": "main__void",
-          "targetName": "main"
+          "targetFunctionId": "sample__void",
+          "connectionId": "sample__void",
+          "targetName": "sample"
         }
       ],
       "referenceSlots": {},
-      "id": "bufferDriver",
-      "executionEntryName": "buffer",
+      "id": "buffer",
+      "executionEntryName": "main",
       "ast": {
         "type": "module",
-        "id": "bufferDriver",
+        "id": "buffer",
         "lines": [
           {
             "lineNumber": 0,
@@ -35,7 +35,7 @@
             "arguments": [
               {
                 "type": "identifier",
-                "value": "bufferDriver",
+                "value": "buffer",
                 "referenceKind": "plain",
                 "scope": "local"
               }
@@ -81,12 +81,12 @@
               },
               {
                 "type": "identifier",
-                "value": "main",
+                "value": "sample",
                 "referenceKind": "plain",
                 "scope": "local",
                 "target": {
                   "kind": "symbol",
-                  "name": "main"
+                  "name": "sample"
                 }
               }
             ]
@@ -157,7 +157,7 @@
           "arguments": [
             {
               "type": "identifier",
-              "value": "bufferDriver",
+              "value": "buffer",
               "referenceKind": "plain",
               "scope": "local"
             }
@@ -166,16 +166,16 @@
         "projectBlockId": 14,
         "sourceIdentity": {
           "projectGroupPath": "",
-          "codeBlockId": "bufferDriver"
+          "codeBlockId": "buffer"
         },
-        "executionEntryName": "buffer"
+        "executionEntryName": "main"
       },
       "index": 0
     },
     "keyboard": {
       "referenceSlots": {},
       "id": "keyboard",
-      "executionEntryName": "main",
+      "executionEntryName": "sample",
       "ast": {
         "type": "module",
         "id": "keyboard",
@@ -264,7 +264,7 @@
           "projectGroupPath": "",
           "codeBlockId": "keyboard"
         },
-        "executionEntryName": "main"
+        "executionEntryName": "sample"
       },
       "index": 1
     },
@@ -312,7 +312,7 @@
         }
       },
       "id": "janko",
-      "executionEntryName": "main",
+      "executionEntryName": "sample",
       "ast": {
         "type": "module",
         "id": "janko",
@@ -463,14 +463,14 @@
           "projectGroupPath": "",
           "codeBlockId": "janko"
         },
-        "executionEntryName": "main"
+        "executionEntryName": "sample"
       },
       "index": 2
     },
     "midiLUT": {
       "referenceSlots": {},
       "id": "midiLUT",
-      "executionEntryName": "main",
+      "executionEntryName": "sample",
       "ast": {
         "type": "module",
         "id": "midiLUT",
@@ -2573,7 +2573,7 @@
           "projectGroupPath": "",
           "codeBlockId": "midiLUT"
         },
-        "executionEntryName": "main"
+        "executionEntryName": "sample"
       },
       "index": 3
     },
@@ -2621,7 +2621,7 @@
         }
       },
       "id": "midiNote2Freq",
-      "executionEntryName": "main",
+      "executionEntryName": "sample",
       "ast": {
         "type": "module",
         "id": "midiNote2Freq",
@@ -2842,7 +2842,7 @@
           "projectGroupPath": "",
           "codeBlockId": "midiNote2Freq"
         },
-        "executionEntryName": "main"
+        "executionEntryName": "sample"
       },
       "index": 4
     },
@@ -2980,7 +2980,7 @@
         }
       },
       "id": "arEnv",
-      "executionEntryName": "main",
+      "executionEntryName": "sample",
       "ast": {
         "type": "module",
         "id": "arEnv",
@@ -3736,7 +3736,7 @@
           "projectGroupPath": "",
           "codeBlockId": "arEnv"
         },
-        "executionEntryName": "main"
+        "executionEntryName": "sample"
       },
       "index": 5
     },
@@ -3784,7 +3784,7 @@
         }
       },
       "id": "phaseAccumulator",
-      "executionEntryName": "main",
+      "executionEntryName": "sample",
       "ast": {
         "type": "module",
         "id": "phaseAccumulator",
@@ -4190,7 +4190,7 @@
           "projectGroupPath": "",
           "codeBlockId": "phaseAccumulator"
         },
-        "executionEntryName": "main"
+        "executionEntryName": "sample"
       },
       "index": 6
     },
@@ -4278,7 +4278,7 @@
         }
       },
       "id": "vca",
-      "executionEntryName": "main",
+      "executionEntryName": "sample",
       "ast": {
         "type": "module",
         "id": "vca",
@@ -4466,7 +4466,7 @@
           "projectGroupPath": "",
           "codeBlockId": "vca"
         },
-        "executionEntryName": "main"
+        "executionEntryName": "sample"
       },
       "index": 7
     },
@@ -4514,7 +4514,7 @@
         }
       },
       "id": "audioout",
-      "executionEntryName": "main",
+      "executionEntryName": "sample",
       "ast": {
         "type": "module",
         "id": "audioout",
@@ -4888,7 +4888,7 @@
           "projectGroupPath": "",
           "codeBlockId": "audioout"
         },
-        "executionEntryName": "main"
+        "executionEntryName": "sample"
       },
       "index": 8
     }
@@ -5449,8 +5449,8 @@
           }
         ]
       },
-      "bufferDriver": {
-        "id": "bufferDriver",
+      "buffer": {
+        "id": "buffer",
         "lineNumber": 0,
         "byteAddress": 536,
         "allocationUnitCount": 0,
@@ -10821,7 +10821,7 @@
         ]
       },
       {
-        "id": "bufferDriver",
+        "id": "buffer",
         "lineNumber": 0,
         "byteAddress": 536,
         "allocationUnitCount": 0,
@@ -15670,7 +15670,7 @@
         "hasExplicitDefault": true
       }
     },
-    "bufferDriver": {},
+    "buffer": {},
     "janko": {
       "0": {
         "value": 0,
@@ -16235,7 +16235,7 @@
   "pointerMetadataByModuleId": {
     "arEnv": {},
     "audioout": {},
-    "bufferDriver": {},
+    "buffer": {},
     "janko": {},
     "keyboard": {},
     "midiLUT": {},
@@ -16243,6 +16243,6 @@
     "phaseAccumulator": {},
     "vca": {}
   },
-  "compiledWasm": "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",
+  "compiledWasm": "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",
   "requiredMemoryBytes": 1084
 }

@@ -12,11 +12,11 @@ signature action
 ; @pos -93 -39
 signatureEnd
 
-entry buffer
-module bufferDriver
+entry main
+module buffer
 ; @pos -58 -39
 use env
-fn& action processSample main
+fn& action processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample
@@ -173,7 +173,7 @@ note
 ; @config export.fileName minBLEP
 noteEnd
 
-entry main
+entry sample
 module notes
 ; @pos 15 -89
 ; Plays an embedded one-cycle pulse

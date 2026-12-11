@@ -14,11 +14,11 @@ signature action
 ; @pos 47 -137
 signatureEnd
 
-entry buffer
-module bufferDriver
+entry main
+module buffer
 ; @pos 91 -128
 use env
-fn& action processSample main
+fn& action processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample
@@ -570,7 +570,7 @@ note
 ; so the operating system can play the sound.
 noteEnd
 
-entry main
+entry sample
 module amigaTick
 ; @pos -155 -28
 use mod

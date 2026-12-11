@@ -14,7 +14,7 @@ The general workflow is:
 
 1. Load any required binary assets into the project’s memory with
    `--load-file`
-2. Run `cycle()` enough times to fill one output buffer
+2. Call the exported `main()` enough times to fill one output buffer
 3. Capture that buffer
 4. Repeat the process many times
 5. Save the concatenated raw bytes to disk
@@ -34,7 +34,7 @@ cli capture /path/to/project.8f4e \
   --load-file moduleA:buffer=/path/to/asset-a.bin \
   --load-file moduleB:buffer=/path/to/asset-b.bin \
   --buffer audiooutL:buffer \
-  --cycles 128 \
+  --cycles 1 \
   --repeat 1000 \
   --out /tmp/render.bin
 ```
@@ -47,7 +47,7 @@ Meaning:
 - `--buffer`
   Selects the source buffer to extract after each run window.
 - `--cycles`
-  Controls how many `cycle()` calls happen before one extraction.
+  Controls how many `main()` calls happen before one extraction.
 - `--repeat`
   Controls how many extracted chunks are concatenated.
 - `--out`
@@ -55,33 +55,10 @@ Meaning:
 
 ## Choosing `--cycles`
 
-For projects that fill an audio buffer over time, `--cycles` must match the
-actual audio buffer size.
-
-For example, if a project writes into:
-
-```8f4e
-float[] buffer AUDIO_BUFFER_SIZE
-```
-
-and `AUDIO_BUFFER_SIZE` is `128`, then:
-
-```bash
---cycles 128
-```
-
-means:
-
-- execute `cycle()` once per generated sample
-- fill one full output audio buffer
-- extract that whole buffer
-- repeat
-
-This is how the CLI knows when the buffer is ready to be captured.
-
-If `--cycles` does not match the actual output buffer size, the captured file
-will be wrong because the CLI will snapshot the buffer too early or too late,
-while it is only partially updated or already being overwritten.
+Set `--cycles` to the number of `main()` calls that fill the selected buffer.
+The audio examples fill a whole buffer per call, so use `--cycles 1`.
+For a project whose `main()` writes one sample to a 128-sample buffer, use
+`--cycles 128` to capture a full buffer each time.
 
 ## Example: `lowerIntentions`
 
@@ -164,7 +141,7 @@ node apps/cli/bin/cli.js capture \
   --load-file samplePack2:sample16="$ASSET_DIR/sample_16.pcm" \
   --load-file samplePack2:sample17="$ASSET_DIR/sample_17.pcm" \
   --buffer audiooutL:buffer \
-  --cycles 128 \
+  --cycles 1 \
   --repeat 67500 \
   --out /tmp/lowerintentions-left-full.f32
 ```
@@ -200,7 +177,7 @@ node apps/cli/bin/cli.js capture \
   --load-file samplePack2:sample16="$ASSET_DIR/sample_16.pcm" \
   --load-file samplePack2:sample17="$ASSET_DIR/sample_17.pcm" \
   --buffer audiooutR:buffer \
-  --cycles 128 \
+  --cycles 1 \
   --repeat 67500 \
   --out /tmp/lowerintentions-right-full.f32
 ```

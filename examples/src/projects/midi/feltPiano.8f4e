@@ -104,11 +104,11 @@ signature action
 ; @pos 74 -27
 signatureEnd
 
-entry buffer
-module bufferDriver
+entry main
+module buffer
 ; @pos 74 -18
 use env
-fn& action processSample main
+fn& action processSample sample
 loop AUDIO_BUFFER_SIZE
 call processSample
 loopEnd
@@ -180,7 +180,7 @@ note feltPiano
 ; @config export.fileName feltPiano
 noteEnd
 
-entry main
+entry sample
 module noteEventBuffer
 ; @pos 13 0
 ; @home left

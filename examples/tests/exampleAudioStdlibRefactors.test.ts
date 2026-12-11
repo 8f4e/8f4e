@@ -35,7 +35,7 @@ describe('audio example regression coverage', () => {
 			runtime.view.setInt32(keys.keyPressed.byteAddress, 1, true);
 		}
 		for (let block = 0; block < 16; block++) {
-			runtime.call('buffer');
+			runtime.step();
 			for (const id of ['audioout', 'audiooutL', 'audiooutR', 'shofar']) {
 				const buffer = runtime.modules[id]?.memory.buffer;
 				if (buffer) audio.update(runtime.bytes.subarray(buffer.byteAddress, buffer.endByteAddress));

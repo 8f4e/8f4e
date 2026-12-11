@@ -4,13 +4,13 @@ signature action
 ; @pos -64 -10
 signatureEnd
 
-entry buffer
-module bufferDriver
+entry main
+module buffer
 ; @pos -61 0
 ; Runs one cycle for each
 ; sample in the buffer.
 use env
-fn& action processSample main
+fn& action processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample
@@ -70,7 +70,7 @@ note drumMachineColors
 ; @config color.detail #c5795d
 noteEnd
 
-entry main
+entry sample
 module clock
 ; @pos -9 24
 ; Clock the sequencer.
@@ -6192,7 +6192,7 @@ store playhead
 ifEnd
 moduleEnd
 entryEnd
-entry main
+entry sample
 module kick
 ; @pos 98 -2
 use env
@@ -6259,7 +6259,7 @@ store playhead
 ifEnd
 moduleEnd
 entryEnd
-entry main
+entry sample
 module snare
 ; @pos 146 -2
 use env
@@ -6326,7 +6326,7 @@ store playhead
 ifEnd
 moduleEnd
 entryEnd
-entry main
+entry sample
 module hiHat
 ; @pos 194 -2
 use env
@@ -6380,7 +6380,7 @@ store &out
 ifEnd
 moduleEnd
 entryEnd
-entry main
+entry sample
 module mixer
 ; @pos 284 1
 

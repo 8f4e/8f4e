@@ -1,6 +1,6 @@
 {
   "sourceModuleOrder": [
-    "bufferDriver",
+    "buffer",
     "phaseAccumulator",
     "audioout",
     "math",
@@ -8,7 +8,7 @@
   ],
   "compiledModuleLayout": [
     {
-      "id": "bufferDriver",
+      "id": "buffer",
       "index": 0,
       "byteAddress": 516,
       "allocationUnitAddress": 129,

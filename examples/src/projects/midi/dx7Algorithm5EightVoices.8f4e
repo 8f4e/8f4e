@@ -91,11 +91,11 @@ store
 call midi
 functionEnd
 
-entry buffer
-module bufferDriver
+entry main
+module buffer
 ; @pos -5 -27
 use env
-fn& action processSample main
+fn& action processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample
@@ -261,7 +261,7 @@ call processEvents
 ifEnd
 moduleEnd
 entryEnd
-entry main
+entry sample
 group dx7
 ; @pos 208 6
 expose events entry dx7Synth:events

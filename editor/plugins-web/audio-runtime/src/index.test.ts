@@ -109,9 +109,7 @@ describe('AudioWorklet context lifetime', () => {
 			...config.map(setting => `; @config audioRuntime.${setting}`),
 			'noteEnd',
 		];
-		const project = parseProjectSource(
-			['8f4e/v1', ...code(settings), 'entry buffer', ...modules, 'entryEnd'].join('\n')
-		);
+		const project = parseProjectSource(['8f4e/v1', ...code(settings), 'entry main', ...modules, 'entryEnd'].join('\n'));
 		events.dispatch('loadProject', { project });
 		const state = store.getState();
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'settings')!;
@@ -296,7 +294,7 @@ describe('AudioWorklet context lifetime', () => {
 	});
 
 	it.each([
-		[undefined, 'buffer'],
+		[undefined, 'main'],
 		['alternate', 'alternate'],
 	])('initializes the worklet with configured entry %s', async (configuredEntry, expectedEntry) => {
 		const shared = new MockContext();

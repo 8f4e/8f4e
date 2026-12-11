@@ -3,7 +3,7 @@
     "startingMemoryAllocationUnitAddress": 0
   },
   "compiledModules": {
-    "bufferDriver": {
+    "buffer": {
       "callableBindings": [
         {
           "name": "processSample",
@@ -12,17 +12,17 @@
             "parameters": [],
             "returns": []
           },
-          "targetFunctionId": "main__void",
-          "connectionId": "main__void",
-          "targetName": "main"
+          "targetFunctionId": "sample__void",
+          "connectionId": "sample__void",
+          "targetName": "sample"
         }
       ],
       "referenceSlots": {},
-      "id": "bufferDriver",
-      "executionEntryName": "buffer",
+      "id": "buffer",
+      "executionEntryName": "main",
       "ast": {
         "type": "module",
-        "id": "bufferDriver",
+        "id": "buffer",
         "lines": [
           {
             "lineNumber": 0,
@@ -35,7 +35,7 @@
             "arguments": [
               {
                 "type": "identifier",
-                "value": "bufferDriver",
+                "value": "buffer",
                 "referenceKind": "plain",
                 "scope": "local"
               }
@@ -81,12 +81,12 @@
               },
               {
                 "type": "identifier",
-                "value": "main",
+                "value": "sample",
                 "referenceKind": "plain",
                 "scope": "local",
                 "target": {
                   "kind": "symbol",
-                  "name": "main"
+                  "name": "sample"
                 }
               }
             ]
@@ -157,7 +157,7 @@
           "arguments": [
             {
               "type": "identifier",
-              "value": "bufferDriver",
+              "value": "buffer",
               "referenceKind": "plain",
               "scope": "local"
             }
@@ -166,9 +166,9 @@
         "projectBlockId": 14,
         "sourceIdentity": {
           "projectGroupPath": "",
-          "codeBlockId": "bufferDriver"
+          "codeBlockId": "buffer"
         },
-        "executionEntryName": "buffer"
+        "executionEntryName": "main"
       },
       "index": 0
     },
@@ -221,7 +221,7 @@
         }
       },
       "id": "phaseAccumulator",
-      "executionEntryName": "main",
+      "executionEntryName": "sample",
       "ast": {
         "type": "module",
         "id": "phaseAccumulator",
@@ -626,7 +626,7 @@
           "projectGroupPath": "",
           "codeBlockId": "phaseAccumulator"
         },
-        "executionEntryName": "main"
+        "executionEntryName": "sample"
       },
       "index": 1
     },
@@ -674,7 +674,7 @@
         }
       },
       "id": "audioout",
-      "executionEntryName": "main",
+      "executionEntryName": "sample",
       "ast": {
         "type": "module",
         "id": "audioout",
@@ -1074,7 +1074,7 @@
           "projectGroupPath": "",
           "codeBlockId": "audioout"
         },
-        "executionEntryName": "main"
+        "executionEntryName": "sample"
       },
       "index": 2
     }
@@ -1253,8 +1253,8 @@
           }
         ]
       },
-      "bufferDriver": {
-        "id": "bufferDriver",
+      "buffer": {
+        "id": "buffer",
         "lineNumber": 0,
         "byteAddress": 516,
         "allocationUnitCount": 0,
@@ -1664,7 +1664,7 @@
         ]
       },
       {
-        "id": "bufferDriver",
+        "id": "buffer",
         "lineNumber": 0,
         "byteAddress": 516,
         "allocationUnitCount": 0,
@@ -1912,7 +1912,7 @@
         "hasExplicitDefault": true
       }
     },
-    "bufferDriver": {},
+    "buffer": {},
     "phaseAccumulator": {
       "0": {
         "value": 440,
@@ -1930,9 +1930,9 @@
   },
   "pointerMetadataByModuleId": {
     "audioout": {},
-    "bufferDriver": {},
+    "buffer": {},
     "phaseAccumulator": {}
   },
-  "compiledWasm": "AGFzbQEAAAABBAFgAAACEQEEaG9zdAZtZW1vcnkCAwEBAwQDAAAAByADDGluaXREZWZhdWx0cwAABmJ1ZmZlcgABBG1haW4AAgwBAQqoAwMXAEEAQQBBkAT8CwBBgARBAEEI/AgAAAskAQF/QQAhAAJAA0AgAEGAAU4EQAwCCyAAQQFqIQAQAgwACwsL6AIOAX0BfQF9AX8BfQF/AX0BfwF/AX0BfwF9AX0BfUMAAAAAIQFDAAAAACECQYgEKgIAQYQEKgIAQYD3AiEKIQkgCUPbD8lAlCAKsiELIAtDAAAAAFsEQEMAAIA/IQsLIAuVkiEAQYgEIAA4AgBBiAQqAgBD2w9JQF4EQEPbD0nAIQFBiAQgATgCAAtBiAQqAgAhDEMAAAAAIQ0gDEPbD8k/XgRAQ9sPSUAgDJMhDAsgDEPbD8k/QwAAgL+UXQRAQ9sPSUBDAACAv5QgDJMhDAsgDCAMlCENIA1D0QxQuZRDiIgIPJIgDZRDq6oqvpIgDZRDAACAP5IgDJQhAkGMBCACOAIAQQAhB0EAIQhBgAQoAgBBjAQqAgBDAAAAP5QhBCEDIAQgAyEFIQYgBUH8/wNNBEAgBSAGOAIABQtBgAQoAgBBBGohB0GABCAHNgIAQYAEKAIAQYAETgRAQQAhCEGABCAINgIACwsLCwEBCAAAAAAAANxD",
+  "compiledWasm": "AGFzbQEAAAABBAFgAAACEQEEaG9zdAZtZW1vcnkCAwEBAwQDAAAAByADDGluaXREZWZhdWx0cwAABG1haW4AAQZzYW1wbGUAAgwBAQqoAwMXAEEAQQBBkAT8CwBBgARBAEEI/AgAAAskAQF/QQAhAAJAA0AgAEGAAU4EQAwCCyAAQQFqIQAQAgwACwsL6AIOAX0BfQF9AX8BfQF/AX0BfwF/AX0BfwF9AX0BfUMAAAAAIQFDAAAAACECQYgEKgIAQYQEKgIAQYD3AiEKIQkgCUPbD8lAlCAKsiELIAtDAAAAAFsEQEMAAIA/IQsLIAuVkiEAQYgEIAA4AgBBiAQqAgBD2w9JQF4EQEPbD0nAIQFBiAQgATgCAAtBiAQqAgAhDEMAAAAAIQ0gDEPbD8k/XgRAQ9sPSUAgDJMhDAsgDEPbD8k/QwAAgL+UXQRAQ9sPSUBDAACAv5QgDJMhDAsgDCAMlCENIA1D0QxQuZRDiIgIPJIgDZRDq6oqvpIgDZRDAACAP5IgDJQhAkGMBCACOAIAQQAhB0EAIQhBgAQoAgBBjAQqAgBDAAAAP5QhBCEDIAQgAyEFIQYgBUH8/wNNBEAgBSAGOAIABQtBgAQoAgBBBGohB0GABCAHNgIAQYAEKAIAQYAETgRAQQAhCEGABCAINgIACwsLCwEBCAAAAAAAANxD",
   "requiredMemoryBytes": 528
 }

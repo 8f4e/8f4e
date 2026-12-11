@@ -51,11 +51,11 @@ signature action
 ; @pos -72 33
 signatureEnd
 
-entry buffer
-module bufferDriver
+entry main
+module buffer
 ; @pos -48 42
 use env
-fn& action processSample main
+fn& action processSample sample
 loop AUDIO_BUFFER_SIZE
 call processSample
 loopEnd
@@ -126,7 +126,7 @@ note references
 ; https://www.dsprelated.com/freebooks/filters/Transposed_Direct_Forms.html
 noteEnd
 
-entry main
+entry sample
 module noise
 ; @pos 0 0
 ; Shared white noise, about +/-0.2.

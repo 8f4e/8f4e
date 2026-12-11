@@ -9,11 +9,11 @@ signature action
 ; @pos -78 -8
 signatureEnd
 
-entry buffer
-module bufferDriver
+entry main
+module buffer
 ; @pos -43 -8
 use env
-fn& action processSample main
+fn& action processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample
@@ -72,7 +72,7 @@ note polyrhythm
 ; Snare A plays left, snare B right.
 noteEnd
 
-entry main
+entry sample
 module tempo
 ; @pos 51 14
 use env

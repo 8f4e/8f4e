@@ -15,11 +15,11 @@ signature action
 ; @pos 82 -189
 signatureEnd
 
-entry buffer
-module bufferDriver
+entry main
+module buffer
 ; @pos 126 -180
 use env
-fn& action processSample main
+fn& action processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample
@@ -770,7 +770,7 @@ note colors
 ; @config color.detail rgba(232,228,255,0.86)
 noteEnd
 
-entry main
+entry sample
 module tickClock
 ; @pos -175 -28
 use mod

@@ -1,6 +1,6 @@
 {
   "sourceModuleOrder": [
-    "bufferDriver",
+    "buffer",
     "keyboard",
     "janko",
     "midiLUT",
@@ -15,7 +15,7 @@
   ],
   "compiledModuleLayout": [
     {
-      "id": "bufferDriver",
+      "id": "buffer",
       "index": 0,
       "byteAddress": 536,
       "allocationUnitAddress": 134,

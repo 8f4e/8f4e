@@ -157,11 +157,11 @@ memory. The runtime splits or combines these blocks to fill JACK cycles, includi
 JACK's buffer size may change while running. `--sample-rate` defaults to 48000 and must match both JACK and the
 project; a mismatch or a later JACK sample-rate change stops the runtime. It does not retune or recompile the instrument.
 
-The host calls `initDefaults()` once before JACK begins processing, then invokes the exported `buffer()` for every
+The host calls `initDefaults()` once before JACK begins processing, then invokes the exported `main()` for every
 WASM block. MIDI calls `onMidiEvent(i32 status, i32 data1, i32 data2)` on the same thread. All functions return no values.
-`--entry` and `--midi-callback` override those export names. MIDI input is enabled by default; use `--no-midi` for a
-project without a MIDI callback. JACK supplies complete MIDI messages; SysEx is ignored. Events take effect at the
-next WASM block boundary at or after their JACK timestamp, rather than being applied early to the entire JACK cycle.
+`--entry` and `--midi-callback` override those export names. MIDI input is enabled by default. Use `--no-midi` for a
+project without a MIDI callback. JACK supplies complete MIDI messages and ignores SysEx. Events take effect at the
+next WASM block boundary at or after their JACK timestamp.
 
 Output gain defaults to `0.25`; use `--gain` to change it. Samples are clipped to `[-1, 1]` after gain. Compilation and
 host buffer allocation happen before activation. WASM initialization runs exactly once through JACK's thread

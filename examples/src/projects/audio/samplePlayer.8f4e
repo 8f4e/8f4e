@@ -4,11 +4,11 @@ signature action
 ; @pos -39 -40
 signatureEnd
 
-entry buffer
-module bufferDriver
+entry main
+module buffer
 ; @pos -89 -40
 use env
-fn& action processSample main
+fn& action processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample
@@ -72,7 +72,7 @@ note
 ; right audio channels.
 noteEnd
 
-entry main
+entry sample
 module pcmPlayer8bit
 ; @pos 91 -63
 ; @home

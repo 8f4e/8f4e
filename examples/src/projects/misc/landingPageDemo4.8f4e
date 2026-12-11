@@ -4,11 +4,11 @@ signature action
 ; @pos -37 3
 signatureEnd
 
-entry buffer
-module bufferDriver
+entry main
+module buffer
 ; @pos -37 12
 use env
-fn& action processSample main
+fn& action processSample sample
 
 loop 128
 call processSample
@@ -30,7 +30,6 @@ note
 ; @mode edit
 ; @config workerRuntime.enabled true
 ; @config workerRuntime.sampleRate 50
-; @config workerRuntime.entry buffer
 ; @config export.fileName landingPageDemo4
 noteEnd
 
@@ -51,7 +50,7 @@ note colors
 ; @config color.detail #e7a92f
 noteEnd
 
-entry main
+entry sample
 module square
 ; @pos 148 -1
 ; @home left

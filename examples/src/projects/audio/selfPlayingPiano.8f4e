@@ -13,11 +13,11 @@ signature action
 ; @pos 120 -29
 signatureEnd
 
-entry buffer
-module bufferDriver
+entry main
+module buffer
 ; @pos 120 -20
 use env
-fn& action processSample main
+fn& action processSample sample
 loop AUDIO_BUFFER_SIZE
 call processSample
 loopEnd
@@ -126,7 +126,7 @@ note exportConfig
 ; @config export.fileName selfPlayingPiano
 noteEnd
 
-entry main
+entry sample
 module pitchLfo
 ; @pos -92 2
 ; Sweep between two MIDI pitches.
@@ -160,7 +160,7 @@ int noteCount 5
 ; @piano &notes &noteCount 48
 moduleEnd
 entryEnd
-entry main
+entry sample
 module clock
 ; @pos -30 20
 ; One pulse per beat, from frame zero.
@@ -252,7 +252,7 @@ push count
 store &noteCount
 moduleEnd
 entryEnd
-entry main
+entry sample
 module quantizer
 ; @pos 86 0
 ; Find the nearest note to the LFO.

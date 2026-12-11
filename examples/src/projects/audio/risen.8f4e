@@ -11,11 +11,11 @@ signature action
 ; @pos -192 -26
 signatureEnd
 
-entry buffer
-module bufferDriver
+entry main
+module buffer
 ; @pos -242 -26
 use env
-fn& action processSample main
+fn& action processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample
@@ -258,7 +258,7 @@ note
 ; @config font templeos8x8
 noteEnd
 
-entry main
+entry sample
 module godClock
 ; @pos -110 -8
 use env

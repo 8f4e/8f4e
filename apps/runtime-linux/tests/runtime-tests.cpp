@@ -15,7 +15,7 @@ int main(int argc, char **argv) {
     const auto left = std::stoul(argv[2]);
     const auto right = std::stoul(argv[3]);
     const auto frames = std::stoul(argv[4]);
-    Program program(argv[1], left, right, frames, "buffer", "onMidiEvent");
+    Program program(argv[1], left, right, frames, "main", "onMidiEvent");
     program.initialize();
     require(program.frames() == 128, "Block size comes from the numeric launch argument");
     std::vector<float> audio(frames * 2);
@@ -36,7 +36,7 @@ int main(int argc, char **argv) {
     program.render(audio, 0.5f);
     require(audio[0] == 0.25f && audio[1] == -0.375f, "Output gain preserves headroom");
 
-    Program mono(argv[1], left, left, frames, "buffer", "onMidiEvent");
+    Program mono(argv[1], left, left, frames, "main", "onMidiEvent");
     mono.initialize();
     mono.midi({0x90, 32, 0});
     mono.render(audio, 1.0f);

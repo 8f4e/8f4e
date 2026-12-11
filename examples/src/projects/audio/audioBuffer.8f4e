@@ -10,11 +10,11 @@ signature action
 ; @pos -54 18
 signatureEnd
 
-entry buffer
-module bufferDriver
+entry main
+module buffer
 ; @pos -30 27
 use env
-fn& action processSample main
+fn& action processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample
@@ -90,7 +90,7 @@ note
 ; (audioout)
 noteEnd
 
-entry main
+entry sample
 module phaseAccumulator
 ; @pos 116 -1
 use env

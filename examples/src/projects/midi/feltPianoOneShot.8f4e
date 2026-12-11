@@ -54,11 +54,11 @@ signature action
 ; @pos 94 -29
 signatureEnd
 
-entry buffer
-module bufferDriver
+entry main
+module buffer
 ; @pos 50 -20
 use env
-fn& action processSample main
+fn& action processSample sample
 loop AUDIO_BUFFER_SIZE
 call processSample
 loopEnd
@@ -128,7 +128,7 @@ note feltPianoOneShot
 ; @config export.fileName feltPianoOneShot
 noteEnd
 
-entry main
+entry sample
 module noteEventBuffer
 ; @pos 25 0
 ; @home left
