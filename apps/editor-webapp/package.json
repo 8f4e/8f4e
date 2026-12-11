@@ -1,6 +1,6 @@
 {
   "name": "@8f4e/editor-webapp",
-  "version": "7.3.4",
+  "version": "7.3.5",
   "private": true,
   "description": "8f4e editor web app",
   "type": "module",
