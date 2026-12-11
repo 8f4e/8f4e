@@ -1,5 +1,5 @@
 import type { WASMInstructionCode } from '@8f4e/compiler-wasm-utils';
-import { WASM_DROP, WASM_F32_EQ, WASM_F64_EQ, WASM_I32_EQ, WASM_SELECT } from '@8f4e/compiler-wasm-utils';
+import { WASM_DROP, WASM_F32_NE, WASM_F64_NE, WASM_I32_NE, WASM_SELECT } from '@8f4e/compiler-wasm-utils';
 import type {
 	InstructionCompiler,
 	MapBlockStackFrame,
@@ -20,10 +20,10 @@ const constOp: Record<StackAnalysisNumericValueKind, (v: number) => WasmIRInstru
 	float64: f64const,
 };
 
-const eqOpcode: Record<StackAnalysisNumericValueKind, WASMInstructionCode> = {
-	int32: WASM_I32_EQ,
-	float32: WASM_F32_EQ,
-	float64: WASM_F64_EQ,
+const neOpcode: Record<StackAnalysisNumericValueKind, WASMInstructionCode> = {
+	int32: WASM_I32_NE,
+	float32: WASM_F32_NE,
+	float64: WASM_F64_NE,
 };
 
 /**
@@ -34,18 +34,16 @@ const eqOpcode: Record<StackAnalysisNumericValueKind, WASMInstructionCode> = {
  *
  * Lowering algorithm (first-match-wins, branchless):
  * 1. Pop input into `inputLocal`.
- * 2. Initialise `resultLocal` to explicit default or typed zero.
+ * 2. Push explicit default or typed zero as the initial result on the operand stack.
  * 3. Visit rows in reverse source order:
- *    - resultLocal = select(value, resultLocal, inputLocal == key)
+ *    - result = select(result, value, inputLocal != key)
  *    Earlier source rows overwrite later matches, preserving first-match precedence.
- * 4. Push `resultLocal`.
+ * 4. Leave the final result on the operand stack.
  *
  * @see [Instruction docs](../../../../../../docs/instructions/control-flow.md)
  */
 const mapEnd: InstructionCompiler<MapEndLine> = (_line, context, facts) => {
 	const { inputKind, outputKind } = facts.map!;
-	const outputIsInteger = outputKind === 'int32';
-	const outputIsFloat64 = outputKind === 'float64';
 
 	const { mapState } = popBlock(context) as MapBlockStackFrame;
 
@@ -60,22 +58,14 @@ const mapEnd: InstructionCompiler<MapEndLine> = (_line, context, facts) => {
 		// No rows: discard the input and push the default/zero value
 		saveByteCode(context, [WASM_DROP, ...constOp[outputKind](defaultValue)]);
 	} else {
-		// Allocate only the input and accumulated result.
+		// Allocate only the input local; keep the accumulated result on the operand stack.
 		const inputLocalIdx = allocateLocal(context, {
 			isInteger: inputIsInteger,
 			...(inputIsFloat64 ? { isFloat64: true } : {}),
 		});
-		const resultLocalIdx = allocateLocal(context, {
-			isInteger: outputIsInteger,
-			...(outputIsFloat64 ? { isFloat64: true } : {}),
-		});
 
-		// Save the input and initialize the result to the default.
-		saveByteCode(context, [
-			...localSet(inputLocalIdx),
-			...constOp[outputKind](defaultValue),
-			...localSet(resultLocalIdx),
-		]);
+		// Save the input and push the initial result onto the operand stack.
+		saveByteCode(context, [...localSet(inputLocalIdx), ...constOp[outputKind](defaultValue)]);
 
 		// Earlier source rows execute last and win, without mutating the source rows.
 		for (let index = rows.length - 1; index >= 0; index--) {
@@ -83,21 +73,14 @@ const mapEnd: InstructionCompiler<MapEndLine> = (_line, context, facts) => {
 			saveByteCode(context, [
 				// Push the candidate value for this row
 				...constOp[outputKind](row.valueValue),
-				// Push current resultLocal
-				...localGet(resultLocalIdx),
-				// Compare the input with this row's key.
+				// Compare the input with this row's key (1 on mismatch, 0 on match).
 				...localGet(inputLocalIdx),
 				...constOp[inputKind](row.keyValue),
-				eqOpcode[inputKind],
-				// select(value, resultLocal, inputLocal == key)
+				neOpcode[inputKind],
+				// select(accumulatedResult, value, inputLocal != key)
 				WASM_SELECT,
-				// Update resultLocal
-				...localSet(resultLocalIdx),
 			]);
 		}
-
-		// Push the final result.
-		saveByteCode(context, localGet(resultLocalIdx));
 	}
 
 	return context;

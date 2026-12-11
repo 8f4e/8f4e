@@ -18,7 +18,7 @@ exports[`mapEnd instruction compiler > emits DROP + typed zero for zero rows 1`]
 }
 `;
 
-exports[`mapEnd instruction compiler > uses only input and result locals without reordering the source rows 1`] = `
+exports[`mapEnd instruction compiler > uses only the input local and keeps the accumulated result on the operand stack without reordering the source rows 1`] = `
 {
   "instructions": [
     {
@@ -30,16 +30,8 @@ exports[`mapEnd instruction compiler > uses only input and result locals without
       "value": -7,
     },
     {
-      "binding": 1,
-      "kind": "local.set",
-    },
-    {
       "kind": "i32.const",
       "value": 30,
-    },
-    {
-      "binding": 1,
-      "kind": "local.get",
     },
     {
       "binding": 0,
@@ -49,19 +41,11 @@ exports[`mapEnd instruction compiler > uses only input and result locals without
       "kind": "i32.const",
       "value": 1,
     },
-    70,
+    71,
     27,
-    {
-      "binding": 1,
-      "kind": "local.set",
-    },
     {
       "kind": "i32.const",
       "value": 20,
-    },
-    {
-      "binding": 1,
-      "kind": "local.get",
     },
     {
       "binding": 0,
@@ -71,19 +55,11 @@ exports[`mapEnd instruction compiler > uses only input and result locals without
       "kind": "i32.const",
       "value": 2,
     },
-    70,
+    71,
     27,
-    {
-      "binding": 1,
-      "kind": "local.set",
-    },
     {
       "kind": "i32.const",
       "value": 10,
-    },
-    {
-      "binding": 1,
-      "kind": "local.get",
     },
     {
       "binding": 0,
@@ -93,21 +69,10 @@ exports[`mapEnd instruction compiler > uses only input and result locals without
       "kind": "i32.const",
       "value": 1,
     },
-    70,
+    71,
     27,
-    {
-      "binding": 1,
-      "kind": "local.set",
-    },
-    {
-      "binding": 1,
-      "kind": "local.get",
-    },
   ],
   "locals": [
-    {
-      "isInteger": true,
-    },
     {
       "isInteger": true,
     },
