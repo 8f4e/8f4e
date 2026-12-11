@@ -6,14 +6,15 @@ import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
 import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import { createHexEditorPlugin } from '@8f4e/editor-plugin-hex-editor';
 import { createKeyboardEditingPlugin } from '@8f4e/editor-plugin-keyboard-editing';
+import { createMouseInputPlugin } from '@8f4e/editor-plugin-mouse-input';
 import { EMPTY_DEFAULT_PROJECT, setSourceCaret } from '@8f4e/editor-state';
 import { Engine } from 'glugglugglug';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
-test('views and edits embedded bytes in a focused gap using native keyboard input', async () => {
+test('edits embedded bytes and scrolls the hex editor at the edge of a wider block', async () => {
 	const canvas = document.createElement('canvas');
-	canvas.width = 360;
+	canvas.width = 480;
 	canvas.height = 256;
 	canvas.style.outline = 'none';
 	document.body.append(canvas);
@@ -32,6 +33,7 @@ test('views and edits embedded bytes in a focused gap using native keyboard inpu
 						'; @mode edit',
 						`; @config bin.kick ${encoded}`,
 						'; @hex bin.kick',
+						'; Scroll to inspect the end of the sample.',
 						'noteEnd',
 					],
 				},
@@ -42,6 +44,7 @@ test('views and edits embedded bytes in a focused gap using native keyboard inpu
 			codeBlockBackgroundPlugin,
 			codeRenderingPlugin,
 			createKeyboardEditingPlugin({ inputTarget: canvas }),
+			createMouseInputPlugin({ inputTarget: canvas }),
 			binConfigPlugin,
 			createHexEditorPlugin(),
 			{
@@ -67,9 +70,21 @@ test('views and edits embedded bytes in a focused gap using native keyboard inpu
 		await userEvent.keyboard('{ArrowDown}{ArrowRight}41');
 		expect(block.focus).toMatchObject({ kind: 'gap', focusTarget: block.gaps[0].focusTarget });
 		expect(block.code).toContain('; @config bin.kick [long:0]');
-		expect(atob(block.parsedDirectives.find(directive => directive.name === 'config')!.args[1])).toMatch(/^HAllo!/);
+		const bytes = () => atob(block.parsedDirectives.find(directive => directive.name === 'config')!.args[1]);
+		expect(bytes()).toMatch(/^HAllo!/);
 		editor.renderFrame();
 		await expect(canvas).toMatchScreenshot('embedded-binary-asset');
+
+		const { viewport } = state;
+		const [gap] = block.gaps;
+		await userEvent.click(canvas, {
+			position: {
+				x: block.x - viewport.x + block.width - viewport.vGrid,
+				y: block.y - viewport.y + (gap.startGridRow + gap.heightInRows - 0.5) * viewport.hGrid,
+			},
+		});
+		await userEvent.keyboard('42');
+		expect(bytes().charCodeAt(30)).toBe(0x42);
 		await userEvent.keyboard('{Escape}');
 		expect(block.focus.kind).toBe('source');
 	} finally {

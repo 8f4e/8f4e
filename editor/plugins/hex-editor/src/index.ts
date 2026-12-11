@@ -54,7 +54,7 @@ export function createHexEditorPlugin({ writeMemory }: { writeMemory?: MemoryWri
 		const hasCurrentCompile = () => state.compiler.result.inputRevision === state.compilerInputRevision;
 		const refreshPresentation = (block: EditorCodeBlock, editor: HexEditorState) => {
 			const widget = widgetsByBlock.get(block)?.find(widget => widget.editor === editor);
-			if (widget) widget.presentation = prepareHexPresentation(editor, state.viewport);
+			if (widget) widget.presentation = prepareHexPresentation(editor, state.viewport, widget.presentation.width);
 		};
 		const readEditor = (codeBlock: EditorCodeBlock, directive: ParsedDirectiveRecord): ResolvedHexEditor => {
 			const [target, width, height] = directive.args;
@@ -164,6 +164,7 @@ export function createHexEditorPlugin({ writeMemory }: { writeMemory?: MemoryWri
 				const widgets: HexWidget[] = [];
 				const { vGrid, hGrid } = state.viewport;
 				const x = (codeBlock.lineNumberColumnWidth + 2) * vGrid;
+				const width = codeBlock.width - x;
 				for (const [index, editor] of (editorsByBlock.get(codeBlock) ?? []).entries()) {
 					const gap = contribution.getGap(codeBlock, index);
 					if (gap) {
@@ -171,7 +172,7 @@ export function createHexEditorPlugin({ writeMemory }: { writeMemory?: MemoryWri
 							editor,
 							x,
 							y: gap.startGridRow * hGrid,
-							presentation: prepareHexPresentation(editor, state.viewport),
+							presentation: prepareHexPresentation(editor, state.viewport, width),
 						});
 					}
 				}
