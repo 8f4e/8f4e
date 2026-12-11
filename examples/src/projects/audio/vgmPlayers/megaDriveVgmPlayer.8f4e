@@ -43,7 +43,7 @@ note powerLed
 ; @config color.tertiary #A3ADBE
 ; @config color.highlight #FF8F94
 ; @config color.detail #92A7C9
-; @config color.stroke #737B8C
+; @config color.stroke rgba(255,255,255,0.37)
 ; @config color.muted #9CA4B3
 ; @config color.positive #89CAAA
 ; @config color.warning #EAC676
@@ -73,6 +73,28 @@ int8u[] bytes VGM_SIZE
 ; @size bin.vgm VGM_SIZE
 ; @bind bin.vgm &bytes
 ; @hex bin.vgm 8 8
+moduleEnd
+module playback
+; @pos 150 25
+; Playback controls and a consumed restart trigger.
+fn& void initializePlayer vgmPlayer:initialize
+fn& void initialize init
+int playing 1
+; @switch &playing
+int restart 1
+; @button &restart
+float& seconds &vgmPlayer:seconds
+; @watch *seconds
+int& ended &vgmPlayer:ended
+; @watch *ended
+
+push restart
+equalToZero
+exitIfTrue
+call initialize
+call initializePlayer
+push 0
+store &restart
 moduleEnd
 entryEnd
 entry init
@@ -110,15 +132,6 @@ expose loopIndex &loopPoint:index
 expose loopTick &loopPoint:tick
 init &data &vgmData:bytes
 pass env fileConfig
-
-
-
-
-
-
-
-
-
 
 includes
 ; @pos -100 -18
@@ -554,28 +567,6 @@ entryEnd
 groupEnd
 entryEnd
 entry sample
-module playback
-; @pos 153 27
-; Playback controls and a consumed restart trigger.
-fn& void initializePlayer vgmPlayer:initialize
-fn& void initialize init
-int playing 1
-; @switch &playing
-int restart 1
-; @button &restart
-float& seconds &vgmPlayer:seconds
-; @watch *seconds
-int& ended &vgmPlayer:ended
-; @watch *ended
-
-push restart
-equalToZero
-exitIfTrue
-call initialize
-call initializePlayer
-push 0
-store &restart
-moduleEnd
 group vgmPlayer
 ; @pos 238 11
 expose events &inputs:events
@@ -940,7 +931,7 @@ moduleEnd
 entryEnd
 entry sample
 group ym2612
-; @pos 451 4
+; @pos 451 6
 ; Six-channel FM with native register
 ; addressing.
 ; Set address/value and call write;
@@ -2590,7 +2581,7 @@ moduleEnd
 entryEnd
 groupEnd
 group psg
-; @pos 451 36
+; @pos 451 38
 ; Genesis PSG: three square tones
 ; and a 16-bit noise LFSR.
 expose value &inputs:value
