@@ -1,16 +1,12 @@
 8f4e/v1
 
-signature action
-; @pos -64 -10
-signatureEnd
-
 entry main
 module buffer
 ; @pos -61 0
 ; Runs one cycle for each
 ; sample in the buffer.
 use env
-fn& action processSample sample
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample
@@ -75,7 +71,7 @@ module clock
 ; @pos -9 24
 ; Clock the sequencer.
 use env
-fn& action advance tick
+fn& void advance tick
 
 const STEPS_PER_BEAT 8
 int bpm 120

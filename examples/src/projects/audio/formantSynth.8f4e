@@ -6,15 +6,11 @@ include std/audio/hzToRadians
 include std/events/risingEdge
 includesEnd
 
-signature action
-; @pos -91 12
-signatureEnd
-
 entry main
 module buffer
 ; @pos -91 21
 use env
-fn& action processSample sample
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample

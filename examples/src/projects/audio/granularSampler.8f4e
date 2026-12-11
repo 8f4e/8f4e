@@ -15,15 +15,11 @@ include std/math/trig/advancePhase
 
 includesEnd
 
-signature action
-; @pos -244 -15
-signatureEnd
-
 entry main
 module buffer
 ; @pos -279 -6
 use env
-fn& action processSample sample
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample

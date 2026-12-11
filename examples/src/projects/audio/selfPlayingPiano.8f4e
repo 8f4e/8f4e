@@ -9,15 +9,11 @@ include std/memory/nearestValue
 include std/memory/loadAt
 includesEnd
 
-signature action
-; @pos 120 -29
-signatureEnd
-
 entry main
 module buffer
 ; @pos 120 -20
 use env
-fn& action processSample sample
+fn& void processSample sample
 loop AUDIO_BUFFER_SIZE
 call processSample
 loopEnd

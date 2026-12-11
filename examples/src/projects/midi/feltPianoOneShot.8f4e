@@ -50,15 +50,11 @@ or
 call queuePush
 functionEnd
 
-signature action
-; @pos 94 -29
-signatureEnd
-
 entry main
 module buffer
 ; @pos 50 -20
 use env
-fn& action processSample sample
+fn& void processSample sample
 loop AUDIO_BUFFER_SIZE
 call processSample
 loopEnd

@@ -5,10 +5,6 @@ includes
 include std/midi/midiNoteToHz
 includesEnd
 
-signature action
-; @pos 16 21
-signatureEnd
-
 function noteEventKind
 ; @pos -167 0
 ; Classify supported MIDI messages.
@@ -95,7 +91,7 @@ entry main
 module buffer
 ; @pos -5 -27
 use env
-fn& action processSample sample
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample
@@ -246,7 +242,7 @@ moduleEnd
 module midiDispatch
 ; @pos 126 21
 ; Apply supported control changes to the instrument.
-fn& action processEvents dx7:events
+fn& void processEvents dx7:events
 int& on &midiDecoder:on
 int& off &midiDecoder:off
 int& allOff &midiDecoder:allOff

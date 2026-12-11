@@ -1,14 +1,10 @@
 8f4e/v1
 
-signature action
-; @pos -37 3
-signatureEnd
-
 entry main
 module buffer
 ; @pos -37 12
 use env
-fn& action processSample sample
+fn& void processSample sample
 
 loop 128
 call processSample

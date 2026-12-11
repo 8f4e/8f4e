@@ -29,15 +29,11 @@ const AUDIO_BUFFER_SIZE 128
 
 constantsEnd
 
-signature action
-; @pos -246 -3
-signatureEnd
-
 entry main
 module buffer
 ; @pos -202 6
 use env
-fn& action processSample sample
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample

@@ -47,15 +47,11 @@ const E       2.718281828459045
 
 constantsEnd
 
-signature action
-; @pos -72 33
-signatureEnd
-
 entry main
 module buffer
 ; @pos -48 42
 use env
-fn& action processSample sample
+fn& void processSample sample
 loop AUDIO_BUFFER_SIZE
 call processSample
 loopEnd

@@ -37,6 +37,10 @@ function overload, and both its parameter and return types must match. Binding n
 must not collide with its memory, fixed memory references, constants, locals, or another callable binding.
 Unqualified function targets use ordinary function identifiers, including names such as `compute!$`.
 
+Use the built-in `void` signature in `fn&` to bind a function or entry with zero parameters and zero results.
+It is available in every project and group scope. A visible signature named `void`, declared locally or received
+through `pass`, takes precedence over the built-in.
+
 `call functionName` consumes arguments and produces results using the ordinary stack convention. Binding declarations
 are resolved at compile time, allocate no memory, and produce ordinary direct calls. They cannot be pushed, passed,
 returned, stored, or reassigned as runtime values. The editor displays callable connectors as `[>]` and draws their

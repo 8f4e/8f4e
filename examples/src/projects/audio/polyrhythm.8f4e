@@ -5,15 +5,11 @@ includes
 include std/events/risingEdge
 includesEnd
 
-signature action
-; @pos -78 -8
-signatureEnd
-
 entry main
 module buffer
 ; @pos -43 -8
 use env
-fn& action processSample sample
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample

@@ -1,14 +1,10 @@
 8f4e/v1
 
-signature action
-; @pos -47 18
-signatureEnd
-
 entry main
 module buffer
 ; @pos -47 27
 use env
-fn& action processSample sample
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample

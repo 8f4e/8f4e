@@ -683,4 +683,36 @@ functionEnd`
 		const bytes = await fs.readFile(captureOutPath);
 		expect([...bytes]).toEqual([2, 0, 0, 0, 4, 0, 0, 0, 6, 0, 0, 0]);
 	});
+
+	it('applies --set, --set-json, then --load-file in order and keeps cycle validation', async () => {
+		await fs.mkdir(tmpDir, { recursive: true });
+		const { stdout } = await execCli([
+			'run',
+			runtimeFixturePath,
+			'--cycles',
+			'0',
+			'--load-file',
+			`buffer=${runtimeBytesPath}`,
+			'--set-json',
+			'buffer=[9,9,9,9]',
+			'--set-json',
+			'counter=10',
+			'--set',
+			'counter=5',
+			'--set-json',
+			'counter=9',
+			'--dump',
+			'counter',
+			'--dump',
+			'buffer',
+		]);
+
+		const parsed = JSON.parse(stdout) as { counter: number; buffer: number[] };
+		expect(parsed.counter).toBe(9);
+		expect(parsed.buffer).toEqual([1, 2, 3, -1]);
+
+		await expect(
+			execCli(['capture', runtimeFixturePath, '--buffer', 'counter', '--cycles', '0', '--out', captureOutPath])
+		).rejects.toThrow('Command failed');
+	});
 });

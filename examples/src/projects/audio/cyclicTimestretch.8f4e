@@ -246,15 +246,11 @@ const ASSET_AMEN_SIZE 87256
 
 constantsEnd
 
-signature action
-; @pos 72 -59
-signatureEnd
-
 entry main
 module buffer
 ; @pos 28 -50
 use env
-fn& action processSample sample
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample

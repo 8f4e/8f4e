@@ -143,15 +143,11 @@ ifEnd
 
 functionEnd
 
-signature action
-; @pos -33 72
-signatureEnd
-
 entry main
 module buffer
 ; @pos 2 72
 use env
-fn& action processSample sample
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample

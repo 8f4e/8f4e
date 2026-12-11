@@ -28,7 +28,7 @@
             "lineNumber": 0,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 14,
+              "projectBlockId": 10,
               "projectGroupPath": ""
             },
             "instruction": "module",
@@ -45,7 +45,7 @@
             "lineNumber": 2,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 14,
+              "projectBlockId": 10,
               "projectGroupPath": ""
             },
             "instruction": "use",
@@ -62,14 +62,14 @@
             "lineNumber": 3,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 14,
+              "projectBlockId": 10,
               "projectGroupPath": ""
             },
             "instruction": "fn&",
             "arguments": [
               {
                 "type": "identifier",
-                "value": "action",
+                "value": "void",
                 "referenceKind": "plain",
                 "scope": "local"
               },
@@ -95,7 +95,7 @@
             "lineNumber": 5,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 14,
+              "projectBlockId": 10,
               "projectGroupPath": ""
             },
             "instruction": "loop",
@@ -112,7 +112,7 @@
             "lineNumber": 6,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 14,
+              "projectBlockId": 10,
               "projectGroupPath": ""
             },
             "instruction": "call",
@@ -129,7 +129,7 @@
             "lineNumber": 7,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 14,
+              "projectBlockId": 10,
               "projectGroupPath": ""
             },
             "instruction": "loopEnd",
@@ -139,7 +139,7 @@
             "lineNumber": 8,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 14,
+              "projectBlockId": 10,
               "projectGroupPath": ""
             },
             "instruction": "moduleEnd",
@@ -150,7 +150,7 @@
           "lineNumber": 0,
           "diagnosticSource": {
             "kind": "block",
-            "projectBlockId": 14,
+            "projectBlockId": 10,
             "projectGroupPath": ""
           },
           "instruction": "module",
@@ -163,7 +163,7 @@
             }
           ]
         },
-        "projectBlockId": 14,
+        "projectBlockId": 10,
         "sourceIdentity": {
           "projectGroupPath": "",
           "codeBlockId": "buffer"
@@ -199,7 +199,7 @@
               "lineNumber": 4,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 94,
+                "projectBlockId": 90,
                 "projectGroupPath": ""
               },
               "instruction": "float",
@@ -230,7 +230,7 @@
             "lineNumber": 0,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "module",
@@ -247,7 +247,7 @@
             "lineNumber": 2,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "use",
@@ -264,7 +264,7 @@
             "lineNumber": 4,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "float",
@@ -286,7 +286,7 @@
             "lineNumber": 5,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "float&",
@@ -310,7 +310,7 @@
             "lineNumber": 6,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "float",
@@ -327,7 +327,7 @@
             "lineNumber": 7,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "float",
@@ -344,7 +344,7 @@
             "lineNumber": 9,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "use",
@@ -361,7 +361,7 @@
             "lineNumber": 12,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "push",
@@ -378,7 +378,7 @@
             "lineNumber": 13,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "call",
@@ -409,7 +409,7 @@
             "lineNumber": 15,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "add",
@@ -419,7 +419,7 @@
             "lineNumber": 16,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "store",
@@ -437,7 +437,7 @@
             "lineNumber": 19,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "push",
@@ -454,7 +454,7 @@
             "lineNumber": 20,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "push",
@@ -471,7 +471,7 @@
             "lineNumber": 21,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "greaterThan",
@@ -481,7 +481,7 @@
             "lineNumber": 22,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "if",
@@ -496,7 +496,7 @@
             "lineNumber": 23,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "push",
@@ -513,7 +513,7 @@
             "lineNumber": 24,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "store",
@@ -531,7 +531,7 @@
             "lineNumber": 25,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "ifEnd",
@@ -545,7 +545,7 @@
             "lineNumber": 27,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "push",
@@ -562,7 +562,7 @@
             "lineNumber": 30,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "call",
@@ -579,7 +579,7 @@
             "lineNumber": 31,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "store",
@@ -597,7 +597,7 @@
             "lineNumber": 33,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 94,
+              "projectBlockId": 90,
               "projectGroupPath": ""
             },
             "instruction": "moduleEnd",
@@ -608,7 +608,7 @@
           "lineNumber": 0,
           "diagnosticSource": {
             "kind": "block",
-            "projectBlockId": 94,
+            "projectBlockId": 90,
             "projectGroupPath": ""
           },
           "instruction": "module",
@@ -621,7 +621,7 @@
             }
           ]
         },
-        "projectBlockId": 94,
+        "projectBlockId": 90,
         "sourceIdentity": {
           "projectGroupPath": "",
           "codeBlockId": "phaseAccumulator"
@@ -657,7 +657,7 @@
               "lineNumber": 7,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 94,
+                "projectBlockId": 90,
                 "projectGroupPath": ""
               },
               "instruction": "float",
@@ -683,7 +683,7 @@
             "lineNumber": 0,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "module",
@@ -700,7 +700,7 @@
             "lineNumber": 3,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "use",
@@ -717,7 +717,7 @@
             "lineNumber": 5,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "float&",
@@ -742,7 +742,7 @@
             "lineNumber": 8,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "float[]",
@@ -765,7 +765,7 @@
             "lineNumber": 9,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "int",
@@ -789,7 +789,7 @@
             "lineNumber": 15,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "push",
@@ -806,7 +806,7 @@
             "lineNumber": 16,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "push",
@@ -825,7 +825,7 @@
             "lineNumber": 17,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "push",
@@ -841,7 +841,7 @@
             "lineNumber": 18,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "mul",
@@ -851,7 +851,7 @@
             "lineNumber": 19,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "swap",
@@ -861,7 +861,7 @@
             "lineNumber": 20,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "store",
@@ -871,7 +871,7 @@
             "lineNumber": 25,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "push",
@@ -888,7 +888,7 @@
             "lineNumber": 26,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "push",
@@ -906,7 +906,7 @@
             "lineNumber": 27,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "add",
@@ -916,7 +916,7 @@
             "lineNumber": 28,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "store",
@@ -934,7 +934,7 @@
             "lineNumber": 33,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "push",
@@ -951,7 +951,7 @@
             "lineNumber": 34,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "push",
@@ -970,7 +970,7 @@
             "lineNumber": 35,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "greaterOrEqual",
@@ -980,7 +980,7 @@
             "lineNumber": 36,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "if",
@@ -995,7 +995,7 @@
             "lineNumber": 37,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "push",
@@ -1013,7 +1013,7 @@
             "lineNumber": 38,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "store",
@@ -1031,7 +1031,7 @@
             "lineNumber": 39,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "ifEnd",
@@ -1045,7 +1045,7 @@
             "lineNumber": 41,
             "diagnosticSource": {
               "kind": "block",
-              "projectBlockId": 128,
+              "projectBlockId": 124,
               "projectGroupPath": ""
             },
             "instruction": "moduleEnd",
@@ -1056,7 +1056,7 @@
           "lineNumber": 0,
           "diagnosticSource": {
             "kind": "block",
-            "projectBlockId": 128,
+            "projectBlockId": 124,
             "projectGroupPath": ""
           },
           "instruction": "module",
@@ -1069,7 +1069,7 @@
             }
           ]
         },
-        "projectBlockId": 128,
+        "projectBlockId": 124,
         "sourceIdentity": {
           "projectGroupPath": "",
           "codeBlockId": "audioout"
@@ -1109,7 +1109,7 @@
               "lineNumber": 8,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 128,
+                "projectBlockId": 124,
                 "projectGroupPath": ""
               },
               "instruction": "float[]",
@@ -1148,7 +1148,7 @@
               "lineNumber": 9,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 128,
+                "projectBlockId": 124,
                 "projectGroupPath": ""
               },
               "instruction": "int",
@@ -1191,7 +1191,7 @@
               "lineNumber": 8,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 128,
+                "projectBlockId": 124,
                 "projectGroupPath": ""
               },
               "instruction": "float[]",
@@ -1230,7 +1230,7 @@
               "lineNumber": 9,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 128,
+                "projectBlockId": 124,
                 "projectGroupPath": ""
               },
               "instruction": "int",
@@ -1291,7 +1291,7 @@
               "lineNumber": 4,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 94,
+                "projectBlockId": 90,
                 "projectGroupPath": ""
               },
               "instruction": "float",
@@ -1330,7 +1330,7 @@
               "lineNumber": 6,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 94,
+                "projectBlockId": 90,
                 "projectGroupPath": ""
               },
               "instruction": "float",
@@ -1364,7 +1364,7 @@
               "lineNumber": 7,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 94,
+                "projectBlockId": 90,
                 "projectGroupPath": ""
               },
               "instruction": "float",
@@ -1400,7 +1400,7 @@
               "lineNumber": 4,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 94,
+                "projectBlockId": 90,
                 "projectGroupPath": ""
               },
               "instruction": "float",
@@ -1439,7 +1439,7 @@
               "lineNumber": 6,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 94,
+                "projectBlockId": 90,
                 "projectGroupPath": ""
               },
               "instruction": "float",
@@ -1473,7 +1473,7 @@
               "lineNumber": 7,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 94,
+                "projectBlockId": 90,
                 "projectGroupPath": ""
               },
               "instruction": "float",
@@ -1519,7 +1519,7 @@
               "lineNumber": 8,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 128,
+                "projectBlockId": 124,
                 "projectGroupPath": ""
               },
               "instruction": "float[]",
@@ -1558,7 +1558,7 @@
               "lineNumber": 9,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 128,
+                "projectBlockId": 124,
                 "projectGroupPath": ""
               },
               "instruction": "int",
@@ -1601,7 +1601,7 @@
               "lineNumber": 8,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 128,
+                "projectBlockId": 124,
                 "projectGroupPath": ""
               },
               "instruction": "float[]",
@@ -1640,7 +1640,7 @@
               "lineNumber": 9,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 128,
+                "projectBlockId": 124,
                 "projectGroupPath": ""
               },
               "instruction": "int",
@@ -1701,7 +1701,7 @@
               "lineNumber": 4,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 94,
+                "projectBlockId": 90,
                 "projectGroupPath": ""
               },
               "instruction": "float",
@@ -1740,7 +1740,7 @@
               "lineNumber": 6,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 94,
+                "projectBlockId": 90,
                 "projectGroupPath": ""
               },
               "instruction": "float",
@@ -1774,7 +1774,7 @@
               "lineNumber": 7,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 94,
+                "projectBlockId": 90,
                 "projectGroupPath": ""
               },
               "instruction": "float",
@@ -1810,7 +1810,7 @@
               "lineNumber": 4,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 94,
+                "projectBlockId": 90,
                 "projectGroupPath": ""
               },
               "instruction": "float",
@@ -1849,7 +1849,7 @@
               "lineNumber": 6,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 94,
+                "projectBlockId": 90,
                 "projectGroupPath": ""
               },
               "instruction": "float",
@@ -1883,7 +1883,7 @@
               "lineNumber": 7,
               "diagnosticSource": {
                 "kind": "block",
-                "projectBlockId": 94,
+                "projectBlockId": 90,
                 "projectGroupPath": ""
               },
               "instruction": "float",

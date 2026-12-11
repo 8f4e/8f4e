@@ -6,15 +6,11 @@ include std/audio/hzToRadians
 include std/math/trig/sine
 includesEnd
 
-signature action
-; @pos -54 18
-signatureEnd
-
 entry main
 module buffer
 ; @pos -30 27
 use env
-fn& action processSample sample
+fn& void processSample sample
 
 loop AUDIO_BUFFER_SIZE
 call processSample
