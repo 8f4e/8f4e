@@ -90,9 +90,10 @@ A group can expose a local execution entry as a callable output:
 expose tick entry advance
 ```
 
-The immediate parent can declare `fn& tick advance voice:tick` to bind a module-local name to the `voice` group's
-public `tick` entry, using an empty `signature tick` / `signatureEnd` block. Calls use `call advance`. Each reference
-keeps the target group instance's persistent state. Entries without an exposure remain local to the group.
+The immediate parent can declare `fn& void advance voice:tick` to bind a module-local name to the `voice` group's
+public `tick` entry. The built-in `void` signature matches the entry's empty parameter and result lists. Calls use
+`call advance`. Each reference keeps the target group instance's persistent state. Entries without an exposure remain
+local to the group.
 
 Forward an exposed child entry with `expose tick entry child:tick`. Each group boundary requires an explicit exposure;
 references do not search ancestors or reach into private nested scopes. Exposing an entry neither changes its automatic
