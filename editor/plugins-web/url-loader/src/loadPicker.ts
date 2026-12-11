@@ -53,6 +53,7 @@ interface Picker {
 		y: number;
 		width: number;
 		height: number;
+		fileAreaHeight: number;
 		fileRows: readonly { path: string; glyphs: GlyphIds }[];
 		savedGlyphs?: GlyphIds;
 		scrollbar?: { x: number; width: number; top: number; height: number; travel: number };
@@ -138,12 +139,13 @@ export function installLoadPicker(
 			const columns = width / vGrid;
 			const scrollbarWidth = 2 * vGrid;
 			const scrollRange = maxFirstRow(picker);
-			const trackHeight = fileRows(picker) * hGrid;
+			const visibleRows = fileRows(picker);
+			const fileAreaHeight = visibleRows * hGrid;
 			const thumbHeight =
 				scrollRange > 0
-					? Math.max(hGrid, Math.round((trackHeight * fileRows(picker)) / picker.files.length))
-					: trackHeight;
-			const travel = trackHeight - thumbHeight;
+					? Math.max(hGrid, Math.round((fileAreaHeight * visibleRows) / picker.files.length))
+					: fileAreaHeight;
+			const travel = fileAreaHeight - thumbHeight;
 			const scrollbar =
 				scrollRange > 0 && travel > 0
 					? {
@@ -159,7 +161,8 @@ export function installLoadPicker(
 				y: gap.startGridRow * hGrid,
 				width,
 				height: gap.heightInRows * hGrid,
-				fileRows: picker.files.slice(picker.firstRow, picker.firstRow + MAX_FILE_ROWS).map(file => ({
+				fileAreaHeight,
+				fileRows: picker.files.slice(picker.firstRow, picker.firstRow + visibleRows).map(file => ({
 					path: file.path,
 					glyphs: displayLabel(file.label ?? file.path, columns - (scrollbar ? 4 : 2)),
 				})),
@@ -214,7 +217,7 @@ export function installLoadPicker(
 			}
 			const thumb = bounds.scrollbar;
 			if (thumb) {
-				draw.drawFill(thumb.x, hGrid, color.surfaceRaised3, thumb.width, bounds.fileRows.length * hGrid);
+				draw.drawFill(thumb.x, hGrid, color.surfaceRaised3, thumb.width, bounds.fileAreaHeight);
 				draw.drawFill(
 					thumb.x,
 					hGrid + thumb.top,
@@ -224,7 +227,7 @@ export function installLoadPicker(
 				);
 			}
 			if (bounds.savedGlyphs)
-				draw.drawGlyphs(vGrid, (bounds.fileRows.length + 1) * hGrid, bounds.savedGlyphs, color.mutedSoft);
+				draw.drawGlyphs(vGrid, hGrid + bounds.fileAreaHeight, bounds.savedGlyphs, color.mutedSoft);
 			draw.endGroup();
 		}
 	});
@@ -303,9 +306,9 @@ export function installLoadPicker(
 		event.stopPropagation = true;
 		const localY = y - bounds.y;
 		const thumb = bounds.scrollbar;
-		const rowHeight = state.viewport.hGrid;
-		if (thumb && x - bounds.x >= thumb.x && localY >= rowHeight && localY < (bounds.fileRows.length + 1) * rowHeight) {
-			const thumbY = localY - state.viewport.hGrid - thumb.top;
+		const fileAreaY = localY - state.viewport.hGrid;
+		if (thumb && x - bounds.x >= thumb.x && fileAreaY >= 0 && fileAreaY < bounds.fileAreaHeight) {
+			const thumbY = fileAreaY - thumb.top;
 			const onThumb = thumbY >= 0 && thumbY < thumb.height;
 			const grabOffset = onThumb ? thumbY : thumb.height / 2;
 			gesture = { block, picker, grabOffset, lastY: localY };

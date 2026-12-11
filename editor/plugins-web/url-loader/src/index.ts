@@ -11,10 +11,10 @@ import type {
 	EditorConfigProviderEntry,
 	EditorLifecycleEvents,
 } from '@8f4e/editor-state-types';
-import { fetchDirectoryManifest, resolveDirectoryFileUrl } from './directoryManifest';
+import { fetchDirectoryManifest } from './directoryManifest';
 import fetchUrlData from './fetchUrlData';
 import { type DirectoryLoadPickerEntry, installLoadPicker, type LoadPickerCatalog } from './loadPicker';
-import resolveLoadUrl from './resolveLoadUrl';
+import { resolveLoadSource, resolvePickedLoadReference } from './resolveLoadUrl';
 
 type Download =
 	| { status: 'pending'; controller: AbortController; indicator: LoadingIndicatorHandle }
@@ -22,34 +22,6 @@ type Download =
 	| { status: 'failed'; message: string };
 
 type Catalog = LoadPickerCatalog & { controller?: AbortController };
-
-type LoadSource = {
-	url?: string;
-	directoryUrl?: string;
-	selectedPath?: string;
-	error?: string;
-};
-
-function resolveLoadSource(args: readonly string[], baseUrl?: string): LoadSource {
-	const [, rawUrl, option] = args;
-	if (args.length < 2 || args.length > 3 || (option !== undefined && option !== 'browse')) {
-		return { error: '@load requires <path> <url> [browse]' };
-	}
-	const url = resolveLoadUrl(rawUrl, baseUrl);
-	if (url === undefined) return { error: `@load: cannot resolve URL '${rawUrl}'` };
-	if (option === undefined) return { url };
-
-	const parsed = new URL(url);
-	if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-		return { error: '@load: browse requires an HTTP or HTTPS URL' };
-	}
-
-	const directory = new URL('.', parsed);
-	const fileName = parsed.pathname.slice(directory.pathname.length);
-	if (!fileName) return { directoryUrl: directory.href };
-	const selectedPath = URL.canParse(fileName) ? `./${fileName}` : fileName;
-	return { directoryUrl: directory.href, selectedPath, url };
-}
 
 /** Provides read-only binary config values and directory pickers for @load. */
 export const urlLoaderPlugin: EditorPlugin = {
@@ -174,19 +146,11 @@ export const urlLoaderPlugin: EditorPlugin = {
 				void loadCatalog(directoryUrl);
 				picker.refresh();
 			},
-			selectFile: (codeBlock, { directive, directoryUrl, selectedPath }, path) => {
-				const url = resolveDirectoryFileUrl(directoryUrl, path);
-				if (url === undefined) return;
-
-				// Preserve the authored URL style when it still resolves to the chosen file.
-				const reference = directive.args[1].split(/[?#]/, 1)[0];
-				const directoryReference =
-					selectedPath === undefined && !reference.endsWith('/')
-						? `${reference}/`
-						: reference.slice(0, reference.lastIndexOf('/') + 1);
-				const candidate = directoryReference + path;
+			selectFile: (codeBlock, entry, path) => {
+				const { directive } = entry;
 				const baseUrl = baseUrls.get(getDirectiveGroupPath(codeBlock));
-				const value = resolveLoadUrl(candidate, baseUrl) === url ? candidate : url;
+				const value = resolvePickedLoadReference(directive.args[1], entry, path, baseUrl);
+				if (value === undefined) return;
 				store.projectTransactions.setDirectiveArguments([{ codeBlock, directive, argumentIndex: 1, value }], {
 					history: 'checkpoint',
 				});
