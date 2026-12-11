@@ -11,6 +11,10 @@ describe('getEntryName', () => {
 		expect(() => getEntryName('entry', 4)).toThrow('entry requires exactly one name');
 		expect(() => getEntryName('entry main extra', 5)).toThrow('entry requires exactly one name');
 	});
+
+	it('rejects a dot in a declared entry name', () => {
+		expect(() => getEntryName('entry voice.tick', 6)).toThrow('invalid entry name');
+	});
 });
 
 describe('parseGroupHeader', () => {

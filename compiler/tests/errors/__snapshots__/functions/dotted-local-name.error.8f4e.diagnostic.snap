@@ -1,0 +1,13 @@
+{
+  "code": 1,
+  "domain": "syntax",
+  "instruction": "local",
+  "kind": "source",
+  "location": {
+    "kind": "block",
+    "lineNumber": 1,
+    "projectBlockId": 3,
+    "projectGroupPath": "",
+  },
+  "message": "Invalid local name "saved.value": declared names must not contain ".".",
+}

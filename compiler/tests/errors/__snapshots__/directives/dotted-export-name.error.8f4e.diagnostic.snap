@@ -1,0 +1,13 @@
+{
+  "code": 1,
+  "domain": "syntax",
+  "instruction": "#export",
+  "kind": "source",
+  "location": {
+    "kind": "block",
+    "lineNumber": 1,
+    "projectBlockId": 3,
+    "projectGroupPath": "",
+  },
+  "message": "Invalid #export name "result.value": declared names must not contain ".".",
+}
