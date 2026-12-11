@@ -26,40 +26,6 @@ const VGM_SIZE 136251
 
 constantsEnd
 
-constants vgm
-; @pos 0 36
-; Command bytes and timing from the VGM format.
-const PSG_STEREO_WRITE 0x4f
-const PSG_WRITE 0x50
-const YM_BANK0_WRITE 0x52
-const YM_BANK1_WRITE 0x53
-const WAIT_SAMPLES 0x61
-const WAIT_60_HZ 0x62
-const WAIT_50_HZ 0x63
-const END_OF_DATA 0x66
-const WAIT_SHORT_FIRST 0x70
-const WAIT_SHORT_LAST 0x7f
-const WAIT_SHORT_MASK 0x0f
-const TICKS_PER_SECOND 44100
-const NTSC_FRAME_TICKS TICKS_PER_SECOND/60
-const PAL_FRAME_TICKS TICKS_PER_SECOND/50
-const BYTE_BITS 8
-const ALL_STEREO_ROUTES 0xff
-constantsEnd
-
-note music
-; @pos 0 -49
-; Mega Drive VGM player — Love Dream (Maniac Ending).
-; Thunder Force IV; music by Toshiharu Yamanishi, 1992.
-; The VGM is loaded as bytes and interpreted in 8f4e.
-; The scheduler calls each chip's write entry before rendering.
-; The clock converts VGM's 44100 ticks/sec to the audio rate.
-; Open vgmPlayer to follow the command and timing flow.
-; FM synthesis is approximate; this is a playable demonstration.
-; @load bin.vgm https://static.8f4e.com/assets/vgz/love-dream.vgm
-; @size bin.vgm VGM_SIZE
-noteEnd
-
 note audio
 ; @pos 0 -36
 ; @config audioRuntime.enabled true
@@ -86,62 +52,84 @@ note powerLed
 ; @config color.negative #FF9B80
 noteEnd
 
+note music
+; @pos 53 -24
+; Mega Drive VGM player — Love Dream (Maniac Ending).
+; Thunder Force IV; music by Toshiharu Yamanishi, 1992.
+; The VGM parser builds timed events during initialization.
+; The scheduler sends raw commands through the chip adapters.
+; The clock converts VGM's 44100 ticks/sec to the audio rate.
+; Open vgmParser for framing and vgmPlayer for timed playback.
+; FM synthesis is approximate; this is a playable demonstration.
+noteEnd
+
 entry main
-module playback
-; @pos 86 -5
-int playing 1
-; @switch &playing
-int restart
-; @button &restart
-float& seconds &vgmPlayer:seconds
-; @watch *seconds
-int& ended &vgmPlayer:ended
-; @watch *ended
-moduleEnd
 module vgmData
-; @pos 86 12
+; @pos 78 12
 ; @home left
 use env
 int8u[] bytes VGM_SIZE
-; @bind bin.vgm &bytes
-moduleEnd
-group vgmPlayer
-; @pos 149 5
-expose data &inputs:data
-expose playing &inputs:playing
-expose restart &inputs:restart
-expose readCommand entry command
-expose opcode &opcode:out
-expose ymAddress &ymWrite:address
-expose ymValue &ymWrite:value
-expose psgValue &psgWrite:value
-expose running &transport:running
-expose remaining &waitCounter:remaining
-expose ymClock &header:ymClock
-expose psgClock &header:psgClock
-expose ended &transport:ended
-expose seconds &position:seconds
-init &data &vgmData:bytes
-init &playing &playback:playing
-init &restart &playback:restart
-pass env outerEnv
-pass vgm
 
-constants vgmHeader
-; @pos -100 24
-; Relative offsets are measured from their own header field.
-const DATA_OFFSET_FIELD 0x34
-const LEGACY_DATA_START 0x40
-const LOOP_OFFSET_FIELD 0x1c
-const YM_CLOCK_FIELD 0x2c
-const PSG_CLOCK_FIELD 0x0c
-constantsEnd
+; @config load.baseUrl https://static.8f4e.com
+; @load bin.vgm assets/vgz/love-dream.vgm
+; @size bin.vgm VGM_SIZE
+; @bind bin.vgm &bytes
+; @hex bin.vgm 8 8
+moduleEnd
+entryEnd
+entry init
+module ymClock
+; @pos 152 -32
+; Extract the clock frequency from the file header.
+const CLOCK_FIELD 0x2c
+int8u& data &vgmData:bytes
+int out
+
+push data
+add CLOCK_FIELD
+load
+store &out
+moduleEnd
+module psgClock
+; @pos 152 -18
+; Extract the clock frequency from the file header.
+const CLOCK_FIELD 0x0c
+int8u& data &vgmData:bytes
+int out
+
+push data
+add CLOCK_FIELD
+load
+store &out
+moduleEnd
+group vgmParser
+; @pos 152 -4
+expose data &inputs:data
+expose events &events:records
+expose eventCount &events:count
+expose duration &timeline:tick
+expose loopIndex &loopPoint:index
+expose loopTick &loopPoint:tick
+init &data &vgmData:bytes
+pass env fileConfig
+
+
+
+
+
+
+
+
+
 
 includes
 ; @pos -100 -18
 include std/memory/readAndAdvance
-include std/time/advanceClock
+include std/memory/loadAt
 includesEnd
+signature action
+; @pos -200 -30
+signatureEnd
 function readU32
 ; @pos -100 0
 #impure
@@ -152,49 +140,170 @@ push data
 add offset
 load
 functionEnd int
+function classPayloadSize
+; @pos -100 48
+#impure
+; The reserved 0x4x class grew from one byte to two after 1.60.
+use vgm
+param int8u* sizes
+param int opcode
+param int version
+
+push opcode
+shiftRightUnsigned OPCODE_CLASS_BITS
+push LEGACY_SHORT_CLASS
+equal
+push version
+push LEGACY_SHORT_VERSION
+lessOrEqual
+and
+if
+push 1
+else
+push sizes
+push opcode
+shiftRightUnsigned OPCODE_CLASS_BITS
+call loadAt
+ifEnd int
+functionEnd int
+function dataBlockSize
+; @pos -100 88
+#impure
+; The size field's high bit selects a second chip instance.
+use vgm
+param int8u* data
+param int offset
+
+push data
+add offset
+add DATA_BLOCK_SIZE_OFFSET
+load
+and DATA_BLOCK_SIZE_MASK
+add DATA_BLOCK_PREFIX_BYTES
+functionEnd int
+constants vgm
+; @pos -200 -18
+; VGM command framing and timing; no chip register decoding.
+const WAIT_SAMPLES 0x61
+const WAIT_60_HZ 0x62
+const WAIT_50_HZ 0x63
+const END_OF_DATA 0x66
+const DATA_BLOCK 0x67
+const MEMORY_WRITE 0x68
+const WAIT_SHORT_FIRST 0x70
+const WAIT_SHORT_LAST 0x7f
+const WAIT_PACKED_FIRST 0x80
+const WAIT_PACKED_LAST 0x8f
+const WAIT_MASK 0x0f
+const TICKS_PER_SECOND 44100
+const NTSC_FRAME_TICKS TICKS_PER_SECOND/60
+const PAL_FRAME_TICKS TICKS_PER_SECOND/50
+const OPCODE_CLASS_BITS 4
+const OPCODE_CLASSES 16
+const SINGLE_BYTE_FIRST 0x4f
+const SINGLE_BYTE_LAST 0x50
+const LEGACY_SHORT_CLASS 4
+const LEGACY_SHORT_VERSION 0x160
+const STREAM_FIRST 0x90
+const STREAM_LAST 0x95
+const STREAM_COMMANDS 6
+const MEMORY_WRITE_BYTES 11
+const DATA_BLOCK_PREFIX_BYTES 6
+const DATA_BLOCK_SIZE_OFFSET 2
+const DATA_BLOCK_SIZE_MASK 0x7fffffff
+constantsEnd
+constants eventLayout
+; @pos -200 28
+; Four words per event: tick, opcode, payload byte offset, byte length.
+const RECORD_WORDS 4
+const WORD_BYTES 4
+const RECORD_BYTES RECORD_WORDS*WORD_BYTES
+const OPCODE_OFFSET WORD_BYTES
+const PAYLOAD_OFFSET 2*WORD_BYTES
+const LENGTH_OFFSET 3*WORD_BYTES
+constantsEnd
+constants vgmHeader
+; @pos -100 24
+; Relative offsets are measured from their own header field.
+const DATA_OFFSET_FIELD 0x34
+const LEGACY_DATA_START 0x40
+const LOOP_OFFSET_FIELD 0x1c
+const VERSION_FIELD 0x08
+constantsEnd
 entry main
+module parser
+; @pos 0 -45
+; Parse one pass through the command stream, retaining every command.
+use fileConfig
+use vgm
+fn& action prepare prepare
+fn& action readCommand command
+int& opcode &opcode:out
+
+call prepare
+loop VGM_SIZE
+call readCommand
+push *opcode
+push END_OF_DATA
+equal
+exitIfTrue
+loopEnd
+moduleEnd
 module inputs
 ; @pos 0 0
 ; @home left
 int8u* data
-int* playing
-int* restart
 moduleEnd
 module playhead
 ; @pos 0 20
 int cursor ; @watch
 moduleEnd
+module timeline
+; @pos 0 40
+int tick ; @watch
+moduleEnd
 entryEnd
 entry command
+module loopPoint
+; @pos 0 80
+; The loop marker refers to a command boundary in the original file.
+int& cursor &playhead:cursor
+int& loopPoint &header:loopPoint
+int& count &events:count
+int& timeline &timeline:tick
+int index -1
+int tick
+
+push *cursor
+push *loopPoint
+equal
+if
+push *count
+store &index
+push *timeline
+store &tick
+ifEnd
+moduleEnd
 module opcode
-; @pos 0 100
+; @pos 0 120
 int8u** data &inputs:data
 int out
 int& cursor &playhead:cursor
 
-push &out
 call readAndAdvance *data cursor
-swap
-store
+store &out
 moduleEnd
 entryEnd
-entry main
+entry prepare
 module header
 ; @pos 64 0
-; Read the header once at playback startup.
+; Extract transport metadata from the file header.
 use vgmHeader
 int8u** data &inputs:data
-int initialized
 int start
 int loopPoint
-int ymClock
-int psgClock
-int& cursor &playhead:cursor
+int version
 
-push initialized
-equalToZero
-if
-push &start
 call readU32 *data DATA_OFFSET_FIELD
 if
 call readU32 *data DATA_OFFSET_FIELD
@@ -202,11 +311,7 @@ add DATA_OFFSET_FIELD
 else
 push LEGACY_DATA_START
 ifEnd int
-swap
-store
-push start
-store cursor
-push &loopPoint
+store &start
 call readU32 *data LOOP_OFFSET_FIELD
 if
 call readU32 *data LOOP_OFFSET_FIELD
@@ -214,177 +319,205 @@ add LOOP_OFFSET_FIELD
 else
 push 0
 ifEnd int
-swap
-store
-push &ymClock
-call readU32 *data YM_CLOCK_FIELD
-swap
-store
-push &psgClock
-call readU32 *data PSG_CLOCK_FIELD
-swap
-store
-push 1
-store &initialized
-ifEnd
+store &loopPoint
+call readU32 *data VERSION_FIELD
+store &version
 moduleEnd
 entryEnd
 entry command
-module ymWrite
-; @pos 64 100
-use vgm
-int& opcode &opcode:out
-int8u** data &inputs:data
-int address
-int value
+module payload
+; @pos 64 120
+; Payload remains a byte span in the original file.
 int& cursor &playhead:cursor
+int out
 
-push *opcode
-push YM_BANK0_WRITE
-equal
-push *opcode
-push YM_BANK1_WRITE
-equal
-or
-if
-call readAndAdvance *data cursor
-push *opcode
-sub YM_BANK0_WRITE
-shiftLeft BYTE_BITS
-or
-store &address
-call readAndAdvance *data cursor
-store &value
-ifEnd
-moduleEnd
-module psgWrite
-; @pos 64 140
-use vgm
-int& opcode &opcode:out
-int8u** data &inputs:data
-int value
-int& cursor &playhead:cursor
-
-push *opcode
-push PSG_WRITE
-equal
-if
-call readAndAdvance *data cursor
-store &value
-ifEnd
-moduleEnd
-module stereoByte
-; @pos 64 170
-; This Genesis track writes FF: all Game Gear routes enabled.
-use vgm
-int& opcode &opcode:out
-int8u** data &inputs:data
-int out ALL_STEREO_ROUTES
-int& cursor &playhead:cursor
-
-push *opcode
-push PSG_STEREO_WRITE
-equal
-if
-push &out
-call readAndAdvance *data cursor
-swap
-store
-ifEnd
+push *cursor
+store &out
 moduleEnd
 entryEnd
-entry main
-module transport
+entry prepare
+module reset
 ; @pos 144 0
-int*& playing &inputs:playing
-int*& restart &inputs:restart
+; Only records below count belong to the newly parsed event stream.
 int& start &header:start
-int previousRestart
-int ended ; @watch
-int running
 int& cursor &playhead:cursor
-int& remaining &waitCounter:remaining
-int& clockPhase &vgmClock:phase
-int& clockTicks &vgmClock:ticks
-int& elapsed &waitCounter:elapsed
+int& tick &timeline:tick
+int& count &events:count
+int& loopIndex &loopPoint:index
+int& loopTick &loopPoint:tick
 
-push **restart
-push previousRestart
-equalToZero
-and
-if
 push *start
 store cursor
 push 0
-store &ended
+store tick
 push 0
-store remaining
+store count
+push -1
+store loopIndex
 push 0
-store clockPhase
-push 0
-store clockTicks
-push 0
-store elapsed
-ifEnd
-push **restart
-store &previousRestart
-push &running
-push **playing
-push ended
-equalToZero
-and
-swap
-store
+store loopTick
 moduleEnd
 entryEnd
 entry command
+module payloadLength
+; @pos 144 120
+; Fixed command classes, stream commands and variable data blocks.
+use vgm
+int& opcode &opcode:out
+int& version &header:version
+int8u** data &inputs:data
+int& offset &payload:out
+; Operand counts for opcode classes 0x0x through 0xFx.
+int8u[] byClass OPCODE_CLASSES
+- 0 0 0 1 2 2 0 0 0 0 2 2 3 3 4 4
+; Operand counts for 0x90 through 0x95.
+int8u[] streams STREAM_COMMANDS 4 4 5 10 1 4
+int out
+
+call classPayloadSize &byClass *opcode *version
+store &out
+push *opcode
+push SINGLE_BYTE_FIRST
+greaterOrEqual
+push *opcode
+push SINGLE_BYTE_LAST
+lessOrEqual
+and
+if
+push 1
+store &out
+ifEnd
+push *opcode
+push WAIT_SAMPLES
+equal
+if
+push 2
+store &out
+ifEnd
+push *opcode
+push MEMORY_WRITE
+equal
+if
+push MEMORY_WRITE_BYTES
+store &out
+ifEnd
+push *opcode
+push STREAM_FIRST
+greaterOrEqual
+push *opcode
+push STREAM_LAST
+lessOrEqual
+and
+if
+push &streams
+push *opcode
+sub STREAM_FIRST
+call loadAt
+store &out
+ifEnd
+push *opcode
+push DATA_BLOCK
+equal
+if
+call dataBlockSize *data *offset
+store &out
+ifEnd
+moduleEnd
+module events
+; @pos 224 120
+; Timestamp precedes the wait carried by this command.
+use fileConfig
+use eventLayout
+int& tick &timeline:tick
+int& opcode &opcode:out
+int& offset &payload:out
+int& length &payloadLength:out
+int[] records VGM_SIZE*RECORD_WORDS
+int count ; @watch
+
+push &records
+push count
+mul RECORD_BYTES
+add
+dup
+push *tick
+swap
+store
+dup
+add OPCODE_OFFSET
+push *opcode
+swap
+store
+dup
+add PAYLOAD_OFFSET
+push *offset
+swap
+store
+add LENGTH_OFFSET
+push *length
+swap
+store
+push count
+add 1
+store &count
+moduleEnd
+module advanceCursor
+; @pos 304 120
+; Only framing advances past a command's operands.
+int& cursor &playhead:cursor
+int& length &payloadLength:out
+
+push *cursor
+add *length
+store cursor
+moduleEnd
 module sampleWait
-; @pos 152 100
+; @pos 384 120
 use vgm
 int& opcode &opcode:out
 int8u** data &inputs:data
-int& remaining &waitCounter:remaining
-int& cursor &playhead:cursor
+int& offset &payload:out
+int& tick &timeline:tick
 
 push *opcode
 push WAIT_SAMPLES
 equal
 if
-push remaining
-call readAndAdvance *data cursor
-call readAndAdvance *data cursor
-shiftLeft BYTE_BITS
-or
-swap
-store
+push *data
+add *offset
+load16u
+add *tick
+store tick
 ifEnd
 moduleEnd
 module frameWait
-; @pos 152 130
+; @pos 384 150
 use vgm
 int& opcode &opcode:out
-int& remaining &waitCounter:remaining
+int& tick &timeline:tick
 
 push *opcode
 push WAIT_60_HZ
 equal
 if
-push NTSC_FRAME_TICKS
-store remaining
+push *tick
+add NTSC_FRAME_TICKS
+store tick
 ifEnd
 push *opcode
 push WAIT_50_HZ
 equal
 if
-push PAL_FRAME_TICKS
-store remaining
+push *tick
+add PAL_FRAME_TICKS
+store tick
 ifEnd
 moduleEnd
 module shortWait
-; @pos 152 166
+; @pos 384 186
 use vgm
 int& opcode &opcode:out
-int& remaining &waitCounter:remaining
+int& tick &timeline:tick
 
 push *opcode
 push WAIT_SHORT_FIRST
@@ -395,61 +528,290 @@ lessOrEqual
 and
 if
 push *opcode
-and WAIT_SHORT_MASK
+and WAIT_MASK
 add 1
-store remaining
+add *tick
+store tick
 ifEnd
+moduleEnd
+module packedWait
+; @pos 384 224
+; The adapter operation occurs at the event timestamp, before its wait.
+use vgm
+int& opcode &opcode:out
+int& tick &timeline:tick
+
+push *opcode
+push WAIT_PACKED_FIRST
+greaterOrEqual
+push *opcode
+push WAIT_PACKED_LAST
+lessOrEqual
+and
+if
+push *opcode
+and WAIT_MASK
+add *tick
+store tick
+ifEnd
+moduleEnd
+entryEnd
+groupEnd
+entryEnd
+entry main
+module playback
+; @pos 153 27
+; Playback controls and a consumed restart trigger.
+fn& action initializePlayer vgmPlayer:initialize
+fn& action initialize init
+int playing 1
+; @switch &playing
+int restart 1
+; @button &restart
+float& seconds &vgmPlayer:seconds
+; @watch *seconds
+int& ended &vgmPlayer:ended
+; @watch *ended
+
+push restart
+equalToZero
+exitIfTrue
+call initialize
+call initializePlayer
+push 0
+store &restart
+moduleEnd
+group vgmPlayer
+; @pos 238 11
+expose events &inputs:events
+expose eventCount &inputs:eventCount
+expose loopIndex &inputs:loopIndex
+expose loopTick &inputs:loopTick
+expose duration &inputs:duration
+expose playing &inputs:playing
+expose initialize entry initialize
+expose readEvent entry event
+expose opcode &event:opcode
+expose payloadOffset &event:payloadOffset
+expose payloadLength &event:payloadLength
+expose running &transport:running
+expose remaining &nextEvent:remaining
+expose ended &transport:ended
+expose seconds &position:seconds
+init &events &vgmParser:events
+init &eventCount &vgmParser:eventCount
+init &loopIndex &vgmParser:loopIndex
+init &loopTick &vgmParser:loopTick
+init &duration &vgmParser:duration
+init &playing &playback:playing
+pass env outerEnv
+
+includes
+; @pos -100 -18
+include std/memory/loadAt
+include std/time/advanceClock
+includesEnd
+function timeUntilEvent
+; @pos -100 0
+#impure
+use eventLayout
+param int* events
+param int index
+param int origin
+param int elapsed
+param int ended
+
+push ended
+if
+push 0
+else
+push events
+push index
+mul EVENT_WORDS
+add EVENT_TICK
+call loadAt
+add origin
+sub elapsed
+ifEnd int
+functionEnd int
+constants eventLayout
+; @pos -100 -36
+; Four words per event; payload bytes stay in the original file.
+const EVENT_WORDS 4
+const EVENT_TICK 0
+const EVENT_OPCODE 1
+const EVENT_PAYLOAD_OFFSET 2
+const EVENT_PAYLOAD_LENGTH 3
+const TICKS_PER_SECOND 44100
+constantsEnd
+entry main
+module inputs
+; @pos 0 -35
+; @home left
+int* events
+int* eventCount
+int* loopIndex
+int* loopTick
+int* duration
+int* playing
+moduleEnd
+module playhead
+; @pos 0 0
+; Index and absolute playback time, including completed loops.
+int index
+int elapsed
+int origin
+moduleEnd
+entryEnd
+entry initialize
+module resetTransport
+; @pos 0 80
+; Rewind the event table and its timebase.
+int*& events &inputs:events
+int& index &playhead:index
+int& elapsed &playhead:elapsed
+int& origin &playhead:origin
+int& ended &transport:ended
+int& remaining &nextEvent:remaining
+int& phase &vgmClock:phase
+int& ticks &vgmClock:ticks
+
+push 0
+store index
+push 0
+store elapsed
+push 0
+store origin
+push 0
+store ended
+push 0
+store phase
+push 0
+store ticks
+call timeUntilEvent *events 0 0 0 0
+store remaining
 moduleEnd
 entryEnd
 entry main
-module waitCounter
-; @pos 212 0
+module transport
+; @pos 80 0
+int*& playing &inputs:playing
+int ended ; @watch
+int running
+
+push **playing
+push ended
+equalToZero
+and
+store &running
+moduleEnd
+entryEnd
+entry event
+module event
+; @pos 80 80
+; Read one packet description; never parse the file during playback.
+use eventLayout
+int*& events &inputs:events
+int& index &playhead:index
+int opcode
+int payloadOffset
+int payloadLength
+
+push *events
+push *index
+mul EVENT_WORDS
+add EVENT_OPCODE
+call loadAt
+store &opcode
+push *events
+push *index
+mul EVENT_WORDS
+add EVENT_PAYLOAD_OFFSET
+call loadAt
+store &payloadOffset
+push *events
+push *index
+mul EVENT_WORDS
+add EVENT_PAYLOAD_LENGTH
+call loadAt
+store &payloadLength
+moduleEnd
+entryEnd
+entry main
+module elapsed
+; @pos 160 0
+; Consume the previous audio sample's integer VGM ticks.
 int& running &transport:running
 int& ticks &vgmClock:ticks
-int remaining
-int elapsed
+int& elapsed &playhead:elapsed
 
 push *running
 if
-push remaining
-sub *ticks
-store &remaining
-push elapsed
+push *elapsed
 add *ticks
-store &elapsed
+store elapsed
 ifEnd
 moduleEnd
 entryEnd
-entry command
-module endOfData
-; @pos 232 100
-use vgm
-int& opcode &opcode:out
-int& loopPoint &header:loopPoint
-int& cursor &playhead:cursor
+entry event
+module advanceEvent
+; @pos 160 80
+; At the table end, either stop or move into the next loop.
+int*& events &inputs:events
+int*& count &inputs:eventCount
+int*& loopIndex &inputs:loopIndex
+int*& loopTick &inputs:loopTick
+int*& duration &inputs:duration
+int& index &playhead:index
+int& origin &playhead:origin
+int& elapsed &playhead:elapsed
 int& ended &transport:ended
+int& remaining &nextEvent:remaining
 
-push *opcode
-push END_OF_DATA
+push *index
+add 1
+store index
+push *index
+push **count
 equal
 if
-push *loopPoint
+push **loopIndex
+push 0
+greaterOrEqual
 if
-push *loopPoint
-store cursor
+push **loopIndex
+store index
+push *origin
+push **duration
+sub **loopTick
+add
+store origin
 else
 push 1
 store ended
 ifEnd
 ifEnd
+call timeUntilEvent *events *index *origin *elapsed *ended
+store remaining
 moduleEnd
 entryEnd
 entry main
+module nextEvent
+; @pos 240 0
+int*& events &inputs:events
+int& index &playhead:index
+int& origin &playhead:origin
+int& elapsed &playhead:elapsed
+int& ended &transport:ended
+int remaining
+
+call timeUntilEvent *events *index *origin *elapsed *ended
+store &remaining
+moduleEnd
 module vgmClock
-; @pos 276 0
-; Integer phase keeps the 44100 Hz timeline exact at any rate.
+; @pos 320 0
 use outerEnv
-use vgm
+use eventLayout
 int& running &transport:running
 int phase
 int ticks
@@ -465,9 +827,9 @@ store &ticks
 ifEnd
 moduleEnd
 module position
-; @pos 276 48
-use vgm
-int& elapsed &waitCounter:elapsed
+; @pos 320 40
+use eventLayout
+int& elapsed &playhead:elapsed
 float seconds ; @watch
 
 push *elapsed
@@ -480,18 +842,15 @@ moduleEnd
 entryEnd
 groupEnd
 module scheduler
-; @pos 217 -1
-; Read and apply every command before the
-; chips render this sample.
-use env
-use vgm
-fn& action readCommand vgmPlayer:readCommand
-fn& action writeYm ym2612:write
-fn& action writePsg psg:write
+; @pos 295 11
+; Dispatch every command before
+; rendering this sample.
+fn& action readEvent vgmPlayer:readEvent
+fn& action dispatchCommand dispatch
 int& running &vgmPlayer:running
 int& remaining &vgmPlayer:remaining
 int& ended &vgmPlayer:ended
-int& opcode &vgmPlayer:opcode
+int& eventCount &vgmParser:eventCount
 
 push *running
 equalToZero
@@ -500,24 +859,9 @@ push *remaining
 push 0
 greaterThan
 exitIfTrue
-loop VGM_SIZE
-call readCommand
-push *opcode
-push YM_BANK0_WRITE
-equal
-push *opcode
-push YM_BANK1_WRITE
-equal
-or
-if
-call writeYm
-ifEnd
-push *opcode
-push PSG_WRITE
-equal
-if
-call writePsg
-ifEnd
+loop *eventCount
+call readEvent
+call dispatchCommand
 push *remaining
 push 0
 greaterThan
@@ -526,8 +870,82 @@ or
 exitIfTrue
 loopEnd
 moduleEnd
+entryEnd
+entry dispatch
+module ymCommands
+; @pos 384 -2
+; Convert a VGM port/address pair 
+; to a native register address.
+const WRITE_BANK0 0x52
+const WRITE_BANK1 0x53
+const BANK_SHIFT 8
+fn& action write ym2612:write
+int& opcode &vgmPlayer:opcode
+int8u& data &vgmData:bytes
+int& offset &vgmPlayer:payloadOffset
+int address
+int value
+
+push *opcode
+push WRITE_BANK0
+equal
+push *opcode
+push WRITE_BANK1
+equal
+or
+if
+push data
+add *offset
+load8u
+push *opcode
+sub WRITE_BANK0
+shiftLeft BANK_SHIFT
+or
+store &address
+push data
+add *offset
+add 1
+load8u
+store &value
+call write
+ifEnd
+moduleEnd
+module psgCommands
+; @pos 384 40
+const WRITE 0x50
+const STEREO_WRITE 0x4f
+const ALL_STEREO_ROUTES 0xff
+fn& action write psg:write
+int& opcode &vgmPlayer:opcode
+int8u& data &vgmData:bytes
+int& offset &vgmPlayer:payloadOffset
+int value
+int stereo ALL_STEREO_ROUTES
+
+push *opcode
+push WRITE
+equal
+if
+push data
+add *offset
+load8u
+store &value
+call write
+ifEnd
+push *opcode
+push STEREO_WRITE
+equal
+if
+push data
+add *offset
+load8u
+store &stereo
+ifEnd
+moduleEnd
+entryEnd
+entry main
 group ym2612
-; @pos 284 0
+; @pos 451 4
 ; Six-channel FM with native register
 ; addressing.
 ; Set address/value and call write;
@@ -539,11 +957,12 @@ expose write entry applyWrite
 expose clock &inputs:clock
 expose outL &output:left
 expose outR &output:right
-init &clock &vgmPlayer:ymClock
-init &address &vgmPlayer:ymAddress
-init &value &vgmPlayer:ymValue
+init &clock &ymClock:out
+init &address &ymCommands:address
+init &value &ymCommands:value
 pass env outerEnv
 
+; @hex &registers 8 8
 template ym2612RegisterVoice
 template ym2612OperatorGate
 includes
@@ -561,14 +980,12 @@ int** keyEvents
 int operator
 int out
 
-push &out
 push *keyEvents
 push *channel
 mul OPERATORS
 add operator
 call loadAt
-swap
-store
+store &out
 moduleEnd
 module edge
 ; @pos 80 0
@@ -586,7 +1003,6 @@ push previous
 notEqual
 and
 store &trigger
-push &release
 push *in
 and KEY_GATE_MASK
 equalToZero
@@ -594,30 +1010,13 @@ push *in
 push previous
 notEqual
 and
-swap
-store
+store &release
 push *in
 store &previous
 moduleEnd
 entryEnd
 templateEnd
 template ym2612Envelope
-constants envelopeShape
-; @pos -200 -18
-; Four stages and OPN logarithmic attenuation units.
-const ATTACK 0
-const DECAY 1
-const SUSTAIN 2
-const RELEASE 3
-const ATTENUATION_SILENCE 1023.0
-const SUSTAIN_LEVEL_MAX 15
-const SUSTAIN_SILENCE 992.0
-const SUSTAIN_LEVEL_STEP 32
-const MAX_RATE 31
-const ATTENUATION_DB 0.09375
-const TOTAL_LEVEL_DB 0.75
-constantsEnd
-
 includes
 ; @pos -100 -18
 include std/audio/dbToGain
@@ -648,6 +1047,21 @@ else
 push 0.0
 ifEnd float
 functionEnd float
+constants envelopeShape
+; @pos -200 -18
+; Four stages and OPN logarithmic attenuation units.
+const ATTACK 0
+const DECAY 1
+const SUSTAIN 2
+const RELEASE 3
+const ATTENUATION_SILENCE 1023.0
+const SUSTAIN_LEVEL_MAX 15
+const SUSTAIN_SILENCE 992.0
+const SUSTAIN_LEVEL_STEP 32
+const MAX_RATE 31
+const ATTENUATION_DB 0.09375
+const TOTAL_LEVEL_DB 0.75
+constantsEnd
 entry main
 module envelopeStage
 ; @pos 0 0
@@ -697,7 +1111,6 @@ int* sustain
 int* release
 float out
 
-push &out
 push *stage
 equalToZero
 if
@@ -722,8 +1135,7 @@ ifEnd int
 ifEnd int
 ifEnd int
 call envelopeRateStep
-swap
-store
+store &out
 moduleEnd
 module envelopeTarget
 ; @pos 160 0
@@ -733,7 +1145,6 @@ int* stage &envelopeStage:out
 int* sustainLevel
 float out ATTENUATION_SILENCE
 
-push &out
 push *stage
 equalToZero
 if
@@ -757,8 +1168,7 @@ else
 push ATTENUATION_SILENCE
 ifEnd float
 ifEnd float
-swap
-store
+store &out
 moduleEnd
 module envelopeCurve
 ; @pos 240 0
@@ -773,16 +1183,13 @@ float* rate &envelopeRate:out
 float current ATTENUATION_SILENCE
 float step
 
-push &current
 push **trigger
 if
 push ATTENUATION_SILENCE
 else
 push *previous
 ifEnd float
-swap
-store
-push &step
+store &current
 push *stage
 equalToZero
 if
@@ -800,8 +1207,7 @@ ifEnd float
 else
 push *rate
 ifEnd float
-swap
-store
+store &step
 moduleEnd
 module envelopeRamp
 ; @pos 320 0
@@ -813,10 +1219,8 @@ float* target &envelopeTarget:out
 float* step &envelopeCurve:step
 float out ATTENUATION_SILENCE
 
-push &out
 call moveTowards *current *target *step
-swap
-store
+store &out
 push *stage
 equalToZero
 push out
@@ -837,7 +1241,6 @@ float* attenuation &envelopeRamp:out
 int* totalLevel
 float out
 
-push &out
 push *attenuation
 push ATTENUATION_SILENCE
 lessThan
@@ -853,21 +1256,10 @@ call dbToGain
 else
 push 0.0
 ifEnd float
-swap
-store
+store &out
 moduleEnd
 entryEnd
 templateEnd
-constants ym2612Dsp
-; @pos -200 -125
-; Approximate oscillator scales; retain the float operation order.
-const TAU 6.283185307179586
-const PHASE_MODULATION_SCALE 25.132741228718345
-const FEEDBACK_SCALE 0.098174770424681
-const PHASE_CLOCK_DIVISOR 150994944.0
-const CENTS_PER_OCTAVE 1200.0
-constantsEnd
-
 includes
 ; @pos -110 -125
 include std/memory/loadAt
@@ -975,7 +1367,6 @@ param int multiple
 param float phaseMod
 ; @hide
 
-push phase
 push *phase
 push multiple
 if
@@ -991,13 +1382,21 @@ castToFloat
 div
 add
 call wrapRegisterPhase
-swap
-store
+store phase
 push *phase
 add phaseMod
 call wrapRegisterPhase
 call sine
 functionEnd float
+constants ym2612Dsp
+; @pos -200 -125
+; Approximate oscillator scales; retain the float operation order.
+const TAU 6.283185307179586
+const PHASE_MODULATION_SCALE 25.132741228718345
+const FEEDBACK_SCALE 0.098174770424681
+const PHASE_CLOCK_DIVISOR 150994944.0
+const CENTS_PER_OCTAVE 1200.0
+constantsEnd
 entry main
 module inputs
 ; @pos 0 0
@@ -1030,10 +1429,8 @@ int keycode
 float clockUnit
 int& noteCodes &pitchTables:noteCodes
 
-push &packed
 call loadAt *frequencies *channel
-swap
-store
+store &packed
 push **clock
 castToFloat
 div PHASE_CLOCK_DIVISOR
@@ -1051,7 +1448,6 @@ shiftLeft
 castToFloat
 mul
 store &out
-push &keycode
 push packed
 shiftRightUnsigned FNUM_BLOCK_SHIFT
 and BLOCK_MASK
@@ -1062,8 +1458,7 @@ shiftRightUnsigned FNUM_NOTE_SHIFT
 and FNUM_NOTE_MASK
 call loadAt
 or
-swap
-store
+store &keycode
 moduleEnd
 group gate1 use ym2612OperatorGate
 ; @pos 80 0
@@ -1123,21 +1518,15 @@ int algorithm
 int feedback
 int pan
 
-push &algorithm
 call readChannelRegister *registers *channel ALGORITHM_FEEDBACK
 and ALGORITHM_MASK
-swap
-store
-push &feedback
+store &algorithm
 call readChannelRegister *registers *channel ALGORITHM_FEEDBACK
 shiftRightUnsigned FEEDBACK_SHIFT
 and FEEDBACK_MASK
-swap
-store
-push &pan
+store &feedback
 call readChannelRegister *registers *channel PANNING_MODULATION
-swap
-store
+store &pan
 moduleEnd
 module pitchModulation
 ; @pos 160 -66
@@ -1151,7 +1540,6 @@ int8u** registers &inputs:registers
 float out
 float& pmsCents &pitchTables:pmsCents
 
-push &out
 push pmsCents
 call readChannelRegister *registers *channel PANNING_MODULATION
 and PITCH_MODULATION_MASK
@@ -1162,8 +1550,7 @@ mul **lfo
 div CENTS_PER_OCTAVE
 call exp2
 mul *frequency
-swap
-store
+store &out
 moduleEnd
 module operatorSettings1
 ; @pos 160 0
@@ -1180,17 +1567,13 @@ int sustainLevel
 int releaseRate
 int totalLevel
 
-push &multiple
 call readChannelRegister *registers *channel MULT_DETUNE+S1
 and MULTIPLE_MASK
-swap
-store
-push &detune
+store &multiple
 call readChannelRegister *registers *channel MULT_DETUNE+S1
 shiftRightUnsigned DETUNE_SHIFT
 and DETUNE_MASK
-swap
-store
+store &detune
 call readChannelRegister *registers *channel RATE_ATTACK+S1
 and RATE_MASK
 store &attackRate
@@ -1226,17 +1609,13 @@ int sustainLevel
 int releaseRate
 int totalLevel
 
-push &multiple
 call readChannelRegister *registers *channel MULT_DETUNE+S3
 and MULTIPLE_MASK
-swap
-store
-push &detune
+store &multiple
 call readChannelRegister *registers *channel MULT_DETUNE+S3
 shiftRightUnsigned DETUNE_SHIFT
 and DETUNE_MASK
-swap
-store
+store &detune
 call readChannelRegister *registers *channel RATE_ATTACK+S3
 and RATE_MASK
 store &attackRate
@@ -1272,17 +1651,13 @@ int sustainLevel
 int releaseRate
 int totalLevel
 
-push &multiple
 call readChannelRegister *registers *channel MULT_DETUNE+S2
 and MULTIPLE_MASK
-swap
-store
-push &detune
+store &multiple
 call readChannelRegister *registers *channel MULT_DETUNE+S2
 shiftRightUnsigned DETUNE_SHIFT
 and DETUNE_MASK
-swap
-store
+store &detune
 call readChannelRegister *registers *channel RATE_ATTACK+S2
 and RATE_MASK
 store &attackRate
@@ -1318,17 +1693,13 @@ int sustainLevel
 int releaseRate
 int totalLevel
 
-push &multiple
 call readChannelRegister *registers *channel MULT_DETUNE+S4
 and MULTIPLE_MASK
-swap
-store
-push &detune
+store &multiple
 call readChannelRegister *registers *channel MULT_DETUNE+S4
 shiftRightUnsigned DETUNE_SHIFT
 and DETUNE_MASK
-swap
-store
+store &detune
 call readChannelRegister *registers *channel RATE_ATTACK+S4
 and RATE_MASK
 store &attackRate
@@ -1443,12 +1814,10 @@ float* clockUnit &frequency:clockUnit
 int* table &pitchTables:detuneBase
 float out
 
-push &out
 push *frequency
 call registerDetune *keycode *detune *clockUnit table
 add
-swap
-store
+store &out
 moduleEnd
 module operatorPitch3
 ; @pos 320 80
@@ -1459,12 +1828,10 @@ float* clockUnit &frequency:clockUnit
 int* table &pitchTables:detuneBase
 float out
 
-push &out
 push *frequency
 call registerDetune *keycode *detune *clockUnit table
 add
-swap
-store
+store &out
 moduleEnd
 module operatorPitch2
 ; @pos 320 160
@@ -1475,12 +1842,10 @@ float* clockUnit &frequency:clockUnit
 int* table &pitchTables:detuneBase
 float out
 
-push &out
 push *frequency
 call registerDetune *keycode *detune *clockUnit table
 add
-swap
-store
+store &out
 moduleEnd
 module operatorPitch4
 ; @pos 320 240
@@ -1491,12 +1856,10 @@ float* clockUnit &frequency:clockUnit
 int* table &pitchTables:detuneBase
 float out
 
-push &out
 push *frequency
 call registerDetune *keycode *detune *clockUnit table
 add
-swap
-store
+store &out
 moduleEnd
 module operator1
 ; @pos 400 0
@@ -1520,7 +1883,6 @@ store &out
 push 0.0
 store &previousSample
 ifEnd
-push &out
 push &phase
 push *frequency
 push *multiple
@@ -1542,8 +1904,7 @@ push out
 store &previousSample
 call registerOscillator
 mul *amplitude
-swap
-store
+store &out
 moduleEnd
 module operator3
 ; @pos 400 80
@@ -1563,7 +1924,6 @@ push 0.0
 store &phase
 ifEnd
 
-push &out
 push &phase
 push *frequency
 push *multiple
@@ -1586,8 +1946,7 @@ ifEnd float
 mul PHASE_MODULATION_SCALE
 call registerOscillator
 mul *amplitude
-swap
-store
+store &out
 moduleEnd
 module operator2
 ; @pos 400 160
@@ -1608,7 +1967,6 @@ push 0.0
 store &phase
 ifEnd
 
-push &out
 push &phase
 push *frequency
 push *multiple
@@ -1646,8 +2004,7 @@ ifEnd float
 mul PHASE_MODULATION_SCALE
 call registerOscillator
 mul *amplitude
-swap
-store
+store &out
 moduleEnd
 module operator4
 ; @pos 400 240
@@ -1669,7 +2026,6 @@ push 0.0
 store &phase
 ifEnd
 
-push &out
 push &phase
 push *frequency
 push *multiple
@@ -1714,8 +2070,7 @@ ifEnd float
 mul PHASE_MODULATION_SCALE
 call registerOscillator
 mul *amplitude
-swap
-store
+store &out
 moduleEnd
 module carrierMixer
 ; @pos 480 120
@@ -1727,7 +2082,6 @@ float* in3 &operator3:out
 float* in4 &operator4:out
 float out
 
-push &out
 push *algorithm
 push 4
 lessThan
@@ -1760,8 +2114,7 @@ ifEnd float
 ifEnd float
 ifEnd float
 mul 0.8
-swap
-store
+store &out
 moduleEnd
 module mixer
 ; @pos 560 120
@@ -1772,22 +2125,18 @@ int* pan &channelSettings:pan
 float outL
 float outR
 
-push &outL
 push *pan
 and LEFT
 notZero
 castToFloat
 mul *in
-swap
-store
-push &outR
+store &outL
 push *pan
 and RIGHT
 notZero
 castToFloat
 mul *in
-swap
-store
+store &outR
 moduleEnd
 entryEnd
 templateEnd
@@ -2246,66 +2595,20 @@ moduleEnd
 entryEnd
 groupEnd
 group psg
-; @pos 284 25
+; @pos 451 36
 ; Genesis PSG: three square tones
 ; and a 16-bit noise LFSR.
 expose value &inputs:value
 expose write entry applyWrite
 expose clock &inputs:clock
 expose out &mixer:out
-init &clock &vgmPlayer:psgClock
-init &value &vgmPlayer:psgValue
+init &clock &psgClock:out
+init &value &psgCommands:value
 pass env outerEnv
 
-constants psgRegisters
-; @pos 0 -96
-; Native latch and register fields.
-const LATCH_FLAG 0x80
-const REGISTER_SHIFT 4
-const REGISTER_MASK 0x07
-const VOLUME_FLAG 0x01
-const CHANNEL_SHIFT 1
-const TONE_CHANNELS 3
-const CHANNELS 4
-const NOISE_CHANNEL 3
-const NOISE_REGISTER 6
-const TONE_LOW_MASK 0x0f
-const TONE_HIGH_MASK 0x3f0
-const TONE_DATA_MASK 0x3f
-const TONE_HIGH_SHIFT 4
-const VOLUME_MASK 0x0f
-constantsEnd
 
-constants psgTiming
-; @pos 96 -96
-; Clock counts two half-waves per cycle.
-const CYCLE_DIVIDER 32.0
-const SQUARE_DUTY 0.5
-constantsEnd
 
-constants psgNoise
-; @pos 176 -96
-; Genesis noise control and 16-bit feedback.
-const CONTROL_MASK 0x07
-const RATE_MASK 0x03
-const TONE_MODE 3
-const TONE_SOURCE 2
-const BASE_PERIOD 16
-const WHITE_FLAG 0x04
-const LFSR_BITS 16
-const LFSR_HIGH_BIT LFSR_BITS-1
-const LFSR_SEED 0x8000
-const LFSR_LOW_BIT 0x01
-const WHITE_TAP_SHIFT 3
-constantsEnd
 
-constants psgLevels
-; @pos 272 -96
-; Signed dB change for one attenuation step.
-const MUTE 15
-const GAIN_DB_STEP -2.0
-const MIX_GAIN 0.1
-constantsEnd
 
 template psgTone
 includes
@@ -2321,10 +2624,8 @@ int* periods
 int channel
 int out
 
-push &out
 call loadAt periods channel
-swap
-store
+store &out
 moduleEnd
 module oscillator
 ; @pos 80 0
@@ -2359,7 +2660,6 @@ castToInt
 castToFloat
 sub
 store &phase
-push &out
 push phase
 push SQUARE_DUTY
 lessThan
@@ -2368,8 +2668,7 @@ push 1.0
 else
 push -1.0
 ifEnd float
-swap
-store
+store &out
 moduleEnd
 entryEnd
 templateEnd
@@ -2397,6 +2696,52 @@ mul GAIN_DB_STEP
 call dbToGain
 ifEnd float
 functionEnd float
+constants psgRegisters
+; @pos 0 -96
+; Native latch and register fields.
+const LATCH_FLAG 0x80
+const REGISTER_SHIFT 4
+const REGISTER_MASK 0x07
+const VOLUME_FLAG 0x01
+const CHANNEL_SHIFT 1
+const TONE_CHANNELS 3
+const CHANNELS 4
+const NOISE_CHANNEL 3
+const NOISE_REGISTER 6
+const TONE_LOW_MASK 0x0f
+const TONE_HIGH_MASK 0x3f0
+const TONE_DATA_MASK 0x3f
+const TONE_HIGH_SHIFT 4
+const VOLUME_MASK 0x0f
+constantsEnd
+constants psgTiming
+; @pos 96 -96
+; Clock counts two half-waves per cycle.
+const CYCLE_DIVIDER 32.0
+const SQUARE_DUTY 0.5
+constantsEnd
+constants psgNoise
+; @pos 176 -96
+; Genesis noise control and 16-bit feedback.
+const CONTROL_MASK 0x07
+const RATE_MASK 0x03
+const TONE_MODE 3
+const TONE_SOURCE 2
+const BASE_PERIOD 16
+const WHITE_FLAG 0x04
+const LFSR_BITS 16
+const LFSR_HIGH_BIT LFSR_BITS-1
+const LFSR_SEED 0x8000
+const LFSR_LOW_BIT 0x01
+const WHITE_TAP_SHIFT 3
+constantsEnd
+constants psgLevels
+; @pos 272 -96
+; Signed dB change for one attenuation step.
+const MUTE 15
+const GAIN_DB_STEP -2.0
+const MIX_GAIN 0.1
+constantsEnd
 entry main
 module inputs
 ; @pos 0 0
@@ -2513,7 +2858,6 @@ int* control &noiseControl:out
 int* periods &tonePeriods:out
 int out BASE_PERIOD
 
-push &out
 push *control
 and RATE_MASK
 push TONE_MODE
@@ -2526,8 +2870,7 @@ push *control
 and RATE_MASK
 shiftLeft
 ifEnd int
-swap
-store
+store &out
 moduleEnd
 entryEnd
 entry applyWrite
@@ -2563,26 +2906,18 @@ float tone2
 float tone3
 float noise
 
-push &tone1
 call loadAt levels 0
 call psgAttenuation
-swap
-store
-push &tone2
+store &tone1
 call loadAt levels 1
 call psgAttenuation
-swap
-store
-push &tone3
+store &tone2
 call loadAt levels 2
 call psgAttenuation
-swap
-store
-push &noise
+store &tone3
 call loadAt levels NOISE_CHANNEL
 call psgAttenuation
-swap
-store
+store &noise
 moduleEnd
 module noiseClock
 ; @pos 272 104
@@ -2668,7 +3003,6 @@ push *reset
 store &previousReset
 ifEnd
 loop *ticks
-push &state
 push state
 shiftRightUnsigned 1
 push *control
@@ -2686,8 +3020,7 @@ and LFSR_LOW_BIT
 ifEnd int
 shiftLeft LFSR_HIGH_BIT
 or
-swap
-store
+store &state
 loopEnd
 push state
 and LFSR_LOW_BIT
@@ -2727,11 +3060,10 @@ moduleEnd
 entryEnd
 groupEnd
 module audioMixer
-; @pos 353 5
+; @pos 520 23
 float& ymL &ym2612:outL
 float& ymR &ym2612:outR
 float& psg &psg:out
-int& playing &playback:playing
 float left
 float right
 
@@ -2740,22 +3072,16 @@ push *psg
 mul 0.5
 add
 mul 0.9
-push *playing
-castToFloat
-mul
 store &left
 push *ymR
 push *psg
 mul 0.5
 add
 mul 0.9
-push *playing
-castToFloat
-mul
 store &right
 moduleEnd
 module audioout
-; @pos 408 1
+; @pos 562 19
 use env
 float& inL &audioMixer:left
 float& inR &audioMixer:right
@@ -2764,19 +3090,17 @@ float[] right AUDIO_BUFFER_SIZE
 int index
 ; @plot &left count(left)
 
+push *inL
 push &left
 push index
 mul sizeof(left)
 add
-push *inL
-swap
 store
+push *inR
 push &right
 push index
 mul sizeof(right)
 add
-push *inR
-swap
 store
 push index
 add 1
