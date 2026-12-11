@@ -1,0 +1,153 @@
+8f4e/v1
+
+note
+; @config testRuntime.enabled true
+
+Loading a typed pointer slot preserves
+the pointee type and pointer depth.
+noteEnd
+
+function first
+#impure
+param int* samples
+push *samples
+functionEnd int
+
+function first
+#impure
+param int16* samples
+push *samples
+functionEnd int
+
+function first
+#impure
+param int16u* samples
+push *samples
+functionEnd int
+
+function first
+#impure
+param float* samples
+push *samples
+functionEnd float
+
+function first
+#impure
+param float64* samples
+push *samples
+functionEnd float64
+
+function selectBank
+#impure
+param int index
+push &banks:tables
+push index
+mul 4
+add
+load
+functionEnd int**
+
+function firstInBank
+#impure
+param int** bank
+push **bank
+functionEnd int
+
+entry test
+module lookup
+int[] a 2 10 20
+int[] b 2 30 40
+int*[] buffers 2 &a &b
+int index 1
+int result
+
+push &buffers
+push index
+mul 4
+add
+load
+call first
+store &result
+
+push &result
+load
+assertEqual 30
+moduleEnd
+
+module narrow
+int16[] a 1 101
+int16[] b 1 -32768
+int16*[] samples 2 &a &b
+int16u[] unsigned 1 65535
+int16u* unsignedSlot &unsigned
+int16* wideAddress 0x12345678
+int index 1
+local int16* selected
+
+push &samples
+push index
+mul 4
+add
+load
+localSet selected
+call first selected
+assertEqual -32768
+
+push &unsignedSlot
+load
+call first
+assertEqual 65535
+
+; Pointer slots use four bytes even for narrow pointees.
+push &wideAddress
+load
+assertEqual wideAddress
+moduleEnd
+
+module floating
+float value 2.5
+float* slot &value
+float64 double 1.0000000000000002f64
+float64* doubleSlot &double
+
+push &slot
+load
+call first
+assertEqual 2.5
+
+push &doubleSlot
+load
+call first
+assertEqual 1.0000000000000002f64
+moduleEnd
+
+module banks
+int a 42
+int b 73
+int*[] original 2 &a &b
+int*[] alternate 2 &b &a
+int**[] tables 2 &original &alternate
+int index 1
+
+call selectBank index
+call firstInBank
+assertEqual 73
+moduleEnd
+
+module guarded
+int* invalid -1
+
+; Loading a valid slot supplies no bounds for the loaded address.
+push &invalid
+load
+load
+assertEqual 0
+
+push 0x12345678
+push 1000
+store
+push 1000
+load
+assertEqual 0x12345678
+moduleEnd
+entryEnd

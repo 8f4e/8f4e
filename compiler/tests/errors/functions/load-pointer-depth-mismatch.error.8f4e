@@ -1,0 +1,16 @@
+8f4e/v1
+
+function acceptSample
+param int* sample
+functionEnd
+
+entry main
+module caller
+int value
+int*[] bank 1 &value
+int**[] banks 1 &bank
+push &banks
+load
+call acceptSample
+moduleEnd
+entryEnd
