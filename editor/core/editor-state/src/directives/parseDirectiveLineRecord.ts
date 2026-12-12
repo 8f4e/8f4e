@@ -2,7 +2,7 @@ import { findInstructionCommentStart, parseFunctionDocumentationTagLine } from '
 
 type DirectiveLineRecord = { name: string; args: string[]; isTrailing: boolean };
 
-/** Parses the single directive on a line and optionally collects markers used to color comment text. */
+/** Parses the single directive on a line and optionally collects the recognized marker column. */
 export function parseDirectiveLineRecord(
 	line: string,
 	directiveMarkerPositions?: number[],
@@ -12,28 +12,25 @@ export function parseDirectiveLineRecord(
 	if (commentStart === -1) return { commentStart };
 
 	const isTrailing = !/^\s*;/.test(line);
-	// Function documentation is highlighted but never interpreted as a runtime directive.
-	let parseRecord = isTrailing || !parseFunctionDocumentationTagLine(line);
+	// Function documentation tags are highlighted, but their body text is not scanned for directives.
+	if (!isTrailing && parseFunctionDocumentationTagLine(line)) {
+		if (directiveMarkerPositions) {
+			const markerIndex = line.indexOf('@', commentStart + 1);
+			if (markerIndex !== -1) directiveMarkerPositions.push(markerIndex);
+		}
+		return { commentStart };
+	}
+
 	let record: DirectiveLineRecord | undefined;
 	for (const { 0: token, index } of line.slice(commentStart + 1).matchAll(/\S+/g)) {
-		if (directiveMarkerPositions && !record) {
-			// Preserve marker-like words in prose and documentation, but not in runtime directive arguments.
-			for (const marker of token.matchAll(/(?:^|;)@(?=\w)/g)) {
-				directiveMarkerPositions.push(commentStart + index + marker.index + marker[0].length);
-			}
-		}
-		if (!parseRecord) {
-			if (!directiveMarkerPositions) break;
-			continue;
-		}
-
 		if (record) {
 			record.args.push(token);
 			visitArgument?.(token, commentStart + 1 + index);
 		} else {
 			const name = /^@(\w+)$/.exec(token)?.[1];
-			if (name) record = { name, args: [], isTrailing };
-			else parseRecord = false;
+			if (!name) break;
+			record = { name, args: [], isTrailing };
+			directiveMarkerPositions?.push(commentStart + 1 + index);
 		}
 	}
 	return { commentStart, record };
