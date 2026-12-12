@@ -29,7 +29,8 @@ https://example.com/samples/drums/snare.pcm
 ```
 
 If the index returns HTTP 404 or 410, the picker shows an empty list. The picker spans the code area,
-with a scrollbar at the right edge of the block when the list overflows.
+with a scrollbar at the right edge of the block when the list overflows. Click the up or down button
+to scroll one file at a time.
 
 In edit mode, selecting a file replaces the URL in project source and keeps `browse`. If the file is under
 the configured `load.baseUrl`, the loader writes its path relative to that base, even when the previous

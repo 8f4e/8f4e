@@ -1,7 +1,9 @@
 import { parseProjectSource } from '@8f4e/compiler';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugin-testing/drawing';
 import * as editorState from '@8f4e/editor-state';
 import { resolveConfigSource, resolveConfigValue, serializeToProject } from '@8f4e/editor-state';
+import { textToGlyphIds } from '@8f4e/web-ui';
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { urlLoaderPlugin } from './index';
 
@@ -129,6 +131,63 @@ it('shares one catalog and loads just the file selected by the URL', async () =>
 		`; @load data.snare ${DIRECTORY} browse`,
 		'noteEnd',
 	]);
+});
+
+it('scrolls one file per scrollbar button press and stops at both ends', async () => {
+	const network = deferredFetch();
+	const { events, state, store, renderRegistry } = setup(note(`; @load data.kick ${DIRECTORY} browse`));
+	const files = Array.from({ length: 8 }, (_, index) => `file-${index}.pcm`);
+	await network.wait(CATALOG);
+	network.pending.get(CATALOG)!.resolve(uriList(...files.map(file => DIRECTORY + file)));
+	const block = state.project.activeLevel.blocks.find(block => block.name === 'assets')!;
+	await vi.waitFor(() => expect(block.gaps[0].heightInRows).toBe(6));
+	store.set('editorMode', 'edit');
+
+	const draw = createDrawContextMock();
+	const memoryViews = createTestMemoryViews();
+	const { hGrid, vGrid } = state.viewport;
+	const drawRows = () => {
+		draw.clear();
+		renderRegistry.drawCodeBlock({ draw, state, codeBlock: block, memoryViews });
+		return draw.drawGlyphs.mock.calls
+			.filter(([x, y]) => x === vGrid && y >= hGrid)
+			.map(([, , glyphs]) => String.fromCharCode(...glyphs));
+	};
+	const press = (row: number) => {
+		const relativeX = block.width - vGrid;
+		const relativeY = (block.gaps[0].startGridRow + row) * hGrid + 1;
+		const x = block.x - state.viewport.x + relativeX;
+		const y = block.y - state.viewport.y + relativeY;
+		const event = { codeBlock: block, x, y, relativeX, relativeY, buttons: 1, stopPropagation: false };
+		events.dispatch('codeBlockPointerDown', event);
+		expect(event.stopPropagation).toBe(true);
+		const pointer = { x, y, buttons: 0, movementX: 0, movementY: 0, canvasWidth: 0, canvasHeight: 0, altKey: false };
+		events.dispatch('pointerup', { ...pointer, stopPropagation: false });
+	};
+
+	expect(drawRows()).toEqual(files.slice(0, 5));
+	expect(draw.drawGlyphs.mock.calls.map(([, y, glyphs]) => [y, glyphs])).toEqual(
+		expect.arrayContaining([
+			[hGrid, textToGlyphIds('▲')],
+			[5 * hGrid, textToGlyphIds('▼')],
+		])
+	);
+
+	for (const [row, firstFile] of [
+		[1, 0],
+		[5, 1],
+		[5, 2],
+		[5, 3],
+		[5, 3],
+		[1, 2],
+		[1, 1],
+		[1, 0],
+		[1, 0],
+	]) {
+		press(row);
+		expect(drawRows()).toEqual(files.slice(firstFile, firstFile + 5));
+	}
+	expect(network.fetch.mock.calls.map(([url]) => url)).toEqual([CATALOG]);
 });
 
 it.each([

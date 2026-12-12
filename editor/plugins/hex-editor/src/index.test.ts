@@ -4,6 +4,7 @@ import { createDrawContextMock, createTestMemoryViews } from '@8f4e/editor-plugi
 import * as editorState from '@8f4e/editor-state';
 import { claimGapFocus, dispatchFocusedGapKeyDown, serializeToProject } from '@8f4e/editor-state';
 import type { EditorConfigProvider } from '@8f4e/editor-state-types';
+import { textToGlyphIds } from '@8f4e/web-ui';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { createHexEditorPlugin } from './index';
 
@@ -261,14 +262,15 @@ it.each(['', ' 4'])('draws the scrollbar at the edge of a wider block (@hex path
 	expect(draw.drawGlyphs).toHaveBeenCalledWith(6 * vGrid, 0, [50, 48], PALETTE_INDICES.inkBase);
 	expect(draw.drawSprite).toHaveBeenCalledWith(20 * vGrid, 0, 33, PALETTE_INDICES.inkBase);
 	expect(draw.drawFill).toHaveBeenCalledWith(0, 0, PALETTE_INDICES.surfaceRaised1, viewerWidth, 8 * hGrid);
-	expect(draw.drawFill).toHaveBeenCalledWith(barX, 0, PALETTE_INDICES.surfaceRaised3, 2 * vGrid, 8 * hGrid);
-	expect(draw.drawFill).toHaveBeenCalledWith(barX, 0, PALETTE_INDICES.mutedSoft, 2 * vGrid, 4 * hGrid);
+	expect(draw.drawFill).toHaveBeenCalledWith(barX, hGrid, PALETTE_INDICES.surfaceRaised3, 2 * vGrid, 6 * hGrid);
+	expect(draw.drawFill).toHaveBeenCalledWith(barX, hGrid, PALETTE_INDICES.mutedSoft, 2 * vGrid, 3 * hGrid);
 	test.focus();
 	test.render();
-	expect(draw.drawFill).toHaveBeenCalledWith(barX, 0, PALETTE_INDICES.selectionSurface, 2 * vGrid, 4 * hGrid);
+	expect(draw.drawFill).toHaveBeenCalledWith(barX, hGrid, PALETTE_INDICES.selectionSurface, 2 * vGrid, 3 * hGrid);
 
 	const clickOutside = {
 		codeBlock: block,
+		buttons: 1,
 		x: block.x - x + (block.lineNumberColumnWidth + 2) * vGrid + viewerWidth,
 		y: block.y - y + block.gaps[0].startGridRow * hGrid,
 		stopPropagation: false,
@@ -487,16 +489,62 @@ it('preserves the first row when grabbing a rounded scrollbar thumb', () => {
 	)!;
 	const pointerX = block.x - x + (block.lineNumberColumnWidth + 2) * vGrid + barX + 1;
 	const pointerY = block.y - y + block.gaps[0].startGridRow * hGrid + thumbY + 1;
-	events.dispatch('codeBlockPointerDown', { codeBlock: block, x: pointerX, y: pointerY });
+	events.dispatch('codeBlockPointerDown', { codeBlock: block, x: pointerX, y: pointerY, buttons: 1 });
 	expect(test.render()[0]).toBe('0004');
 
 	events.dispatch('codeBlockPointerMove', { x: pointerX + 1, y: pointerY, stopPropagation: false });
 	expect(test.render()[0]).toBe('0004');
 
-	events.dispatch('codeBlockPointerMove', { x: pointerX + 1, y: pointerY + hGrid, stopPropagation: false });
+	events.dispatch('codeBlockPointerMove', {
+		x: pointerX + 1,
+		y: pointerY + Math.floor(hGrid / 2),
+		stopPropagation: false,
+	});
 	const firstOffset = Number.parseInt(test.render()[0], 16);
 	expect(firstOffset).toBeGreaterThan(4);
 	expect(firstOffset).toBeLessThan(1020);
+});
+
+it('scrolls one row per arrow press and stops at both ends', () => {
+	const test = setup(encodeBytes(sample.slice(0, 40)));
+	const { block, state, events, draw } = test;
+	const { vGrid, hGrid, x, y } = state.viewport;
+	const pointerX = block.x - x + block.width - vGrid;
+	const startY = block.y - y + block.gaps[0].startGridRow * hGrid;
+	const arrowX = block.width - (block.lineNumberColumnWidth + 4) * vGrid + Math.floor(vGrid / 2);
+	const [up] = textToGlyphIds('▲');
+	const [down] = textToGlyphIds('▼');
+	const upY = startY + 1;
+	const downY = startY + 7 * hGrid + 1;
+	const press = (pointerY: number) => {
+		const event = { codeBlock: block, x: pointerX, y: pointerY, buttons: 1, stopPropagation: false };
+		events.dispatch('codeBlockPointerDown', event);
+		expect(event.stopPropagation).toBe(true);
+	};
+	const click = (pointerY: number) => {
+		press(pointerY);
+		events.dispatch('codeBlockPointerUp');
+	};
+
+	events.dispatch('codeBlockPointerDown', { codeBlock: block, x: pointerX, y: downY, buttons: 2 });
+	expect(test.render()[0]).toBe('0000');
+	click(upY);
+	expect(test.render()[0]).toBe('0000');
+	expect(draw.drawSprite).toHaveBeenCalledWith(arrowX, 0, up, PALETTE_INDICES.mutedSoft);
+	expect(draw.drawSprite).toHaveBeenCalledWith(arrowX, 7 * hGrid, down, PALETTE_INDICES.inkBase);
+
+	press(downY);
+	events.dispatch('codeBlockPointerMove', { x: pointerX, y: upY, stopPropagation: false });
+	events.dispatch('codeBlockPointerUp');
+	expect(test.render()[0]).toBe('0004');
+	click(downY);
+	expect(test.render()[0]).toBe('0008');
+	expect(draw.drawSprite).toHaveBeenCalledWith(arrowX, 0, up, PALETTE_INDICES.inkBase);
+	expect(draw.drawSprite).toHaveBeenCalledWith(arrowX, 7 * hGrid, down, PALETTE_INDICES.mutedSoft);
+	click(downY);
+	expect(test.render()[0]).toBe('0008');
+	click(upY);
+	expect(test.render()[0]).toBe('0004');
 });
 
 it('uses pointer clicks to focus and select cells and to scroll through the data', () => {
@@ -509,6 +557,7 @@ it('uses pointer clicks to focus and select cells and to scroll through the data
 	const click = (pointerX: number, row: number) =>
 		events.dispatch('codeBlockPointerDown', {
 			codeBlock: block,
+			buttons: 1,
 			x: pointerX,
 			y: startY + row * hGrid + 1,
 		});
@@ -516,8 +565,8 @@ it('uses pointer clicks to focus and select cells and to scroll through the data
 	test.key('A');
 	test.key('B');
 	expect(test.bytes()?.[5]).toBe(0xab);
-	click(rightEdge - 2 * vGrid + 1, 7);
+	click(rightEdge - 2 * vGrid + 1, 6);
 	expect(test.render()[0]).toBe('0020');
-	click(rightEdge - vGrid + 1, 7);
+	click(rightEdge - vGrid + 1, 6);
 	expect(test.render()[0]).toBe('0020');
 });

@@ -10,6 +10,7 @@ import type {
 } from '@8f4e/editor-state-types';
 import { INPUT_LAYERS } from '@8f4e/editor-state-types';
 import { type GlyphIds, textToGlyphIds } from '@8f4e/web-ui';
+import { pickerRowLabel } from './pickerLabel';
 
 export interface DirectoryLoadPickerEntry {
 	directive: ParsedDirectiveRecord;
@@ -37,7 +38,18 @@ const READ_ONLY = textToGlyphIds('Read-only file picker');
 const LOADING = textToGlyphIds('Loading file list...');
 const FAILED = textToGlyphIds('File list failed. Click to retry');
 const EMPTY = textToGlyphIds('No files listed');
+const SCROLL_UP = textToGlyphIds('▲');
+const SCROLL_DOWN = textToGlyphIds('▼');
 const NO_FILES: readonly string[] = [];
+
+interface PickerScrollbar {
+	x: number;
+	width: number;
+	trackTop: number;
+	trackHeight: number;
+	thumbTop: number;
+	thumbHeight: number;
+}
 
 interface Picker {
 	entry: DirectoryLoadPickerEntry;
@@ -55,7 +67,7 @@ interface Picker {
 		fileAreaHeight: number;
 		fileRows: readonly { url: string; glyphs: GlyphIds }[];
 		savedGlyphs?: GlyphIds;
-		scrollbar?: { x: number; width: number; top: number; height: number; travel: number };
+		scrollbar?: PickerScrollbar;
 	};
 }
 
@@ -66,8 +78,6 @@ function fileRows(picker: Picker): number {
 function maxFirstRow(picker: Picker): number {
 	return picker.files.length - fileRows(picker);
 }
-
-import { pickerRowLabel } from './pickerLabel';
 
 function displayLabel(label: string, columns: number): GlyphIds {
 	return textToGlyphIds(label.length <= columns ? label : `${label.slice(0, columns - 3)}...`);
@@ -142,21 +152,24 @@ export function installLoadPicker(
 			const scrollRange = maxFirstRow(picker);
 			const visibleRows = fileRows(picker);
 			const fileAreaHeight = visibleRows * hGrid;
-			const thumbHeight =
-				scrollRange > 0
-					? Math.max(hGrid, Math.round((fileAreaHeight * visibleRows) / picker.files.length))
-					: fileAreaHeight;
-			const travel = fileAreaHeight - thumbHeight;
-			const scrollbar =
-				scrollRange > 0 && travel > 0
-					? {
-							x: width - scrollbarWidth,
-							width: scrollbarWidth,
-							top: Math.round((picker.firstRow / scrollRange) * travel),
-							height: thumbHeight,
-							travel,
-						}
-					: undefined;
+			const trackHeight = fileAreaHeight - 2 * hGrid;
+			let scrollbar: PickerScrollbar | undefined;
+			if (scrollRange > 0 && trackHeight > 0) {
+				const trackTop = 2 * hGrid;
+				const thumbHeight = Math.min(
+					trackHeight - 1,
+					Math.max(hGrid, Math.round((trackHeight * visibleRows) / picker.files.length))
+				);
+				const travel = trackHeight - thumbHeight;
+				scrollbar = {
+					x: width - scrollbarWidth,
+					width: scrollbarWidth,
+					trackTop,
+					trackHeight,
+					thumbTop: trackTop + Math.round((picker.firstRow / scrollRange) * travel),
+					thumbHeight,
+				};
+			}
 			picker.bounds = {
 				x,
 				y: gap.startGridRow * hGrid,
@@ -216,15 +229,20 @@ export function installLoadPicker(
 					draw.drawFill(0, y, selected ? color.selectionSurface : color.surfaceRaised2, width, hGrid);
 				draw.drawGlyphs(vGrid, y, file.glyphs, selected ? color.selectionInk : color.inkBase);
 			}
-			const thumb = bounds.scrollbar;
-			if (thumb) {
-				draw.drawFill(thumb.x, hGrid, color.surfaceRaised3, thumb.width, bounds.fileAreaHeight);
-				draw.drawFill(
-					thumb.x,
-					hGrid + thumb.top,
-					focused ? color.selectionSurface : color.mutedSoft,
-					thumb.width,
-					thumb.height
+			if (bounds.scrollbar) {
+				const { x, width, trackTop, trackHeight, thumbTop, thumbHeight } = bounds.scrollbar;
+				const arrowX = x + Math.floor(vGrid / 2);
+				const downButtonTop = trackTop + trackHeight;
+				draw.drawFill(x, trackTop, color.surfaceRaised3, width, trackHeight);
+				draw.drawFill(x, thumbTop, focused ? color.selectionSurface : color.mutedSoft, width, thumbHeight);
+				draw.drawFill(x, hGrid, color.surfaceRaised2, width, hGrid);
+				draw.drawFill(x, downButtonTop, color.surfaceRaised2, width, hGrid);
+				draw.drawGlyphs(arrowX, hGrid, SCROLL_UP, picker.firstRow > 0 ? color.inkBase : color.mutedSoft);
+				draw.drawGlyphs(
+					arrowX,
+					downButtonTop,
+					SCROLL_DOWN,
+					picker.firstRow < maxFirstRow(picker) ? color.inkBase : color.mutedSoft
 				);
 			}
 			if (bounds.savedGlyphs)
@@ -276,15 +294,19 @@ export function installLoadPicker(
 	const reset = () => {
 		gesture = undefined;
 	};
-	const scroll = (block: EditorCodeBlock, picker: Picker, y: number, grabOffset: number) => {
-		const scrollbar = picker.bounds?.scrollbar;
-		if (!scrollbar) return;
-		const fraction = Math.min(1, Math.max(0, (y - state.viewport.hGrid - grabOffset) / scrollbar.travel));
-		const firstRow = Math.round(fraction * maxFirstRow(picker));
+	const scrollToRow = (block: EditorCodeBlock, picker: Picker, row: number) => {
+		const firstRow = Math.min(maxFirstRow(picker), Math.max(0, row));
 		if (firstRow === picker.firstRow) return;
 		picker.firstRow = firstRow;
 		picker.cursor = Math.min(firstRow + fileRows(picker) - 1, Math.max(firstRow, picker.cursor));
 		prepareGeometry(block);
+	};
+	const scroll = (block: EditorCodeBlock, picker: Picker, y: number, grabOffset: number) => {
+		const scrollbar = picker.bounds?.scrollbar;
+		if (!scrollbar) return;
+		const { trackTop, trackHeight, thumbHeight } = scrollbar;
+		const fraction = (y - trackTop - grabOffset) / (trackHeight - thumbHeight);
+		scrollToRow(block, picker, Math.round(fraction * maxFirstRow(picker)));
 	};
 	const hit = (picker: Picker, x: number, y: number) => {
 		const bounds = picker.bounds;
@@ -306,12 +328,15 @@ export function installLoadPicker(
 		claimGapFocus(store, block, picker.focusTarget);
 		event.stopPropagation = true;
 		const localY = y - bounds.y;
-		const thumb = bounds.scrollbar;
-		const fileAreaY = localY - state.viewport.hGrid;
-		if (thumb && x - bounds.x >= thumb.x && fileAreaY >= 0 && fileAreaY < bounds.fileAreaHeight) {
-			const thumbY = fileAreaY - thumb.top;
-			const onThumb = thumbY >= 0 && thumbY < thumb.height;
-			const grabOffset = onThumb ? thumbY : thumb.height / 2;
+		const { hGrid } = state.viewport;
+		const scrollbar = bounds.scrollbar;
+		if (scrollbar && x - bounds.x >= scrollbar.x && localY >= hGrid && localY < hGrid + bounds.fileAreaHeight) {
+			const { trackTop, trackHeight, thumbTop, thumbHeight } = scrollbar;
+			if (localY < trackTop) return scrollToRow(block, picker, picker.firstRow - 1);
+			if (localY >= trackTop + trackHeight) return scrollToRow(block, picker, picker.firstRow + 1);
+			const thumbY = localY - thumbTop;
+			const onThumb = thumbY >= 0 && thumbY < thumbHeight;
+			const grabOffset = onThumb ? thumbY : thumbHeight / 2;
 			gesture = { block, picker, grabOffset, lastY: localY };
 			if (!onThumb) scroll(block, picker, localY, grabOffset);
 		} else {

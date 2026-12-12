@@ -273,17 +273,22 @@ export function createHexEditorPlugin({ writeMemory }: { writeMemory?: MemoryWri
 		};
 
 		let dragging: { block: EditorCodeBlock; editor: HexEditorState; grabOffset: number; lastY: number } | undefined;
-		const scroll = (block: EditorCodeBlock, widget: HexWidget, y: number, grabOffset: number) => {
-			const { height, trackHeight } = widget.presentation.scrollbar;
-			const travel = trackHeight - height;
-			if (travel > 0) {
-				scrollToRow(widget.editor, Math.round(((y - grabOffset) / travel) * maxFirstRow(widget.editor)));
-				refreshPresentation(block, widget.editor);
-			}
+		const scrollWidget = (block: EditorCodeBlock, { editor }: HexWidget, firstRow: number) => {
+			const previousRow = editor.firstRow;
+			scrollToRow(editor, firstRow);
+			if (editor.firstRow !== previousRow) refreshPresentation(block, editor);
+		};
+		const dragScrollbar = (block: EditorCodeBlock, widget: HexWidget, y: number, grabOffset: number) => {
+			const { rowHeight, scrollbar } = widget.presentation;
+			if (scrollbar.travel === 0) return;
+			const fraction = (y - rowHeight - grabOffset) / scrollbar.travel;
+			scrollWidget(block, widget, Math.round(fraction * maxFirstRow(widget.editor)));
 		};
 		const onPointerDown = (event: CodeBlockPointerDownEvent) => {
+			if (event.buttons !== 1) return;
+			dragging = undefined;
 			const block = event.codeBlock;
-			const { vGrid, hGrid } = state.viewport;
+			const { vGrid } = state.viewport;
 			const x = event.x - block.x + state.viewport.x;
 			const y = event.y - block.y + state.viewport.y;
 			const widget = widgetsByBlock
@@ -293,21 +298,26 @@ export function createHexEditorPlugin({ writeMemory }: { writeMemory?: MemoryWri
 						x >= widget.x &&
 						x < widget.x + widget.presentation.width &&
 						y >= widget.y &&
-						y < widget.y + widget.presentation.scrollbar.trackHeight
+						y < widget.y + widget.presentation.height
 				);
 			if (!widget) return;
 			const editor = widget.editor;
 			claimGapFocus(store, block, editor.focusTarget);
 			event.stopPropagation = true;
-			const { columns, scrollbar, scrollbarX } = widget.presentation;
+			const { columns, rowHeight, scrollbar, scrollbarX } = widget.presentation;
 			const col = Math.floor((x - widget.x) / vGrid);
 			const localY = y - widget.y;
 			if (x - widget.x >= scrollbarX) {
-				const { top, height } = scrollbar;
-				const onThumb = localY >= top && localY < top + height;
-				const grabOffset = onThumb ? localY - top : height / 2;
+				const { bottomButtonY, thumbTop, thumbHeight, travel } = scrollbar;
+				if (localY < rowHeight || localY >= bottomButtonY) {
+					scrollWidget(block, widget, editor.firstRow + (localY < rowHeight ? -1 : 1));
+					return;
+				}
+				if (travel === 0) return;
+				const onThumb = localY >= thumbTop && localY < thumbTop + thumbHeight;
+				const grabOffset = onThumb ? localY - thumbTop : thumbHeight / 2;
 				dragging = { block, editor, grabOffset, lastY: localY };
-				if (!onThumb) scroll(block, widget, localY, grabOffset);
+				if (!onThumb) dragScrollbar(block, widget, localY, grabOffset);
 				return;
 			}
 			const byteColumn =
@@ -317,7 +327,7 @@ export function createHexEditorPlugin({ writeMemory }: { writeMemory?: MemoryWri
 						? col - columns.ascii
 						: undefined;
 			if (byteColumn !== undefined) {
-				const index = (editor.firstRow + Math.floor(localY / hGrid)) * editor.columns + byteColumn;
+				const index = (editor.firstRow + Math.floor(localY / rowHeight)) * editor.columns + byteColumn;
 				if (index < getByteLength(editor.source)) {
 					selectByte(editor, index);
 				}
@@ -331,7 +341,7 @@ export function createHexEditorPlugin({ writeMemory }: { writeMemory?: MemoryWri
 				const localY = event.y - block.y + state.viewport.y - widget.y;
 				if (localY !== dragging.lastY) {
 					dragging.lastY = localY;
-					scroll(block, widget, localY, grabOffset);
+					dragScrollbar(block, widget, localY, grabOffset);
 				}
 			}
 			event.stopPropagation = true;

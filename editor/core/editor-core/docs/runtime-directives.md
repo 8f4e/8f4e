@@ -473,10 +473,10 @@ pointer's own storage. A config path shows data from any binary-typed config val
 Use `@hex target [width [height]]` to set the number of bytes per row and visible rows. Width accepts 1 to 64 columns
 and defaults to 4. Height accepts 4 to 64 rows and defaults to 8. Below the directive, the widget places relative
 hexadecimal offsets, hex bytes, and an ASCII preview at the left. The scrollbar sits at the right edge of the code
-block. Focus a byte and navigate with the arrow keys. In edit mode, type two hexadecimal digits to overwrite the
-byte and advance. Escape returns focus to source. Memory edits affect the running program. The config provider controls
-how config edits persist, and the `@config` provider writes them back to project source. Multiple widgets can view the
-same data with independent selection and scrolling.
+block. Click its up or down button to scroll one row. Focus a byte and navigate with the arrow keys. In edit mode,
+type two hexadecimal digits to overwrite the byte and advance. Escape returns focus to source. Memory edits affect
+the running program. The config provider controls how config edits persist, and the `@config` provider writes them
+back to project source. Multiple widgets can view the same data with independent selection and scrolling.
 
 ### `@bind`
 
@@ -679,7 +679,8 @@ and lists its containing directory. A directory URL ending in `/` starts with no
 
 The picker reads the directory's `index.json`, which contains
 `{ "files": [{ "path": "drums/kick.pcm", "label": "Kick" }] }`. Paths are relative to the directory,
-and labels are optional. An index that returns HTTP 404 or 410 yields an empty list.
+and labels are optional. An index that returns HTTP 404 or 410 yields an empty list. When the list overflows,
+click the scrollbar's up or down button to scroll one file at a time.
 
 In edit mode, choosing a file replaces the URL and keeps `browse`. The file loads directly, and the
 picker displays the list from its containing directory. The listing and files must allow cross-origin

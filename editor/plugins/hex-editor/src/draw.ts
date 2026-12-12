@@ -1,6 +1,9 @@
 import { PALETTE_INDICES as color } from '@8f4e/editor-palette';
-import type { DrawContext } from '@8f4e/web-ui';
+import { type DrawContext, textToGlyphIds } from '@8f4e/web-ui';
 import { byteGlyphs, type HexWidget } from './presentation';
+
+const [UP] = textToGlyphIds('▲');
+const [DOWN] = textToGlyphIds('▼');
 
 export function drawHexEditor(
 	draw: DrawContext,
@@ -8,13 +11,13 @@ export function drawHexEditor(
 	focused: boolean,
 	memoryBytes: Uint8Array
 ) {
-	const { rows, width, cellWidth, hexWidth, rowHeight, scrollbarX, scrollbarWidth, scrollbar } = presentation;
+	const { rows, width, height, cellWidth, hexWidth, rowHeight, scrollbarX, scrollbarWidth, scrollbar } = presentation;
 	const { source } = editor;
 	if (source.kind === 'memory' && source.byteAddress + source.byteLength > memoryBytes.length) return;
 	const bytes = source.kind === 'config' ? source.bytes : memoryBytes;
 	const byteAddress = source.kind === 'config' ? 0 : source.byteAddress;
 	draw.startGroup(x, y);
-	draw.drawFill(0, 0, color.surfaceRaised1, width, scrollbar.trackHeight);
+	draw.drawFill(0, 0, color.surfaceRaised1, width, height);
 	for (const row of rows) {
 		draw.drawGlyphs(0, row.y, row.offsetGlyphs, color.mutedSoft);
 		for (let column = 0; column < row.cells.length; column++) {
@@ -34,13 +37,18 @@ export function drawHexEditor(
 			if (ascii !== 32) draw.drawSprite(cell.asciiX, row.y, ascii, ink);
 		}
 	}
-	draw.drawFill(scrollbarX, 0, color.surfaceRaised3, scrollbarWidth, scrollbar.trackHeight);
+	draw.drawFill(scrollbarX, rowHeight, color.surfaceRaised3, scrollbarWidth, scrollbar.trackHeight);
 	draw.drawFill(
 		scrollbarX,
-		scrollbar.top,
+		scrollbar.thumbTop,
 		focused ? color.selectionSurface : color.mutedSoft,
 		scrollbarWidth,
-		scrollbar.height
+		scrollbar.thumbHeight
 	);
+	const arrowX = scrollbarX + Math.floor(cellWidth / 2);
+	draw.drawFill(scrollbarX, 0, color.surfaceRaised2, scrollbarWidth, rowHeight);
+	draw.drawFill(scrollbarX, scrollbar.bottomButtonY, color.surfaceRaised2, scrollbarWidth, rowHeight);
+	draw.drawSprite(arrowX, 0, UP, scrollbar.canScrollUp ? color.inkBase : color.mutedSoft);
+	draw.drawSprite(arrowX, scrollbar.bottomButtonY, DOWN, scrollbar.canScrollDown ? color.inkBase : color.mutedSoft);
 	draw.endGroup();
 }
