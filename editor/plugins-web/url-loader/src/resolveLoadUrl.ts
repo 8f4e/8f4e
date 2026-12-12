@@ -1,5 +1,3 @@
-import { resolveDirectoryFileUrl } from './directoryManifest';
-
 type LoadSource = {
 	url?: string;
 	directoryUrl?: string;
@@ -45,12 +43,9 @@ export function resolveLoadSource(args: readonly string[], baseUrl?: string): Lo
 export function resolvePickedLoadReference(
 	rawUrl: string,
 	{ directoryUrl }: { directoryUrl: string },
-	path: string,
+	url: string,
 	baseUrl?: string
-): string | undefined {
-	const url = resolveDirectoryFileUrl(directoryUrl, path);
-	if (url === undefined) return undefined;
-
+): string {
 	if (baseUrl !== undefined) {
 		const base = resolveLoadUrl('./', baseUrl);
 		if (base !== undefined && url.startsWith(base)) {

@@ -27,7 +27,7 @@ it.each([
 ])('writes a path relative to the configured base when replacing %s', (url, expected) => {
 	const directoryUrl = 'https://assets.example/samples/drums/';
 	const baseUrl = 'https://assets.example/samples/';
-	expect(resolvePickedLoadReference(url, { directoryUrl }, 'snare.pcm', baseUrl)).toBe(expected);
+	expect(resolvePickedLoadReference(url, { directoryUrl }, `${directoryUrl}snare.pcm`, baseUrl)).toBe(expected);
 });
 
 it.each([
@@ -89,5 +89,5 @@ it.each([
 		base
 	);
 	expect(reference).toBe(expected);
-	expect(resolveLoadUrl(reference!, base)).toBe(selected);
+	expect(resolveLoadUrl(reference, base)).toBe(selected);
 });

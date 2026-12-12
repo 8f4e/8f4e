@@ -186,6 +186,34 @@ it.each([
 	);
 });
 
+it('normalizes the current file once without repeated revisions, history or downloads', async () => {
+	const network = deferredFetch();
+	const selectedUrl = `${DIRECTORY}kick.pcm`;
+	const test = setup(note(`; @config load.baseUrl ${DIRECTORY}`, `; @load data.kick ${selectedUrl} browse`));
+	await Promise.all([network.wait(CATALOG), network.wait(selectedUrl)]);
+	network.pending.get(CATALOG)!.resolve(uriList(selectedUrl));
+	network.finish(selectedUrl, Uint8Array.of(7, 9));
+	const block = test.state.project.activeLevel.blocks.find(block => block.name === 'assets')!;
+	await vi.waitFor(() => {
+		expect(block.gaps[0].heightInRows).toBe(2);
+		expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(7, 9));
+	});
+
+	chooseFile(test);
+	const source = serializeToProject(test.state).notes.find(block => block.code[0] === 'note assets')!.code;
+	expect(source).toContain('; @load data.kick kick.pcm browse');
+	expect(test.state.projectChange).toMatchObject({ kind: 'edit', history: 'checkpoint' });
+	expect(network.fetch).toHaveBeenCalledTimes(2);
+	const revision = test.state.compilerInputRevision;
+	const historyChange = test.state.projectChange;
+
+	chooseFile(test);
+	expect(serializeToProject(test.state).notes.find(block => block.code[0] === 'note assets')!.code).toEqual(source);
+	expect(test.state.compilerInputRevision).toBe(revision);
+	expect(test.state.projectChange).toBe(historyChange);
+	expect(network.fetch).toHaveBeenCalledTimes(2);
+});
+
 it('uses cached bytes when a file is selected from a URI list', async () => {
 	const network = deferredFetch();
 	const selectedUrl = `${DIRECTORY}kick.pcm`;

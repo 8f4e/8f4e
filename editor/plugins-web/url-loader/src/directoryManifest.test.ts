@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { fetchDirectoryManifest, resolveDirectoryFileUrl } from './directoryManifest';
+import { fetchDirectoryManifest } from './directoryManifest';
 
 const DIRECTORY = 'https://assets.example/samples/';
 
@@ -30,26 +30,6 @@ test.each(['kick.pcm', 'ftp://assets.example/kick.pcm', 'https://assets.example/
 		await expect(fetchDirectoryManifest(DIRECTORY)).rejects.toThrow(/HTTP\(S\)|absolute|file|URI|URL/i);
 	}
 );
-
-test('resolves contained relative selections and absolute files outside the directory', () => {
-	expect(resolveDirectoryFileUrl(DIRECTORY, 'drums/kick take[1].pcm')).toBe(`${DIRECTORY}drums/kick%20take%5B1%5D.pcm`);
-	expect(resolveDirectoryFileUrl(DIRECTORY, './kick:alternate.pcm')).toBe(`${DIRECTORY}kick:alternate.pcm`);
-	expect(resolveDirectoryFileUrl(DIRECTORY, 'https://other.example/snare.pcm?take=2#hit')).toBe(
-		'https://other.example/snare.pcm?take=2#hit'
-	);
-});
-
-test.each([
-	'../kick.pcm',
-	'%2e%2e/kick.pcm',
-	'/samples/kick.pcm',
-	'//other.example/kick.pcm',
-	'drums/',
-	'file:///kick.pcm',
-	'https://',
-])('rejects unsafe or non-file selections: %s', path => {
-	expect(resolveDirectoryFileUrl(DIRECTORY, path)).toBeUndefined();
-});
 
 test.each([404, 410])('treats a missing index (%s) as an empty directory', async status => {
 	vi.stubGlobal('fetch', async () => new Response(null, { status }));

@@ -146,11 +146,11 @@ export const urlLoaderPlugin: EditorPlugin = {
 				void loadCatalog(directoryUrl);
 				picker.refresh();
 			},
-			selectFile: (codeBlock, entry, path) => {
+			selectFile: (codeBlock, entry, url) => {
 				const { directive } = entry;
 				const baseUrl = baseUrls.get(getDirectiveGroupPath(codeBlock));
-				const value = resolvePickedLoadReference(directive.args[1], entry, path, baseUrl);
-				if (value === undefined) return;
+				const value = resolvePickedLoadReference(directive.args[1], entry, url, baseUrl);
+				if (value === directive.args[1]) return;
 				store.projectTransactions.setDirectiveArguments([{ codeBlock, directive, argumentIndex: 1, value }], {
 					history: 'checkpoint',
 				});

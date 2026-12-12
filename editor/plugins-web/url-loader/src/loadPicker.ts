@@ -26,7 +26,7 @@ interface PickerOptions {
 	readDirectoryLoads: (block: EditorCodeBlock) => readonly DirectoryLoadPickerEntry[];
 	readCatalog: (directoryUrl: string) => LoadPickerCatalog | undefined;
 	retryCatalog: (directoryUrl: string) => void;
-	selectFile: (block: EditorCodeBlock, entry: DirectoryLoadPickerEntry, path: string) => void;
+	selectFile: (block: EditorCodeBlock, entry: DirectoryLoadPickerEntry, url: string) => void;
 }
 
 const MAX_FILE_ROWS = 5;
@@ -53,7 +53,7 @@ interface Picker {
 		width: number;
 		height: number;
 		fileAreaHeight: number;
-		fileRows: readonly { path: string; glyphs: GlyphIds }[];
+		fileRows: readonly { url: string; glyphs: GlyphIds }[];
 		savedGlyphs?: GlyphIds;
 		scrollbar?: { x: number; width: number; top: number; height: number; travel: number };
 	};
@@ -164,7 +164,7 @@ export function installLoadPicker(
 				height: gap.heightInRows * hGrid,
 				fileAreaHeight,
 				fileRows: picker.files.slice(picker.firstRow, picker.firstRow + visibleRows).map(file => ({
-					path: file,
+					url: file,
 					glyphs: displayLabel(pickerRowLabel(file), columns - (scrollbar ? 4 : 2)),
 				})),
 				savedGlyphs:
@@ -209,7 +209,7 @@ export function installLoadPicker(
 			draw.drawGlyphs(vGrid, 0, title, picker.status === 'failed' ? color.negativeSoft : color.inkBase);
 			for (const [row, file] of bounds.fileRows.entries()) {
 				const y = (row + 1) * hGrid;
-				const selected = file.path === picker.entry.selectedUrl;
+				const selected = file.url === picker.entry.selectedUrl;
 				const cursor = focused && picker.firstRow + row === picker.cursor;
 				const width = bounds.scrollbar?.x ?? bounds.width;
 				if (selected || cursor)
@@ -233,8 +233,8 @@ export function installLoadPicker(
 		}
 	});
 
-	const select = (block: EditorCodeBlock, picker: Picker, path: string) => {
-		if (canSelect(block) && picker.entry.selectedUrl !== path) selectFile(block, picker.entry, path);
+	const select = (block: EditorCodeBlock, picker: Picker, url: string) => {
+		if (canSelect(block)) selectFile(block, picker.entry, url);
 	};
 	const onKey = (event: FocusedGapKeyDownEvent) => {
 		const block = event.codeBlock;
@@ -270,7 +270,7 @@ export function installLoadPicker(
 
 	type Gesture = { block: EditorCodeBlock; picker: Picker } & (
 		| { grabOffset: number; lastY: number }
-		| { path?: string }
+		| { url?: string }
 	);
 	let gesture: Gesture | undefined;
 	const reset = () => {
@@ -294,7 +294,7 @@ export function installLoadPicker(
 		const bounds = picker.bounds;
 		if (!bounds || !hit(picker, x, y)) return;
 		if (bounds.scrollbar && x - bounds.x >= bounds.scrollbar.x) return;
-		return bounds.fileRows[Math.floor((y - bounds.y) / state.viewport.hGrid) - 1]?.path;
+		return bounds.fileRows[Math.floor((y - bounds.y) / state.viewport.hGrid) - 1]?.url;
 	};
 	const onPointerDown = (event: CodeBlockPointerDownEvent) => {
 		reset();
@@ -315,8 +315,8 @@ export function installLoadPicker(
 			gesture = { block, picker, grabOffset, lastY: localY };
 			if (!onThumb) scroll(block, picker, localY, grabOffset);
 		} else {
-			const path = hitFile(picker, x, y);
-			if (path !== undefined || picker.status === 'failed') gesture = { block, picker, path };
+			const url = hitFile(picker, x, y);
+			if (url !== undefined || picker.status === 'failed') gesture = { block, picker, url };
 		}
 	};
 	const onPointerMove = (event: InternalPointerEvent) => {
@@ -348,10 +348,10 @@ export function installLoadPicker(
 			return;
 		const x = event.x + state.viewport.x - block.x;
 		const y = event.y + state.viewport.y - block.y;
-		if (action.path !== undefined && hitFile(picker, x, y) === action.path) {
-			picker.cursor = picker.files.indexOf(action.path);
-			select(block, picker, action.path);
-		} else if (action.path === undefined && picker.status === 'failed' && hit(picker, x, y)) {
+		if (action.url !== undefined && hitFile(picker, x, y) === action.url) {
+			picker.cursor = picker.files.indexOf(action.url);
+			select(block, picker, action.url);
+		} else if (action.url === undefined && picker.status === 'failed' && hit(picker, x, y)) {
 			retryCatalog(picker.entry.directoryUrl);
 		}
 	};
