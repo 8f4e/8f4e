@@ -1012,9 +1012,9 @@ includesEnd
 function envelopeRateStep
 ; @pos -100 0
 ; Approximate OPN rate law in attenuation units/sample.
-; Two raw rate steps double the envelope speed.
-; Zero holds attack, decay, or sustain indefinitely.
+; Four effective rate steps double the envelope speed.
 use outerEnv
+use envelopeShape
 param int rate
 ; @hide
 
@@ -1022,7 +1022,7 @@ push rate
 if
 push rate
 castToFloat
-div 2.0
+div RATE_DOUBLING_STEPS
 sub 10.0
 call exp2
 mul 1024.0
@@ -1044,7 +1044,10 @@ const ATTENUATION_SILENCE 1023.0
 const SUSTAIN_LEVEL_MAX 15
 const SUSTAIN_SILENCE 992.0
 const SUSTAIN_LEVEL_STEP 32
-const MAX_RATE 31
+const MAX_RATE_SCALING 3
+const MAX_EFFECTIVE_RATE 63
+const INSTANT_ATTACK_RATE 62
+const RATE_DOUBLING_STEPS 4.0
 const ATTENUATION_DB 0.09375
 const TOTAL_LEVEL_DB 0.75
 constantsEnd
@@ -1095,7 +1098,7 @@ int* attack
 int* decay
 int* sustain
 int* release
-float out
+int out
 
 push *stage
 equalToZero
@@ -1120,11 +1123,44 @@ add 1
 ifEnd int
 ifEnd int
 ifEnd int
-call envelopeRateStep
+store &out
+moduleEnd
+module rateScaling
+; @pos 160 0
+; Apply RS to latched pitch for every envelope stage.
+; Zero raw rates hold; the chip's effective rate saturates at 63.
+use envelopeShape
+int& rate &envelopeRate:out
+int* keycode
+int* amount
+int out
+
+push *rate
+if
+push *rate
+shiftLeft 1
+push *keycode
+push MAX_RATE_SCALING
+sub *amount
+shiftRightUnsigned
+add
+min MAX_EFFECTIVE_RATE
+else
+push 0
+ifEnd int
+store &out
+moduleEnd
+module envelopeStep
+; @pos 240 0
+; Convert the effective rate to an attenuation step per sample.
+int& rate &rateScaling:out
+float out
+
+call envelopeRateStep *rate
 store &out
 moduleEnd
 module envelopeTarget
-; @pos 160 0
+; @pos 320 0
 ; SL 0..14 is 0..42 dB; SL 15 means 93 dB.
 use envelopeShape
 int* stage &envelopeStage:out
@@ -1157,15 +1193,15 @@ ifEnd float
 store &out
 moduleEnd
 module envelopeCurve
-; @pos 240 0
+; @pos 400 0
 ; Fresh attacks start silent; other stages continue the ramp.
 ; Attack falls exponentially in logarithmic attenuation.
 use envelopeShape
 int** trigger &envelopeStage:trigger
 int* stage &envelopeStage:out
-int** attack &envelopeRate:attack
+int& effectiveRate &rateScaling:out
 float* previous &envelopeRamp:out
-float* rate &envelopeRate:out
+float* rate &envelopeStep:out
 float current ATTENUATION_SILENCE
 float step
 
@@ -1179,11 +1215,17 @@ store &current
 push *stage
 equalToZero
 if
-push **attack
-push MAX_RATE
-equal
+push *effectiveRate
+push INSTANT_ATTACK_RATE
+greaterOrEqual
+if
+; Maximum attack is instantaneous only on a fresh key-on.
+push **trigger
 if
 push ATTENUATION_SILENCE
+else
+push 0.0
+ifEnd float
 else
 push current
 add 1.0
@@ -1196,7 +1238,7 @@ ifEnd float
 store &step
 moduleEnd
 module envelopeRamp
-; @pos 320 0
+; @pos 480 0
 ; Move toward the selected attenuation without overshoot.
 use envelopeShape
 int* stage &envelopeStage:out
@@ -1219,7 +1261,7 @@ store &out
 ifEnd
 moduleEnd
 module envelopeGain
-; @pos 400 0
+; @pos 560 0
 ; Internal units are 0.09375 dB; TL steps are 0.75 dB.
 ; Convert logarithmic attenuation to linear amplitude.
 use envelopeShape
@@ -1540,12 +1582,13 @@ store &out
 moduleEnd
 module operatorSettings1
 ; @pos 160 0
-; Live operator 1: MULT/DT and AR, DR, SR, SL, RR, TL.
+; Live operator 1: MULT/DT, RS and AR, DR, SR, SL, RR, TL.
 use ym2612Registers
 int& channel &inputs:channel
 int8u** registers &inputs:registers
 int multiple
 int detune
+int rateScaling
 int attackRate
 int decayRate
 int sustainRate
@@ -1561,6 +1604,10 @@ shiftRightUnsigned DETUNE_SHIFT
 and DETUNE_MASK
 store &detune
 call readChannelRegister *registers *channel RATE_ATTACK+S1
+dup
+shiftRightUnsigned RATE_SCALING_SHIFT
+and RATE_SCALING_MASK
+store &rateScaling
 and RATE_MASK
 store &attackRate
 call readChannelRegister *registers *channel AM_DECAY+S1
@@ -1582,12 +1629,13 @@ store &totalLevel
 moduleEnd
 module operatorSettings3
 ; @pos 160 80
-; Live operator 3: MULT/DT and AR, DR, SR, SL, RR, TL.
+; Live operator 3: MULT/DT, RS and AR, DR, SR, SL, RR, TL.
 use ym2612Registers
 int& channel &inputs:channel
 int8u** registers &inputs:registers
 int multiple
 int detune
+int rateScaling
 int attackRate
 int decayRate
 int sustainRate
@@ -1603,6 +1651,10 @@ shiftRightUnsigned DETUNE_SHIFT
 and DETUNE_MASK
 store &detune
 call readChannelRegister *registers *channel RATE_ATTACK+S3
+dup
+shiftRightUnsigned RATE_SCALING_SHIFT
+and RATE_SCALING_MASK
+store &rateScaling
 and RATE_MASK
 store &attackRate
 call readChannelRegister *registers *channel AM_DECAY+S3
@@ -1624,12 +1676,13 @@ store &totalLevel
 moduleEnd
 module operatorSettings2
 ; @pos 160 160
-; Live operator 2: MULT/DT and AR, DR, SR, SL, RR, TL.
+; Live operator 2: MULT/DT, RS and AR, DR, SR, SL, RR, TL.
 use ym2612Registers
 int& channel &inputs:channel
 int8u** registers &inputs:registers
 int multiple
 int detune
+int rateScaling
 int attackRate
 int decayRate
 int sustainRate
@@ -1645,6 +1698,10 @@ shiftRightUnsigned DETUNE_SHIFT
 and DETUNE_MASK
 store &detune
 call readChannelRegister *registers *channel RATE_ATTACK+S2
+dup
+shiftRightUnsigned RATE_SCALING_SHIFT
+and RATE_SCALING_MASK
+store &rateScaling
 and RATE_MASK
 store &attackRate
 call readChannelRegister *registers *channel AM_DECAY+S2
@@ -1666,12 +1723,13 @@ store &totalLevel
 moduleEnd
 module operatorSettings4
 ; @pos 160 240
-; Live operator 4: MULT/DT and AR, DR, SR, SL, RR, TL.
+; Live operator 4: MULT/DT, RS and AR, DR, SR, SL, RR, TL.
 use ym2612Registers
 int& channel &inputs:channel
 int8u** registers &inputs:registers
 int multiple
 int detune
+int rateScaling
 int attackRate
 int decayRate
 int sustainRate
@@ -1687,6 +1745,10 @@ shiftRightUnsigned DETUNE_SHIFT
 and DETUNE_MASK
 store &detune
 call readChannelRegister *registers *channel RATE_ATTACK+S4
+dup
+shiftRightUnsigned RATE_SCALING_SHIFT
+and RATE_SCALING_MASK
+store &rateScaling
 and RATE_MASK
 store &attackRate
 call readChannelRegister *registers *channel AM_DECAY+S4
@@ -1708,6 +1770,8 @@ store &totalLevel
 moduleEnd
 group envelope1 use ym2612Envelope
 ; @pos 240 0
+expose keycode &rateScaling:keycode
+expose rateScaling &rateScaling:amount
 expose attackRate &envelopeRate:attack
 expose decayRate &envelopeRate:decay
 expose sustainRate &envelopeRate:sustain
@@ -1717,6 +1781,8 @@ expose totalLevel &envelopeGain:totalLevel
 expose trigger &envelopeStage:trigger
 expose release &envelopeStage:release
 expose out &envelopeGain:out
+init &keycode &frequency:keycode
+init &rateScaling &operatorSettings1:rateScaling
 init &attackRate &operatorSettings1:attackRate
 init &decayRate &operatorSettings1:decayRate
 init &sustainRate &operatorSettings1:sustainRate
@@ -1729,6 +1795,8 @@ pass outerEnv
 groupEnd
 group envelope3 use ym2612Envelope
 ; @pos 240 80
+expose keycode &rateScaling:keycode
+expose rateScaling &rateScaling:amount
 expose attackRate &envelopeRate:attack
 expose decayRate &envelopeRate:decay
 expose sustainRate &envelopeRate:sustain
@@ -1738,6 +1806,8 @@ expose totalLevel &envelopeGain:totalLevel
 expose trigger &envelopeStage:trigger
 expose release &envelopeStage:release
 expose out &envelopeGain:out
+init &keycode &frequency:keycode
+init &rateScaling &operatorSettings3:rateScaling
 init &attackRate &operatorSettings3:attackRate
 init &decayRate &operatorSettings3:decayRate
 init &sustainRate &operatorSettings3:sustainRate
@@ -1750,6 +1820,8 @@ pass outerEnv
 groupEnd
 group envelope2 use ym2612Envelope
 ; @pos 240 160
+expose keycode &rateScaling:keycode
+expose rateScaling &rateScaling:amount
 expose attackRate &envelopeRate:attack
 expose decayRate &envelopeRate:decay
 expose sustainRate &envelopeRate:sustain
@@ -1759,6 +1831,8 @@ expose totalLevel &envelopeGain:totalLevel
 expose trigger &envelopeStage:trigger
 expose release &envelopeStage:release
 expose out &envelopeGain:out
+init &keycode &frequency:keycode
+init &rateScaling &operatorSettings2:rateScaling
 init &attackRate &operatorSettings2:attackRate
 init &decayRate &operatorSettings2:decayRate
 init &sustainRate &operatorSettings2:sustainRate
@@ -1771,6 +1845,8 @@ pass outerEnv
 groupEnd
 group envelope4 use ym2612Envelope
 ; @pos 240 240
+expose keycode &rateScaling:keycode
+expose rateScaling &rateScaling:amount
 expose attackRate &envelopeRate:attack
 expose decayRate &envelopeRate:decay
 expose sustainRate &envelopeRate:sustain
@@ -1780,6 +1856,8 @@ expose totalLevel &envelopeGain:totalLevel
 expose trigger &envelopeStage:trigger
 expose release &envelopeStage:release
 expose out &envelopeGain:out
+init &keycode &frequency:keycode
+init &rateScaling &operatorSettings4:rateScaling
 init &attackRate &operatorSettings4:attackRate
 init &decayRate &operatorSettings4:decayRate
 init &sustainRate &operatorSettings4:sustainRate
@@ -2205,6 +2283,8 @@ const DETUNE_MASK 0x07
 const DETUNE_MAGNITUDE_MASK 0x03
 const DETUNE_SIGN_BIT 0x04
 const RATE_MASK 0x1f
+const RATE_SCALING_SHIFT 6
+const RATE_SCALING_MASK 0x03
 const SUSTAIN_LEVEL_SHIFT 4
 const SUSTAIN_LEVEL_MASK 0x0f
 const RELEASE_RATE_MASK 0x0f
@@ -2233,11 +2313,11 @@ note implementation
 ; @pos 88 -45
 ; Implemented: normal FM frequency, MULT, TL, AR, DR,
 ; SR, SL, RR, key-on per operator, all eight algorithms,
-; feedback, detune, pitch LFO and left/right enables.
+; feedback, detune, rate scaling, pitch LFO and stereo.
 ; Oscillators, envelope timing and feedback are approximate.
 ; Other registers are retained in the shadow for inspection.
-; Rate scaling, amplitude LFO, SSG-EG, timers/CSM, channel 3
-; special synthesis, PCM and DAC distortion are not modeled.
+; Amplitude LFO, SSG-EG, timers/CSM, channel 3 special
+; synthesis, PCM and DAC distortion are not modeled.
 ; The clock input reads a caller-supplied frequency in Hz.
 noteEnd
 entry main
