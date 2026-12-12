@@ -5,6 +5,7 @@ type GetOrCreateMemoryResult = {
 	memoryRef: WebAssembly.Memory;
 	memoryGeneration: number;
 	recreated: boolean;
+	commit: () => void;
 };
 
 let memoryCache: (WasmMemoryImportLimits & { memoryRef: WebAssembly.Memory; memoryGeneration: number }) | undefined;
@@ -25,12 +26,19 @@ export default function getOrCreateMemory(
 			memoryRef: cached.memoryRef,
 			memoryGeneration: cached.memoryGeneration,
 			recreated: false,
+			commit: () => {},
 		};
 	}
 
 	const memoryRef = new WebAssembly.Memory({ initial: minPages, maximum: maxPages, shared: true });
 	const memoryGeneration = (cached?.memoryGeneration ?? 0) + 1;
-	memoryCache = { minPages, maxPages, memoryRef, memoryGeneration };
 
-	return { memoryRef, memoryGeneration, recreated: true };
+	return {
+		memoryRef,
+		memoryGeneration,
+		recreated: true,
+		commit: () => {
+			memoryCache = { minPages, maxPages, memoryRef, memoryGeneration };
+		},
+	};
 }
