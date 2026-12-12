@@ -1,9 +1,6 @@
-import { resolveDirectoryFileUrl } from './directoryManifest';
-
 type LoadSource = {
 	url?: string;
 	directoryUrl?: string;
-	selectedPath?: string;
 	error?: string;
 };
 
@@ -39,25 +36,28 @@ export function resolveLoadSource(args: readonly string[], baseUrl?: string): Lo
 	const directory = new URL('.', parsed);
 	const fileName = parsed.pathname.slice(directory.pathname.length);
 	if (!fileName) return { directoryUrl: directory.href };
-	const selectedPath = URL.canParse(fileName) ? `./${fileName}` : fileName;
-	return { directoryUrl: directory.href, selectedPath, url };
+	return { directoryUrl: directory.href, url };
 }
 
-/** Preserve the authored URL form when it still resolves to the chosen file. */
+/** Prefer a configured-base-relative URL, then preserve the authored form when it resolves to the chosen file. */
 export function resolvePickedLoadReference(
 	rawUrl: string,
-	{ directoryUrl, selectedPath }: { directoryUrl: string; selectedPath?: string },
-	path: string,
+	{ directoryUrl }: { directoryUrl: string },
+	url: string,
 	baseUrl?: string
-): string | undefined {
-	const url = resolveDirectoryFileUrl(directoryUrl, path);
-	if (url === undefined) return undefined;
+): string {
+	if (baseUrl !== undefined) {
+		const base = resolveLoadUrl('./', baseUrl);
+		if (base !== undefined && url.startsWith(base)) {
+			const relative = url.slice(base.length);
+			const candidate = relative.startsWith('/') || URL.canParse(relative) ? `./${relative}` : relative;
+			if (resolveLoadUrl(candidate, baseUrl) === url) return candidate;
+		}
+	}
 
+	if (!url.startsWith(directoryUrl)) return url;
 	const reference = rawUrl.split(/[?#]/, 1)[0];
-	const directoryReference =
-		selectedPath === undefined && !reference.endsWith('/')
-			? `${reference}/`
-			: reference.slice(0, reference.lastIndexOf('/') + 1);
-	const candidate = directoryReference + path;
+	const directoryReference = reference.slice(0, reference.lastIndexOf('/') + 1);
+	const candidate = directoryReference + url.slice(directoryUrl.length);
 	return resolveLoadUrl(candidate, baseUrl) === url ? candidate : url;
 }

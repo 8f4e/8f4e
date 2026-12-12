@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { urlLoaderPlugin } from './index';
 
 const DIRECTORY = 'https://example.com/samples/';
-const CATALOG = `${DIRECTORY}index.json`;
+const CATALOG = `${DIRECTORY}index.uri`;
 const URL = 'https://example.com/kick.pcm';
 const OTHER = 'https://example.com/snare.pcm';
 
@@ -41,6 +41,31 @@ function setup(text: string, registerSchema = true) {
 
 function note(...directives: string[]) {
 	return ['note assets', ...directives, 'noteEnd'].join('\n');
+}
+
+function uriList(...urls: string[]) {
+	return new Response(['# Available files', '', ...urls, ''].join('\r\n'), {
+		headers: { 'Content-Type': 'text/uri-list' },
+	});
+}
+
+function chooseFile(test: ReturnType<typeof setup>, fileIndex = 0, pickerIndex = 0) {
+	const block = test.state.project.activeLevel.blocks.find(block => block.name === 'assets')!;
+	const focusTarget = block.gaps[pickerIndex].focusTarget!;
+	test.store.set('editorMode', 'edit');
+	editorState.claimGapFocus(test.store, block, focusTarget);
+	for (const key of [...Array<string>(fileIndex).fill('ArrowDown'), 'Enter']) {
+		test.events.dispatch('focusedGapKeyDown', {
+			codeBlock: block,
+			focusTarget,
+			key,
+			ctrlKey: false,
+			metaKey: false,
+			altKey: false,
+			shiftKey: false,
+			leaveFocus: vi.fn(),
+		});
+	}
 }
 
 function deferredFetch() {
@@ -87,20 +112,128 @@ it('shares one catalog and loads just the file selected by the URL', async () =>
 	await network.wait(CATALOG);
 	expect(network.fetch).toHaveBeenCalledOnce();
 	expect(resolveConfigValue(test.state, '', 'data.kick')).toBeUndefined();
-	network.pending.get(CATALOG)!.resolve(Response.json({ files: [{ path: 'kick.pcm' }] }));
+	network.pending.get(CATALOG)!.resolve(uriList(`${DIRECTORY}kick.pcm`, `${DIRECTORY}snare.pcm`));
 
 	const selectedUrl = `${DIRECTORY}kick.pcm`;
-	test.edit(`; @load data.kick ${selectedUrl} browse`, `; @load data.snare ${DIRECTORY} browse`);
+	const block = test.state.project.activeLevel.blocks.find(block => block.name === 'assets')!;
+	await vi.waitFor(() => expect(block.gaps[0].heightInRows).toBe(3));
+	chooseFile(test);
 	await network.wait(selectedUrl);
 	network.finish(selectedUrl, Uint8Array.of(7, 9));
 	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(7, 9)));
 	expect(network.fetch).toHaveBeenCalledTimes(2);
 	expect(resolveConfigValue(test.state, '', 'data.snare')).toBeUndefined();
+	expect(serializeToProject(test.state).notes.find(block => block.code[0] === 'note assets')?.code).toEqual([
+		'note assets',
+		`; @load data.kick ${selectedUrl} browse`,
+		`; @load data.snare ${DIRECTORY} browse`,
+		'noteEnd',
+	]);
+});
+
+it.each([
+	{ selectedUrl: `${DIRECTORY}drums/snare.pcm`, reference: 'drums/snare.pcm' },
+	{ selectedUrl: 'https://other.example/files/snare.pcm', reference: 'https://other.example/files/snare.pcm' },
+])('selects $selectedUrl from a URI list and preserves its authored URL form', async ({ selectedUrl, reference }) => {
+	const network = deferredFetch();
+	const folder = `${DIRECTORY}drums/`;
+	const index = `${folder}index.uri`;
+	const test = setup(note(`; @config load.baseUrl ${DIRECTORY}`, '; @load data.kick drums/ browse'));
+	await network.wait(index);
+	network.pending.get(index)!.resolve(uriList(`${folder}kick.pcm`, selectedUrl));
+	const block = test.state.project.activeLevel.blocks.find(block => block.name === 'assets')!;
+	await vi.waitFor(() => expect(block.gaps[0].heightInRows).toBe(3));
+
+	chooseFile(test, 1);
+	await network.wait(selectedUrl);
+	network.finish(selectedUrl, Uint8Array.of(8, 6));
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(8, 6)));
+	expect(serializeToProject(test.state).notes.find(block => block.code[0] === 'note assets')?.code).toContain(
+		`; @load data.kick ${reference} browse`
+	);
+});
+
+it.each([
+	{
+		name: 'a file beneath the configured base',
+		base: 'https://static.8f4e.com',
+		folder: 'https://static.8f4e.com/assets/vgz/',
+		selectedUrl: 'https://static.8f4e.com/assets/vgz/file.vgm?x=1#loop',
+		reference: 'assets/vgz/file.vgm?x=1#loop',
+	},
+	{
+		name: 'a same-origin file outside the configured directory',
+		base: 'https://static.8f4e.com/assets/vgz',
+		folder: 'https://static.8f4e.com/assets/vgz/',
+		selectedUrl: 'https://static.8f4e.com/assets/vgz-other/file.vgm?x=1#loop',
+		reference: 'https://static.8f4e.com/assets/vgz-other/file.vgm?x=1#loop',
+	},
+])('saves $name after picking from an absolute browse URL', async ({ base, folder, selectedUrl, reference }) => {
+	const network = deferredFetch();
+	const index = `${folder}index.uri`;
+	const test = setup(note(`; @config load.baseUrl ${base}`, `; @load data.kick ${folder} browse`));
+	await network.wait(index);
+	network.pending.get(index)!.resolve(uriList(selectedUrl));
+	const block = test.state.project.activeLevel.blocks.find(block => block.name === 'assets')!;
+	await vi.waitFor(() => expect(block.gaps[0].heightInRows).toBe(2));
+
+	chooseFile(test);
+	await network.wait(selectedUrl);
+	network.finish(selectedUrl, Uint8Array.of(9, 3));
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(9, 3)));
+	expect(serializeToProject(test.state).notes.find(block => block.code[0] === 'note assets')?.code).toContain(
+		`; @load data.kick ${reference} browse`
+	);
+});
+
+it('normalizes the current file once without repeated revisions, history or downloads', async () => {
+	const network = deferredFetch();
+	const selectedUrl = `${DIRECTORY}kick.pcm`;
+	const test = setup(note(`; @config load.baseUrl ${DIRECTORY}`, `; @load data.kick ${selectedUrl} browse`));
+	await Promise.all([network.wait(CATALOG), network.wait(selectedUrl)]);
+	network.pending.get(CATALOG)!.resolve(uriList(selectedUrl));
+	network.finish(selectedUrl, Uint8Array.of(7, 9));
+	const block = test.state.project.activeLevel.blocks.find(block => block.name === 'assets')!;
+	await vi.waitFor(() => {
+		expect(block.gaps[0].heightInRows).toBe(2);
+		expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(7, 9));
+	});
+
+	chooseFile(test);
+	const source = serializeToProject(test.state).notes.find(block => block.code[0] === 'note assets')!.code;
+	expect(source).toContain('; @load data.kick kick.pcm browse');
+	expect(test.state.projectChange).toMatchObject({ kind: 'edit', history: 'checkpoint' });
+	expect(network.fetch).toHaveBeenCalledTimes(2);
+	const revision = test.state.compilerInputRevision;
+	const historyChange = test.state.projectChange;
+
+	chooseFile(test);
+	expect(serializeToProject(test.state).notes.find(block => block.code[0] === 'note assets')!.code).toEqual(source);
+	expect(test.state.compilerInputRevision).toBe(revision);
+	expect(test.state.projectChange).toBe(historyChange);
+	expect(network.fetch).toHaveBeenCalledTimes(2);
+});
+
+it('uses cached bytes when a file is selected from a URI list', async () => {
+	const network = deferredFetch();
+	const selectedUrl = `${DIRECTORY}kick.pcm`;
+	const match = vi.fn().mockResolvedValue(new Response(Uint8Array.of(4, 2)));
+	vi.stubGlobal('caches', { open: vi.fn().mockResolvedValue({ match, put: vi.fn() }) });
+	const test = setup(note(`; @load data.kick ${DIRECTORY} browse`));
+	await network.wait(CATALOG);
+	network.pending.get(CATALOG)!.resolve(uriList(selectedUrl));
+	const block = test.state.project.activeLevel.blocks.find(block => block.name === 'assets')!;
+	await vi.waitFor(() => expect(block.gaps[0].heightInRows).toBe(2));
+
+	chooseFile(test);
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(4, 2)));
+	expect(match).toHaveBeenCalledWith(selectedUrl);
+	expect(network.fetch.mock.calls.map(([url]) => url)).toEqual([CATALOG]);
 });
 
 it('switches catalog requests when entering and leaving a project group', async () => {
 	const network = deferredFetch();
-	const nestedCatalog = 'https://example.com/nested/index.json';
+	const nestedCatalog = 'https://example.com/nested/index.uri';
 	const test = setup(
 		`${note(`; @load data.root ${DIRECTORY} browse`)}
 entry main
@@ -125,15 +258,15 @@ entryEnd`
 		expect(network.fetch.mock.calls.map(([url]) => url)).toEqual([CATALOG, nestedCatalog, CATALOG])
 	);
 	expect(nestedRequest.signal.aborted).toBe(true);
-	network.pending.get(CATALOG)!.resolve(Response.json({ files: [{ path: 'kick.pcm' }] }));
+	network.pending.get(CATALOG)!.resolve(uriList(`${DIRECTORY}kick.pcm`));
 	const block = test.state.project.activeLevel.blocks.find(block => block.name === 'assets')!;
 	await vi.waitFor(() => expect(block.gaps).toMatchObject([{ sourceLineIndex: 1, heightInRows: 2 }]));
 });
 
 it('requests only settled catalog URLs when a replacement changes the relative base', async () => {
 	const network = deferredFetch();
-	const previous = 'https://editor.example/editor/before/drums/index.json';
-	const replacement = 'https://editor.example/editor/after/drums/index.json';
+	const previous = 'https://editor.example/editor/before/drums/index.uri';
+	const replacement = 'https://editor.example/editor/after/drums/index.uri';
 	const project = (base: string) => note(`; @config load.baseUrl ${base}`, '; @load data.kick drums/ browse');
 	const test = setup(project('./before/'));
 	await network.wait(previous);
@@ -142,7 +275,7 @@ it('requests only settled catalog URLs when a replacement changes the relative b
 	await network.wait(replacement);
 	expect(network.pending.get(previous)?.signal.aborted).toBe(true);
 	expect(network.fetch.mock.calls.map(([url]) => url)).toEqual([previous, replacement]);
-	network.pending.get(replacement)!.resolve(Response.json({ files: [{ path: 'kick.pcm' }] }));
+	network.pending.get(replacement)!.resolve(uriList('https://editor.example/editor/after/drums/kick.pcm'));
 	const block = test.state.project.activeLevel.blocks.find(block => block.name === 'assets')!;
 	await vi.waitFor(() => expect(block.gaps).toMatchObject([{ sourceLineIndex: 2, heightInRows: 2 }]));
 });
@@ -153,7 +286,7 @@ it('opens a catalog only when the browse flag is present', async () => {
 	await network.wait(DIRECTORY);
 	await network.wait(CATALOG);
 	network.finish(DIRECTORY, Uint8Array.of(42));
-	network.pending.get(CATALOG)!.resolve(Response.json({ files: [] }));
+	network.pending.get(CATALOG)!.resolve(uriList());
 	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.root')).toEqual(Uint8Array.of(42)));
 	expect(resolveConfigValue(test.state, '', 'data.picker')).toBeUndefined();
 });
@@ -162,7 +295,7 @@ it('loads a saved file and reads the catalog in its own folder', async () => {
 	const network = deferredFetch();
 	const folder = `${DIRECTORY}drums/`;
 	const file = `${folder}kick.pcm`;
-	const index = `${folder}index.json`;
+	const index = `${folder}index.uri`;
 	const test = setup(
 		note(
 			`; @config load.baseUrl ${DIRECTORY}`,

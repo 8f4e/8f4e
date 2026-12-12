@@ -107,8 +107,8 @@ entryEnd`);
 test('scrolls the directory picker at the block edge and saves the selected file URL', async () => {
 	const directory = 'https://example.com/samples/';
 	const directUrl = 'https://example.com/direct.pcm';
-	const files = Array.from({ length: 10 }, (_, index) => ({ path: `sample-${index}.pcm` }));
-	const selectedUrl = `${directory}${files.at(-1)!.path}`;
+	const files = Array.from({ length: 10 }, (_, index) => `${directory}sample-${index}.pcm`);
+	const selectedUrl = files.at(-1)!;
 	const project = parseProjectSource(`8f4e/v1
 note config
 ; @pos 4 2
@@ -126,7 +126,7 @@ entryEnd`);
 	vi.stubGlobal(
 		'fetch',
 		vi.fn(async (url: string) => {
-			if (url === `${directory}index.json`) return Response.json({ files });
+			if (url === `${directory}index.uri`) return new Response(files.join('\n'));
 			if (url === directUrl) return new Response(Uint8Array.of(1));
 			if (url === selectedUrl) return new Response(Uint8Array.of(2, 255));
 			return new Response(null, { status: 404 });
