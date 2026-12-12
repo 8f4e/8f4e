@@ -38,7 +38,7 @@
     "@8f4e/compiler": "*",
     "@8f4e/editor-plugin-config-directive": "*",
     "@8f4e/editor-state-testing": "*",
-    "@types/node": "24.13.2",
+    "@types/node": "24.19.4",
     "vitest": "4.1.12"
   },
   "nx": {
