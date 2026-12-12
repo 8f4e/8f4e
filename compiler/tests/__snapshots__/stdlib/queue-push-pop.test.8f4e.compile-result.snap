@@ -494,19 +494,15 @@
         {
           "arguments": [
             {
-              "referenceKind": "plain",
+              "dereferenceDepth": 1,
+              "referenceKind": "memory-pointer",
               "scope": "local",
+              "targetMemoryId": "pointer",
               "type": "identifier",
-              "value": "int",
-            },
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "byteLength",
+              "value": "*pointer",
             },
           ],
-          "instruction": "local",
+          "instruction": "push",
         },
         {
           "arguments": [
@@ -514,10 +510,14 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "itemCount",
+              "value": "buffer",
             },
           ],
           "instruction": "push",
+        },
+        {
+          "arguments": [],
+          "instruction": "sub",
         },
         {
           "arguments": [
@@ -534,7 +534,21 @@
         },
         {
           "arguments": [],
-          "instruction": "mul",
+          "instruction": "div",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 1,
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [],
+          "instruction": "add",
         },
         {
           "arguments": [
@@ -542,10 +556,18 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "byteLength",
+              "value": "itemCount",
             },
           ],
-          "instruction": "localSet",
+          "instruction": "push",
+        },
+        {
+          "arguments": [],
+          "instruction": "greaterOrEqual",
+        },
+        {
+          "arguments": [],
+          "instruction": "if",
         },
         {
           "arguments": [
@@ -557,6 +579,21 @@
             },
           ],
           "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "pointer",
+            },
+          ],
+          "instruction": "store",
+        },
+        {
+          "arguments": [],
+          "instruction": "else",
         },
         {
           "arguments": [
@@ -594,82 +631,14 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "buffer",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [],
-          "instruction": "sub",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "byteLength",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [],
-          "instruction": "ensureNonZero",
-        },
-        {
-          "arguments": [],
-          "instruction": "remainder",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "byteLength",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [],
-          "instruction": "add",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "byteLength",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [],
-          "instruction": "ensureNonZero",
-        },
-        {
-          "arguments": [],
-          "instruction": "remainder",
-        },
-        {
-          "arguments": [],
-          "instruction": "add",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
               "value": "pointer",
             },
           ],
           "instruction": "store",
+        },
+        {
+          "arguments": [],
+          "instruction": "ifEnd",
         },
         {
           "arguments": [],
@@ -751,19 +720,15 @@
         {
           "arguments": [
             {
-              "referenceKind": "plain",
+              "dereferenceDepth": 1,
+              "referenceKind": "memory-pointer",
               "scope": "local",
+              "targetMemoryId": "pointer",
               "type": "identifier",
-              "value": "int",
-            },
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "byteLength",
+              "value": "*pointer",
             },
           ],
-          "instruction": "local",
+          "instruction": "push",
         },
         {
           "arguments": [
@@ -771,10 +736,14 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "itemCount",
+              "value": "buffer",
             },
           ],
           "instruction": "push",
+        },
+        {
+          "arguments": [],
+          "instruction": "sub",
         },
         {
           "arguments": [
@@ -791,7 +760,21 @@
         },
         {
           "arguments": [],
-          "instruction": "mul",
+          "instruction": "div",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 1,
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [],
+          "instruction": "add",
         },
         {
           "arguments": [
@@ -799,10 +782,18 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "byteLength",
+              "value": "itemCount",
             },
           ],
-          "instruction": "localSet",
+          "instruction": "push",
+        },
+        {
+          "arguments": [],
+          "instruction": "greaterOrEqual",
+        },
+        {
+          "arguments": [],
+          "instruction": "if",
         },
         {
           "arguments": [
@@ -814,6 +805,21 @@
             },
           ],
           "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "pointer",
+            },
+          ],
+          "instruction": "store",
+        },
+        {
+          "arguments": [],
+          "instruction": "else",
         },
         {
           "arguments": [
@@ -851,82 +857,14 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "buffer",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [],
-          "instruction": "sub",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "byteLength",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [],
-          "instruction": "ensureNonZero",
-        },
-        {
-          "arguments": [],
-          "instruction": "remainder",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "byteLength",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [],
-          "instruction": "add",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "byteLength",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [],
-          "instruction": "ensureNonZero",
-        },
-        {
-          "arguments": [],
-          "instruction": "remainder",
-        },
-        {
-          "arguments": [],
-          "instruction": "add",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
               "value": "pointer",
             },
           ],
           "instruction": "store",
+        },
+        {
+          "arguments": [],
+          "instruction": "ifEnd",
         },
         {
           "arguments": [],
@@ -1026,6 +964,330 @@
     },
   },
   "moduleAst": {
+    "largeQueueAssertions": {
+      "id": "largeQueueAssertions",
+      "lines": [
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "largeQueueAssertions",
+            },
+          ],
+          "instruction": "module",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "guardBefore",
+            },
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 0,
+            },
+          ],
+          "instruction": "int",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "buffer",
+            },
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 4,
+            },
+          ],
+          "instruction": "int[]",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "readPointer",
+            },
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "buffer",
+              "type": "identifier",
+              "value": "&buffer",
+            },
+          ],
+          "instruction": "int*",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "writePointer",
+            },
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "buffer",
+              "type": "identifier",
+              "value": "&buffer",
+            },
+          ],
+          "instruction": "int*",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "queuePush",
+            },
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "writePointer",
+              "type": "identifier",
+              "value": "&writePointer",
+            },
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "buffer",
+              "type": "identifier",
+              "value": "&buffer",
+            },
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 536870911,
+            },
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 11,
+            },
+          ],
+          "instruction": "call",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "queuePush",
+            },
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "writePointer",
+              "type": "identifier",
+              "value": "&writePointer",
+            },
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "buffer",
+              "type": "identifier",
+              "value": "&buffer",
+            },
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 536870911,
+            },
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 22,
+            },
+          ],
+          "instruction": "call",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "guardBefore",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 0,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "writePointer",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "left": {
+                "referenceKind": "memory-reference",
+                "scope": "local",
+                "targetMemoryId": "buffer",
+                "type": "identifier",
+                "value": "&buffer",
+              },
+              "operator": "+",
+              "right": {
+                "isInteger": true,
+                "type": "literal",
+                "value": 8,
+              },
+              "type": "compile_time_expression",
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "queuePop",
+            },
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "readPointer",
+              "type": "identifier",
+              "value": "&readPointer",
+            },
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "buffer",
+              "type": "identifier",
+              "value": "&buffer",
+            },
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 536870911,
+            },
+          ],
+          "instruction": "call",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 11,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "queuePop",
+            },
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "readPointer",
+              "type": "identifier",
+              "value": "&readPointer",
+            },
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "buffer",
+              "type": "identifier",
+              "value": "&buffer",
+            },
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 536870911,
+            },
+          ],
+          "instruction": "call",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 22,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "readPointer",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "left": {
+                "referenceKind": "memory-reference",
+                "scope": "local",
+                "targetMemoryId": "buffer",
+                "type": "identifier",
+                "value": "&buffer",
+              },
+              "operator": "+",
+              "right": {
+                "isInteger": true,
+                "type": "literal",
+                "value": 8,
+              },
+              "type": "compile_time_expression",
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [],
+          "instruction": "moduleEnd",
+        },
+      ],
+      "type": "module",
+    },
     "queueAssertions": {
       "id": "queueAssertions",
       "lines": [
@@ -2301,12 +2563,75 @@
     },
   },
   "moduleMemory": {
+    "largeQueueAssertions": {
+      "memory": {
+        "buffer": {
+          "allocationUnitAddress": 2,
+          "allocationUnitCount": 4,
+          "byteAddress": 8,
+          "default": {},
+          "elementWordSize": 4,
+          "id": 1,
+          "isInteger": true,
+          "isUnsigned": false,
+          "numberOfElements": 4,
+          "pointerDepth": 0,
+          "type": "int",
+        },
+        "guardBefore": {
+          "allocationUnitAddress": 1,
+          "allocationUnitCount": 1,
+          "byteAddress": 4,
+          "default": 0,
+          "elementWordSize": 4,
+          "hasExplicitDefault": true,
+          "id": 0,
+          "isInteger": true,
+          "isUnsigned": false,
+          "numberOfElements": 1,
+          "pointerDepth": 0,
+          "type": "int",
+        },
+        "readPointer": {
+          "allocationUnitAddress": 6,
+          "allocationUnitCount": 1,
+          "byteAddress": 24,
+          "default": 8,
+          "elementWordSize": 4,
+          "hasExplicitDefault": true,
+          "id": 2,
+          "isInteger": true,
+          "isUnsigned": false,
+          "numberOfElements": 1,
+          "pointeeBaseType": "int",
+          "pointeeElementCount": 4,
+          "pointerDepth": 1,
+          "type": "int*",
+        },
+        "writePointer": {
+          "allocationUnitAddress": 7,
+          "allocationUnitCount": 1,
+          "byteAddress": 28,
+          "default": 8,
+          "elementWordSize": 4,
+          "hasExplicitDefault": true,
+          "id": 3,
+          "isInteger": true,
+          "isUnsigned": false,
+          "numberOfElements": 1,
+          "pointeeBaseType": "int",
+          "pointeeElementCount": 4,
+          "pointerDepth": 1,
+          "type": "int*",
+        },
+      },
+    },
     "queueAssertions": {
       "memory": {
         "buffer": {
-          "allocationUnitAddress": 77,
+          "allocationUnitAddress": 84,
           "allocationUnitCount": 3,
-          "byteAddress": 308,
+          "byteAddress": 336,
           "default": {},
           "elementWordSize": 4,
           "id": 2,
@@ -2317,9 +2642,9 @@
           "type": "int",
         },
         "guardAfter": {
-          "allocationUnitAddress": 80,
+          "allocationUnitAddress": 87,
           "allocationUnitCount": 1,
-          "byteAddress": 320,
+          "byteAddress": 348,
           "default": 1985229328,
           "elementWordSize": 4,
           "hasExplicitDefault": true,
@@ -2331,9 +2656,9 @@
           "type": "int",
         },
         "guardBefore": {
-          "allocationUnitAddress": 76,
+          "allocationUnitAddress": 83,
           "allocationUnitCount": 1,
-          "byteAddress": 304,
+          "byteAddress": 332,
           "default": 305419896,
           "elementWordSize": 4,
           "hasExplicitDefault": true,
@@ -2345,9 +2670,9 @@
           "type": "int",
         },
         "padding": {
-          "allocationUnitAddress": 1,
+          "allocationUnitAddress": 8,
           "allocationUnitCount": 75,
-          "byteAddress": 4,
+          "byteAddress": 32,
           "default": {},
           "elementWordSize": 1,
           "id": 0,
@@ -2358,10 +2683,10 @@
           "type": "int8u",
         },
         "readPointer": {
-          "allocationUnitAddress": 81,
+          "allocationUnitAddress": 88,
           "allocationUnitCount": 1,
-          "byteAddress": 324,
-          "default": 308,
+          "byteAddress": 352,
+          "default": 336,
           "elementWordSize": 4,
           "hasExplicitDefault": true,
           "id": 4,
@@ -2374,10 +2699,10 @@
           "type": "int*",
         },
         "writePointer": {
-          "allocationUnitAddress": 82,
+          "allocationUnitAddress": 89,
           "allocationUnitCount": 1,
-          "byteAddress": 328,
-          "default": 308,
+          "byteAddress": 356,
+          "default": 336,
           "elementWordSize": 4,
           "hasExplicitDefault": true,
           "id": 5,
@@ -2394,9 +2719,9 @@
     "singleSlotQueueAssertions": {
       "memory": {
         "buffer": {
-          "allocationUnitAddress": 83,
+          "allocationUnitAddress": 90,
           "allocationUnitCount": 1,
-          "byteAddress": 332,
+          "byteAddress": 360,
           "default": {},
           "elementWordSize": 4,
           "id": 0,
@@ -2407,10 +2732,10 @@
           "type": "int",
         },
         "readPointer": {
-          "allocationUnitAddress": 84,
+          "allocationUnitAddress": 91,
           "allocationUnitCount": 1,
-          "byteAddress": 336,
-          "default": 332,
+          "byteAddress": 364,
+          "default": 360,
           "elementWordSize": 4,
           "hasExplicitDefault": true,
           "id": 1,
@@ -2423,10 +2748,10 @@
           "type": "int*",
         },
         "writePointer": {
-          "allocationUnitAddress": 85,
+          "allocationUnitAddress": 92,
           "allocationUnitCount": 1,
-          "byteAddress": 340,
-          "default": 332,
+          "byteAddress": 368,
+          "default": 360,
           "elementWordSize": 4,
           "hasExplicitDefault": true,
           "id": 2,
@@ -2449,10 +2774,11 @@
       "queuePush__int_p_p__int_p__int__int",
     ],
     "compiledModules": [
+      "largeQueueAssertions",
       "queueAssertions",
       "singleSlotQueueAssertions",
     ],
-    "requiredMemoryBytes": 344,
+    "requiredMemoryBytes": 372,
     "wasmExports": [
       "initDefaults",
       "main",

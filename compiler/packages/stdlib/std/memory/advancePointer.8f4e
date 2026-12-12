@@ -11,29 +11,24 @@ param int* buffer
 ; @param itemCount Positive buffer length in elements.
 param int itemCount
 
-local int byteLength
-
-push itemCount
-push sizeof(*buffer)
-mul
-localSet byteLength
-
+push *pointer
 push buffer
+sub
+push sizeof(*buffer)
+div
+push 1
+add
+push itemCount
+greaterOrEqual
+if
+push buffer
+store pointer
+else
 push *pointer
 push sizeof(*buffer)
 add
-push buffer
-sub
-push byteLength
-ensureNonZero
-remainder
-push byteLength
-add
-push byteLength
-ensureNonZero
-remainder
-add
 store pointer
+ifEnd
 
 functionEnd
 
@@ -50,28 +45,23 @@ param float* buffer
 ; @param itemCount Positive buffer length in elements.
 param int itemCount
 
-local int byteLength
-
-push itemCount
-push sizeof(*buffer)
-mul
-localSet byteLength
-
+push *pointer
 push buffer
+sub
+push sizeof(*buffer)
+div
+push 1
+add
+push itemCount
+greaterOrEqual
+if
+push buffer
+store pointer
+else
 push *pointer
 push sizeof(*buffer)
 add
-push buffer
-sub
-push byteLength
-ensureNonZero
-remainder
-push byteLength
-add
-push byteLength
-ensureNonZero
-remainder
-add
 store pointer
+ifEnd
 
 functionEnd
