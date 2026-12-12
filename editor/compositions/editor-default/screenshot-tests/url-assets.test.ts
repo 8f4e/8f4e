@@ -108,6 +108,7 @@ test('scrolls the directory picker at the block edge and saves the selected file
 	const directory = 'https://example.com/samples/';
 	const directUrl = 'https://example.com/direct.pcm';
 	const files = Array.from({ length: 10 }, (_, index) => `${directory}sample-${index}.pcm`);
+	const firstStepUrl = files[5];
 	const selectedUrl = files.at(-1)!;
 	const project = parseProjectSource(`8f4e/v1
 note config
@@ -128,6 +129,7 @@ entryEnd`);
 		vi.fn(async (url: string) => {
 			if (url === `${directory}index.uri`) return new Response(files.join('\n'));
 			if (url === directUrl) return new Response(Uint8Array.of(1));
+			if (url === firstStepUrl) return new Response(Uint8Array.of(2));
 			if (url === selectedUrl) return new Response(Uint8Array.of(2, 255));
 			return new Response(null, { status: 404 });
 		})
@@ -157,13 +159,24 @@ entryEnd`);
 		state.viewport.x = block.x - 4 * vGrid;
 		state.viewport.y = block.y - 2 * hGrid;
 		const [gap] = block.gaps;
-		const blockRight = block.x - state.viewport.x + block.width;
-		const bottomRow = block.y - state.viewport.y + (gap.startGridRow + gap.heightInRows - 0.5) * hGrid;
+		const blockRight = () => block.x - state.viewport.x + block.width;
+		const top = block.y - state.viewport.y + gap.startGridRow * hGrid;
+		const bottom = top + gap.heightInRows * hGrid;
+		const upButtonY = top + 1.5 * hGrid;
+		const downButtonY = bottom - 0.5 * hGrid;
+		const clickScrollbar = (y: number) => userEvent.click(canvas, { position: { x: blockRight() - vGrid, y } });
+		const clickBottomFile = () =>
+			userEvent.click(canvas, { position: { x: blockRight() - 3 * vGrid, y: downButtonY } });
 
-		await userEvent.click(canvas, { position: { x: blockRight - vGrid, y: bottomRow } });
+		await clickScrollbar(downButtonY);
 		expect(block.focus).toMatchObject({ kind: 'gap', focusTarget: gap.focusTarget });
+		await clickScrollbar(downButtonY);
+		await clickScrollbar(upButtonY);
+		await clickBottomFile();
+		await expect.poll(() => resolveConfigValue(state, '', 'bin.sample')).toEqual(Uint8Array.of(2));
 
-		await userEvent.click(canvas, { position: { x: blockRight - 3 * vGrid, y: bottomRow } });
+		await clickScrollbar(bottom - hGrid - 1);
+		await clickBottomFile();
 		await expect.poll(() => resolveConfigValue(state, '', 'bin.sample')).toEqual(Uint8Array.of(2, 255));
 		expect(serializeToProject(state).notes.find(note => note.code[0] === 'note config')?.code).toContain(
 			`; @load bin.sample ${selectedUrl} browse`

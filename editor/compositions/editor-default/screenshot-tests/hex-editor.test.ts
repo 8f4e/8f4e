@@ -77,14 +77,18 @@ test('edits embedded bytes and scrolls the hex editor at the edge of a wider blo
 
 		const { viewport } = state;
 		const [gap] = block.gaps;
+		const scrollbarX = block.x - viewport.x + block.width - viewport.vGrid;
+		const bottom = block.y - viewport.y + (gap.startGridRow + gap.heightInRows) * viewport.hGrid;
 		await userEvent.click(canvas, {
-			position: {
-				x: block.x - viewport.x + block.width - viewport.vGrid,
-				y: block.y - viewport.y + (gap.startGridRow + gap.heightInRows - 0.5) * viewport.hGrid,
-			},
+			position: { x: scrollbarX, y: bottom - viewport.hGrid / 2 },
 		});
 		await userEvent.keyboard('42');
-		expect(bytes().charCodeAt(30)).toBe(0x42);
+		expect(bytes().charCodeAt(6)).toBe(0x42);
+		await userEvent.click(canvas, {
+			position: { x: scrollbarX, y: bottom - viewport.hGrid - 1 },
+		});
+		await userEvent.keyboard('43');
+		expect(bytes().charCodeAt(31)).toBe(0x43);
 		await userEvent.keyboard('{Escape}');
 		expect(block.focus.kind).toBe('source');
 	} finally {

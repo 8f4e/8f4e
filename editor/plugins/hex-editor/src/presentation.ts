@@ -11,14 +11,22 @@ export const byteGlyphs = Array.from({ length: 256 }, (_, byte) => ({
 }));
 
 function prepareScrollbar(editor: HexEditorState, rowHeight: number) {
-	const trackHeight = editor.rows * rowHeight;
+	const trackHeight = (editor.rows - 2) * rowHeight;
 	const max = maxFirstRow(editor);
-	const height =
+	const thumbHeight =
 		max === 0
 			? trackHeight
 			: Math.min(trackHeight - 1, Math.max(rowHeight, Math.round((trackHeight * editor.rows) / totalRows(editor))));
-	const top = max === 0 ? 0 : Math.round(((trackHeight - height) * editor.firstRow) / max);
-	return { trackHeight, top, height };
+	const travel = trackHeight - thumbHeight;
+	return {
+		trackHeight,
+		thumbTop: rowHeight + (max === 0 ? 0 : Math.round((travel * editor.firstRow) / max)),
+		thumbHeight,
+		travel,
+		bottomButtonY: rowHeight + trackHeight,
+		canScrollUp: editor.firstRow > 0,
+		canScrollDown: editor.firstRow < max,
+	};
 }
 
 /** Prepare visible offsets and pixel positions independently of the current byte values. */
@@ -42,6 +50,7 @@ export function prepareHexPresentation(editor: HexEditorState, { vGrid, hGrid }:
 		columns,
 		rows,
 		width,
+		height: editor.rows * hGrid,
 		cellWidth: vGrid,
 		hexWidth: vGrid * 2,
 		rowHeight: hGrid,

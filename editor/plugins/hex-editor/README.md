@@ -19,8 +19,8 @@ and scrolling. Use `@hex target [width [height]]` to set the number of bytes per
 and defaults to 4. Height accepts 4 to 64 rows and defaults to 8. With nonempty data, the widget places hexadecimal
 offsets, hex bytes, and an ASCII preview at the left. Non-printable bytes appear as dots. The scrollbar sits at the
 right edge of the code block and is highlighted while the widget is focused. In either mode, click a cell or navigate
-into the gap to focus it. Arrow keys move the selection. Page Up and Page Down move by a page. Click or drag the
-scrollbar to reach additional rows. Escape leaves the widget.
+into the gap to focus it. Arrow keys move the selection. Page Up and Page Down move by a page. Click a scrollbar
+arrow to move one row, or click the track or drag the thumb to scroll farther. Escape leaves the widget.
 
 In edit mode, type two hexadecimal digits to overwrite the selected byte of a writable value and advance. Moving the
 selection or leaving the widget cancels an incomplete byte. A memory edit changes the running program's memory.
