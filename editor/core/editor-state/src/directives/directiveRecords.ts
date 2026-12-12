@@ -1,5 +1,5 @@
 import type { ParsedDirectiveRecord, RuntimeDirectiveLinePresentation } from '@8f4e/editor-state-types';
-import { parseFunctionDocumentationTagLine } from '@8f4e/tokenizer';
+import { parseCommentContinuationLine, parseFunctionDocumentationTagLine } from '@8f4e/tokenizer';
 import { parseDirectiveLineRecord } from './parseDirectiveLineRecord';
 
 const LONG_ARGUMENT_REFERENCE_PATTERN = /^\[long:\d+\]$/;
@@ -12,18 +12,18 @@ export function parseDirectiveContinuationArgs(
 	line: string,
 	visitArgument?: (argument: string, column: number) => void
 ): string[] | undefined {
-	const continuationMatch = line.match(/^\s*;\s*-(?:\s+(.*))?$/);
-	if (!continuationMatch) {
+	const continuation = parseCommentContinuationLine(line);
+	if (continuation === undefined) {
 		return undefined;
 	}
-
-	const argsSegment = continuationMatch[1] ?? '';
-	if (!visitArgument) {
-		const trimmed = argsSegment.trim();
-		return trimmed ? trimmed.split(/\s+/) : [];
+	if (!continuation.text) {
+		return [];
 	}
-	return Array.from(argsSegment.matchAll(/\S+/g), ({ 0: argument, index }) => {
-		visitArgument(argument, line.length - argsSegment.length + index);
+	if (!visitArgument) {
+		return continuation.text.split(/\s+/);
+	}
+	return Array.from(continuation.text.matchAll(/\S+/g), ({ 0: argument, index }) => {
+		visitArgument(argument, continuation.column + index);
 		return argument;
 	});
 }
