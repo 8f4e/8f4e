@@ -526,5 +526,21 @@
 				}
 			}
 		}
+	},
+	{
+		"commit": "0d767814a243d516aa9fd8c25a96a4f9920db218",
+		"recordedAt": "2026-12-12T15:13:08.071Z",
+		"coverage": {
+			"documented": 0,
+			"total": 1,
+			"percentage": 0,
+			"byKind": {
+				"variable": {
+					"documented": 0,
+					"total": 1,
+					"percentage": 0
+				}
+			}
+		}
 	}
 ]
