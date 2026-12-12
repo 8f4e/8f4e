@@ -1,16 +1,5 @@
 8f4e/v1
 
-entry main
-module buffer
-; @pos 0 -27
-use env
-fn& void processSample sample
-loop AUDIO_BUFFER_SIZE
-call processSample
-loopEnd
-moduleEnd
-entryEnd
-
 constants env
 ; @pos 0 0
 ; Auto-generated environment constants
@@ -20,7 +9,7 @@ const SAMPLE_RATE 48000
 const AUDIO_BUFFER_SIZE 128
 
 ; Config byte sizes
-const VGM_SIZE 136251
+const VGM_SIZE 174158
 
 constantsEnd
 
@@ -61,6 +50,16 @@ note music
 ; FM synthesis is approximate; this is a playable demonstration.
 noteEnd
 
+entry main
+module buffer
+; @pos 18 21
+use env
+fn& void processSample sample
+loop AUDIO_BUFFER_SIZE
+call processSample
+loopEnd
+moduleEnd
+entryEnd
 entry sample
 module vgmData
 ; @pos 78 12
@@ -69,7 +68,7 @@ use env
 int8u[] bytes VGM_SIZE
 
 ; @config load.baseUrl https://static.8f4e.com
-; @load bin.vgm assets/vgz/love-dream.vgm
+; @load bin.vgm assets/vgm/love-dream.vgm browse
 ; @size bin.vgm VGM_SIZE
 ; @bind bin.vgm &bytes
 ; @hex bin.vgm 8 8
