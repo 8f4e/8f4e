@@ -12,19 +12,18 @@ export function parseDirectiveContinuationArgs(
 	line: string,
 	visitArgument?: (argument: string, column: number) => void
 ): string[] | undefined {
-	const payload = parseCommentContinuationLine(line);
-	if (payload === undefined) {
+	const continuation = parseCommentContinuationLine(line);
+	if (continuation === undefined) {
 		return undefined;
 	}
-	if (!payload) {
+	if (!continuation.text) {
 		return [];
 	}
 	if (!visitArgument) {
-		return payload.split(/\s+/);
+		return continuation.text.split(/\s+/);
 	}
-	const payloadStart = line.indexOf(payload, line.indexOf('-') + 1);
-	return Array.from(payload.matchAll(/\S+/g), ({ 0: argument, index }) => {
-		visitArgument(argument, payloadStart + index);
+	return Array.from(continuation.text.matchAll(/\S+/g), ({ 0: argument, index }) => {
+		visitArgument(argument, continuation.column + index);
 		return argument;
 	});
 }
