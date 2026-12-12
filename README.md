@@ -323,6 +323,12 @@ Thanks to everyone who has contributed to 8f4e.
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3ATanmayNileshShinde">🔀 1</a></sub>
 </td>
 <td align="center" valign="top" width="25%">
+<a href="https://github.com/umar-farouq360"><img src="https://github.com/umar-farouq360.png?size=96" width="72" alt="@umar-farouq360"><br><sub><b>Umar Farouq Ibrahim</b></sub></a><br>
+<sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Aumar-farouq360">🔀 1</a></sub>
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="25%">
 <a href="https://github.com/yazouv"><img src="https://github.com/yazouv.png?size=96" width="72" alt="@yazouv"><br><sub><b>Yazouv</b></sub></a><br>
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Ayazouv">🔀 1</a></sub>
 </td>
