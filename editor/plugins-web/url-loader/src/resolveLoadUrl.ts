@@ -41,7 +41,7 @@ export function resolveLoadSource(args: readonly string[], baseUrl?: string): Lo
 	return { directoryUrl: directory.href, url };
 }
 
-/** Preserve the authored URL form when it still resolves to the chosen file. */
+/** Prefer a configured-base-relative URL, then preserve the authored form when it resolves to the chosen file. */
 export function resolvePickedLoadReference(
 	rawUrl: string,
 	{ directoryUrl }: { directoryUrl: string },
@@ -50,6 +50,15 @@ export function resolvePickedLoadReference(
 ): string | undefined {
 	const url = resolveDirectoryFileUrl(directoryUrl, path);
 	if (url === undefined) return undefined;
+
+	if (baseUrl !== undefined) {
+		const base = resolveLoadUrl('./', baseUrl);
+		if (base !== undefined && url.startsWith(base)) {
+			const relative = url.slice(base.length);
+			const candidate = relative.startsWith('/') || URL.canParse(relative) ? `./${relative}` : relative;
+			if (resolveLoadUrl(candidate, baseUrl) === url) return candidate;
+		}
+	}
 
 	if (!url.startsWith(directoryUrl)) return url;
 	const reference = rawUrl.split(/[?#]/, 1)[0];

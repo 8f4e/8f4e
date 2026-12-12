@@ -153,6 +153,39 @@ it.each([
 	);
 });
 
+it.each([
+	{
+		name: 'a file beneath the configured base',
+		base: 'https://static.8f4e.com',
+		folder: 'https://static.8f4e.com/assets/vgz/',
+		selectedUrl: 'https://static.8f4e.com/assets/vgz/file.vgm?x=1#loop',
+		reference: 'assets/vgz/file.vgm?x=1#loop',
+	},
+	{
+		name: 'a same-origin file outside the configured directory',
+		base: 'https://static.8f4e.com/assets/vgz',
+		folder: 'https://static.8f4e.com/assets/vgz/',
+		selectedUrl: 'https://static.8f4e.com/assets/vgz-other/file.vgm?x=1#loop',
+		reference: 'https://static.8f4e.com/assets/vgz-other/file.vgm?x=1#loop',
+	},
+])('saves $name after picking from an absolute browse URL', async ({ base, folder, selectedUrl, reference }) => {
+	const network = deferredFetch();
+	const index = `${folder}index.uri`;
+	const test = setup(note(`; @config load.baseUrl ${base}`, `; @load data.kick ${folder} browse`));
+	await network.wait(index);
+	network.pending.get(index)!.resolve(uriList(selectedUrl));
+	const block = test.state.project.activeLevel.blocks.find(block => block.name === 'assets')!;
+	await vi.waitFor(() => expect(block.gaps[0].heightInRows).toBe(2));
+
+	chooseFile(test);
+	await network.wait(selectedUrl);
+	network.finish(selectedUrl, Uint8Array.of(9, 3));
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(9, 3)));
+	expect(serializeToProject(test.state).notes.find(block => block.code[0] === 'note assets')?.code).toContain(
+		`; @load data.kick ${reference} browse`
+	);
+});
+
 it('uses cached bytes when a file is selected from a URI list', async () => {
 	const network = deferredFetch();
 	const selectedUrl = `${DIRECTORY}kick.pcm`;
