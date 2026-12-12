@@ -118,8 +118,8 @@ export const urlLoaderPlugin: EditorPlugin = {
 			const entries: DirectoryLoadPickerEntry[] = [];
 			const baseUrl = baseUrls.get(getDirectiveGroupPath(block));
 			for (const directive of matchRuntimeDirectives(block.parsedDirectives, [{ name: 'load' }])) {
-				const { directoryUrl, selectedPath } = resolveLoadSource(directive.args, baseUrl);
-				if (directoryUrl !== undefined) entries.push({ directive, directoryUrl, selectedPath });
+				const { directoryUrl, url: selectedUrl } = resolveLoadSource(directive.args, baseUrl);
+				if (directoryUrl !== undefined) entries.push({ directive, directoryUrl, selectedUrl });
 			}
 			return entries;
 		}

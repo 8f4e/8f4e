@@ -16,22 +16,24 @@ lists its containing directory. A directory URL ending in `/` starts the picker 
 ; @load bin.kick https://example.com/samples/ browse
 ```
 
-The picker reads `index.json` from the directory. Publish a `files` array with paths relative to that
-directory. Labels are optional and used for display. If the index returns HTTP 404 or 410, the picker
-shows an empty list. The picker spans the code area, with a scrollbar at the right edge of the block
-when the list overflows.
+The picker reads `index.uri` from the directory as a
+[`text/uri-list`](https://www.iana.org/assignments/media-types/text/uri-list): one absolute file URL per line.
+Serve it with `Content-Type: text/uri-list`. The picker accepts HTTP and HTTPS files, including files in other
+directories or origins, and displays their decoded filenames. Blank lines and lines beginning with `#` are
+ignored. Publish CRLF line endings; the reader also accepts LF and CR.
 
-```json
-{
-  "files": [
-    { "path": "drums/kick.pcm", "label": "Kick" },
-    { "path": "drums/snare.pcm" }
-  ]
-}
+```text
+# Drum samples
+https://example.com/samples/drums/kick.pcm
+https://example.com/samples/drums/snare.pcm
 ```
 
+If the index returns HTTP 404 or 410, the picker shows an empty list. The picker spans the code area,
+with a scrollbar at the right edge of the block when the list overflows.
+
 In edit mode, selecting a file replaces the URL in project source and keeps `browse`. The loader
-downloads the selected file and uses the `index.json` of its containing directory. The file loads
+preserves a relative reference when it still resolves to the selected URL. It downloads the selected file
+and uses the `index.uri` of its containing directory. The file loads
 even if its directory listing is unavailable.
 
 ```txt

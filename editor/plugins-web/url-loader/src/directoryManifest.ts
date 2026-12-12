@@ -1,7 +1,13 @@
-export type DirectoryManifestFile = { path: string; label?: string };
-
 function resolveDirectoryFile(directory: URL, path: string): URL | undefined {
-	if (!directory.pathname.endsWith('/') || !path || path.startsWith('/') || /[\\?#]/.test(path) || URL.canParse(path)) {
+	if (URL.canParse(path)) {
+		const file = new URL(path);
+		if ((file.protocol !== 'http:' && file.protocol !== 'https:') || file.pathname.endsWith('/')) return undefined;
+		for (const part of ['pathname', 'search', 'hash'] as const) {
+			file[part] = file[part].replace(/[[\]]/g, encodeURIComponent);
+		}
+		return file;
+	}
+	if (!directory.pathname.endsWith('/') || !path || path.startsWith('/') || /[\\?#]/.test(path)) {
 		return undefined;
 	}
 
@@ -13,7 +19,7 @@ function resolveDirectoryFile(directory: URL, path: string): URL | undefined {
 	return file;
 }
 
-/** Resolve a selected relative file path inside its directory. */
+/** Resolve an HTTP(S) file URL or a relative file path inside its directory. */
 export function resolveDirectoryFileUrl(directoryUrl: string, path: string): string | undefined {
 	try {
 		return resolveDirectoryFile(new URL(directoryUrl), path)?.href;
@@ -22,36 +28,23 @@ export function resolveDirectoryFileUrl(directoryUrl: string, path: string): str
 	}
 }
 
-/** Download and validate the directory's manifest. Returned paths can be saved as directive arguments. */
-export async function fetchDirectoryManifest(
-	directoryUrl: string,
-	signal?: AbortSignal
-): Promise<DirectoryManifestFile[]> {
+/** Read index.uri as text/uri-list: one absolute HTTP(S) file URL per non-comment line. */
+export async function fetchDirectoryManifest(directoryUrl: string, signal?: AbortSignal): Promise<string[]> {
 	signal?.throwIfAborted();
-	const directory = new URL(directoryUrl);
-	const indexUrl = new URL('index.json', directory).href;
+	const indexUrl = new URL('index.uri', directoryUrl).href;
 	const response = await fetch(indexUrl, { signal });
 	signal?.throwIfAborted();
 	if (response.status === 404 || response.status === 410) return [];
 	if (!response.ok) throw new Error(`Failed to fetch directory index: ${indexUrl} (${response.status})`);
-	const manifest: unknown = await response.json();
+	const contents = await response.text();
 	signal?.throwIfAborted();
-	if (typeof manifest !== 'object' || manifest === null || !('files' in manifest) || !Array.isArray(manifest.files)) {
-		throw new Error(`Invalid directory index: ${indexUrl} must contain a files array`);
-	}
-
-	return manifest.files.map((entry: unknown, index: number) => {
-		if (typeof entry !== 'object' || entry === null || !('path' in entry) || typeof entry.path !== 'string') {
-			throw new Error(`Invalid directory index: ${indexUrl} entry ${index + 1} must contain a path`);
+	return contents.split(/\r\n|\n|\r/).flatMap((line, index) => {
+		const uri = line.trim();
+		if (!uri || uri.startsWith('#')) return [];
+		const file = URL.canParse(uri) ? resolveDirectoryFileUrl(directoryUrl, uri) : undefined;
+		if (file === undefined) {
+			throw new Error(`Invalid directory index: ${indexUrl} line ${index + 1} must be an absolute HTTP(S) file URL`);
 		}
-		const file = resolveDirectoryFile(directory, entry.path);
-		const label = 'label' in entry ? entry.label : undefined;
-		if (!file || (label !== undefined && typeof label !== 'string')) {
-			throw new Error(
-				`Invalid directory index: ${indexUrl} entry ${index + 1} must have a relative file path and optional label`
-			);
-		}
-		const path = file.pathname.slice(directory.pathname.length);
-		return { path: path.startsWith('/') || URL.canParse(path) ? `./${path}` : path, label };
+		return [file];
 	});
 }

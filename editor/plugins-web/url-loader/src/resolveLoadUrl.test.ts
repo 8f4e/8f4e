@@ -21,11 +21,11 @@ it.each([
 });
 
 it.each([
-	['drums/kick.pcm?version=1', 'kick.pcm', 'drums/snare.pcm'],
-	['/samples/drums/kick.pcm', 'kick.pcm', '/samples/drums/snare.pcm'],
-	['drums/', undefined, 'drums/snare.pcm'],
-])('preserves the relative URL form when replacing %s', (url, selectedPath, expected) => {
+	['drums/kick.pcm?version=1', 'drums/snare.pcm'],
+	['/samples/drums/kick.pcm', '/samples/drums/snare.pcm'],
+	['drums/', 'drums/snare.pcm'],
+])('preserves the relative URL form when replacing %s', (url, expected) => {
 	const directoryUrl = 'https://assets.example/samples/drums/';
 	const baseUrl = 'https://assets.example/samples/';
-	expect(resolvePickedLoadReference(url, { directoryUrl, selectedPath }, 'snare.pcm', baseUrl)).toBe(expected);
+	expect(resolvePickedLoadReference(url, { directoryUrl }, 'snare.pcm', baseUrl)).toBe(expected);
 });

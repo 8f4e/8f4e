@@ -3,7 +3,6 @@ import { resolveDirectoryFileUrl } from './directoryManifest';
 type LoadSource = {
 	url?: string;
 	directoryUrl?: string;
-	selectedPath?: string;
 	error?: string;
 };
 
@@ -39,25 +38,22 @@ export function resolveLoadSource(args: readonly string[], baseUrl?: string): Lo
 	const directory = new URL('.', parsed);
 	const fileName = parsed.pathname.slice(directory.pathname.length);
 	if (!fileName) return { directoryUrl: directory.href };
-	const selectedPath = URL.canParse(fileName) ? `./${fileName}` : fileName;
-	return { directoryUrl: directory.href, selectedPath, url };
+	return { directoryUrl: directory.href, url };
 }
 
 /** Preserve the authored URL form when it still resolves to the chosen file. */
 export function resolvePickedLoadReference(
 	rawUrl: string,
-	{ directoryUrl, selectedPath }: { directoryUrl: string; selectedPath?: string },
+	{ directoryUrl }: { directoryUrl: string },
 	path: string,
 	baseUrl?: string
 ): string | undefined {
 	const url = resolveDirectoryFileUrl(directoryUrl, path);
 	if (url === undefined) return undefined;
 
+	if (!url.startsWith(directoryUrl)) return url;
 	const reference = rawUrl.split(/[?#]/, 1)[0];
-	const directoryReference =
-		selectedPath === undefined && !reference.endsWith('/')
-			? `${reference}/`
-			: reference.slice(0, reference.lastIndexOf('/') + 1);
-	const candidate = directoryReference + path;
+	const directoryReference = reference.slice(0, reference.lastIndexOf('/') + 1);
+	const candidate = directoryReference + url.slice(directoryUrl.length);
 	return resolveLoadUrl(candidate, baseUrl) === url ? candidate : url;
 }

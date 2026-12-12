@@ -10,18 +10,17 @@ import type {
 } from '@8f4e/editor-state-types';
 import { INPUT_LAYERS } from '@8f4e/editor-state-types';
 import { type GlyphIds, textToGlyphIds } from '@8f4e/web-ui';
-import type { DirectoryManifestFile } from './directoryManifest';
 
 export interface DirectoryLoadPickerEntry {
 	directive: ParsedDirectiveRecord;
 	directoryUrl: string;
-	selectedPath?: string;
+	selectedUrl?: string;
 }
 
 export type LoadPickerCatalog =
 	| { status: 'pending' }
 	| { status: 'failed' }
-	| { status: 'done'; files: readonly DirectoryManifestFile[] };
+	| { status: 'done'; files: readonly string[] };
 
 interface PickerOptions {
 	readDirectoryLoads: (block: EditorCodeBlock) => readonly DirectoryLoadPickerEntry[];
@@ -38,12 +37,12 @@ const READ_ONLY = textToGlyphIds('Read-only file picker');
 const LOADING = textToGlyphIds('Loading file list...');
 const FAILED = textToGlyphIds('File list failed. Click to retry');
 const EMPTY = textToGlyphIds('No files listed');
-const NO_FILES: readonly DirectoryManifestFile[] = [];
+const NO_FILES: readonly string[] = [];
 
 interface Picker {
 	entry: DirectoryLoadPickerEntry;
 	focusTarget: symbol;
-	files: readonly DirectoryManifestFile[];
+	files: readonly string[];
 	status: LoadPickerCatalog['status'];
 	firstRow: number;
 	cursor: number;
@@ -103,9 +102,9 @@ export function installLoadPicker(
 				firstRow: 0,
 				cursor: 0,
 			};
-			if (!retained || files !== picker.files || entry.selectedPath !== picker.entry.selectedPath) {
-				const selectedIndex = files.findIndex(file => file.path === entry.selectedPath);
-				picker.unlistedSelection = selectedIndex === -1 ? entry.selectedPath : undefined;
+			if (!retained || files !== picker.files || entry.selectedUrl !== picker.entry.selectedUrl) {
+				const selectedIndex = files.indexOf(entry.selectedUrl ?? '');
+				picker.unlistedSelection = selectedIndex === -1 ? entry.selectedUrl : undefined;
 				picker.cursor = Math.max(0, selectedIndex);
 				if (picker.cursor < picker.firstRow || picker.cursor >= picker.firstRow + MAX_FILE_ROWS) {
 					picker.firstRow = Math.max(0, picker.cursor - MAX_FILE_ROWS + 1);
@@ -165,13 +164,13 @@ export function installLoadPicker(
 				height: gap.heightInRows * hGrid,
 				fileAreaHeight,
 				fileRows: picker.files.slice(picker.firstRow, picker.firstRow + visibleRows).map(file => ({
-					path: file.path,
+					path: file,
 					glyphs: displayLabel(pickerRowLabel(file), columns - (scrollbar ? 4 : 2)),
 				})),
 				savedGlyphs:
 					picker.unlistedSelection === undefined
 						? undefined
-						: displayLabel(`Saved: ${picker.unlistedSelection}`, columns - 2),
+						: displayLabel(`Saved: ${pickerRowLabel(picker.unlistedSelection)}`, columns - 2),
 				scrollbar,
 			};
 		}
@@ -210,7 +209,7 @@ export function installLoadPicker(
 			draw.drawGlyphs(vGrid, 0, title, picker.status === 'failed' ? color.negativeSoft : color.inkBase);
 			for (const [row, file] of bounds.fileRows.entries()) {
 				const y = (row + 1) * hGrid;
-				const selected = file.path === picker.entry.selectedPath;
+				const selected = file.path === picker.entry.selectedUrl;
 				const cursor = focused && picker.firstRow + row === picker.cursor;
 				const width = bounds.scrollbar?.x ?? bounds.width;
 				if (selected || cursor)
@@ -235,7 +234,7 @@ export function installLoadPicker(
 	});
 
 	const select = (block: EditorCodeBlock, picker: Picker, path: string) => {
-		if (canSelect(block) && picker.entry.selectedPath !== path) selectFile(block, picker.entry, path);
+		if (canSelect(block) && picker.entry.selectedUrl !== path) selectFile(block, picker.entry, path);
 	};
 	const onKey = (event: FocusedGapKeyDownEvent) => {
 		const block = event.codeBlock;
@@ -248,7 +247,7 @@ export function installLoadPicker(
 		if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
 		if (event.key === 'Enter' || event.key === ' ') {
 			const file = picker.files[picker.cursor];
-			if (file) select(block, picker, file.path);
+			if (file) select(block, picker, file);
 			else if (picker.status === 'failed') retryCatalog(picker.entry.directoryUrl);
 			return;
 		}
@@ -350,7 +349,7 @@ export function installLoadPicker(
 		const x = event.x + state.viewport.x - block.x;
 		const y = event.y + state.viewport.y - block.y;
 		if (action.path !== undefined && hitFile(picker, x, y) === action.path) {
-			picker.cursor = picker.files.findIndex(file => file.path === action.path);
+			picker.cursor = picker.files.indexOf(action.path);
 			select(block, picker, action.path);
 		} else if (action.path === undefined && picker.status === 'failed' && hit(picker, x, y)) {
 			retryCatalog(picker.entry.directoryUrl);
