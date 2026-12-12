@@ -1474,5 +1474,46 @@
 				}
 			}
 		}
+	},
+	{
+		"commit": "774f7aac4d41e73337f9e8847cb1acb14d13d067",
+		"recordedAt": "2026-12-12T15:01:54.031Z",
+		"coverage": {
+			"documented": 15,
+			"total": 59,
+			"percentage": 25.4,
+			"byKind": {
+				"type": {
+					"documented": 0,
+					"total": 4,
+					"percentage": 0
+				},
+				"function": {
+					"documented": 4,
+					"total": 9,
+					"percentage": 44.4
+				},
+				"property-signature": {
+					"documented": 11,
+					"total": 36,
+					"percentage": 30.6
+				},
+				"interface": {
+					"documented": 0,
+					"total": 7,
+					"percentage": 0
+				},
+				"class-method": {
+					"documented": 0,
+					"total": 2,
+					"percentage": 0
+				},
+				"variable": {
+					"documented": 0,
+					"total": 1,
+					"percentage": 0
+				}
+			}
+		}
 	}
 ]
