@@ -1,32 +1,33 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { fetchDirectoryManifest, resolveDirectoryFileUrl } from './directoryManifest';
+import { fetchDirectoryManifest } from './directoryManifest';
 
 const DIRECTORY = 'https://assets.example/samples/';
 
 afterEach(() => vi.unstubAllGlobals());
 
-test('loads the index and preserves file paths as single relative directive arguments', async () => {
-	const files = [{ path: 'drums/kick take.pcm', label: 'Kick' }, { path: './kick:alternate.pcm' }];
-	const fetch = vi.fn(async () => Response.json({ files }));
+test('reads URI-list lines and normalizes file URLs into single directive arguments', async () => {
+	const body =
+		'# Sample files\r\n\r\n https://ASSETS.EXAMPLE:443/samples/drums/../kick take[1].pcm?take=2#velocity[3] \n' +
+		'  # Another comment\rhttp://cdn.example/snare.pcm\rhttps://other.example/remote/tom.pcm\n';
+	const fetch = vi.fn(async () => new Response(body, { headers: { 'Content-Type': 'text/uri-list' } }));
 	vi.stubGlobal('fetch', fetch);
 	const signal = new AbortController().signal;
 
 	const entries = await fetchDirectoryManifest(DIRECTORY, signal);
 
-	expect(fetch).toHaveBeenCalledWith(`${DIRECTORY}index.json`, { signal });
-	expect(entries).toEqual([{ path: 'drums/kick%20take.pcm', label: 'Kick' }, { path: './kick:alternate.pcm' }]);
-	expect(entries.map(entry => resolveDirectoryFileUrl(DIRECTORY, entry.path))).toEqual([
-		`${DIRECTORY}drums/kick%20take.pcm`,
-		`${DIRECTORY}kick:alternate.pcm`,
+	expect(fetch).toHaveBeenCalledWith(`${DIRECTORY}index.uri`, { signal });
+	expect(entries).toEqual([
+		`${DIRECTORY}kick%20take%5B1%5D.pcm?take=2#velocity%5B3%5D`,
+		'http://cdn.example/snare.pcm',
+		'https://other.example/remote/tom.pcm',
 	]);
 });
 
-test.each(['../kick.pcm', '%2e%2e/kick.pcm', '/samples/kick.pcm', '//other.example/kick.pcm', 'drums/'])(
-	'rejects %s as a manifest or selected file path',
-	async path => {
-		vi.stubGlobal('fetch', async () => Response.json({ files: [{ path }] }));
-		expect(resolveDirectoryFileUrl(DIRECTORY, path)).toBeUndefined();
-		await expect(fetchDirectoryManifest(DIRECTORY)).rejects.toThrow('relative file path');
+test.each(['kick.pcm', 'ftp://assets.example/kick.pcm', 'https://assets.example/drums/', 'https://'])(
+	'rejects a URI-list entry that is not an absolute HTTP(S) file URL: %s',
+	async entry => {
+		vi.stubGlobal('fetch', async () => new Response(`# Sample files\n${entry}\n`));
+		await expect(fetchDirectoryManifest(DIRECTORY)).rejects.toThrow(/HTTP\(S\)|absolute|file|URI|URL/i);
 	}
 );
 
@@ -38,4 +39,26 @@ test.each([404, 410])('treats a missing index (%s) as an empty directory', async
 test('reports other HTTP failures when loading the index', async () => {
 	vi.stubGlobal('fetch', async () => new Response(null, { status: 403 }));
 	await expect(fetchDirectoryManifest(DIRECTORY)).rejects.toThrow('403');
+});
+
+test('does not fetch an index when the request is already aborted', async () => {
+	const controller = new AbortController();
+	controller.abort();
+	const fetch = vi.fn();
+	vi.stubGlobal('fetch', fetch);
+
+	await expect(fetchDirectoryManifest(DIRECTORY, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
+	expect(fetch).not.toHaveBeenCalled();
+});
+
+test('discards an index when the request is aborted while reading its body', async () => {
+	const controller = new AbortController();
+	const response = new Response();
+	vi.spyOn(response, 'text').mockImplementation(async () => {
+		controller.abort();
+		return `${DIRECTORY}kick.pcm`;
+	});
+	vi.stubGlobal('fetch', async () => response);
+
+	await expect(fetchDirectoryManifest(DIRECTORY, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
 });
