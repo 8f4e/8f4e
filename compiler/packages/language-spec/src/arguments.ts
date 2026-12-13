@@ -5,7 +5,8 @@ export const ArgumentType = {
 	COMPILE_TIME_EXPRESSION: 'compile_time_expression',
 } as const;
 
-type ElementQueryKind = 'count' | 'word-size' | 'max' | 'min';
+/** The operation suffix of a metadata query reference kind. */
+export type ElementQueryKind = 'count' | 'word-size' | 'max' | 'min';
 
 /**
  * The syntactic class of an identifier-shaped argument.
