@@ -4,6 +4,7 @@ import { byteGlyphs, type HexWidget } from './presentation';
 
 const [UP] = textToGlyphIds('▲');
 const [DOWN] = textToGlyphIds('▼');
+const [OPEN_BRACKET, CLOSE_BRACKET] = textToGlyphIds('[]');
 
 export function drawHexEditor(
 	draw: DrawContext,
@@ -29,6 +30,8 @@ export function drawHexEditor(
 			if (selected) {
 				draw.drawFill(cell.hexX, row.y, color.selectionSurface, hexWidth, rowHeight);
 				draw.drawFill(cell.asciiX, row.y, color.selectionSurface, cellWidth, rowHeight);
+				draw.drawSprite(cell.hexX - cellWidth, row.y, OPEN_BRACKET, color.inkBase);
+				draw.drawSprite(cell.hexX + hexWidth, row.y, CLOSE_BRACKET, color.inkBase);
 				if (pending !== undefined) draw.drawFill(cell.pendingX, row.underlineY, color.selectionInk, cellWidth, 1);
 			}
 			const ink = selected ? color.selectionInk : color.inkBase;
