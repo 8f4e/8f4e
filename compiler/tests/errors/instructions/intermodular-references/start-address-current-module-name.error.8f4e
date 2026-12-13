@@ -1,0 +1,8 @@
+8f4e/v1
+
+entry main
+module source
+int value
+int* input &this:value
+moduleEnd
+entryEnd

@@ -12,7 +12,7 @@ function qualifySymbol(prefix: string, symbol: string): string {
 }
 
 function qualifyIntermoduleIdentifier(argument: ArgumentIdentifier, prefix: string): ArgumentIdentifier {
-	if (argument.scope !== 'intermodule' || argument.targetModuleId === 'this') {
+	if (argument.scope !== 'intermodule' || ('targetMemoryIndex' in argument && argument.targetModuleId === 'this')) {
 		return argument;
 	}
 

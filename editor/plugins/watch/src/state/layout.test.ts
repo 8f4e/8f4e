@@ -46,6 +46,7 @@ describe('prepared watch rendering', () => {
 		const test = await setup(plugin, [
 			'module audio',
 			'int8[] bytes 3 1 2 3 ; @watch end()',
+			'; @watch end(this:bytes)',
 			'int8& connected &bytes ; @watch end(*)',
 			'int8& other &bytes ; @watch end()',
 			'; @watch end(connected)',

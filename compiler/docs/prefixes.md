@@ -311,6 +311,7 @@ moduleEnd
 
 Index `0` selects the first memory declaration. Each subsequent index selects the next declaration in source order.
 Use `&this:N` and `end(this:N)` to select a declaration by index in the current module.
+For a named declaration in the current module, use `&name` and `end(name)`.
 
 ```
 module sourceModule

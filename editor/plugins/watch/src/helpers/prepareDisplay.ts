@@ -37,7 +37,9 @@ function getQueryModuleId(
 	query: Extract<EndAddressIdentifier, { scope: 'intermodule' }>,
 	scope: MemoryScope
 ): string | undefined {
-	if (query.targetModuleId === 'this') return scope.kind === 'module' ? scope.moduleId : undefined;
+	if (query.targetKind === 'indexed-memory' && query.targetModuleId === 'this') {
+		return scope.kind === 'module' ? scope.moduleId : undefined;
+	}
 	const groupPath = scope.kind === 'module' ? getProjectGroupPathFromModuleId(scope.moduleId) : scope.groupPath;
 	return query.targetModuleId.includes('/')
 		? query.targetModuleId

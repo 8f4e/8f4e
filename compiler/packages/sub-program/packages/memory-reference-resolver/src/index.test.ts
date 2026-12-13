@@ -1053,7 +1053,6 @@ describe('metadata query compatibility', () => {
 	});
 	const targetRequests: [MemoryTargetRequest, string][] = [
 		[{ scope: 'local', targetMemoryId: 'samples' }, 'main'],
-		[{ scope: 'intermodule', targetModuleId: 'this', targetMemoryId: 'samples' }, 'main'],
 		[{ scope: 'intermodule', targetModuleId: 'this', targetMemoryIndex: 0 }, 'main'],
 		[{ scope: 'intermodule', targetModuleId: 'audio/source', targetMemoryId: 'samples' }, 'audio/source'],
 		[{ scope: 'intermodule', targetModuleId: 'audio/source', targetMemoryIndex: 0 }, 'audio/source'],
@@ -1106,7 +1105,7 @@ describe('metadata query compatibility', () => {
 		});
 	});
 
-	it.each(['samples', 'this:samples', 'audio/source:samples', 'audio:exported'])(
+	it.each(['samples', 'audio/source:samples', 'audio:exported'])(
 		'resolves all queries for %s through the same memory facts',
 		target => {
 			for (const [index, query] of queries.entries()) {
@@ -1120,7 +1119,7 @@ describe('metadata query compatibility', () => {
 		}
 	);
 
-	it.each(['missing', 'missing:samples', 'audio/source:missing', '*missing'])(
+	it.each(['missing', 'missing:samples', 'audio/source:missing', 'this:samples', '*missing'])(
 		'keeps %s unresolved for every query',
 		target => {
 			for (const query of queries) {

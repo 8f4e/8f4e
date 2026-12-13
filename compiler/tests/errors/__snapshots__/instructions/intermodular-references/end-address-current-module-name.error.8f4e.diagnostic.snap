@@ -1,0 +1,13 @@
+{
+  "code": 5,
+  "domain": "semantic",
+  "instruction": "int*",
+  "kind": "source",
+  "location": {
+    "kind": "block",
+    "lineNumber": 2,
+    "projectBlockId": 4,
+    "projectGroupPath": "",
+  },
+  "message": "Unresolved memory default value.",
+}
