@@ -934,29 +934,30 @@ describe('tryResolveValueArgument', () => {
 		).toBeUndefined();
 	});
 
-	it('resolves the current module start from compilation context', () => {
-		expect(tryResolveValueArgument(mockContext, syntaxValue(classifyIdentifier('&this')), valueLine)).toEqual({
-			value: 24,
+	it('resolves &this:0 to the first declaration and its bounds', () => {
+		expect(tryResolveValueArgument(mockContext, syntaxValue(classifyIdentifier('&this:0')), valueLine)).toEqual({
+			value: 32,
 			isInteger: true,
 			address: {
 				safeRange: {
-					source: 'module-start',
-					byteAddress: 24,
-					safeByteLength: 20,
+					source: 'module-nth-memory-start',
+					byteAddress: 32,
+					safeByteLength: 16,
 					moduleId: 'main',
+					memoryId: 0,
 				},
 			},
 		});
 	});
 
-	it('returns undefined for &this without a current planned module', () => {
+	it('returns undefined for &this:0 without a current planned module', () => {
 		const contextWithoutCurrentModule = {
 			...mockContext,
 			currentModule: undefined,
 		} as unknown as MemoryReferenceResolutionContext;
 
 		expect(
-			tryResolveValueArgument(contextWithoutCurrentModule, syntaxValue(classifyIdentifier('&this')), valueLine)
+			tryResolveValueArgument(contextWithoutCurrentModule, syntaxValue(classifyIdentifier('&this:0')), valueLine)
 		).toBeUndefined();
 	});
 

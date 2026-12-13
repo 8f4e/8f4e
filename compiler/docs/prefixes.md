@@ -7,7 +7,6 @@
 - `&name` pushes the start address (byte address) of the memory item.
 - `&*name` pushes the byte address stored in a pointer-typed memory item without loading the pointee value. It is only valid for pointer-typed identifiers, including pointer parameters and fixed references to pointer slots.
 - `end(name)` pushes the exclusive byte address immediately after the declared elements, excluding allocation padding.
-- `&this` pushes the start byte address of the current module.
 
 These work in both `push` instructions and declaration initializers (e.g., `int* ptr &buffer` or `int* endPtr end(buffer)`) with the same address semantics.
 
@@ -20,7 +19,7 @@ push &value
 int8[] buffer 4
 push &buffer[0]
 
-int* moduleStart &this
+int* first &this:0
 ```
 
 ## Exclusive end queries

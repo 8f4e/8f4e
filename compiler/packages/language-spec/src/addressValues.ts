@@ -1,4 +1,4 @@
-import type { PlannedMemoryDeclaration, PlannedMemoryModule } from './memory';
+import type { PlannedMemoryDeclaration } from './memory';
 import type { Const } from './semantic';
 
 /**
@@ -42,27 +42,6 @@ export function memoryEndAddressValue(memoryItem: PlannedMemoryDeclaration, modu
 				safeByteLength: 0,
 				...(moduleId ? { moduleId } : {}),
 				memoryId: memoryItem.id,
-			},
-		},
-	};
-}
-
-/**
- * Creates a resolved value representing the start byte address of a module.
- *
- * @param module - Module whose address should be represented.
- * @returns Integer value with module address safe-range metadata.
- */
-export function moduleStartAddressValue(module: PlannedMemoryModule): Const {
-	return {
-		value: module.byteAddress,
-		isInteger: true,
-		address: {
-			safeRange: {
-				source: 'module-start',
-				byteAddress: module.byteAddress,
-				safeByteLength: module.allocatedByteLength,
-				moduleId: module.id,
 			},
 		},
 	};

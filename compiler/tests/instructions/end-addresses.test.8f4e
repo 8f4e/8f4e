@@ -32,7 +32,7 @@ sub
 assertEqual 16
 push end(empty)
 assertEqual &empty
-push &this
+push &this:0
 load8u
 assertEqual 11
 moduleEnd

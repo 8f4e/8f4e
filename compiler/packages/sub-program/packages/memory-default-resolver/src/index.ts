@@ -163,9 +163,6 @@ function resolveMemoryDefaultValue(
 		case 'literal':
 			return shape.value;
 		case 'memory-reference': {
-			if (shape.base === 'this') {
-				return module.byteAddress;
-			}
 			const declaration = getMemoryDeclarationOrThrow(module, shape.base, line);
 			return declaration.byteAddress;
 		}

@@ -1091,7 +1091,7 @@ int[] _dat ASSET_CH1_SIZE/4
 ; @bind bin.ch1 &_dat
 
 loop 8
-push &this
+push &this:0
 loopIndex
 push sizeof(_dat)
 mul
@@ -1155,7 +1155,7 @@ int[] _dat ASSET_CH2_SIZE/4
 ; @bind bin.ch2 &_dat
 
 loop 8
-push &this
+push &this:0
 loopIndex
 push sizeof(_dat)
 mul
@@ -1219,7 +1219,7 @@ int[] _dat ASSET_CH3_SIZE/4
 ; @bind bin.ch3 &_dat
 
 loop 8
-push &this
+push &this:0
 loopIndex
 push sizeof(_dat)
 mul
@@ -1283,7 +1283,7 @@ int[] _dat ASSET_CH4_SIZE/4
 ; @bind bin.ch4 &_dat
 
 loop 8
-push &this
+push &this:0
 loopIndex
 push sizeof(_dat)
 mul

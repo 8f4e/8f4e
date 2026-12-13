@@ -123,7 +123,7 @@ function validateArgumentShape(argument: Argument, rule: SourceArgumentShapeRule
 				argument.type !== ArgumentType.IDENTIFIER ||
 				(argument.referenceKind !== 'plain' &&
 					argument.referenceKind !== 'memory-pointer' &&
-					(argument.referenceKind !== 'memory-reference' || argument.targetMemoryId === 'this'))
+					argument.referenceKind !== 'memory-reference')
 			) {
 				invalid('Invalid destination for store: expected a local memory address or a declared pointer binding.');
 			}
@@ -209,8 +209,8 @@ export default function validateInstructionArguments(instruction: string, args: 
 		const isMemoryStartAddress =
 			target?.type === ArgumentType.IDENTIFIER &&
 			(target.referenceKind === 'intermodular-module-nth-reference' ||
-				((target.referenceKind === 'memory-reference' || target.referenceKind === 'intermodular-reference') &&
-					!(target.referenceKind === 'memory-reference' && target.targetMemoryId === 'this')));
+				target.referenceKind === 'memory-reference' ||
+				target.referenceKind === 'intermodular-reference');
 		if (
 			name?.type !== ArgumentType.IDENTIFIER ||
 			name.referenceKind !== 'plain' ||

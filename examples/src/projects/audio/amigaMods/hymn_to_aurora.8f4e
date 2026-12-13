@@ -720,7 +720,7 @@ int[] _dat PATTERN_CHANNEL_ROWS
 ; @bind bin.patterns_ch1 &_dat
 
 loop 8
-push &this
+push &this:0
 loopIndex
 push sizeof(_dat)
 mul
@@ -784,7 +784,7 @@ int[] _dat PATTERN_CHANNEL_ROWS
 ; @bind bin.patterns_ch2 &_dat
 
 loop 8
-push &this
+push &this:0
 loopIndex
 push sizeof(_dat)
 mul
@@ -848,7 +848,7 @@ int[] _dat PATTERN_CHANNEL_ROWS
 ; @bind bin.patterns_ch3 &_dat
 
 loop 8
-push &this
+push &this:0
 loopIndex
 push sizeof(_dat)
 mul
@@ -912,7 +912,7 @@ int[] _dat PATTERN_CHANNEL_ROWS
 ; @bind bin.patterns_ch4 &_dat
 
 loop 8
-push &this
+push &this:0
 loopIndex
 push sizeof(_dat)
 mul

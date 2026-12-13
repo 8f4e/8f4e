@@ -83,7 +83,7 @@ const memoryReferences = resolveMemoryReferences({
 });
 ```
 
-The resolver may traverse modules internally to resolve module-local forms such as `&this` or `count(buffer)`, but callers should not invoke the pass once per module. Module scoping is part of the pass.
+The resolver may traverse modules internally to resolve module-local forms such as `&this:0` or `count(buffer)`, but callers should not invoke the pass once per module. Module scoping is part of the pass.
 
 ## References Owned By This Pass
 
@@ -95,7 +95,6 @@ The memory reference resolver owns value resolution for memory-layout expression
 - `max(name)`
 - `&name`
 - `end(name)`
-- `&this`
 - `&module:name`
 - `end(module:name)`
 - `end(module:index)`

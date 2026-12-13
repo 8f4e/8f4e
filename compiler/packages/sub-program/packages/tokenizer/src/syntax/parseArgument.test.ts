@@ -69,10 +69,19 @@ describe('classifyIdentifier – check ordering regression', () => {
 	});
 
 	describe('&name → memory-reference, not any intermodular form', () => {
-		it.each(['&name', '&this'])('classifies %s as memory-reference', value => {
-			const result = classifyIdentifier(value);
+		it('classifies &name as memory-reference', () => {
+			const result = classifyIdentifier('&name');
 			expect(result.referenceKind).toBe('memory-reference');
 			expect(result.scope).toBe('local');
+		});
+
+		it('rejects &this without a declaration index', () => {
+			expect(() => classifyIdentifier('&this')).toThrow(
+				expect.objectContaining({
+					code: SyntaxErrorCode.INVALID_IDENTIFIER,
+					message: expect.stringContaining('&this:0'),
+				})
+			);
 		});
 
 		it('classifies end(name) as an end-address query', () => {

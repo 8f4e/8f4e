@@ -23,7 +23,6 @@ describe('validateInstructionArguments', () => {
 		['slot', 'value'],
 		['slot', '*value'],
 		['slot', 'end(value)'],
-		['slot', '&this'],
 	])('rejects invalid fixed reference %s %s', (name, target) => {
 		expect(() =>
 			validateInstructionArguments('float&', [classifyIdentifier(name), classifyIdentifier(target)])

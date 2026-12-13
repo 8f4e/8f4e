@@ -1,10 +1,5 @@
 import type { CompilerDiagnosticLine, CompileTimeOperand, Const, PlannedMemoryDeclaration } from '@8f4e/language-spec';
-import {
-	ArgumentType,
-	memoryStartAddressValue,
-	moduleStartAddressValue,
-	type PointerMetadata,
-} from '@8f4e/language-spec';
+import { ArgumentType, memoryStartAddressValue, type PointerMetadata } from '@8f4e/language-spec';
 
 import type { MemoryReferenceResolutionContext } from './context';
 import {
@@ -85,10 +80,6 @@ export function resolveMemoryExpressionOperand(
 	if (metadataQuery) {
 		const target = resolveMetadataTarget(metadataQuery, context);
 		return target ? evaluateMetadataQuery(metadataQuery.query, target) : undefined;
-	}
-
-	if (operand.referenceKind === 'memory-reference' && operand.targetMemoryId === 'this') {
-		return context.currentModule ? moduleStartAddressValue(context.currentModule) : undefined;
 	}
 
 	if (

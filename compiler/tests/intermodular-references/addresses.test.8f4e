@@ -98,17 +98,16 @@ assertEqual 60
 moduleEnd
 module currentModuleShorthandAssertions
 ; @pos 58 78
-; Current-module shorthand
-; resolves the module start and
-; indexed declaration addresses.
+; Current-module selectors resolve
+; declarations by index.
 int a 10
 int b 20
 int[] tail 2 30 40
-int* moduleStart &this
+int* first &this:0
 int* tailEnd end(this:2)-4
 int* second &this:1
 
-push *moduleStart
+push *first
 assertEqual 10
 
 push *second

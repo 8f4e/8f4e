@@ -655,11 +655,12 @@
         {
           "arguments": [
             {
-              "referenceKind": "memory-reference",
-              "scope": "local",
-              "targetMemoryId": "this",
+              "referenceKind": "intermodular-module-nth-reference",
+              "scope": "intermodule",
+              "targetMemoryIndex": 0,
+              "targetModuleId": "this",
               "type": "identifier",
-              "value": "&this",
+              "value": "&this:0",
             },
           ],
           "instruction": "push",
