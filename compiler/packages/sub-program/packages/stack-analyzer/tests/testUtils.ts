@@ -7,7 +7,6 @@ export default function createStackAnalyzerTestContext(
 ): CompilationContext {
 	return createCompilationContext({
 		...overrides,
-		namespace: { moduleName: 'test', ...overrides.namespace },
 		blockStack: overrides.blockStack ?? [{ blockType: BlockType.MODULE, expectedResultTypes: [] }],
 		codeBlockId: overrides.codeBlockId ?? 'test',
 	});

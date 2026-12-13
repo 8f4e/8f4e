@@ -184,7 +184,6 @@ export function compileSubProgram(program: ComposedProgram, options: CompileOpti
 		analyzeStack({
 			semanticReferences,
 			memoryPlan,
-			pointerMetadataByModuleId,
 			functions: functionRegistry,
 			includeStackAnalysis: Boolean(options.includeStackAnalysis),
 		})

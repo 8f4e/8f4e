@@ -405,7 +405,10 @@ describe('resolveMemoryReferences', () => {
 			targetModuleId: 'audio',
 			targetMemoryId: 'level',
 		});
-		expect(result.references.modules[0].lineFacts[1]?.arguments?.[1]).toMatchObject({
+		expect(result.references.modules[0].lineFacts[1]).toBeUndefined();
+		const pointerInitializer =
+			result.references.declarationSourcesByModuleId.consumer.lineFacts[pointer.id]?.arguments?.[1];
+		expect(pointerInitializer).toMatchObject({
 			type: ArgumentType.LITERAL,
 			value: 64,
 			address: { safeRange: { moduleId: 'audio/source', memoryId: 0 } },

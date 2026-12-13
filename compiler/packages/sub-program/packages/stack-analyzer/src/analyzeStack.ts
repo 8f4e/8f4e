@@ -6,7 +6,6 @@ import type {
 	FunctionCompilationContext,
 	FunctionRegistry,
 	MemoryLayoutPlan,
-	MemoryPointerMetadataMap,
 	ModuleCompilationContext,
 	ResolvedDefaultLine,
 	ResolvedMapLine,
@@ -35,7 +34,6 @@ import { recordStackProducers, type UnattributedStackAnalysisLine } from './reco
 export interface AnalyzeStackSubProgramInput {
 	semanticReferences: SemanticReferenceReport;
 	memoryPlan: MemoryLayoutPlan;
-	pointerMetadataByModuleId: Record<string, MemoryPointerMetadataMap>;
 	functions: FunctionRegistry;
 	includeStackAnalysis: boolean;
 }
@@ -259,7 +257,6 @@ function createModuleContext(
 	const plannedModule = input.memoryPlan.modules[ast.id];
 	return createCompilationContext<ModuleCompilationContext>({
 		namespace: {
-			moduleName: ast.id,
 			functions: input.functions,
 		},
 		locals: Object.fromEntries(
@@ -269,7 +266,6 @@ function createModuleContext(
 		blockStack: [{ blockType: BlockType.MODULE, expectedResultTypes: [] }],
 		memoryPlan: input.memoryPlan,
 		currentPlannedModule: plannedModule,
-		pointerMetadataByModuleId: input.pointerMetadataByModuleId,
 		mode: 'module',
 		codeBlockId: ast.id,
 	});
@@ -302,7 +298,6 @@ function createFunctionContext(
 	const { metadata: functionMetadata } = resolved;
 	return createCompilationContext<FunctionCompilationContext>({
 		namespace: {
-			moduleName: undefined,
 			functions: input.functions,
 		},
 		locals: Object.fromEntries(
@@ -311,7 +306,6 @@ function createFunctionContext(
 		stack: [],
 		blockStack: [{ blockType: BlockType.FUNCTION, expectedResultTypes: [] }],
 		memoryPlan: input.memoryPlan,
-		pointerMetadataByModuleId: input.pointerMetadataByModuleId,
 		mode: 'function',
 		codeBlockId: functionMetadata.name,
 		currentFunctionMetadata: functionMetadata,

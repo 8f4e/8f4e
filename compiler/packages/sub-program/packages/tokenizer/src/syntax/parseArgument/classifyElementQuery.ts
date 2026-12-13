@@ -1,7 +1,5 @@
-import { type ArgumentIdentifier, ArgumentType } from '@8f4e/language-spec';
+import { type ArgumentIdentifier, ArgumentType, type ElementQueryKind } from '@8f4e/language-spec';
 import { SyntaxErrorCode, SyntaxIssue } from '../syntaxError';
-
-type ElementQueryKind = 'count' | 'word-size' | 'max' | 'min';
 
 function getElementQueryKind(name: string): ElementQueryKind | undefined {
 	switch (name) {

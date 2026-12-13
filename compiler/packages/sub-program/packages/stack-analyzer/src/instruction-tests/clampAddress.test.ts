@@ -139,10 +139,6 @@ describe('clampAddress stack analysis', () => {
 		});
 		const context = createStackAnalyzerTestContext({
 			currentPlannedModule: plannedModule,
-			namespace: {
-				...createStackAnalyzerTestContext().namespace,
-				moduleName: 'osc',
-			},
 		});
 		context.stack.push({ kind: 'value', valueType: 'int', isNonZero: true, knownValue: 999 });
 

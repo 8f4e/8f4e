@@ -63,30 +63,7 @@ exports[`resolveMemoryReferences integration > resolves sub-program-level memory
         "lineFacts": [
           undefined,
           undefined,
-          {
-            "arguments": [
-              {
-                "referenceKind": "plain",
-                "scope": "local",
-                "type": "identifier",
-                "value": "ptr",
-              },
-              {
-                "address": {
-                  "safeRange": {
-                    "byteAddress": 4,
-                    "memoryId": 0,
-                    "moduleId": "main",
-                    "safeByteLength": 16,
-                    "source": "memory-start",
-                  },
-                },
-                "isInteger": true,
-                "type": "literal",
-                "value": 4,
-              },
-            ],
-          },
+          undefined,
           {
             "arguments": [
               {

@@ -87,9 +87,6 @@ describe('resolveLineReferences', () => {
 		};
 		const context = {
 			referenceSlots: Object.create(null),
-			namespace: {
-				moduleName: 'test',
-			},
 			locals: {},
 		} as unknown as ReferenceResolutionContext;
 
@@ -105,9 +102,6 @@ describe('resolveLineReferences', () => {
 		};
 		const context = {
 			referenceSlots: Object.create(null),
-			namespace: {
-				moduleName: 'test',
-			},
 			locals: {},
 		} as unknown as ReferenceResolutionContext;
 
@@ -126,9 +120,6 @@ describe('resolveLineReferences', () => {
 		};
 		const context = {
 			referenceSlots: Object.create(null),
-			namespace: {
-				moduleName: 'test',
-			},
 			locals: {},
 		} as unknown as ReferenceResolutionContext;
 
@@ -144,9 +135,6 @@ describe('resolveLineReferences', () => {
 		};
 		const context = {
 			referenceSlots: Object.create(null),
-			namespace: {
-				moduleName: 'test',
-			},
 			locals: {},
 		} as unknown as ReferenceResolutionContext;
 
@@ -165,9 +153,6 @@ describe('resolveLineReferences', () => {
 		};
 		const context = {
 			referenceSlots: Object.create(null),
-			namespace: {
-				moduleName: 'test',
-			},
 			locals: {},
 		} as unknown as ReferenceResolutionContext;
 
@@ -186,9 +171,6 @@ describe('resolveLineReferences', () => {
 		};
 		const context = {
 			referenceSlots: Object.create(null),
-			namespace: {
-				moduleName: 'test',
-			},
 			locals: {},
 		} as unknown as ReferenceResolutionContext;
 
@@ -204,9 +186,6 @@ describe('resolveLineReferences', () => {
 		};
 		const context = {
 			referenceSlots: Object.create(null),
-			namespace: {
-				moduleName: 'test',
-			},
 			locals: {},
 		} as unknown as ReferenceResolutionContext;
 
@@ -222,9 +201,6 @@ describe('resolveLineReferences', () => {
 		};
 		const context = {
 			referenceSlots: Object.create(null),
-			namespace: {
-				moduleName: 'test',
-			},
 			locals: { localVar: { isInteger: true } },
 			bindingsByName: { localVar: { id: 0, name: 'localVar', type: 'int' } },
 		} as unknown as ReferenceResolutionContext;
@@ -238,7 +214,6 @@ describe('resolveLineReferences', () => {
 	it('throws UNDECLARED_IDENTIFIER for push with an identifier not in memory or locals', () => {
 		const context = {
 			referenceSlots: Object.create(null),
-			namespace: { moduleName: 'test' },
 			memoryPlan: createEmptyMemoryPlan(),
 			locals: {},
 		} as unknown as ReferenceResolutionContext;
@@ -255,7 +230,6 @@ describe('resolveLineReferences', () => {
 	it('throws UNDECLARED_IDENTIFIER for localSet with an undeclared local', () => {
 		const context = {
 			referenceSlots: Object.create(null),
-			namespace: { moduleName: 'test' },
 			locals: {},
 		} as unknown as ReferenceResolutionContext;
 		const line: CompilerASTLine = {
@@ -273,7 +247,6 @@ describe('resolveLineReferences', () => {
 		operand => {
 			const context = {
 				referenceSlots: Object.create(null),
-				namespace: { moduleName: 'test' },
 				memoryPlan: createSourceMemoryPlan(),
 				locals: {},
 			} as unknown as ReferenceResolutionContext;
@@ -291,7 +264,6 @@ describe('resolveLineReferences', () => {
 	it('throws UNDECLARED_IDENTIFIER for push with &name when memory does not exist', () => {
 		const context = {
 			referenceSlots: Object.create(null),
-			namespace: { moduleName: 'test' },
 			locals: {},
 		} as unknown as ReferenceResolutionContext;
 		const line: CompilerASTLine = {
@@ -307,7 +279,6 @@ describe('resolveLineReferences', () => {
 	it('throws for count(*localPointer) when the pointer has no element count metadata', () => {
 		const context = {
 			referenceSlots: Object.create(null),
-			namespace: { moduleName: 'test' },
 			memoryPlan: createEmptyMemoryPlan(),
 			locals: {
 				lut: { kind: 'value', valueType: 'int', pointeeBaseType: 'float', pointerDepth: 1 },
@@ -328,7 +299,6 @@ describe('resolveLineReferences', () => {
 			callableTargets: new Map(),
 			referenceSlots: Object.create(null),
 			namespace: {
-				moduleName: 'test',
 				functions: { byId: {}, arityByName: {} },
 			},
 			locals: {},
@@ -349,7 +319,6 @@ describe('resolveLineReferences', () => {
 			callableTargets: new Map(),
 			referenceSlots: Object.create(null),
 			namespace: {
-				moduleName: 'test',
 				functions: {
 					byId: { knownFn: targetFunction },
 					arityByName: { knownFn: 0 },
@@ -377,7 +346,6 @@ describe('resolveLineReferences', () => {
 			callableTargets: new Map(),
 			referenceSlots: Object.create(null),
 			namespace: {
-				moduleName: 'test',
 				functions: {
 					byId: { knownFn__int: targetFunction },
 					arityByName: { knownFn: 1 },
@@ -398,7 +366,6 @@ describe('resolveLineReferences', () => {
 	it('rejects zero clamp-address access width', () => {
 		const context = {
 			referenceSlots: Object.create(null),
-			namespace: { moduleName: 'test' },
 			locals: {},
 		} as unknown as ReferenceResolutionContext;
 
@@ -410,7 +377,6 @@ describe('resolveLineReferences', () => {
 	it('rejects unsupported clamp-address access widths', () => {
 		const context = {
 			referenceSlots: Object.create(null),
-			namespace: { moduleName: 'test' },
 			locals: {},
 		} as unknown as ReferenceResolutionContext;
 

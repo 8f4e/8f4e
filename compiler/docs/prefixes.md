@@ -5,10 +5,12 @@
 ## Memory reference
 
 - `&name` pushes the start address (byte address) of the memory item.
-- `&*name` pushes the byte address stored in a pointer-typed memory item without loading the pointee value. It is only valid for pointer-typed identifiers, including pointer parameters and fixed references to pointer slots.
+- `&*name` reads the byte address stored in a pointer-typed identifier at runtime, without loading the pointee value.
+  Use it in executable operands with pointer variables, pointer parameters, or fixed references to pointer slots.
 - `end(name)` pushes the exclusive byte address immediately after the declared elements, excluding allocation padding.
 
-These work in both `push` instructions and declaration initializers (e.g., `int* ptr &buffer` or `int* endPtr end(buffer)`) with the same address semantics.
+Use `&name` and `end(name)` in `push` instructions and in declaration initializers such as `int* ptr &buffer` or
+`int* endPtr end(buffer)`.
 
 Examples:
 
@@ -17,7 +19,7 @@ int value 1
 push &value
 
 int8[] buffer 4
-push &buffer[0]
+push &buffer
 
 int* first &this:0
 ```

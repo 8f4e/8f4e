@@ -19,9 +19,7 @@ export function createCompilationContext<TContext extends CompilationContext = C
 	overrides: CompilationContextOverrides<TContext> = {}
 ): TContext {
 	const base: CompilationContext = {
-		namespace: {
-			moduleName: undefined,
-		},
+		namespace: {},
 		locals: {},
 		localValueFacts: {},
 		stack: [],
@@ -34,10 +32,7 @@ export function createCompilationContext<TContext extends CompilationContext = C
 	const context = {
 		...base,
 		...overrides,
-		namespace: {
-			...base.namespace,
-			...overrides.namespace,
-		},
+		namespace: { ...overrides.namespace },
 	};
 	const blockState = createBlockState(context.blockStack);
 	const activeLoopBlocks = overrides.activeLoopBlocks ?? blockState.activeLoopBlocks;

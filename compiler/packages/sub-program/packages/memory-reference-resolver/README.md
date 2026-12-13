@@ -44,16 +44,15 @@ The resolver returns pointer metadata discovered from planned memory declaration
 
 Group initializers resolve exposed scalar destinations in their owning group. Numeric literals are used directly,
 while source addresses resolve in the immediate parent project. Their values replace scalar-default arguments in
-both AST-line facts and effective declaration-source facts. This lets default initialization and pointer analysis
-share the same value and address provenance without mutating the original AST or memory plan. Duplicate initializers
-are checked by canonical backing declaration, and
-initializer diagnostics retain the group's path and the initializer's source line.
+the declaration-source facts. Default initialization and pointer analysis share these resolved values and their
+address provenance. Duplicate initializers are checked by canonical backing declaration, and initializer diagnostics
+retain the group's path and the initializer's source line.
 
 ## Output
 
 The pass returns `references`, a report containing:
 
-- `modules` and `functions`: per-line argument facts aligned with the input blocks.
+- `modules` and `functions`: operand facts aligned with the input blocks. Memory declaration rows hold `undefined`.
 - `referenceSlots` on modules and functions contains fixed bindings with source identity and canonical targets.
 - `declarationSourcesByModuleId`: per-declaration argument facts indexed by module ID and declaration ID.
 - `pointerMetadataByModuleId`: pointer target facts derived from resolved declaration-source address defaults.
@@ -62,7 +61,8 @@ When a resolved value is an address, the literal should keep the address metadat
 
 The pass must not mutate the caller's AST or namespace tables.
 
-Within memory declaration lines, this pass may resolve scalar default values and array initializer values into report facts. It must not be used to make array element-count arguments plan-able; those counts are layout input and must already be literal before the memory planner runs.
+The planned declaration sources supply scalar defaults and array initializer values for resolution. The array element
+counts are layout input and must already be literal before the memory planner runs.
 
 There should be one sub-program-level call during compilation:
 

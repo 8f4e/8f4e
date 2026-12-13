@@ -1,6 +1,7 @@
 import { describe, expectTypeOf, it } from 'vitest';
 import type {
 	ArgumentCompileTimeBinaryExpression,
+	ArgumentIdentifier,
 	ArgumentLiteral,
 	ArgumentStringLiteral,
 	EndAddressIdentifier,
@@ -12,6 +13,11 @@ import type { FunctionParameter, FunctionValueType } from './functionTypes';
 import type { PlannedMemoryDeclaration } from './memory';
 
 describe('shared AST contracts', () => {
+	it('keeps individual metadata query variants extractable by reference kind', () => {
+		type PointeeCount = Extract<ArgumentIdentifier, { referenceKind: 'pointee-element-count' }>;
+		expectTypeOf<PointeeCount['isPointee']>().toEqualTypeOf<true>();
+	});
+
 	it('exposes readonly parsed lines, operand tuples, and function signature arrays', () => {
 		expectTypeOf<ValidatedModuleAST['lines']>().toEqualTypeOf<readonly CompilerASTLine[]>();
 		expectTypeOf<PushLine['arguments']>().toEqualTypeOf<readonly [PushLine['arguments'][0]]>();

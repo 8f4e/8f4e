@@ -102,7 +102,6 @@ export interface SourceLocalBinding {
 
 /** Mutable namespace state available while compiling modules, constants, and functions. */
 export interface Namespace {
-	moduleName: string | undefined;
 	functions?: FunctionRegistry;
 }
 
