@@ -553,6 +553,25 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
+              "value": "initial",
+            },
+            {
+              "referenceKind": "intermodular-reference",
+              "scope": "intermodule",
+              "targetMemoryId": "value",
+              "targetModuleId": "source",
+              "type": "identifier",
+              "value": "&source:value",
+            },
+          ],
+          "instruction": "int&",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
               "value": "int*",
             },
             {
@@ -567,12 +586,10 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-reference",
-              "scope": "intermodule",
-              "targetMemoryId": "value",
-              "targetModuleId": "source",
+              "referenceKind": "plain",
+              "scope": "local",
               "type": "identifier",
-              "value": "&source:value",
+              "value": "initial",
             },
           ],
           "instruction": "push",

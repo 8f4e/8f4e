@@ -24,11 +24,11 @@ Functions are reusable code blocks that:
 - Can be called from modules or other functions using the `call` instruction
 - Can call execution entries using the `call` instruction
 - Are pure by default
-- Can opt into explicit address-driven memory IO with `#impure`
+- Can opt into address-driven memory IO and fixed reference slots with `#impure`
 - Can be exported to the host WebAssembly ABI with `#export` or `#export <exportedName>`
 - Can be declared as host-provided WebAssembly imports with `#import <fieldName>`
 - Cannot read unqualified module memory identifiers by name
-- Cannot declare their own memory
+- Use module declarations for allocated memory
 
 ### Function documentation
 
@@ -135,9 +135,17 @@ overloads.
 
 ### `#impure`
 
-Use `#impure` inside a function to allow explicit memory reads and writes through addresses already on the stack or passed via params/locals.
-Impure functions may also use intermodular addresses such as `&source:buffer` and `&source:0`, and target metadata
-such as `count(source:buffer)`. Use address-driven instructions such as `load` and `store` for memory reads and writes.
+Use `#impure` inside a function to read and write memory through addresses on the stack, in parameters or locals, or in
+[fixed reference slots](../declarations-and-locals.md#fixed-reference-slots). Bind project memory in a fixed slot and
+use the local slot in executable instructions.
+
+```8f4e
+function readOutput
+#impure
+float& output &source:out
+push *output
+functionEnd float
+```
 
 ```
 function fillBlepBuffer

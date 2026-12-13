@@ -211,6 +211,7 @@ describe('resolveSemanticReferences integration', () => {
 			constants: [],
 			functions: [
 				{
+					referenceSlots: {},
 					lineFacts: [undefined, undefined, undefined, undefined, undefined, undefined, undefined],
 				},
 			],

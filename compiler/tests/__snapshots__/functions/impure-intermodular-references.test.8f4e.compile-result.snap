@@ -21,18 +21,11 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-reference",
-              "scope": "intermodule",
-              "targetMemoryId": "value",
-              "targetModuleId": "source",
+              "referenceKind": "plain",
+              "scope": "local",
               "type": "identifier",
-              "value": "&source:value",
+              "value": "value",
             },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
             {
               "referenceKind": "intermodular-reference",
               "scope": "intermodule",
@@ -42,11 +35,20 @@
               "value": "&source:value",
             },
           ],
-          "instruction": "push",
+          "instruction": "int&",
         },
         {
-          "arguments": [],
-          "instruction": "load",
+          "arguments": [
+            {
+              "dereferenceDepth": 1,
+              "referenceKind": "memory-pointer",
+              "scope": "local",
+              "targetMemoryId": "value",
+              "type": "identifier",
+              "value": "*value",
+            },
+          ],
+          "instruction": "push",
         },
         {
           "arguments": [
@@ -59,29 +61,28 @@
           "instruction": "add",
         },
         {
-          "arguments": [],
-          "instruction": "swap",
-        },
-        {
-          "arguments": [],
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "value",
+            },
+          ],
           "instruction": "store",
         },
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-module-nth-reference",
-              "scope": "intermodule",
-              "targetMemoryIndex": 0,
-              "targetModuleId": "source",
+              "dereferenceDepth": 1,
+              "referenceKind": "memory-pointer",
+              "scope": "local",
+              "targetMemoryId": "value",
               "type": "identifier",
-              "value": "&source:0",
+              "value": "*value",
             },
           ],
           "instruction": "push",
-        },
-        {
-          "arguments": [],
-          "instruction": "load",
         },
         {
           "arguments": [
@@ -119,25 +120,50 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-element-count",
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "buffer",
+            },
+            {
+              "referenceKind": "intermodular-reference",
               "scope": "intermodule",
               "targetMemoryId": "buffer",
               "targetModuleId": "source",
               "type": "identifier",
-              "value": "count(source:buffer)",
+              "value": "&source:buffer",
             },
           ],
-          "instruction": "push",
+          "instruction": "int&",
         },
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-element-word-size",
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "bytes",
+            },
+            {
+              "referenceKind": "intermodular-reference",
               "scope": "intermodule",
+              "targetMemoryId": "bytes",
+              "targetModuleId": "source",
+              "type": "identifier",
+              "value": "&source:bytes",
+            },
+          ],
+          "instruction": "int8u&",
+        },
+        {
+          "arguments": [
+            {
+              "isPointee": true,
+              "referenceKind": "pointee-element-count",
+              "scope": "local",
               "targetMemoryId": "buffer",
-              "targetModuleId": "source",
               "type": "identifier",
-              "value": "sizeof(source:buffer)",
+              "value": "count(*buffer)",
             },
           ],
           "instruction": "push",
@@ -145,12 +171,12 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-element-min",
-              "scope": "intermodule",
-              "targetMemoryId": "bytes",
-              "targetModuleId": "source",
+              "isPointee": true,
+              "referenceKind": "pointee-element-word-size",
+              "scope": "local",
+              "targetMemoryId": "buffer",
               "type": "identifier",
-              "value": "min(source:bytes)",
+              "value": "sizeof(*buffer)",
             },
           ],
           "instruction": "push",
@@ -158,12 +184,25 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-element-max",
-              "scope": "intermodule",
+              "isPointee": true,
+              "referenceKind": "pointee-element-min",
+              "scope": "local",
               "targetMemoryId": "bytes",
-              "targetModuleId": "source",
               "type": "identifier",
-              "value": "max(source:bytes)",
+              "value": "min(*bytes)",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "isPointee": true,
+              "referenceKind": "pointee-element-max",
+              "scope": "local",
+              "targetMemoryId": "bytes",
+              "type": "identifier",
+              "value": "max(*bytes)",
             },
           ],
           "instruction": "push",
@@ -239,12 +278,29 @@
         {
           "arguments": [
             {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "buffer",
+            },
+            {
               "referenceKind": "intermodular-reference",
               "scope": "intermodule",
               "targetMemoryId": "buffer",
               "targetModuleId": "source",
               "type": "identifier",
               "value": "&source:buffer",
+            },
+          ],
+          "instruction": "int&",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "buffer",
             },
           ],
           "instruction": "push",
@@ -263,12 +319,12 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-element-word-size",
-              "scope": "intermodule",
+              "isPointee": true,
+              "referenceKind": "pointee-element-word-size",
+              "scope": "local",
               "targetMemoryId": "buffer",
-              "targetModuleId": "source",
               "type": "identifier",
-              "value": "sizeof(source:buffer)",
+              "value": "sizeof(*buffer)",
             },
           ],
           "instruction": "mul",
@@ -296,6 +352,136 @@
       "name": "readBuffer",
       "type": "function",
     },
+    "readGain__void": {
+      "lines": [
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "readGain",
+            },
+          ],
+          "instruction": "function",
+        },
+        {
+          "arguments": [],
+          "instruction": "#impure",
+          "isBlockPrologue": true,
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "gain",
+            },
+            {
+              "referenceKind": "intermodular-reference",
+              "scope": "intermodule",
+              "targetMemoryId": "gain",
+              "targetModuleId": "source",
+              "type": "identifier",
+              "value": "&source:gain",
+            },
+          ],
+          "instruction": "float&",
+        },
+        {
+          "arguments": [
+            {
+              "dereferenceDepth": 1,
+              "referenceKind": "memory-pointer",
+              "scope": "local",
+              "targetMemoryId": "gain",
+              "type": "identifier",
+              "value": "*gain",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "float",
+            },
+          ],
+          "instruction": "functionEnd",
+        },
+      ],
+      "name": "readGain",
+      "type": "function",
+    },
+    "readSelected__void": {
+      "lines": [
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "readSelected",
+            },
+          ],
+          "instruction": "function",
+        },
+        {
+          "arguments": [],
+          "instruction": "#impure",
+          "isBlockPrologue": true,
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "selected",
+            },
+            {
+              "referenceKind": "intermodular-reference",
+              "scope": "intermodule",
+              "targetMemoryId": "selected",
+              "targetModuleId": "source",
+              "type": "identifier",
+              "value": "&source:selected",
+            },
+          ],
+          "instruction": "int*&",
+        },
+        {
+          "arguments": [
+            {
+              "dereferenceDepth": 2,
+              "referenceKind": "memory-pointer",
+              "scope": "local",
+              "targetMemoryId": "selected",
+              "type": "identifier",
+              "value": "**selected",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "int",
+            },
+          ],
+          "instruction": "functionEnd",
+        },
+      ],
+      "name": "readSelected",
+      "type": "function",
+    },
     "readSourceEdges__void": {
       "lines": [
         {
@@ -317,31 +503,64 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-reference",
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "first",
+            },
+            {
+              "referenceKind": "intermodular-module-nth-reference",
               "scope": "intermodule",
-              "targetMemoryId": "value",
+              "targetMemoryIndex": 0,
               "targetModuleId": "source",
               "type": "identifier",
-              "value": "&source:value",
+              "value": "&source:0",
+            },
+          ],
+          "instruction": "int&",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "tail",
+            },
+            {
+              "referenceKind": "intermodular-module-nth-reference",
+              "scope": "intermodule",
+              "targetMemoryIndex": 3,
+              "targetModuleId": "source",
+              "type": "identifier",
+              "value": "&source:3",
+            },
+          ],
+          "instruction": "int&",
+        },
+        {
+          "arguments": [
+            {
+              "dereferenceDepth": 1,
+              "referenceKind": "memory-pointer",
+              "scope": "local",
+              "targetMemoryId": "first",
+              "type": "identifier",
+              "value": "*first",
             },
           ],
           "instruction": "push",
-        },
-        {
-          "arguments": [],
-          "instruction": "load",
         },
         {
           "arguments": [
             {
               "left": {
                 "referenceKind": "end-address",
-                "scope": "intermodule",
-                "targetKind": "indexed-memory",
-                "targetMemoryIndex": 3,
-                "targetModuleId": "source",
+                "scope": "local",
+                "targetKind": "pointee",
+                "targetMemoryId": "tail",
                 "type": "identifier",
-                "value": "end(source:3)",
+                "value": "end(*tail)",
               },
               "operator": "-",
               "right": {
@@ -377,6 +596,158 @@
         },
       ],
       "name": "readSourceEdges",
+      "type": "function",
+    },
+    "selectSource__int": {
+      "lines": [
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "selectSource",
+            },
+          ],
+          "instruction": "function",
+        },
+        {
+          "arguments": [],
+          "instruction": "#impure",
+          "isBlockPrologue": true,
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "int",
+            },
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "index",
+            },
+          ],
+          "instruction": "param",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "first",
+            },
+            {
+              "referenceKind": "intermodular-module-nth-reference",
+              "scope": "intermodule",
+              "targetMemoryIndex": 0,
+              "targetModuleId": "source",
+              "type": "identifier",
+              "value": "&source:0",
+            },
+          ],
+          "instruction": "int&",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "tail",
+            },
+            {
+              "referenceKind": "intermodular-reference",
+              "scope": "intermodule",
+              "targetMemoryId": "tail",
+              "targetModuleId": "source",
+              "type": "identifier",
+              "value": "&source:tail",
+            },
+          ],
+          "instruction": "int&",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "index",
+            },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "int",
+            },
+          ],
+          "instruction": "mapBegin",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 0,
+            },
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "first",
+            },
+          ],
+          "instruction": "map",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "tail",
+            },
+          ],
+          "instruction": "default",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "int",
+            },
+          ],
+          "instruction": "mapEnd",
+        },
+        {
+          "arguments": [],
+          "instruction": "load",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "int",
+            },
+          ],
+          "instruction": "functionEnd",
+        },
+      ],
+      "name": "selectSource",
       "type": "function",
     },
   },
@@ -416,12 +787,44 @@
         ],
       },
     },
+    "readGain__void": {
+      "id": "readGain__void",
+      "signature": {
+        "parameters": [],
+        "returns": [
+          "float",
+        ],
+      },
+    },
+    "readSelected__void": {
+      "id": "readSelected__void",
+      "signature": {
+        "parameters": [],
+        "returns": [
+          "int",
+        ],
+      },
+    },
     "readSourceEdges__void": {
       "id": "readSourceEdges__void",
       "signature": {
         "parameters": [],
         "returns": [
           "int",
+          "int",
+        ],
+      },
+    },
+    "selectSource__int": {
+      "id": "selectSource__int",
+      "signature": {
+        "parameters": [
+          {
+            "name": "index",
+            "type": "int",
+          },
+        ],
+        "returns": [
           "int",
         ],
       },
@@ -593,6 +996,100 @@
           "instruction": "assertEqual",
         },
         {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "readSelected",
+            },
+          ],
+          "instruction": "call",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 12,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "readGain",
+            },
+          ],
+          "instruction": "call",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": false,
+              "type": "literal",
+              "value": 1.5,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "selectSource",
+            },
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 0,
+            },
+          ],
+          "instruction": "call",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 12,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "selectSource",
+            },
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 1,
+            },
+          ],
+          "instruction": "call",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 99,
+            },
+          ],
+          "instruction": "assertEqual",
+        },
+        {
           "arguments": [],
           "instruction": "moduleEnd",
         },
@@ -703,6 +1200,40 @@
           "instruction": "int",
         },
         {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "selected",
+            },
+            {
+              "referenceKind": "memory-reference",
+              "scope": "local",
+              "targetMemoryId": "value",
+              "type": "identifier",
+              "value": "&value",
+            },
+          ],
+          "instruction": "int*",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "gain",
+            },
+            {
+              "isInteger": false,
+              "type": "literal",
+              "value": 1.5,
+            },
+          ],
+          "instruction": "float",
+        },
+        {
           "arguments": [],
           "instruction": "moduleEnd",
         },
@@ -751,6 +1282,36 @@
           "pointerDepth": 0,
           "type": "int8u",
         },
+        "gain": {
+          "allocationUnitAddress": 8,
+          "allocationUnitCount": 1,
+          "byteAddress": 32,
+          "default": 1.5,
+          "elementWordSize": 4,
+          "hasExplicitDefault": true,
+          "id": 5,
+          "isInteger": false,
+          "isUnsigned": false,
+          "numberOfElements": 1,
+          "pointerDepth": 0,
+          "type": "float",
+        },
+        "selected": {
+          "allocationUnitAddress": 7,
+          "allocationUnitCount": 1,
+          "byteAddress": 28,
+          "default": 4,
+          "elementWordSize": 4,
+          "hasExplicitDefault": true,
+          "id": 4,
+          "isInteger": true,
+          "isUnsigned": false,
+          "numberOfElements": 1,
+          "pointeeBaseType": "int",
+          "pointeeElementCount": 1,
+          "pointerDepth": 1,
+          "type": "int*",
+        },
         "tail": {
           "allocationUnitAddress": 6,
           "allocationUnitCount": 1,
@@ -787,13 +1348,16 @@
       "incrementSource__void",
       "inspectSource__void",
       "readBuffer__int",
+      "readGain__void",
+      "readSelected__void",
       "readSourceEdges__void",
+      "selectSource__int",
     ],
     "compiledModules": [
       "assertions",
       "source",
     ],
-    "requiredMemoryBytes": 28,
+    "requiredMemoryBytes": 36,
     "wasmExports": [
       "initDefaults",
       "main",

@@ -2,46 +2,72 @@
 
 note
 ; @config testRuntime.enabled true
-Impure functions may use intermodular addresses and target metadata directly.
+Impure functions declare fixed references to use external memory and its metadata.
 noteEnd
 
 function incrementSource
 #impure
-push &source:value
-push &source:value
-load
+int& value &source:value
+push *value
 add 1
-swap
-store
-push &source:0
-load
+store value
+push *value
 functionEnd int
 
 function readBuffer
 #impure
 param int index
-push &source:buffer
+int& buffer &source:buffer
+push buffer
 push index
-mul sizeof(source:buffer)
+mul sizeof(*buffer)
 add
 load
 functionEnd int
 
 function readSourceEdges
 #impure
-push &source:value
-load
-push end(source:3)-4
+int& first &source:0
+int& tail &source:3
+push *first
+push end(*tail)-4
 load
 functionEnd int int
 
 function inspectSource
 #impure
-push count(source:buffer)
-push sizeof(source:buffer)
-push min(source:bytes)
-push max(source:bytes)
+int& buffer &source:buffer
+int8u& bytes &source:bytes
+push count(*buffer)
+push sizeof(*buffer)
+push min(*bytes)
+push max(*bytes)
 functionEnd int int int int
+
+function readSelected
+#impure
+int*& selected &source:selected
+push **selected
+functionEnd int
+
+function readGain
+#impure
+float& gain &source:gain
+push *gain
+functionEnd float
+
+function selectSource
+#impure
+param int index
+int& first &source:0
+int& tail &source:tail
+push index
+mapBegin int
+map 0 first
+default tail
+mapEnd int
+load
+functionEnd int
 
 entry test
 module source
@@ -49,6 +75,8 @@ int value 10
 int[] buffer 3 11 22 33
 int8u[] bytes 2 7 255
 int tail 99
+int* selected &value
+float gain 1.5
 moduleEnd
 
 module assertions
@@ -66,5 +94,13 @@ assertEqual 255
 assertEqual 0
 assertEqual 4
 assertEqual 3
+call readSelected
+assertEqual 12
+call readGain
+assertEqual 1.5
+call selectSource 0
+assertEqual 12
+call selectSource 1
+assertEqual 99
 moduleEnd
 entryEnd

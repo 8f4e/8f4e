@@ -1,13 +1,14 @@
 {
-  "code": 12,
-  "domain": "syntax",
+  "code": 21,
+  "domain": "semantic",
   "instruction": "float&",
   "kind": "source",
   "location": {
     "kind": "block",
     "lineNumber": 1,
-    "projectBlockId": 2,
+    "projectBlockId": 9,
     "projectGroupPath": "",
   },
-  "message": "Instruction is not allowed in this block.",
+  "message": "Memory IO in functions requires #impure. (21)",
+  "symbol": "invalid",
 }

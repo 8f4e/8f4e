@@ -228,14 +228,14 @@ export interface MemoryReferenceResolutionBlockFacts {
 	lineFacts: Array<MemoryReferenceResolutionLineFacts | undefined>;
 }
 
-export interface MemoryReferenceResolutionModuleFacts extends MemoryReferenceResolutionBlockFacts {
+export interface MemoryReferenceResolutionExecutableBlockFacts extends MemoryReferenceResolutionBlockFacts {
 	referenceSlots: ReferenceSlotMap;
 }
 
 export interface MemoryReferenceResolutionReport {
-	modules: readonly MemoryReferenceResolutionModuleFacts[];
+	modules: readonly MemoryReferenceResolutionExecutableBlockFacts[];
 	constants: readonly MemoryReferenceResolutionBlockFacts[];
-	functions: readonly MemoryReferenceResolutionBlockFacts[];
+	functions: readonly MemoryReferenceResolutionExecutableBlockFacts[];
 	declarationSourcesByModuleId: Record<string, MemoryReferenceResolutionBlockFacts>;
 	pointerMetadataByModuleId: Record<string, MemoryPointerMetadataMap>;
 }

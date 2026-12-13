@@ -287,9 +287,9 @@ push 2^EXP                 ; push 2 raised to EXP
 ```
 
 Qualified addresses specify a declaration name or index after the module name and colon. Use qualified forms in
-module memory declaration initializers and in [`#impure` functions](instructions/blocks/function.md#impure).
-Executable module instructions access another module's memory through a local declaration. The current module's
-own memory can also be accessed directly.
+module memory declaration initializers and in fixed reference declarations in
+[`#impure` functions](instructions/blocks/function.md#impure). Executable instructions access another module's
+memory through a local binding. A module can also access its own memory directly.
 
 ### Named memory item address
 

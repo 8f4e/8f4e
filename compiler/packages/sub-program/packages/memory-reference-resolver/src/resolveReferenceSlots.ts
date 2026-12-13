@@ -1,6 +1,8 @@
 import { getError } from '@8f4e/compiler-diagnostics';
 import {
+	EMPTY_REFERENCE_SLOTS,
 	ErrorCode,
+	type FunctionAST,
 	getMemoryBaseType,
 	isReferenceSlotLine,
 	type ModuleAST,
@@ -10,27 +12,36 @@ import {
 import type { MemoryReferenceResolutionContext } from './context';
 import { resolveMemoryTarget } from './resolveMemoryTarget';
 
-/** Resolves fixed module bindings against the completed allocation plan. */
-export function resolveReferenceSlots(ast: ModuleAST, context: MemoryReferenceResolutionContext) {
+/** Resolves fixed bindings against the completed allocation plan. */
+export function resolveReferenceSlots(ast: ModuleAST | FunctionAST, context: MemoryReferenceResolutionContext) {
+	const declarations = ast.lines.filter(isReferenceSlotLine);
+	const firstDeclaration = declarations[0];
+	if (!firstDeclaration) return EMPTY_REFERENCE_SLOTS;
+	const symbol = ast.type === 'module' ? ast.id : ast.name;
+	if (ast.type === 'function' && !ast.lines.some(line => line.instruction === '#impure')) {
+		throw getError(ErrorCode.IMPURE_DIRECTIVE_REQUIRED_FOR_MEMORY_IO, firstDeclaration, { symbol });
+	}
+
 	const slots: Record<string, ResolvedReferenceSlot> = Object.create(null);
 	const localNames = new Set(
-		ast.lines.filter(line => line.instruction === 'local').map(line => line.arguments[1].value)
+		ast.lines
+			.filter(line => line.instruction === 'local' || line.instruction === 'param')
+			.map(line => line.arguments[1].value)
 	);
-	for (const line of ast.lines) {
-		if (!isReferenceSlotLine(line)) continue;
+	for (const line of declarations) {
 		const [name, target] = line.arguments;
-		if (Object.hasOwn(slots, name.value) || context.currentModule!.memory[name.value] || localNames.has(name.value)) {
-			throw getError(ErrorCode.DUPLICATE_IDENTIFIER, line, { symbol: ast.id, details: { identifier: name.value } });
+		if (Object.hasOwn(slots, name.value) || context.currentModule?.memory[name.value] || localNames.has(name.value)) {
+			throw getError(ErrorCode.DUPLICATE_IDENTIFIER, line, { symbol, details: { identifier: name.value } });
 		}
 		const resolved = resolveMemoryTarget(target, context);
 		if (!resolved) {
-			throw getError(ErrorCode.UNDECLARED_IDENTIFIER, line, { symbol: ast.id, details: { identifier: target.value } });
+			throw getError(ErrorCode.UNDECLARED_IDENTIFIER, line, { symbol, details: { identifier: target.value } });
 		}
 		const memory = resolved.targetMemory;
 		const targetType = referenceSlotTargetTypes[line.instruction];
 		const baseType = memory.pointeeBaseType ?? getMemoryBaseType(memory);
 		if (memory.pointerDepth !== targetType.pointerDepth || baseType !== targetType.baseType) {
-			throw getError(ErrorCode.TYPE_MISMATCH, line, { symbol: ast.id });
+			throw getError(ErrorCode.TYPE_MISMATCH, line, { symbol });
 		}
 		slots[name.value] = {
 			id: name.value,

@@ -29,7 +29,6 @@ import type {
 import {
 	ArgumentType,
 	BlockType,
-	EMPTY_REFERENCE_SLOTS,
 	ErrorCode,
 	functionValueTypeToLocalMetadata,
 	getInstructionSpec,
@@ -309,10 +308,11 @@ function createModuleContext(
 
 function createFunctionContext(
 	input: ResolveSemanticReferencesInput<ModuleAST, ConstantsAST, FunctionAST>,
-	functionMetadata: FunctionMetadata
+	functionMetadata: FunctionMetadata,
+	referenceSlots: ReferenceSlotMap
 ): ReferenceResolutionContext {
 	return createCompilationContext<ReferenceResolutionContext>({
-		referenceSlots: EMPTY_REFERENCE_SLOTS,
+		referenceSlots,
 		callableDeclarations: new Map(),
 		callableTargets: new Map(),
 		namespace: {
@@ -408,13 +408,9 @@ function resolveFunctionReferences<TFunction extends FunctionAST>(
 	astIndex: number
 ): [string, FunctionSemanticReferences<TFunction>] {
 	const { ast, metadata } = declaration;
-	const context = createFunctionContext(input, metadata);
-	const body = resolveBody(
-		ast.lines,
-		context,
-		input.constantReferences.functions[astIndex],
-		input.memoryReferences.functions[astIndex]
-	);
+	const memoryReferences = input.memoryReferences.functions[astIndex]!;
+	const context = createFunctionContext(input, metadata, memoryReferences.referenceSlots);
+	const body = resolveBody(ast.lines, context, input.constantReferences.functions[astIndex], memoryReferences);
 	return [metadata.id, { ast, metadata, body, bindings: context.bindings }];
 }
 

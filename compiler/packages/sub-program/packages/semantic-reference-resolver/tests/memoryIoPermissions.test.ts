@@ -38,7 +38,7 @@ function resolveFunction(body: string[], isImpure = false) {
 		memoryReferences: {
 			modules: [],
 			constants: [],
-			functions: [{ lineFacts: [] }],
+			functions: [{ lineFacts: [], referenceSlots: {} }],
 			declarationSourcesByModuleId: {},
 			pointerMetadataByModuleId: {},
 		},

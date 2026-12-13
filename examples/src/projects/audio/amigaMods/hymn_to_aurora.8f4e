@@ -176,21 +176,35 @@ function sampleNumberToAddr
 ; @tab 8
 param int sampleNumber
 
+int8& sample0 &samplePack:sample0
+int8& sample1 &samplePack:sample1
+int8& sample2 &samplePack:sample2
+int8& sample3 &samplePack:sample3
+int8& sample4 &samplePack:sample4
+int8& sample5 &samplePack:sample5
+int8& sample6 &samplePack:sample6
+int8& sample7 &samplePack:sample7
+int8& sample8 &samplePack:sample8
+int8& sample9 &samplePack:sample9
+int8& sample10 &samplePack:sample10
+int8& sample11 &samplePack:sample11
+int8& sample12 &samplePack:sample12
+
 push sampleNumber
 mapBegin int
-map 0	&samplePack:sample0
-map 1	&samplePack:sample1
-map 2	&samplePack:sample2
-map 3	&samplePack:sample3
-map 4	&samplePack:sample4
-map 5	&samplePack:sample5
-map 6	&samplePack:sample6
-map 7	&samplePack:sample7
-map 8	&samplePack:sample8
-map 9	&samplePack:sample9
-map 10	&samplePack:sample10
-map 11	&samplePack:sample11
-map 12	&samplePack:sample12
+map 0	sample0
+map 1	sample1
+map 2	sample2
+map 3	sample3
+map 4	sample4
+map 5	sample5
+map 6	sample6
+map 7	sample7
+map 8	sample8
+map 9	sample9
+map 10	sample10
+map 11	sample11
+map 12	sample12
 mapEnd int
 
 functionEnd int

@@ -11,6 +11,12 @@ describe('function declaration syntax', () => {
 			instruction: 'param',
 		},
 		{
+			name: 'param after a fixed reference declaration',
+			body: 'int& input &source:value',
+			parameter: 'param int value',
+			instruction: 'param',
+		},
+		{
 			name: 'param after an executable instruction',
 			body: 'push 1',
 			parameter: 'param int value',
@@ -59,11 +65,19 @@ describe('function declaration syntax', () => {
 		{ body: ['load'], instruction: 'load' },
 		{ body: ['call missing'], instruction: 'call' },
 		{ body: ['local int temporary'], instruction: 'local' },
+		{ body: ['int& input &source:value'], instruction: 'int&' },
 		{ body: ['loop', 'loopEnd'], instruction: 'loop' },
 	])('rejects $instruction in an imported function', ({ body, instruction }) => {
 		expect(parseSourceBlock(['function example', '#import read', ...body, 'functionEnd'])).toMatchObject({
 			ok: false,
 			issue: { code: SyntaxErrorCode.IMPORTED_FUNCTION_BODY, line: { instruction: instruction, lineNumber: 2 } },
+		});
+	});
+
+	it('parses a function reference declaration without resolving its target', () => {
+		const ast = parseValidSourceBlock(['function read', 'int& input &source:value', 'push *input', 'functionEnd int']);
+		expect(ast.lines.find(line => line.instruction === 'int&')).toMatchObject({
+			arguments: [{ value: 'input' }, { value: '&source:value', targetModuleId: 'source', targetMemoryId: 'value' }],
 		});
 	});
 

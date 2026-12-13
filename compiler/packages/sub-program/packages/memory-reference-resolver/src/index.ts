@@ -298,24 +298,11 @@ function applyMemoryReferenceFacts<TLine extends CompilerASTLine>(
 
 function resolveMemoryReferencesInAst(
 	ast: ModuleAST | ConstantsAST | FunctionAST,
-	memoryPlan: MemoryLayoutPlan,
-	pointerMetadata: MemoryReferencePointerMetadataByModuleId,
-	memoryAliases: ProjectMemoryAliasLookup,
+	context: MemoryReferenceResolutionContext,
 	constantReferences: ConstantResolutionBlockFacts | undefined,
-	initializerDefaults: ReadonlyMap<number, Const> | undefined,
-	referenceSlots: ReferenceSlotMap = EMPTY_REFERENCE_SLOTS
+	initializerDefaults?: ReadonlyMap<number, Const>
 ): MemoryReferenceResolutionBlockFacts {
-	const context =
-		ast.type === 'module'
-			? createModuleResolutionContext(
-					memoryPlan,
-					pointerMetadata,
-					memoryAliases,
-					memoryPlan.modules[ast.id],
-					referenceSlots
-				)
-			: createSubProgramResolutionContext(memoryPlan, pointerMetadata, memoryAliases);
-	const operandContext = ast.type === 'module' ? { ...context, localModuleOnly: true } : context;
+	const operandContext = ast.type === 'constants' ? context : { ...context, localModuleOnly: true };
 	const lineFacts = ast.lines.map((line, lineIndex) => {
 		const constantResolvedLine = applyConstantFacts(line, constantReferences?.lineFacts[lineIndex]);
 		const memoryReferenceFacts = resolveMemoryReferenceLineFacts(
@@ -400,38 +387,44 @@ export function resolveMemoryReferences<
 
 	return {
 		references: {
-			modules: input.ast.modules.map((ast, index) => ({
-				referenceSlots: slotsByModuleId[ast.id]!,
-				...resolveMemoryReferencesInAst(
-					ast,
+			modules: input.ast.modules.map((ast, index) => {
+				const referenceSlots = slotsByModuleId[ast.id]!;
+				const context = createModuleResolutionContext(
 					input.memoryPlan,
 					pointerMetadata,
 					input.memoryAliases,
-					input.constantReferences.modules[index],
-					initializerDefaults.get(ast.id),
-					slotsByModuleId[ast.id]
-				),
-			})),
+					input.memoryPlan.modules[ast.id],
+					referenceSlots
+				);
+				return {
+					referenceSlots,
+					...resolveMemoryReferencesInAst(
+						ast,
+						context,
+						input.constantReferences.modules[index],
+						initializerDefaults.get(ast.id)
+					),
+				};
+			}),
 			constants: input.ast.constants.map((ast, index) =>
 				resolveMemoryReferencesInAst(
 					ast,
-					input.memoryPlan,
-					pointerMetadata,
-					input.memoryAliases,
-					input.constantReferences.constants[index],
-					undefined
+					createSubProgramResolutionContext(input.memoryPlan, pointerMetadata, input.memoryAliases),
+					input.constantReferences.constants[index]
 				)
 			),
-			functions: input.ast.functions.map((ast, index) =>
-				resolveMemoryReferencesInAst(
-					ast,
-					input.memoryPlan,
-					pointerMetadata,
-					input.memoryAliases,
-					input.constantReferences.functions[index],
-					undefined
-				)
-			),
+			functions: input.ast.functions.map((ast, index) => {
+				const context = createSubProgramResolutionContext(input.memoryPlan, pointerMetadata, input.memoryAliases);
+				const referenceSlots = resolveReferenceSlots(ast, context);
+				return {
+					referenceSlots,
+					...resolveMemoryReferencesInAst(
+						ast,
+						{ ...context, referenceSlots },
+						input.constantReferences.functions[index]
+					),
+				};
+			}),
 			declarationSourcesByModuleId,
 			pointerMetadataByModuleId: pointerMetadata,
 		},

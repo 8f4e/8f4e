@@ -143,7 +143,8 @@ functionEnd
 
 function address
 #impure
-push &source:value
+int& value &source:value
+push value
 drop
 functionEnd
 

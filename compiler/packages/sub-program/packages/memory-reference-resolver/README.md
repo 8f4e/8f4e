@@ -35,9 +35,9 @@ and group initializer destinations share this lookup, including current-module a
 Target selection uses the parsed selectors. Fixed slots check names, element types, and pointer depths after
 target resolution. Address expressions retain their start and end address metadata and safe ranges.
 
-Executable module operands resolve memory names within the current module. Memory declaration initializers,
-fixed reference bindings, and function operands can resolve project memory. Executable operands can use local
-bindings to read addresses or metadata from their bound targets.
+Executable module operands resolve memory names within the current module. Memory declaration initializers and
+fixed reference bindings can resolve project memory. Impure functions can declare fixed bindings, and executable
+operands can use those bindings to read addresses or metadata from their targets.
 
 The resolver returns pointer metadata discovered from planned memory declaration sources so later passes can use the same pointer facts without re-running memory-reference resolution.
 

@@ -386,25 +386,43 @@ function sampleNumberToAddr
 ; @tab 8
 param int sampleNumber
 
+int8& sample0 &samplePack1:sample0
+int8& sample1 &samplePack1:sample1
+int8& sample2 &samplePack1:sample2
+int8& sample3 &samplePack1:sample3
+int8& sample4 &samplePack1:sample4
+int8& sample5 &samplePack1:sample5
+int8& sample6 &samplePack1:sample6
+int8& sample7 &samplePack1:sample7
+int8& sample9 &samplePack1:sample9
+int8& sample10 &samplePack2:sample10
+int8& sample11 &samplePack2:sample11
+int8& sample12 &samplePack2:sample12
+int8& sample13 &samplePack2:sample13
+int8& sample14 &samplePack2:sample14
+int8& sample15 &samplePack2:sample15
+int8& sample16 &samplePack2:sample16
+int8& sample17 &samplePack2:sample17
+
 push sampleNumber
 mapBegin int
-map 1	&samplePack1:sample1
-map 2	&samplePack1:sample2
-map 3	&samplePack1:sample3
-map 4	&samplePack1:sample4
-map 5	&samplePack1:sample5
-map 6	&samplePack1:sample6
-map 7	&samplePack1:sample7
-map 9	&samplePack1:sample9
-map 10	&samplePack2:sample10
-map 11	&samplePack2:sample11
-map 12	&samplePack2:sample12
-map 13	&samplePack2:sample13
-map 14	&samplePack2:sample14
-map 15	&samplePack2:sample15
-map 16	&samplePack2:sample16
-map 17	&samplePack2:sample17
-default &samplePack1:sample0
+map 1	sample1
+map 2	sample2
+map 3	sample3
+map 4	sample4
+map 5	sample5
+map 6	sample6
+map 7	sample7
+map 9	sample9
+map 10	sample10
+map 11	sample11
+map 12	sample12
+map 13	sample13
+map 14	sample14
+map 15	sample15
+map 16	sample16
+map 17	sample17
+default sample0
 mapEnd int
 
 functionEnd int

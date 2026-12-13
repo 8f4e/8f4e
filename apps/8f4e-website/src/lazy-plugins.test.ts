@@ -291,14 +291,13 @@ module received
 int status
 moduleEnd
 entryEnd
-; Impure callbacks may address their destination modules directly.
 function onMidi
 #export onMidi
 #impure
 param int status
+int& statusOut &received:status
 push status
-push &received:status
-store
+store statusOut
 functionEnd`);
 	await vi.waitFor(() => expect(editor.state.compiler.result.memoryPlan.modules.received).toBeDefined(), {
 		timeout: 10000,

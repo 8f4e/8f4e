@@ -1102,7 +1102,7 @@ export const instructionSpecs = {
 	referenceSlot: {
 		sourceInstruction: false,
 		codegen: false,
-		placement: modulePlacement,
+		placement: moduleOrFunctionPlacement,
 		sourceArguments: { minArguments: 2, maxArguments: 2, argumentTypes: ['identifier', 'identifier'] },
 		docs: { shortDescription: 'Binds a typed, fixed memory reference without allocating storage.' },
 		stack: { inputs: [], outputs: [] },

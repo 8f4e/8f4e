@@ -87,9 +87,12 @@ param int kind
 param int note
 param int velocity
 
-push &noteEventBuffer:writePointer
-push &noteEventBuffer:events
-push count(noteEventBuffer:events)
+int*& writePointer &noteEventBuffer:writePointer
+int& events &noteEventBuffer:events
+
+push writePointer
+push events
+push count(*events)
 push kind
 push note
 shiftLeft 8
@@ -432,44 +435,78 @@ param int** on
 param int** off
 param int** note
 
+int& voice1On &voice1:on
+int& voice2On &voice2:on
+int& voice3On &voice3:on
+int& voice4On &voice4:on
+int& voice5On &voice5:on
+int& voice6On &voice6:on
+int& voice7On &voice7:on
+int& voice8On &voice8:on
+int& voice9On &voice9:on
+int& voice10On &voice10:on
+int& voice11On &voice11:on
+int& voice12On &voice12:on
+int& voice13On &voice13:on
+int& voice14On &voice14:on
+int& voice15On &voice15:on
+int& voice16On &voice16:on
+
+int& voice1Off &voice1:off
+int& voice2Off &voice2:off
+int& voice3Off &voice3:off
+int& voice4Off &voice4:off
+int& voice5Off &voice5:off
+int& voice6Off &voice6:off
+int& voice7Off &voice7:off
+int& voice8Off &voice8:off
+int& voice9Off &voice9:off
+int& voice10Off &voice10:off
+int& voice11Off &voice11:off
+int& voice12Off &voice12:off
+int& voice13Off &voice13:off
+int& voice14Off &voice14:off
+int& voice15Off &voice15:off
+int& voice16Off &voice16:off
+
 push voice
 mapBegin int
-map 0 &voice1:on
-map 1 &voice2:on
-map 2 &voice3:on
-map 3 &voice4:on
-map 4 &voice5:on
-map 5 &voice6:on
-map 6 &voice7:on
-map 7 &voice8:on
-map 8 &voice9:on
-map 9 &voice10:on
-map 10 &voice11:on
-map 11 &voice12:on
-map 12 &voice13:on
-map 13 &voice14:on
-map 14 &voice15:on
-map 15 &voice16:on
+map 0 voice1On
+map 1 voice2On
+map 2 voice3On
+map 3 voice4On
+map 4 voice5On
+map 5 voice6On
+map 6 voice7On
+map 7 voice8On
+map 8 voice9On
+map 9 voice10On
+map 10 voice11On
+map 11 voice12On
+map 12 voice13On
+map 13 voice14On
+map 14 voice15On
+map 15 voice16On
 mapEnd int
 store on
 push voice
 mapBegin int
-map 0 &voice1:off
-map 1 &voice2:off
-map 2 &voice3:off
-map 3 &voice4:off
-map 4 &voice5:off
-map 5 &voice6:off
-map 6 &voice7:off
-map 7 &voice8:off
-map 8 &voice9:off
-map 9 &voice10:off
-map 10 &voice11:off
-map 11 &voice12:off
-map 12 &voice13:off
-map 13 &voice14:off
-map 14 &voice15:off
-map 15 &voice16:off
+map 0 voice1Off
+map 1 voice2Off
+map 2 voice3Off
+map 3 voice4Off
+map 4 voice5Off
+map 5 voice6Off
+map 6 voice7Off
+map 7 voice8Off
+map 8 voice9Off
+map 9 voice10Off
+map 10 voice11Off
+map 11 voice12Off
+map 12 voice13Off
+map 13 voice14Off
+map 14 voice15Off
+map 15 voice16Off
 mapEnd int
 store off
 call voiceNoteAddress voice
@@ -481,24 +518,42 @@ function voiceNoteAddress
 ; Resolve a note field for scanning,
 ; without changing destination pointers.
 param int voice
+
+int& voice1Note &voice1:note
+int& voice2Note &voice2:note
+int& voice3Note &voice3:note
+int& voice4Note &voice4:note
+int& voice5Note &voice5:note
+int& voice6Note &voice6:note
+int& voice7Note &voice7:note
+int& voice8Note &voice8:note
+int& voice9Note &voice9:note
+int& voice10Note &voice10:note
+int& voice11Note &voice11:note
+int& voice12Note &voice12:note
+int& voice13Note &voice13:note
+int& voice14Note &voice14:note
+int& voice15Note &voice15:note
+int& voice16Note &voice16:note
+
 push voice
 mapBegin int
-map 0 &voice1:note
-map 1 &voice2:note
-map 2 &voice3:note
-map 3 &voice4:note
-map 4 &voice5:note
-map 5 &voice6:note
-map 6 &voice7:note
-map 7 &voice8:note
-map 8 &voice9:note
-map 9 &voice10:note
-map 10 &voice11:note
-map 11 &voice12:note
-map 12 &voice13:note
-map 13 &voice14:note
-map 14 &voice15:note
-map 15 &voice16:note
+map 0 voice1Note
+map 1 voice2Note
+map 2 voice3Note
+map 3 voice4Note
+map 4 voice5Note
+map 5 voice6Note
+map 6 voice7Note
+map 7 voice8Note
+map 8 voice9Note
+map 9 voice10Note
+map 10 voice11Note
+map 11 voice12Note
+map 12 voice13Note
+map 13 voice14Note
+map 14 voice15Note
+map 15 voice16Note
 mapEnd int
 functionEnd int
 function selectVoice
@@ -512,25 +567,42 @@ param int** off
 param int** note
 param int** velocity
 
+int& voice1Velocity &voice1:velocity
+int& voice2Velocity &voice2:velocity
+int& voice3Velocity &voice3:velocity
+int& voice4Velocity &voice4:velocity
+int& voice5Velocity &voice5:velocity
+int& voice6Velocity &voice6:velocity
+int& voice7Velocity &voice7:velocity
+int& voice8Velocity &voice8:velocity
+int& voice9Velocity &voice9:velocity
+int& voice10Velocity &voice10:velocity
+int& voice11Velocity &voice11:velocity
+int& voice12Velocity &voice12:velocity
+int& voice13Velocity &voice13:velocity
+int& voice14Velocity &voice14:velocity
+int& voice15Velocity &voice15:velocity
+int& voice16Velocity &voice16:velocity
+
 call selectVoiceControls voice on off note
 push voice
 mapBegin int
-map 0 &voice1:velocity
-map 1 &voice2:velocity
-map 2 &voice3:velocity
-map 3 &voice4:velocity
-map 4 &voice5:velocity
-map 5 &voice6:velocity
-map 6 &voice7:velocity
-map 7 &voice8:velocity
-map 8 &voice9:velocity
-map 9 &voice10:velocity
-map 10 &voice11:velocity
-map 11 &voice12:velocity
-map 12 &voice13:velocity
-map 13 &voice14:velocity
-map 14 &voice15:velocity
-map 15 &voice16:velocity
+map 0 voice1Velocity
+map 1 voice2Velocity
+map 2 voice3Velocity
+map 3 voice4Velocity
+map 4 voice5Velocity
+map 5 voice6Velocity
+map 6 voice7Velocity
+map 7 voice8Velocity
+map 8 voice9Velocity
+map 9 voice10Velocity
+map 10 voice11Velocity
+map 11 voice12Velocity
+map 12 voice13Velocity
+map 13 voice14Velocity
+map 14 voice15Velocity
+map 15 voice16Velocity
 mapEnd int
 store velocity
 functionEnd
@@ -925,6 +997,13 @@ local int* offsets
 local int index
 local int byteLength
 
+int& pianoOffsets &sampleMap:piano
+int16& pianoSamples &sampleBuffers:piano
+int& mezzoOffsets &sampleMap:mezzo
+int16& mezzoSamples &sampleBuffers:mezzo
+int& forteOffsets &sampleMap:forte
+int16& forteSamples &sampleBuffers:forte
+
 push note
 sub FIRST_NOTE
 localSet index
@@ -933,21 +1012,21 @@ push velocity
 push SOFT_MAX
 lessOrEqual
 if
-push &sampleMap:piano
+push pianoOffsets
 localSet offsets
-push &sampleBuffers:piano
+push pianoSamples
 else
 push velocity
 push MEDIUM_MAX
 lessOrEqual
 if
-push &sampleMap:mezzo
+push mezzoOffsets
 localSet offsets
-push &sampleBuffers:mezzo
+push mezzoSamples
 else
-push &sampleMap:forte
+push forteOffsets
 localSet offsets
-push &sampleBuffers:forte
+push forteSamples
 ifEnd int
 ifEnd int
 
@@ -955,7 +1034,7 @@ call loadRangeAt offsets index
 localSet byteLength
 add
 push byteLength
-div sizeof(sampleBuffers:piano)
+div sizeof(*pianoSamples)
 functionEnd int16* int
 constants pianoSettings
 ; @pos 85 9

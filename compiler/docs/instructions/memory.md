@@ -2,10 +2,9 @@
 
 For identifier prefixes and metadata queries that expand memory identifiers, see [Identifier prefixes](../prefixes.md).
 
-In functions, memory instructions require the `#impure` compiler directive. Impure functions may use
-intermodular addresses such as `&source:value` and target metadata such as `sizeof(source:buffer)`. Memory
-access remains address-driven: functions cannot read unqualified module memory identifiers or declare
-their own memory.
+In functions, memory instructions require the `#impure` compiler directive. Use a fixed reference declaration such
+as `int& input &source:value` to bind module memory. Instructions can use the slot address `input`, dereference
+`*input`, or query the target with `sizeof(*input)`. Parameters can also supply addresses.
 
 Memory access instructions are non-trapping for out-of-bounds addresses. When the compiler cannot prove that an address is within a safe memory range, it emits a runtime bounds guard. Guarded loads return `0` when the address is out of bounds, and guarded stores skip the write.
 

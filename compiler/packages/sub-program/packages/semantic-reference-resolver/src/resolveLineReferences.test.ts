@@ -593,7 +593,7 @@ describe('resolveSemanticReferences', () => {
 			memoryReferences: {
 				modules: [],
 				constants: [],
-				functions: [{ lineFacts: [] }],
+				functions: [{ lineFacts: [], referenceSlots: {} }],
 				declarationSourcesByModuleId: {},
 				pointerMetadataByModuleId: {},
 			},

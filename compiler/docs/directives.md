@@ -72,7 +72,7 @@ In this example:
 
 ### `#impure`
 
-Marks the current function as allowed to perform explicit memory IO.
+Marks the current function as allowed to perform explicit memory IO and declare fixed reference slots.
 
 **Scope:** Function blocks only
 
@@ -90,13 +90,12 @@ functionEnd
 **Behavior:**
 - Enables `load`, `load8s`, `load8u`, `load16s`, `load16u`, `loadFloat`, `store`, `storeBytes`, and pointer dereference forms such as `push *ptr` and `push **ptr` inside the current function
 - Only permits address-driven memory access
-- Allows explicit intermodular addresses such as `&source:value` and target metadata such as `count(source:buffer)`
-- Does not allow unqualified module memory identifiers inside functions
-- Does not allow memory declarations inside functions
+- Allows qualified addresses such as `&source:value` in fixed reference slot declarations
+- Uses local slot names in executable operands. For example, `count(*slot)` queries the bound array
 
 **Errors:**
 - Using `#impure` outside a function block results in an `IMPURE_DIRECTIVE_INVALID_CONTEXT` error
-- Using memory IO in a function without `#impure` results in an `IMPURE_DIRECTIVE_REQUIRED_FOR_MEMORY_IO` error
+- Using memory IO or a fixed slot declaration without `#impure` results in an `IMPURE_DIRECTIVE_REQUIRED_FOR_MEMORY_IO` error
 - Placing `#impure` after params, locals, or executable instructions results in a `COMPILER_DIRECTIVE_MUST_BE_PROLOGUE` syntax error
 
 ### `#import`

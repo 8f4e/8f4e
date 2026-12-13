@@ -431,64 +431,115 @@ param int** trigger
 param int** note
 param int** velocity
 
+int& voice1Trigger &voice1:trigger
+int& voice2Trigger &voice2:trigger
+int& voice3Trigger &voice3:trigger
+int& voice4Trigger &voice4:trigger
+int& voice5Trigger &voice5:trigger
+int& voice6Trigger &voice6:trigger
+int& voice7Trigger &voice7:trigger
+int& voice8Trigger &voice8:trigger
+int& voice9Trigger &voice9:trigger
+int& voice10Trigger &voice10:trigger
+int& voice11Trigger &voice11:trigger
+int& voice12Trigger &voice12:trigger
+int& voice13Trigger &voice13:trigger
+int& voice14Trigger &voice14:trigger
+int& voice15Trigger &voice15:trigger
+int& voice16Trigger &voice16:trigger
+
+int& voice1Note &voice1:note
+int& voice2Note &voice2:note
+int& voice3Note &voice3:note
+int& voice4Note &voice4:note
+int& voice5Note &voice5:note
+int& voice6Note &voice6:note
+int& voice7Note &voice7:note
+int& voice8Note &voice8:note
+int& voice9Note &voice9:note
+int& voice10Note &voice10:note
+int& voice11Note &voice11:note
+int& voice12Note &voice12:note
+int& voice13Note &voice13:note
+int& voice14Note &voice14:note
+int& voice15Note &voice15:note
+int& voice16Note &voice16:note
+
+int& voice1Velocity &voice1:velocity
+int& voice2Velocity &voice2:velocity
+int& voice3Velocity &voice3:velocity
+int& voice4Velocity &voice4:velocity
+int& voice5Velocity &voice5:velocity
+int& voice6Velocity &voice6:velocity
+int& voice7Velocity &voice7:velocity
+int& voice8Velocity &voice8:velocity
+int& voice9Velocity &voice9:velocity
+int& voice10Velocity &voice10:velocity
+int& voice11Velocity &voice11:velocity
+int& voice12Velocity &voice12:velocity
+int& voice13Velocity &voice13:velocity
+int& voice14Velocity &voice14:velocity
+int& voice15Velocity &voice15:velocity
+int& voice16Velocity &voice16:velocity
+
 push voice
 mapBegin int
-map 0 &voice1:trigger
-map 1 &voice2:trigger
-map 2 &voice3:trigger
-map 3 &voice4:trigger
-map 4 &voice5:trigger
-map 5 &voice6:trigger
-map 6 &voice7:trigger
-map 7 &voice8:trigger
-map 8 &voice9:trigger
-map 9 &voice10:trigger
-map 10 &voice11:trigger
-map 11 &voice12:trigger
-map 12 &voice13:trigger
-map 13 &voice14:trigger
-map 14 &voice15:trigger
-map 15 &voice16:trigger
+map 0 voice1Trigger
+map 1 voice2Trigger
+map 2 voice3Trigger
+map 3 voice4Trigger
+map 4 voice5Trigger
+map 5 voice6Trigger
+map 6 voice7Trigger
+map 7 voice8Trigger
+map 8 voice9Trigger
+map 9 voice10Trigger
+map 10 voice11Trigger
+map 11 voice12Trigger
+map 12 voice13Trigger
+map 13 voice14Trigger
+map 14 voice15Trigger
+map 15 voice16Trigger
 mapEnd int
 store trigger
 push voice
 mapBegin int
-map 0 &voice1:note
-map 1 &voice2:note
-map 2 &voice3:note
-map 3 &voice4:note
-map 4 &voice5:note
-map 5 &voice6:note
-map 6 &voice7:note
-map 7 &voice8:note
-map 8 &voice9:note
-map 9 &voice10:note
-map 10 &voice11:note
-map 11 &voice12:note
-map 12 &voice13:note
-map 13 &voice14:note
-map 14 &voice15:note
-map 15 &voice16:note
+map 0 voice1Note
+map 1 voice2Note
+map 2 voice3Note
+map 3 voice4Note
+map 4 voice5Note
+map 5 voice6Note
+map 6 voice7Note
+map 7 voice8Note
+map 8 voice9Note
+map 9 voice10Note
+map 10 voice11Note
+map 11 voice12Note
+map 12 voice13Note
+map 13 voice14Note
+map 14 voice15Note
+map 15 voice16Note
 mapEnd int
 store note
 push voice
 mapBegin int
-map 0 &voice1:velocity
-map 1 &voice2:velocity
-map 2 &voice3:velocity
-map 3 &voice4:velocity
-map 4 &voice5:velocity
-map 5 &voice6:velocity
-map 6 &voice7:velocity
-map 7 &voice8:velocity
-map 8 &voice9:velocity
-map 9 &voice10:velocity
-map 10 &voice11:velocity
-map 11 &voice12:velocity
-map 12 &voice13:velocity
-map 13 &voice14:velocity
-map 14 &voice15:velocity
-map 15 &voice16:velocity
+map 0 voice1Velocity
+map 1 voice2Velocity
+map 2 voice3Velocity
+map 3 voice4Velocity
+map 4 voice5Velocity
+map 5 voice6Velocity
+map 6 voice7Velocity
+map 7 voice8Velocity
+map 8 voice9Velocity
+map 9 voice10Velocity
+map 10 voice11Velocity
+map 11 voice12Velocity
+map 12 voice13Velocity
+map 13 voice14Velocity
+map 14 voice15Velocity
+map 15 voice16Velocity
 mapEnd int
 store velocity
 functionEnd
@@ -768,6 +819,13 @@ local int* offsets
 local int index
 local int byteLength
 
+int& pianoOffsets &sampleMap:piano
+int16& pianoSamples &sampleBuffers:piano
+int& mezzoOffsets &sampleMap:mezzo
+int16& mezzoSamples &sampleBuffers:mezzo
+int& forteOffsets &sampleMap:forte
+int16& forteSamples &sampleBuffers:forte
+
 push note
 sub FIRST_NOTE
 localSet index
@@ -776,21 +834,21 @@ push velocity
 push SOFT_MAX
 lessOrEqual
 if
-push &sampleMap:piano
+push pianoOffsets
 localSet offsets
-push &sampleBuffers:piano
+push pianoSamples
 else
 push velocity
 push MEDIUM_MAX
 lessOrEqual
 if
-push &sampleMap:mezzo
+push mezzoOffsets
 localSet offsets
-push &sampleBuffers:mezzo
+push mezzoSamples
 else
-push &sampleMap:forte
+push forteOffsets
 localSet offsets
-push &sampleBuffers:forte
+push forteSamples
 ifEnd int
 ifEnd int
 
@@ -798,7 +856,7 @@ call loadRangeAt offsets index
 localSet byteLength
 add
 push byteLength
-div sizeof(sampleBuffers:piano)
+div sizeof(*pianoSamples)
 functionEnd int16* int
 constants pianoSettings
 ; @pos 35 -18
