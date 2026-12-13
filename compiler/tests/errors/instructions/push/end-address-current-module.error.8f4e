@@ -1,9 +1,0 @@
-8f4e/v1
-
-entry main
-module source
-int value
-push end(this)
-drop
-moduleEnd
-entryEnd

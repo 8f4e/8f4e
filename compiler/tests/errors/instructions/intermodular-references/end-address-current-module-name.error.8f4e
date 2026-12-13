@@ -1,8 +1,0 @@
-8f4e/v1
-
-entry main
-module source
-int[] values 2 11 22
-int* limit end(this:values)
-moduleEnd
-entryEnd

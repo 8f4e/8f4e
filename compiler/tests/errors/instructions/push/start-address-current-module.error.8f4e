@@ -1,9 +1,0 @@
-8f4e/v1
-
-entry main
-module source
-int[] this 2 11 22
-push &this
-drop
-moduleEnd
-entryEnd

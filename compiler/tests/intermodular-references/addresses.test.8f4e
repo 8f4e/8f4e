@@ -102,7 +102,7 @@ module currentModuleShorthandAssertions
 ; declarations by index.
 int a 10
 int b 20
-int[] tail 2 30 40
+int[] this 2 30 40
 int* first &this:0
 int* tailEnd end(this:2)-4
 int* second &this:1
@@ -115,6 +115,10 @@ assertEqual 20
 
 push *tailEnd
 assertEqual 40
+
+push &this
+load
+assertEqual 30
 moduleEnd
 module addressReferenceAssertions
 ; @pos 63 6

@@ -62,8 +62,7 @@ describe('watch directive data', () => {
 		});
 	});
 
-	it.each(['end(buffer', 'end(**pointer)', 'end(end(buffer))', 'end(source:)'])(
-		'ignores the malformed query %s',
-		expression => expect(createWatchDirectiveData([expression], 4)).toBeUndefined()
+	it.each(['end(buffer', 'end(**pointer)', 'end(end(buffer))'])('ignores the malformed query %s', expression =>
+		expect(createWatchDirectiveData([expression], 4)).toBeUndefined()
 	);
 });

@@ -111,12 +111,6 @@ export function classifyIdentifier(value: string): ArgumentIdentifier {
 	// Leading & denotes a start address; end() is classified separately as a query.
 	// Checked after qualified forms since &mod:mem and &mod:0 also start with &.
 	if (hasMemoryReferenceSigil) {
-		if (value === '&this') {
-			throw new SyntaxIssue(
-				SyntaxErrorCode.INVALID_IDENTIFIER,
-				'Invalid memory reference &this. Use &this:0 to select the first memory declaration.'
-			);
-		}
 		const targetMemoryId = value.substring(1);
 		return {
 			type: ArgumentType.IDENTIFIER,

@@ -2,7 +2,6 @@ import { ArgumentType } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
 
 import { classifyIdentifier, decodeStringLiteral, parseArgument } from './parseArgument';
-import { SyntaxErrorCode } from './syntaxError';
 
 /**
  * Ordering regression tests for classifyIdentifier.
@@ -18,12 +17,6 @@ import { SyntaxErrorCode } from './syntaxError';
  *      if the intermodular check were removed.
  */
 describe('classifyIdentifier – check ordering regression', () => {
-	it.each(['&mod:', '&this:'])('rejects a qualified memory reference without a declaration in %s', value => {
-		expect(() => classifyIdentifier(value)).toThrow(
-			expect.objectContaining({ code: SyntaxErrorCode.INVALID_IDENTIFIER })
-		);
-	});
-
 	describe('&mod:0 → intermodular-module-nth-reference, not intermodular-reference', () => {
 		it('classifies &mod:0 as intermodular-module-nth-reference', () => {
 			expect(classifyIdentifier('&mod:0')).toEqual({
@@ -73,15 +66,6 @@ describe('classifyIdentifier – check ordering regression', () => {
 			const result = classifyIdentifier('&name');
 			expect(result.referenceKind).toBe('memory-reference');
 			expect(result.scope).toBe('local');
-		});
-
-		it('rejects &this without a declaration index', () => {
-			expect(() => classifyIdentifier('&this')).toThrow(
-				expect.objectContaining({
-					code: SyntaxErrorCode.INVALID_IDENTIFIER,
-					message: expect.stringContaining('&this:0'),
-				})
-			);
 		});
 
 		it('classifies end(name) as an end-address query', () => {
