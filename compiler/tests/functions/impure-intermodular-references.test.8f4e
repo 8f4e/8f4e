@@ -3,7 +3,6 @@
 note
 ; @config testRuntime.enabled true
 Impure functions may use intermodular addresses and target metadata directly.
-These cases remain supported when direct pushes are removed from modules.
 noteEnd
 
 function incrementSource

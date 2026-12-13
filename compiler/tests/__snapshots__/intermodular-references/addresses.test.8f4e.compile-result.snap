@@ -1701,14 +1701,89 @@
         {
           "arguments": [
             {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "firstPadded",
+            },
+            {
+              "referenceKind": "intermodular-reference",
+              "scope": "intermodule",
+              "targetMemoryId": "padded",
+              "targetModuleId": "zzFloat64First",
+              "type": "identifier",
+              "value": "&zzFloat64First:padded",
+            },
+          ],
+          "instruction": "float64&",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "firstAligned",
+            },
+            {
+              "referenceKind": "intermodular-reference",
+              "scope": "intermodule",
+              "targetMemoryId": "aligned",
+              "targetModuleId": "zzFloat64First",
+              "type": "identifier",
+              "value": "&zzFloat64First:aligned",
+            },
+          ],
+          "instruction": "float64&",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "secondPadded",
+            },
+            {
+              "referenceKind": "intermodular-reference",
+              "scope": "intermodule",
+              "targetMemoryId": "padded",
+              "targetModuleId": "zzFloat64Second",
+              "type": "identifier",
+              "value": "&zzFloat64Second:padded",
+            },
+          ],
+          "instruction": "float64&",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "secondAligned",
+            },
+            {
+              "referenceKind": "intermodular-reference",
+              "scope": "intermodule",
+              "targetMemoryId": "aligned",
+              "targetModuleId": "zzFloat64Second",
+              "type": "identifier",
+              "value": "&zzFloat64Second:aligned",
+            },
+          ],
+          "instruction": "float64&",
+        },
+        {
+          "arguments": [
+            {
               "left": {
                 "referenceKind": "end-address",
-                "scope": "intermodule",
-                "targetKind": "memory",
-                "targetMemoryId": "padded",
-                "targetModuleId": "zzFloat64First",
+                "scope": "local",
+                "targetKind": "pointee",
+                "targetMemoryId": "firstPadded",
                 "type": "identifier",
-                "value": "end(zzFloat64First:padded)",
+                "value": "end(*firstPadded)",
               },
               "operator": "-",
               "right": {
@@ -1740,12 +1815,11 @@
             {
               "left": {
                 "referenceKind": "end-address",
-                "scope": "intermodule",
-                "targetKind": "memory",
-                "targetMemoryId": "aligned",
-                "targetModuleId": "zzFloat64First",
+                "scope": "local",
+                "targetKind": "pointee",
+                "targetMemoryId": "firstAligned",
                 "type": "identifier",
-                "value": "end(zzFloat64First:aligned)",
+                "value": "end(*firstAligned)",
               },
               "operator": "-",
               "right": {
@@ -1777,12 +1851,11 @@
             {
               "left": {
                 "referenceKind": "end-address",
-                "scope": "intermodule",
-                "targetKind": "memory",
-                "targetMemoryId": "padded",
-                "targetModuleId": "zzFloat64Second",
+                "scope": "local",
+                "targetKind": "pointee",
+                "targetMemoryId": "secondPadded",
                 "type": "identifier",
-                "value": "end(zzFloat64Second:padded)",
+                "value": "end(*secondPadded)",
               },
               "operator": "-",
               "right": {
@@ -1814,12 +1887,11 @@
             {
               "left": {
                 "referenceKind": "end-address",
-                "scope": "intermodule",
-                "targetKind": "memory",
-                "targetMemoryId": "aligned",
-                "targetModuleId": "zzFloat64Second",
+                "scope": "local",
+                "targetKind": "pointee",
+                "targetMemoryId": "secondAligned",
                 "type": "identifier",
-                "value": "end(zzFloat64Second:aligned)",
+                "value": "end(*secondAligned)",
               },
               "operator": "-",
               "right": {

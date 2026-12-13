@@ -28,6 +28,6 @@ assertEqual 4
 push count(*exposed)
 assertEqual 1
 push end(*exposed)
-assertEqual end(audio:selected)
+assertEqual exposed+4
 moduleEnd
 entryEnd

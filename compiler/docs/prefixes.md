@@ -291,7 +291,10 @@ push sizeof(buf)^2         ; push element word size squared
 push 2^EXP                 ; push 2 raised to EXP
 ```
 
-All of the address and metadata forms above have intermodular counterparts that reference memory declared in a different module. The module name and the memory name (or index) are separated by a colon.
+Qualified address and metadata forms refer to memory declared in a different module. The module name
+and the memory name or index are separated by a colon. Use these forms in module memory declaration initializers
+and in [`#impure` functions](instructions/blocks/function.md#impure). In executable module instructions, access
+another module's memory through a local declaration. The current module's own memory can also be accessed directly.
 
 ### Module base address
 
@@ -348,9 +351,12 @@ The `count`, `sizeof`, `max`, and `min` queries all accept a `module:name` pair:
 
 ```
 module targetModule
-push count(sourceModule:buffer)
-push sizeof(sourceModule:buffer)
-push max(sourceModule:buffer)
-push min(sourceModule:buffer)
+int& buffer &sourceModule:buffer
+int bufferCount count(sourceModule:buffer)
+
+push count(*buffer)
+push sizeof(*buffer)
+push max(*buffer)
+push min(*buffer)
 moduleEnd
 ```

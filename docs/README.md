@@ -104,10 +104,10 @@ For example, this complete project puts the consumer before the producer in the 
 
 entry main
 module zConsumer
+int& input &aProducer:value
 int result
 
-push &aProducer:value
-load
+push *input
 store &result
 moduleEnd
 

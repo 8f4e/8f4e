@@ -290,6 +290,25 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
+              "value": "neighbor",
+            },
+            {
+              "referenceKind": "intermodular-reference",
+              "scope": "intermodule",
+              "targetMemoryId": "neighbor",
+              "targetModuleId": "peer",
+              "type": "identifier",
+              "value": "&peer:neighbor",
+            },
+          ],
+          "instruction": "int16u&",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
               "value": "precise",
             },
           ],
@@ -533,12 +552,10 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-reference",
-              "scope": "intermodule",
-              "targetMemoryId": "neighbor",
-              "targetModuleId": "peer",
+              "referenceKind": "plain",
+              "scope": "local",
               "type": "identifier",
-              "value": "&peer:neighbor",
+              "value": "neighbor",
             },
           ],
           "instruction": "push",

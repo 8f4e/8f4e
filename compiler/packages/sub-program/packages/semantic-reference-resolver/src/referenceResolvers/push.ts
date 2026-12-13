@@ -56,9 +56,8 @@ function throwIfPointeeCountIsUnknown(line: PushLine, context: ReferenceResoluti
 }
 
 /**
- * Resolves value arguments for the `push` instruction.
- * For identifier arguments, validates that the identifier is a known memory item, pointer,
- * memory reference, local, or valid intermodule reference.
+ * Resolves local and memory value bindings and pointer dereferences for `push`.
+ * The memory reference pass supplies literals for resolved address and metadata expressions.
  * Throws UNDECLARED_IDENTIFIER for unrecognized identifiers.
  *
  * @param line - Source AST line being processed.

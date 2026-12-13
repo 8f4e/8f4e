@@ -432,6 +432,63 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
+              "value": "firstSamples",
+            },
+            {
+              "referenceKind": "intermodular-reference",
+              "scope": "intermodule",
+              "targetMemoryId": "first",
+              "targetModuleId": "source",
+              "type": "identifier",
+              "value": "&source:first",
+            },
+          ],
+          "instruction": "int16&",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "secondSamples",
+            },
+            {
+              "referenceKind": "intermodular-reference",
+              "scope": "intermodule",
+              "targetMemoryId": "second",
+              "targetModuleId": "source",
+              "type": "identifier",
+              "value": "&source:second",
+            },
+          ],
+          "instruction": "int16&",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "sentinel",
+            },
+            {
+              "referenceKind": "intermodular-reference",
+              "scope": "intermodule",
+              "targetMemoryId": "sentinel",
+              "targetModuleId": "source",
+              "type": "identifier",
+              "value": "&source:sentinel",
+            },
+          ],
+          "instruction": "int&",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
               "value": "slots",
             },
             {
@@ -789,12 +846,10 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-reference",
-              "scope": "intermodule",
-              "targetMemoryId": "first",
-              "targetModuleId": "source",
+              "referenceKind": "plain",
+              "scope": "local",
               "type": "identifier",
-              "value": "&source:first",
+              "value": "firstSamples",
             },
           ],
           "instruction": "push",
@@ -826,12 +881,10 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-reference",
-              "scope": "intermodule",
-              "targetMemoryId": "first",
-              "targetModuleId": "source",
+              "referenceKind": "plain",
+              "scope": "local",
               "type": "identifier",
-              "value": "&source:first",
+              "value": "firstSamples",
             },
           ],
           "instruction": "assertEqual",
@@ -839,12 +892,10 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-reference",
-              "scope": "intermodule",
-              "targetMemoryId": "second",
-              "targetModuleId": "source",
+              "referenceKind": "plain",
+              "scope": "local",
               "type": "identifier",
-              "value": "&source:second",
+              "value": "secondSamples",
             },
           ],
           "instruction": "push",
@@ -1019,12 +1070,10 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-reference",
-              "scope": "intermodule",
-              "targetMemoryId": "first",
-              "targetModuleId": "source",
+              "referenceKind": "plain",
+              "scope": "local",
               "type": "identifier",
-              "value": "&source:first",
+              "value": "firstSamples",
             },
           ],
           "instruction": "push",
@@ -1082,12 +1131,10 @@
               "value": "selected",
             },
             {
-              "referenceKind": "intermodular-reference",
-              "scope": "intermodule",
-              "targetMemoryId": "second",
-              "targetModuleId": "source",
+              "referenceKind": "plain",
+              "scope": "local",
               "type": "identifier",
-              "value": "&source:second",
+              "value": "secondSamples",
             },
           ],
           "instruction": "call",
@@ -1177,12 +1224,10 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-reference",
-              "scope": "intermodule",
-              "targetMemoryId": "second",
-              "targetModuleId": "source",
+              "referenceKind": "plain",
+              "scope": "local",
               "type": "identifier",
-              "value": "&source:second",
+              "value": "secondSamples",
             },
           ],
           "instruction": "push",
@@ -1214,12 +1259,10 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-reference",
-              "scope": "intermodule",
-              "targetMemoryId": "sentinel",
-              "targetModuleId": "source",
+              "referenceKind": "plain",
+              "scope": "local",
               "type": "identifier",
-              "value": "&source:sentinel",
+              "value": "sentinel",
             },
           ],
           "instruction": "push",
@@ -1493,12 +1536,10 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-reference",
-              "scope": "intermodule",
-              "targetMemoryId": "first",
-              "targetModuleId": "source",
+              "referenceKind": "plain",
+              "scope": "local",
               "type": "identifier",
-              "value": "&source:first",
+              "value": "firstSamples",
             },
           ],
           "instruction": "push",
@@ -1589,12 +1630,10 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-reference",
-              "scope": "intermodule",
-              "targetMemoryId": "first",
-              "targetModuleId": "source",
+              "referenceKind": "plain",
+              "scope": "local",
               "type": "identifier",
-              "value": "&source:first",
+              "value": "firstSamples",
             },
           ],
           "instruction": "push",
@@ -1674,12 +1713,10 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-reference",
-              "scope": "intermodule",
-              "targetMemoryId": "first",
-              "targetModuleId": "source",
+              "referenceKind": "plain",
+              "scope": "local",
               "type": "identifier",
-              "value": "&source:first",
+              "value": "firstSamples",
             },
           ],
           "instruction": "push",

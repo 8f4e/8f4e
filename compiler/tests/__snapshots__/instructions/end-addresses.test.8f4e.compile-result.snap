@@ -107,6 +107,56 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
+              "value": "indexedLimit",
+            },
+            {
+              "referenceKind": "end-address",
+              "scope": "intermodule",
+              "targetKind": "indexed-memory",
+              "targetMemoryIndex": 0,
+              "targetModuleId": "source",
+              "type": "identifier",
+              "value": "end(source:0)",
+            },
+          ],
+          "instruction": "int8*",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
+              "value": "moduleLength",
+            },
+            {
+              "left": {
+                "referenceKind": "end-address",
+                "scope": "intermodule",
+                "targetKind": "module",
+                "targetModuleId": "source",
+                "type": "identifier",
+                "value": "end(source:)",
+              },
+              "operator": "-",
+              "right": {
+                "referenceKind": "intermodular-module-reference",
+                "scope": "intermodule",
+                "targetModuleId": "source",
+                "type": "identifier",
+                "value": "&source:",
+              },
+              "type": "compile_time_expression",
+            },
+          ],
+          "instruction": "int",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
               "value": "bound",
             },
           ],
@@ -115,13 +165,19 @@
         {
           "arguments": [
             {
-              "referenceKind": "end-address",
-              "scope": "intermodule",
-              "targetKind": "memory",
-              "targetMemoryId": "samples",
-              "targetModuleId": "source",
-              "type": "identifier",
-              "value": "end(source:samples)",
+              "left": {
+                "referenceKind": "plain",
+                "scope": "local",
+                "type": "identifier",
+                "value": "connected",
+              },
+              "operator": "+",
+              "right": {
+                "isInteger": true,
+                "type": "literal",
+                "value": 16,
+              },
+              "type": "compile_time_expression",
             },
           ],
           "instruction": "assertEqual",
@@ -142,13 +198,19 @@
         {
           "arguments": [
             {
-              "referenceKind": "end-address",
-              "scope": "intermodule",
-              "targetKind": "memory",
-              "targetMemoryId": "bytes",
-              "targetModuleId": "source",
-              "type": "identifier",
-              "value": "end(source:bytes)",
+              "left": {
+                "referenceKind": "plain",
+                "scope": "local",
+                "type": "identifier",
+                "value": "narrow",
+              },
+              "operator": "+",
+              "right": {
+                "isInteger": true,
+                "type": "literal",
+                "value": 3,
+              },
+              "type": "compile_time_expression",
             },
           ],
           "instruction": "assertEqual",
@@ -179,13 +241,10 @@
         {
           "arguments": [
             {
-              "referenceKind": "end-address",
-              "scope": "intermodule",
-              "targetKind": "indexed-memory",
-              "targetMemoryIndex": 0,
-              "targetModuleId": "source",
+              "referenceKind": "plain",
+              "scope": "local",
               "type": "identifier",
-              "value": "end(source:0)",
+              "value": "indexedLimit",
             },
           ],
           "instruction": "push",
@@ -193,13 +252,19 @@
         {
           "arguments": [
             {
-              "referenceKind": "end-address",
-              "scope": "intermodule",
-              "targetKind": "memory",
-              "targetMemoryId": "bytes",
-              "targetModuleId": "source",
-              "type": "identifier",
-              "value": "end(source:bytes)",
+              "left": {
+                "referenceKind": "plain",
+                "scope": "local",
+                "type": "identifier",
+                "value": "narrow",
+              },
+              "operator": "+",
+              "right": {
+                "isInteger": true,
+                "type": "literal",
+                "value": 3,
+              },
+              "type": "compile_time_expression",
             },
           ],
           "instruction": "assertEqual",
@@ -207,31 +272,13 @@
         {
           "arguments": [
             {
-              "referenceKind": "end-address",
-              "scope": "intermodule",
-              "targetKind": "module",
-              "targetModuleId": "source",
+              "referenceKind": "plain",
+              "scope": "local",
               "type": "identifier",
-              "value": "end(source:)",
+              "value": "moduleLength",
             },
           ],
           "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "intermodular-module-reference",
-              "scope": "intermodule",
-              "targetModuleId": "source",
-              "type": "identifier",
-              "value": "&source:",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [],
-          "instruction": "sub",
         },
         {
           "arguments": [
@@ -665,7 +712,7 @@
           "allocationUnitAddress": 1,
           "allocationUnitCount": 1,
           "byteAddress": 4,
-          "default": 40,
+          "default": 48,
           "elementWordSize": 4,
           "hasExplicitDefault": true,
           "id": 0,
@@ -676,11 +723,26 @@
           "pointerDepth": 1,
           "type": "float*",
         },
+        "indexedLimit": {
+          "allocationUnitAddress": 3,
+          "allocationUnitCount": 1,
+          "byteAddress": 12,
+          "default": 23,
+          "elementWordSize": 4,
+          "hasExplicitDefault": true,
+          "id": 2,
+          "isInteger": true,
+          "isUnsigned": false,
+          "numberOfElements": 1,
+          "pointeeBaseType": "int8",
+          "pointerDepth": 1,
+          "type": "int8*",
+        },
         "last": {
           "allocationUnitAddress": 2,
           "allocationUnitCount": 1,
           "byteAddress": 8,
-          "default": 36,
+          "default": 44,
           "elementWordSize": 4,
           "hasExplicitDefault": true,
           "id": 1,
@@ -691,14 +753,28 @@
           "pointerDepth": 1,
           "type": "float*",
         },
+        "moduleLength": {
+          "allocationUnitAddress": 4,
+          "allocationUnitCount": 1,
+          "byteAddress": 16,
+          "default": 48,
+          "elementWordSize": 4,
+          "hasExplicitDefault": true,
+          "id": 3,
+          "isInteger": true,
+          "isUnsigned": false,
+          "numberOfElements": 1,
+          "pointerDepth": 0,
+          "type": "int",
+        },
       },
     },
     "source": {
       "memory": {
         "bytes": {
-          "allocationUnitAddress": 3,
+          "allocationUnitAddress": 5,
           "allocationUnitCount": 1,
-          "byteAddress": 12,
+          "byteAddress": 20,
           "default": {
             "0": 11,
             "1": 22,
@@ -714,9 +790,9 @@
           "type": "int8",
         },
         "empty": {
-          "allocationUnitAddress": 14,
+          "allocationUnitAddress": 16,
           "allocationUnitCount": 0,
-          "byteAddress": 56,
+          "byteAddress": 64,
           "default": {},
           "elementWordSize": 1,
           "id": 4,
@@ -727,9 +803,9 @@
           "type": "int8u",
         },
         "precise": {
-          "allocationUnitAddress": 10,
+          "allocationUnitAddress": 12,
           "allocationUnitCount": 4,
-          "byteAddress": 40,
+          "byteAddress": 48,
           "default": {
             "0": 1,
             "1": 2,
@@ -745,9 +821,9 @@
           "type": "float64",
         },
         "samples": {
-          "allocationUnitAddress": 6,
+          "allocationUnitAddress": 8,
           "allocationUnitCount": 4,
-          "byteAddress": 24,
+          "byteAddress": 32,
           "default": {
             "0": 0.1,
             "1": 0.2,
@@ -764,9 +840,9 @@
           "type": "float",
         },
         "tail": {
-          "allocationUnitAddress": 14,
+          "allocationUnitAddress": 16,
           "allocationUnitCount": 1,
-          "byteAddress": 56,
+          "byteAddress": 64,
           "default": 9,
           "elementWordSize": 4,
           "hasExplicitDefault": true,
@@ -778,9 +854,9 @@
           "type": "int",
         },
         "words": {
-          "allocationUnitAddress": 4,
+          "allocationUnitAddress": 6,
           "allocationUnitCount": 2,
-          "byteAddress": 16,
+          "byteAddress": 24,
           "default": {
             "0": 1,
             "1": 2,
@@ -804,7 +880,7 @@
       "consumer",
       "source",
     ],
-    "requiredMemoryBytes": 60,
+    "requiredMemoryBytes": 68,
     "wasmExports": [
       "initDefaults",
       "main",

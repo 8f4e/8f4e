@@ -1,10 +1,4 @@
-import type {
-	CompilerDiagnosticLine,
-	CompileTimeOperand,
-	Const,
-	MemoryPointerMetadataMap,
-	PlannedMemoryDeclaration,
-} from '@8f4e/language-spec';
+import type { CompilerDiagnosticLine, CompileTimeOperand, Const, PlannedMemoryDeclaration } from '@8f4e/language-spec';
 import { ArgumentType, memoryStartAddressValue, moduleAddressValue, type PointerMetadata } from '@8f4e/language-spec';
 
 import type { MemoryReferenceResolutionContext } from './context';
@@ -17,27 +11,17 @@ import {
 import { resolveEndAddress } from './resolveEndAddress';
 import { resolveMemoryTarget, resolveModuleTarget } from './resolveMemoryTarget';
 
-function getPointerMetadata(
-	context: MemoryReferenceResolutionContext,
-	memoryId: number,
-	moduleId = context.moduleName ?? context.currentModule?.id
-): MemoryPointerMetadataMap[number] | undefined {
-	return moduleId ? context.pointerMetadata[moduleId]?.[memoryId] : undefined;
-}
-
 function getPointerFacts(
 	context: MemoryReferenceResolutionContext,
-	declaration: PlannedMemoryDeclaration | undefined,
-	moduleId = context.moduleName ?? context.currentModule?.id
+	declaration: PlannedMemoryDeclaration | undefined
 ): PointerMetadata | undefined {
 	if (!declaration) {
 		return undefined;
 	}
 
-	return {
-		...declaration,
-		...getPointerMetadata(context, declaration.id, moduleId),
-	};
+	const moduleId = context.currentModule?.id;
+	const metadata = moduleId ? context.pointerMetadata[moduleId]?.[declaration.id] : undefined;
+	return { ...declaration, ...metadata };
 }
 
 /** Resolves a metadata target once, independently of the query being evaluated. */

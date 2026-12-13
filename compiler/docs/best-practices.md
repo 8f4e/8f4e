@@ -8,7 +8,7 @@ Avoid duplicating array metadata in separate variables.
 
 - Use `count(buffer)` for element count.
 - Use `sizeof(buffer)` for element word size.
-- Use `end(buffer)` (or inter-module `end(module:buffer)`) for the exclusive end address.
+- Use `end(buffer)` for the exclusive end address. For a fixed reference to a buffer, use `end(*slot)`.
 
 This keeps modules resilient when array declarations change.
 

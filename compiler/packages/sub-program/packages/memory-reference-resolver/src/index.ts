@@ -108,7 +108,6 @@ function createModuleResolutionContext(
 		memoryAliases,
 		currentModule: module,
 		pointerMetadata,
-		moduleName: module.id,
 		locals: {},
 	};
 }
@@ -160,7 +159,7 @@ function getPointeeMemoryItem(
 		return undefined;
 	}
 
-	const moduleId = safeRange.moduleId ?? context.moduleName ?? context.currentModule?.id;
+	const moduleId = safeRange.moduleId ?? context.currentModule?.id;
 	return moduleId ? context.memoryPlan.modules[moduleId]?.declarations[memoryId] : undefined;
 }
 
@@ -188,11 +187,12 @@ function updatePointerMemoryMetadata(line: CompilerASTLine, context: MemoryRefer
 	}
 
 	const [idArgument, defaultArgument] = line.arguments;
-	if (idArgument?.type !== ArgumentType.IDENTIFIER) {
+	const { currentModule } = context;
+	if (!currentModule || idArgument?.type !== ArgumentType.IDENTIFIER) {
 		return;
 	}
 
-	const declaration = context.currentModule?.memory[idArgument.value];
+	const declaration = currentModule.memory[idArgument.value];
 	if (!declaration?.pointeeBaseType) {
 		return;
 	}
@@ -200,15 +200,12 @@ function updatePointerMemoryMetadata(line: CompilerASTLine, context: MemoryRefer
 	const defaultAddress =
 		defaultArgument?.type === ArgumentType.LITERAL ? (defaultArgument as ResolvedArgumentLiteral).address : undefined;
 	const pointeeElementCount = getPointeeElementCount(defaultAddress, context);
-	const moduleId = context.moduleName ?? context.currentModule?.id;
-	if (!moduleId) {
-		return;
-	}
+	const pointerMetadata = context.pointerMetadata[currentModule.id]!;
 
 	if (pointeeElementCount !== undefined) {
-		context.pointerMetadata[moduleId]![declaration.id] = { pointeeElementCount };
+		pointerMetadata[declaration.id] = { pointeeElementCount };
 	} else {
-		delete context.pointerMetadata[moduleId]![declaration.id];
+		delete pointerMetadata[declaration.id];
 	}
 }
 
@@ -318,9 +315,14 @@ function resolveMemoryReferencesInAst(
 					referenceSlots
 				)
 			: createSubProgramResolutionContext(memoryPlan, pointerMetadata, memoryAliases);
+	const operandContext = ast.type === 'module' ? { ...context, localModuleOnly: true } : context;
 	const lineFacts = ast.lines.map((line, lineIndex) => {
 		const constantResolvedLine = applyConstantFacts(line, constantReferences?.lineFacts[lineIndex]);
-		const memoryReferenceFacts = resolveMemoryReferenceLineFacts(constantResolvedLine, context, initializerDefaults);
+		const memoryReferenceFacts = resolveMemoryReferenceLineFacts(
+			constantResolvedLine,
+			isMemoryDeclarationLine(line) ? context : operandContext,
+			initializerDefaults
+		);
 		const resolvedLine = applyMemoryReferenceFacts(constantResolvedLine, memoryReferenceFacts);
 		if (ast.type === 'function') {
 			collectFunctionLocal(resolvedLine, context.locals);

@@ -412,12 +412,13 @@ module consumeEvents
 ; @pos 250 0
 ; Clear events after all voice
 ; modules have consumed them.
+int& on &inputs:on
+int& off &inputs:off
+
 push 0
-push &inputs:on
-store
+store on
 push 0
-push &inputs:off
-store
+store off
 moduleEnd
 entryEnd
 templateEnd

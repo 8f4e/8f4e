@@ -1,0 +1,12 @@
+8f4e/v1
+
+entry main
+module source
+int value 11
+moduleEnd
+
+module consumer
+push &source:value
+drop
+moduleEnd
+entryEnd

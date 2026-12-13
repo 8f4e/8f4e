@@ -4,7 +4,7 @@ Internal notes about compiler architecture and intended phase boundaries.
 
 ## Compile-Time Folding Pipeline
 
-Compile-time resolution should be owned by one semantic stage instead of being spread across parser fallbacks, instruction routing, and codegen helpers.
+Constant resolution and memory reference resolution each own the expressions they can evaluate. Later passes consume the resolved values.
 
 The intended pipeline is:
 
@@ -16,11 +16,12 @@ The intended pipeline is:
    - does not consult memory declarations, memory metadata, or memory addresses
 4. Memory planning and reference resolution
    - assigns declaration addresses in one linear memory and resolves address and pointer-count metadata
-5. AST normalization / compile-time folding pass
-   - rewrites compile-time-resolvable arguments to plain literals
+   - records resolved memory operands as literal argument facts and supplies the values for memory initialization
+5. Semantic reference resolution
+   - applies constant and memory reference facts and resolves bindings in executable instructions
+   - executable module operands use the current module's memory and declared bindings
 6. Compilation / codegen
    - instruction compilers mostly see literals or true runtime identifiers
-7. Late intermodule fixups only for forms that genuinely cannot be resolved earlier
 
 In short:
 
