@@ -53,7 +53,14 @@ describe('classifyIdentifier – check ordering regression', () => {
 
 	describe('&mod:mem → intermodular-reference, not memory-reference', () => {
 		it('classifies &mod:mem as intermodular-reference', () => {
-			expect(classifyIdentifier('&mod:mem').referenceKind).toBe('intermodular-reference');
+			expect(classifyIdentifier('&mod:mem')).toEqual({
+				type: ArgumentType.IDENTIFIER,
+				value: '&mod:mem',
+				referenceKind: 'intermodular-reference',
+				scope: 'intermodule',
+				targetModuleId: 'mod',
+				targetMemoryId: 'mem',
+			});
 		});
 
 		it('classifies end(mod:mem) as an end-address query', () => {
@@ -63,9 +70,13 @@ describe('classifyIdentifier – check ordering regression', () => {
 
 	describe('&name → memory-reference, not any intermodular form', () => {
 		it('classifies &name as memory-reference', () => {
-			const result = classifyIdentifier('&name');
-			expect(result.referenceKind).toBe('memory-reference');
-			expect(result.scope).toBe('local');
+			expect(classifyIdentifier('&name')).toEqual({
+				type: ArgumentType.IDENTIFIER,
+				value: '&name',
+				referenceKind: 'memory-reference',
+				scope: 'local',
+				targetMemoryId: 'name',
+			});
 		});
 
 		it('classifies end(name) as an end-address query', () => {
