@@ -172,8 +172,8 @@ describe('resolveMemoryReferences', () => {
 			ast: {
 				modules: [ast],
 				constants: [],
-				functions: [],
 			},
+			registeredFunctions: [],
 			memoryPlan,
 			memoryAliases: new Map(),
 			projectMemoryInitializerScopes: [],
@@ -259,8 +259,8 @@ describe('resolveMemoryReferences', () => {
 			ast: {
 				modules: [ast],
 				constants: [],
-				functions: [],
 			},
+			registeredFunctions: [],
 			memoryPlan,
 			memoryAliases: new Map(),
 			projectMemoryInitializerScopes: [],
@@ -310,8 +310,8 @@ describe('resolveMemoryReferences', () => {
 			ast: {
 				modules: [ast],
 				constants: [],
-				functions: [],
 			},
+			registeredFunctions: [],
 			memoryPlan,
 			memoryAliases: new Map(),
 			projectMemoryInitializerScopes: [],
@@ -403,7 +403,8 @@ describe('resolveMemoryReferences', () => {
 		]);
 
 		const result = resolveMemoryReferences({
-			ast: { modules: [ast], constants: [], functions: [] },
+			ast: { modules: [ast], constants: [] },
+			registeredFunctions: [],
 			memoryPlan,
 			memoryAliases,
 			projectMemoryInitializerScopes: [],

@@ -6,6 +6,7 @@ import {
 	getMemoryBaseType,
 	isReferenceSlotLine,
 	type ModuleAST,
+	type RegisteredFunction,
 	type ResolvedReferenceSlot,
 	referenceSlotTargetTypes,
 } from '@8f4e/language-spec';
@@ -13,12 +14,17 @@ import type { MemoryReferenceResolutionContext } from './context';
 import { resolveMemoryTarget } from './resolveMemoryTarget';
 
 /** Resolves fixed bindings against the completed allocation plan. */
-export function resolveReferenceSlots(ast: ModuleAST | FunctionAST, context: MemoryReferenceResolutionContext) {
+export function resolveReferenceSlots(
+	block: ModuleAST | RegisteredFunction<FunctionAST>,
+	context: MemoryReferenceResolutionContext
+) {
+	const isFunction = 'metadata' in block;
+	const ast = isFunction ? block.ast : block;
 	const declarations = ast.lines.filter(isReferenceSlotLine);
 	const firstDeclaration = declarations[0];
 	if (!firstDeclaration) return EMPTY_REFERENCE_SLOTS;
-	const symbol = ast.type === 'module' ? ast.id : ast.name;
-	if (ast.type === 'function' && !ast.lines.some(line => line.instruction === '#impure')) {
+	const symbol = isFunction ? block.metadata.name : block.id;
+	if (isFunction && !block.metadata.isImpure) {
 		throw getError(ErrorCode.IMPURE_DIRECTIVE_REQUIRED_FOR_MEMORY_IO, firstDeclaration, { symbol });
 	}
 

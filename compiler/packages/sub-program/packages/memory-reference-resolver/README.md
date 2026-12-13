@@ -22,9 +22,10 @@ This pass should not be used to make memory declarations plan-able. Declaration 
 
 The pass receives:
 
-- The whole sub-program AST, grouped by block kind.
-- Constant-resolution facts aligned with that AST.
-- The completed `@8f4e/memory-planner` layout plan for that same sub-program AST.
+- The sub-program's module and constants ASTs.
+- Registered functions with their selected ASTs and purity metadata.
+- Constant-resolution facts aligned with the input blocks.
+- The completed `@8f4e/memory-planner` layout plan for the sub-program.
 - The project memory-alias table and scoped group initializer declarations from composition.
 
 The memory layout plan remains the source of truth while references are resolved. This package should read planned modules and declarations directly from that plan rather than converting them into compiler namespace state.
@@ -52,8 +53,8 @@ initializer diagnostics retain the group's path and the initializer's source lin
 
 The pass returns `references`, a report containing:
 
-- `modules`, `constants`, and `functions`: per-line argument facts aligned with the input AST arrays.
-- Each module's `referenceSlots`: fixed bindings with source identity and canonical targets; empty when unused.
+- `modules`, `constants`, and `functions`: per-line argument facts aligned with the input blocks.
+- `referenceSlots` on modules and functions contains fixed bindings with source identity and canonical targets.
 - `declarationSourcesByModuleId`: per-declaration argument facts indexed by module ID and declaration ID.
 - `pointerMetadataByModuleId`: pointer target facts derived from resolved declaration-source address defaults.
 
@@ -74,8 +75,8 @@ const memoryReferences = resolveMemoryReferences({
 	ast: {
 		modules,
 		constants,
-		functions,
 	},
+	registeredFunctions,
 	memoryPlan,
 	memoryAliases,
 	projectMemoryInitializerScopes,
@@ -141,8 +142,8 @@ const result = resolveMemoryReferences({
 	ast: {
 		modules,
 		constants,
-		functions,
 	},
+	registeredFunctions,
 	memoryPlan,
 	memoryAliases,
 	projectMemoryInitializerScopes,

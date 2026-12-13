@@ -20,6 +20,7 @@ import type {
 	ProjectMemoryAliasLookup,
 	ProjectMemoryInitializerScope,
 	ReferenceSlotMap,
+	RegisteredFunction,
 	ResolvedArgumentLiteral,
 	SourceArgumentsSpec,
 	ValidatedConstantsAST,
@@ -54,11 +55,9 @@ export type {
 export interface MemoryReferenceSubProgramAST<
 	TModule extends ModuleAST = ValidatedModuleAST,
 	TConstants extends ConstantsAST = ValidatedConstantsAST,
-	TFunction extends FunctionAST = ValidatedFunctionAST,
 > {
 	modules: readonly TModule[];
 	constants: readonly TConstants[];
-	functions: readonly TFunction[];
 }
 
 export interface ResolveMemoryReferencesInput<
@@ -66,7 +65,8 @@ export interface ResolveMemoryReferencesInput<
 	TConstants extends ConstantsAST = ValidatedConstantsAST,
 	TFunction extends FunctionAST = ValidatedFunctionAST,
 > {
-	ast: MemoryReferenceSubProgramAST<TModule, TConstants, TFunction>;
+	ast: MemoryReferenceSubProgramAST<TModule, TConstants>;
+	registeredFunctions: readonly RegisteredFunction<TFunction>[];
 	memoryPlan: MemoryLayoutPlan;
 	memoryAliases: ProjectMemoryAliasLookup;
 	projectMemoryInitializerScopes: readonly ProjectMemoryInitializerScope[];
@@ -345,8 +345,8 @@ function resolveDeclarationSourceReferences(
 /**
  * Resolves memory-layout value references once for the full sub-program.
  *
- * @param input - Sub-program AST, completed memory layout plan, and constant-resolution facts.
- * @returns Memory-reference facts aligned with the input AST and planned memory declaration sources.
+ * @param input - Sub-program AST, registered functions, completed memory layout plan, and constant-resolution facts.
+ * @returns Memory-reference facts aligned with the input blocks and planned memory declaration sources.
  */
 export function resolveMemoryReferences<
 	TModule extends ModuleAST = ValidatedModuleAST,
@@ -413,13 +413,13 @@ export function resolveMemoryReferences<
 					input.constantReferences.constants[index]
 				)
 			),
-			functions: input.ast.functions.map((ast, index) => {
+			functions: input.registeredFunctions.map((declaration, index) => {
 				const context = createSubProgramResolutionContext(input.memoryPlan, pointerMetadata, input.memoryAliases);
-				const referenceSlots = resolveReferenceSlots(ast, context);
+				const referenceSlots = resolveReferenceSlots(declaration, context);
 				return {
 					referenceSlots,
 					...resolveMemoryReferencesInAst(
-						ast,
+						declaration.ast,
 						{ ...context, referenceSlots },
 						input.constantReferences.functions[index]
 					),

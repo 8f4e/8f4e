@@ -1,4 +1,10 @@
-import type { ConstantsAST, FunctionAST, FunctionSignature, ModuleAST } from '@8f4e/language-spec';
+import {
+	type ConstantsAST,
+	createFunctionId,
+	type FunctionAST,
+	type FunctionSignature,
+	type ModuleAST,
+} from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
 import { type ResolveMemoryReferencesInput, resolveMemoryReferences } from '../src';
 
@@ -267,8 +273,10 @@ describe('resolveMemoryReferences integration', () => {
 					lines: [constantsLine, audioCountConstantLine, constantsEndLine],
 				},
 			],
-			functions: [
-				{
+		} as const;
+		const registeredFunctions = [
+			{
+				ast: {
 					type: 'function',
 					name: 'readPointer',
 					signature,
@@ -276,8 +284,9 @@ describe('resolveMemoryReferences integration', () => {
 					functionEndLine,
 					lines: [functionLine, pointerParamLine, pointeeSizeLine, functionEndLine],
 				},
-			],
-		} as const;
+				metadata: { id: createFunctionId('readPointer', ['float*']), name: 'readPointer', signature },
+			},
+		] as const;
 		const memoryPlan = {
 			modules: {
 				main: {
@@ -354,6 +363,7 @@ describe('resolveMemoryReferences integration', () => {
 		expect(
 			resolveMemoryReferences({
 				ast,
+				registeredFunctions,
 				memoryPlan,
 				memoryAliases: new Map(),
 				projectMemoryInitializerScopes: [],
