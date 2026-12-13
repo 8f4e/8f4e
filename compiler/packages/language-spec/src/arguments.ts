@@ -24,7 +24,6 @@ export type ReferenceKind =
 	| 'pointee-element-min'
 	| 'end-address'
 	| 'intermodular-reference'
-	| 'intermodular-module-reference'
 	| 'intermodular-module-nth-reference'
 	| 'intermodular-element-count'
 	| 'intermodular-element-word-size'
@@ -87,7 +86,6 @@ export type EndAddressIdentifier =
 			readonly targetKind: 'memory' | 'pointee';
 			readonly targetMemoryId: string;
 	  })
-	| (IdentifierBase<'end-address', 'intermodule'> & { readonly targetKind: 'module'; readonly targetModuleId: string })
 	| (IdentifierBase<'end-address', 'intermodule'> & {
 			readonly targetKind: 'memory';
 			readonly targetModuleId: string;
@@ -102,9 +100,6 @@ export type EndAddressIdentifier =
 type IntermodularReferenceIdentifier = IdentifierBase<'intermodular-reference', 'intermodule'> & {
 	readonly targetModuleId: string;
 	readonly targetMemoryId: string;
-};
-type IntermodularModuleReferenceIdentifier = IdentifierBase<'intermodular-module-reference', 'intermodule'> & {
-	readonly targetModuleId: string;
 };
 type IntermodularModuleNthReferenceIdentifier = IdentifierBase<'intermodular-module-nth-reference', 'intermodule'> & {
 	readonly targetModuleId: string;
@@ -142,7 +137,6 @@ export type ArgumentIdentifier =
 	| PointeeElementMinIdentifier
 	| EndAddressIdentifier
 	| IntermodularReferenceIdentifier
-	| IntermodularModuleReferenceIdentifier
 	| IntermodularModuleNthReferenceIdentifier
 	| IntermodularElementCountIdentifier
 	| IntermodularElementWordSizeIdentifier

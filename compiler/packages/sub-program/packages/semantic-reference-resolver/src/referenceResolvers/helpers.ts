@@ -33,17 +33,6 @@ export function validateAddressReference(
 			details: { identifier: identifier.targetMemoryId },
 		});
 	}
-	if (identifier.referenceKind === 'intermodular-module-reference') {
-		const targetModuleId = identifier.targetModuleId;
-		if (!getTargetPlannedModule(context, targetModuleId)) {
-			throw getError(ErrorCode.UNDECLARED_IDENTIFIER, line, {
-				symbol: context.codeBlockId,
-				details: { identifier: targetModuleId },
-			});
-		}
-		return;
-	}
-
 	if (identifier.referenceKind === 'intermodular-reference') {
 		const { targetModuleId, targetMemoryId } = resolveProjectMemoryAlias(
 			context.memoryAliases,

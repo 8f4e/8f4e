@@ -6,7 +6,7 @@ import { createWatchPlugin } from '../index';
 const plugin = createWatchPlugin({ prefersReducedMotion: () => true });
 
 describe('prepared watch rendering', () => {
-	it('resolves named, indexed, module and fixed-reference boundary selectors', async () => {
+	it('resolves named, indexed and fixed-reference boundary selectors', async () => {
 		const test = await setup(plugin, [
 			'module source',
 			'int8[] bytes 3 1 2 3',
@@ -22,10 +22,8 @@ describe('prepared watch rendering', () => {
 			'; @watch end(source:words)',
 			'; @watch end(source:empty)',
 			'; @watch end(source:0)',
-			'; @watch end(source:)',
 			'; @watch end(*connected)',
 			'; @watch end(*emptyConnection)',
-			'; @watch end(this)',
 			'; @watch end(this:0)',
 			'moduleEnd',
 		]);
@@ -37,10 +35,8 @@ describe('prepared watch rendering', () => {
 				source.memory.words.byteAddress + 6,
 				source.memory.empty.byteAddress,
 				source.memory.bytes.byteAddress + 3,
-				source.byteAddress + source.allocatedByteLength,
 				source.memory.bytes.byteAddress + 3,
 				source.memory.empty.byteAddress,
-				audio.byteAddress + audio.allocatedByteLength,
 				audio.memory.marker.byteAddress + 4,
 			].map(String)
 		);
@@ -55,6 +51,7 @@ describe('prepared watch rendering', () => {
 			'; @watch end(connected)',
 			'; @watch end(*bytes)',
 			'; @watch end(**connected)',
+			'; @watch end(missing)',
 			'moduleEnd',
 		]);
 		test.render();

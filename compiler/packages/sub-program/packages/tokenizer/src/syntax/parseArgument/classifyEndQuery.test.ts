@@ -5,15 +5,17 @@ describe('exclusive-end query syntax', () => {
 	it.each([
 		['end(buffer)', { scope: 'local', targetKind: 'memory', targetMemoryId: 'buffer' }],
 		['end(*connection)', { scope: 'local', targetKind: 'pointee', targetMemoryId: 'connection' }],
-		['end(this)', { scope: 'local', targetKind: 'memory', targetMemoryId: 'this' }],
 		[
 			'end(source:buffer)',
 			{ scope: 'intermodule', targetKind: 'memory', targetModuleId: 'source', targetMemoryId: 'buffer' },
 		],
-		['end(source:)', { scope: 'intermodule', targetKind: 'module', targetModuleId: 'source' }],
 		[
 			'end(source:2)',
 			{ scope: 'intermodule', targetKind: 'indexed-memory', targetModuleId: 'source', targetMemoryIndex: 2 },
+		],
+		[
+			'end(this:0)',
+			{ scope: 'intermodule', targetKind: 'indexed-memory', targetModuleId: 'this', targetMemoryIndex: 0 },
 		],
 	])('parses %s as a first-class query', (value, target) =>
 		expect(classifyEndQuery(value)).toEqual({ type: 'identifier', referenceKind: 'end-address', value, ...target })

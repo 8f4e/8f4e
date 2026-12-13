@@ -19,7 +19,11 @@ describe('watch directive data', () => {
 	it.each([
 		['end(value)', 'decimal', { scope: 'local', targetKind: 'memory', targetMemoryId: 'value' }],
 		['0bend(*pointer)', 'binary', { scope: 'local', targetKind: 'pointee', targetMemoryId: 'pointer' }],
-		['end(source:)', 'decimal', { scope: 'intermodule', targetKind: 'module', targetModuleId: 'source' }],
+		[
+			'end(source:0)',
+			'decimal',
+			{ scope: 'intermodule', targetKind: 'indexed-memory', targetModuleId: 'source', targetMemoryIndex: 0 },
+		],
 	])('retains the parsed selector for %s', (expression, displayFormat, selector) => {
 		expect(createWatchDirectiveData([expression], 3)).toMatchObject({
 			lineNumber: 3,

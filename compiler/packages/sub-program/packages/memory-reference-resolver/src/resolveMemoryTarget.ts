@@ -11,16 +11,15 @@ export interface ResolvedMemoryTarget {
 	targetMemory: PlannedMemoryDeclaration;
 }
 
-/** Resolves a module name or the current-module alias within the current memory lookup scope. */
-export function resolveModuleTarget(
+function resolveTargetModule(
 	context: MemoryReferenceResolutionContext,
-	moduleId?: string
+	target: MemoryTargetRequest
 ): PlannedMemoryModule | undefined {
-	if (!moduleId || moduleId === 'this') {
+	if (target.scope === 'local' || ('targetMemoryIndex' in target && target.targetModuleId === 'this')) {
 		return context.currentModule;
 	}
-	if (context.localModuleOnly && moduleId !== context.currentModule?.id) return undefined;
-	return context.memoryPlan.modules[moduleId];
+	if (context.localModuleOnly && target.targetModuleId !== context.currentModule?.id) return undefined;
+	return context.memoryPlan.modules[target.targetModuleId];
 }
 
 /** Resolves parsed named or indexed selectors to their canonical backing module and declaration. */
@@ -35,7 +34,7 @@ export function resolveMemoryTarget(
 					...resolveProjectMemoryAlias(context.memoryAliases, request.targetModuleId, request.targetMemoryId),
 				}
 			: request;
-	const targetModule = resolveModuleTarget(context, target.scope === 'intermodule' ? target.targetModuleId : undefined);
+	const targetModule = resolveTargetModule(context, target);
 	if (!targetModule) return undefined;
 	const targetMemory =
 		'targetMemoryIndex' in target

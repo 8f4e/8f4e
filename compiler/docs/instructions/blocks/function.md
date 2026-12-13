@@ -136,9 +136,8 @@ overloads.
 ### `#impure`
 
 Use `#impure` inside a function to allow explicit memory reads and writes through addresses already on the stack or passed via params/locals.
-Impure functions may also use intermodular addresses such as `&source:buffer`, indexed or module-boundary
-addresses, and target metadata such as `count(source:buffer)`. Use address-driven instructions such as `load` and
-`store` for memory reads and writes.
+Impure functions may also use intermodular addresses such as `&source:buffer` and `&source:0`, and target metadata
+such as `count(source:buffer)`. Use address-driven instructions such as `load` and `store` for memory reads and writes.
 
 ```
 function fillBlepBuffer

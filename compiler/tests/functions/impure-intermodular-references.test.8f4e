@@ -27,11 +27,11 @@ add
 load
 functionEnd int
 
-function readModuleEdges
+function readSourceEdges
 #impure
-push &source:
+push &source:value
 load
-push end(source:)-4
+push end(source:3)-4
 load
 functionEnd int int
 
@@ -58,7 +58,7 @@ call incrementSource
 assertEqual 12
 call readBuffer 1
 assertEqual 22
-call readModuleEdges
+call readSourceEdges
 assertEqual 99
 assertEqual 12
 call inspectSource

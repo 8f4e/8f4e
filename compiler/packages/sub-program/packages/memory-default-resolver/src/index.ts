@@ -163,23 +163,11 @@ function resolveMemoryDefaultValue(
 		case 'literal':
 			return shape.value;
 		case 'memory-reference': {
-			if (shape.base === 'this') {
-				return module.byteAddress;
-			}
 			const declaration = getMemoryDeclarationOrThrow(module, shape.base, line);
 			return declaration.byteAddress;
 		}
 		case 'element-count':
 			return getMemoryDeclarationOrThrow(module, shape.base, line).numberOfElements;
-		case 'intermodular-module-reference': {
-			const targetModule = memoryPlan.modules[shape.module];
-			if (!targetModule) {
-				throw resolverError(ErrorCode.UNDECLARED_IDENTIFIER, line, 'Unknown module in memory default.', {
-					identifier: shape.module,
-				});
-			}
-			return targetModule.byteAddress;
-		}
 		case 'intermodular-element-count':
 			return getIntermoduleMemoryDeclaration(shape, line, memoryPlan).numberOfElements;
 		case 'intermodular-element-word-size':

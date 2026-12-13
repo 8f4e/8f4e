@@ -443,7 +443,7 @@ module midiNote2Freq
 
 int& in &janko:out
 float out
-float* notes &midiLUT:
+float* notes &midiLUT:0
 
 ; @watch out
 

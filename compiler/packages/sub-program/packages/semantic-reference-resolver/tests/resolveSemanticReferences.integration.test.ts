@@ -157,7 +157,6 @@ describe('resolveSemanticReferences integration', () => {
 					byteAddress: 4,
 					allocationUnitCount: 1,
 					allocatedByteLength: 4,
-					endByteAddress: 8,
 					memory: {
 						value: valueMemory,
 					},
@@ -171,7 +170,6 @@ describe('resolveSemanticReferences integration', () => {
 					byteAddress: 4,
 					allocationUnitCount: 1,
 					allocatedByteLength: 4,
-					endByteAddress: 8,
 					memory: {
 						value: valueMemory,
 					},

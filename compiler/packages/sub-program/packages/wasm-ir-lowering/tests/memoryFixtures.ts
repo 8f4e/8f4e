@@ -11,10 +11,6 @@ function getAllocatedByteLength(allocationUnitCount: number): number {
 	return Math.max(0, allocationUnitCount) * ALLOCATION_UNIT_BYTE_SIZE;
 }
 
-function getEndByteAddress(byteAddress: number, allocationUnitCount: number): number {
-	return allocationUnitCount <= 0 ? byteAddress : byteAddress + allocationUnitCount * ALLOCATION_UNIT_BYTE_SIZE;
-}
-
 /**
  * Creates a planned memory declaration fixture.
  *
@@ -103,7 +99,6 @@ export function createMemoryPlan(
 		byteAddress,
 		allocationUnitCount,
 		allocatedByteLength: getAllocatedByteLength(allocationUnitCount),
-		endByteAddress: getEndByteAddress(byteAddress, allocationUnitCount),
 		memory,
 		declarations,
 	};

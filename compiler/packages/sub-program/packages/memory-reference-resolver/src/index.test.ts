@@ -26,10 +26,6 @@ function getAllocatedByteLength(allocationUnitCount: number): number {
 	return Math.max(0, allocationUnitCount) * 4;
 }
 
-function getEndByteAddress(byteAddress: number, allocationUnitCount: number): number {
-	return allocationUnitCount <= 0 ? byteAddress : byteAddress + allocationUnitCount * 4;
-}
-
 function createMemoryDeclaration(
 	name: string,
 	overrides: Partial<PlannedMemoryDeclaration> = {}
@@ -95,7 +91,6 @@ function createPlannedModule(
 	return {
 		...module,
 		allocatedByteLength: getAllocatedByteLength(module.allocationUnitCount),
-		endByteAddress: getEndByteAddress(module.byteAddress, module.allocationUnitCount),
 	} as PlannedMemoryModule;
 }
 
@@ -888,7 +883,7 @@ describe('tryResolveValueArgument', () => {
 		});
 	});
 
-	it('resolves intermodule end-address reference (end(module:memory)) once module is laid out', () => {
+	it.each(['end(source:buffer)', 'end(source:0)'])('resolves %s once the module is laid out', selector => {
 		const buffer = createMemoryDeclaration('buffer', {
 			byteAddress: 8,
 			allocationUnitCount: 4,
@@ -900,9 +895,7 @@ describe('tryResolveValueArgument', () => {
 		]);
 
 		// End address = byteAddress + element count * element size = 8 + 4 * 4 = 24
-		expect(
-			tryResolveValueArgument(laidOutNamespace, syntaxValue(classifyIdentifier('end(source:buffer)')), valueLine)
-		).toEqual({
+		expect(tryResolveValueArgument(laidOutNamespace, syntaxValue(classifyIdentifier(selector)), valueLine)).toEqual({
 			value: 24,
 			isInteger: true,
 			address: {
@@ -917,53 +910,9 @@ describe('tryResolveValueArgument', () => {
 		});
 	});
 
-	it('resolves intermodule module-base start-address (&module:) once module is laid out', () => {
-		const laidOutNamespace = withRemoteModules(mockContext, [
-			createPlannedModule('source', {}, { byteAddress: 12, allocationUnitCount: 3 }),
-		]);
-
-		expect(tryResolveValueArgument(laidOutNamespace, syntaxValue(classifyIdentifier('&source:')), valueLine)).toEqual({
-			value: 12,
-			isInteger: true,
-			address: {
-				safeRange: {
-					source: 'module-start',
-					byteAddress: 12,
-					safeByteLength: 12,
-					moduleId: 'source',
-				},
-			},
-		});
-	});
-
-	it('resolves intermodule module-base end-address (end(module:)) once module is laid out', () => {
-		const laidOutNamespace = withRemoteModules(mockContext, [
-			createPlannedModule('source', {}, { byteAddress: 12, allocationUnitCount: 3 }),
-		]);
-
-		// End address = 12 + 3 * 4 = 24
-		expect(
-			tryResolveValueArgument(laidOutNamespace, syntaxValue(classifyIdentifier('end(source:)')), valueLine)
-		).toEqual({
-			value: 24,
-			isInteger: true,
-			address: {
-				safeRange: {
-					source: 'module-end',
-					byteAddress: 24,
-					safeByteLength: 0,
-					moduleId: 'source',
-				},
-			},
-		});
-	});
-
 	it('returns undefined for missing intermodule address references', () => {
 		expect(
 			tryResolveValueArgument(mockContext, syntaxValue(classifyIdentifier('&source:buffer')), valueLine)
-		).toBeUndefined();
-		expect(
-			tryResolveValueArgument(mockContext, syntaxValue(classifyIdentifier('&source:')), valueLine)
 		).toBeUndefined();
 	});
 
@@ -980,44 +929,30 @@ describe('tryResolveValueArgument', () => {
 		).toBeUndefined();
 	});
 
-	it('resolves current-module shorthands from compilation context', () => {
-		expect(tryResolveValueArgument(mockContext, syntaxValue(classifyIdentifier('&this')), valueLine)).toEqual({
-			value: 24,
+	it('resolves &this:0 to the first declaration and its bounds', () => {
+		expect(tryResolveValueArgument(mockContext, syntaxValue(classifyIdentifier('&this:0')), valueLine)).toEqual({
+			value: 32,
 			isInteger: true,
 			address: {
 				safeRange: {
-					source: 'module-start',
-					byteAddress: 24,
-					safeByteLength: 20,
+					source: 'memory-start',
+					byteAddress: 32,
+					safeByteLength: 16,
 					moduleId: 'main',
-				},
-			},
-		});
-		expect(tryResolveValueArgument(mockContext, syntaxValue(classifyIdentifier('end(this)')), valueLine)).toEqual({
-			value: 44,
-			isInteger: true,
-			address: {
-				safeRange: {
-					source: 'module-end',
-					byteAddress: 44,
-					safeByteLength: 0,
-					moduleId: 'main',
+					memoryId: 0,
 				},
 			},
 		});
 	});
 
-	it('returns undefined for current-module shorthands without a current planned module', () => {
+	it('returns undefined for &this:0 without a current planned module', () => {
 		const contextWithoutCurrentModule = {
 			...mockContext,
 			currentModule: undefined,
 		} as unknown as MemoryReferenceResolutionContext;
 
 		expect(
-			tryResolveValueArgument(contextWithoutCurrentModule, syntaxValue(classifyIdentifier('&this')), valueLine)
-		).toBeUndefined();
-		expect(
-			tryResolveValueArgument(contextWithoutCurrentModule, syntaxValue(classifyIdentifier('end(this)')), valueLine)
+			tryResolveValueArgument(contextWithoutCurrentModule, syntaxValue(classifyIdentifier('&this:0')), valueLine)
 		).toBeUndefined();
 	});
 
@@ -1114,7 +1049,6 @@ describe('metadata query compatibility', () => {
 	});
 	const targetRequests: [MemoryTargetRequest, string][] = [
 		[{ scope: 'local', targetMemoryId: 'samples' }, 'main'],
-		[{ scope: 'intermodule', targetModuleId: 'this', targetMemoryId: 'samples' }, 'main'],
 		[{ scope: 'intermodule', targetModuleId: 'this', targetMemoryIndex: 0 }, 'main'],
 		[{ scope: 'intermodule', targetModuleId: 'audio/source', targetMemoryId: 'samples' }, 'audio/source'],
 		[{ scope: 'intermodule', targetModuleId: 'audio/source', targetMemoryIndex: 0 }, 'audio/source'],
@@ -1167,7 +1101,7 @@ describe('metadata query compatibility', () => {
 		});
 	});
 
-	it.each(['samples', 'this:samples', 'audio/source:samples', 'audio:exported'])(
+	it.each(['samples', 'audio/source:samples', 'audio:exported'])(
 		'resolves all queries for %s through the same memory facts',
 		target => {
 			for (const [index, query] of queries.entries()) {
@@ -1181,7 +1115,7 @@ describe('metadata query compatibility', () => {
 		}
 	);
 
-	it.each(['missing', 'missing:samples', 'audio/source:missing', '*missing'])(
+	it.each(['missing', 'missing:samples', 'audio/source:missing', 'this:samples', '*missing'])(
 		'keeps %s unresolved for every query',
 		target => {
 			for (const query of queries) {

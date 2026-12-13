@@ -14,20 +14,6 @@ export function getByteAddressFromAllocationUnitOffset(
 	return startingByteAddress + allocationUnitOffset * ALLOCATION_UNIT_BYTE_SIZE;
 }
 
-/**
- * Returns the exclusive byte boundary of an allocation.
- *
- * @param byteAddress - Byte address where the value should be written.
- * @param allocationUnitCount - Number of reserved 4-byte allocation units.
- * @returns The resolved numeric value.
- */
-export function getEndByteAddress(byteAddress: number, allocationUnitCount: number): number {
-	if (allocationUnitCount <= 0) {
-		return byteAddress;
-	}
-	return byteAddress + allocationUnitCount * ALLOCATION_UNIT_BYTE_SIZE;
-}
-
 export function getAllocatedByteLength(allocationUnitCount: number): number {
 	return Math.max(0, allocationUnitCount) * ALLOCATION_UNIT_BYTE_SIZE;
 }

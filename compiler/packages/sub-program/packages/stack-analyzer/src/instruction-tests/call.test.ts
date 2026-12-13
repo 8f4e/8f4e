@@ -190,7 +190,6 @@ describe('call stack analysis', () => {
 			byteAddress: 0,
 			allocationUnitCount: 1,
 			allocatedByteLength: 4,
-			endByteAddress: 4,
 			memory: { previousTrigger },
 			declarations: [previousTrigger],
 		};

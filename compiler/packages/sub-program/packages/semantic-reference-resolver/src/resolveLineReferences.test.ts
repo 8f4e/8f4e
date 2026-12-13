@@ -48,7 +48,6 @@ function createSourceMemoryPlan(): MemoryLayoutPlan {
 		byteAddress: 0,
 		allocationUnitCount: 4,
 		allocatedByteLength: 16,
-		endByteAddress: 16,
 		memory: { buffer },
 		declarations: [buffer],
 	};

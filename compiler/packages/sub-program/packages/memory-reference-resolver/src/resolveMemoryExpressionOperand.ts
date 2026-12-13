@@ -1,5 +1,5 @@
 import type { CompilerDiagnosticLine, CompileTimeOperand, Const, PlannedMemoryDeclaration } from '@8f4e/language-spec';
-import { ArgumentType, memoryStartAddressValue, moduleAddressValue, type PointerMetadata } from '@8f4e/language-spec';
+import { ArgumentType, memoryStartAddressValue, type PointerMetadata } from '@8f4e/language-spec';
 
 import type { MemoryReferenceResolutionContext } from './context';
 import {
@@ -9,7 +9,7 @@ import {
 	type ResolvedMetadataTarget,
 } from './metadataQuery';
 import { resolveEndAddress } from './resolveEndAddress';
-import { resolveMemoryTarget, resolveModuleTarget } from './resolveMemoryTarget';
+import { resolveMemoryTarget } from './resolveMemoryTarget';
 
 function getPointerFacts(
 	context: MemoryReferenceResolutionContext,
@@ -83,38 +83,12 @@ export function resolveMemoryExpressionOperand(
 	}
 
 	if (
-		operand.referenceKind === 'intermodular-module-reference' ||
-		(operand.referenceKind === 'memory-reference' && operand.targetMemoryId === 'this')
-	) {
-		const targetModule = resolveModuleTarget(
-			context,
-			operand.scope === 'intermodule' ? operand.targetModuleId : undefined
-		);
-		return targetModule ? moduleAddressValue(targetModule, 'module-start', targetModule.id) : undefined;
-	}
-
-	if (
 		operand.referenceKind === 'memory-reference' ||
 		operand.referenceKind === 'intermodular-reference' ||
 		operand.referenceKind === 'intermodular-module-nth-reference'
 	) {
 		const target = resolveMemoryTarget(operand, context);
-		if (!target) return undefined;
-		const { targetMemory, targetModule } = target;
-		if (operand.referenceKind !== 'intermodular-module-nth-reference')
-			return memoryStartAddressValue(targetMemory, targetModule.id);
-		return {
-			...memoryStartAddressValue(targetMemory, targetModule.id),
-			address: {
-				safeRange: {
-					source: 'module-nth-memory-start',
-					byteAddress: targetMemory.byteAddress,
-					safeByteLength: targetMemory.allocatedByteLength,
-					moduleId: targetModule.id,
-					memoryId: targetMemory.id,
-				},
-			},
-		};
+		return target ? memoryStartAddressValue(target.targetMemory, target.targetModule.id) : undefined;
 	}
 
 	return undefined;

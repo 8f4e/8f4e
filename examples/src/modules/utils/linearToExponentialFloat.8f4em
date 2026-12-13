@@ -10,7 +10,7 @@ const LUT_MIN 0.3679
 const LUT_RANGE 0.6301
 
 float* in
-float* lutFirst &expLUT:
+float* lutFirst &expLUT:0
 float clamped
 int lutAddress
 float out

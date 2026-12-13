@@ -2702,10 +2702,11 @@
               },
               {
                 "type": "identifier",
-                "value": "&midiLUT:",
-                "referenceKind": "intermodular-module-reference",
+                "value": "&midiLUT:0",
+                "referenceKind": "intermodular-module-nth-reference",
                 "scope": "intermodule",
-                "targetModuleId": "midiLUT"
+                "targetModuleId": "midiLUT",
+                "targetMemoryIndex": 0
               }
             ]
           },
@@ -4901,7 +4902,6 @@
         "byteAddress": 0,
         "allocationUnitCount": 5,
         "allocatedByteLength": 20,
-        "endByteAddress": 20,
         "memory": {
           "dAttack": {
             "numberOfElements": 1,
@@ -5283,7 +5283,6 @@
         "byteAddress": 20,
         "allocationUnitCount": 129,
         "allocatedByteLength": 516,
-        "endByteAddress": 536,
         "memory": {
           "buffer": {
             "numberOfElements": 128,
@@ -5455,7 +5454,6 @@
         "byteAddress": 536,
         "allocationUnitCount": 0,
         "allocatedByteLength": 0,
-        "endByteAddress": 536,
         "memory": {},
         "declarations": []
       },
@@ -5465,7 +5463,6 @@
         "byteAddress": 536,
         "allocationUnitCount": 1,
         "allocatedByteLength": 4,
-        "endByteAddress": 540,
         "memory": {
           "out": {
             "numberOfElements": 1,
@@ -5545,7 +5542,6 @@
         "byteAddress": 540,
         "allocationUnitCount": 2,
         "allocatedByteLength": 8,
-        "endByteAddress": 548,
         "memory": {
           "keyPressed": {
             "numberOfElements": 1,
@@ -5693,7 +5689,6 @@
         "byteAddress": 548,
         "allocationUnitCount": 128,
         "allocatedByteLength": 512,
-        "endByteAddress": 1060,
         "memory": {},
         "declarations": [
           {
@@ -9800,7 +9795,6 @@
         "byteAddress": 1060,
         "allocationUnitCount": 2,
         "allocatedByteLength": 8,
-        "endByteAddress": 1068,
         "memory": {
           "out": {
             "numberOfElements": 1,
@@ -9870,10 +9864,11 @@
                 },
                 {
                   "type": "identifier",
-                  "value": "&midiLUT:",
-                  "referenceKind": "intermodular-module-reference",
+                  "value": "&midiLUT:0",
+                  "referenceKind": "intermodular-module-nth-reference",
                   "scope": "intermodule",
-                  "targetModuleId": "midiLUT"
+                  "targetModuleId": "midiLUT",
+                  "targetMemoryIndex": 0
                 }
               ]
             }
@@ -9948,10 +9943,11 @@
                 },
                 {
                   "type": "identifier",
-                  "value": "&midiLUT:",
-                  "referenceKind": "intermodular-module-reference",
+                  "value": "&midiLUT:0",
+                  "referenceKind": "intermodular-module-nth-reference",
                   "scope": "intermodule",
-                  "targetModuleId": "midiLUT"
+                  "targetModuleId": "midiLUT",
+                  "targetMemoryIndex": 0
                 }
               ]
             }
@@ -9964,7 +9960,6 @@
         "byteAddress": 1068,
         "allocationUnitCount": 3,
         "allocatedByteLength": 12,
-        "endByteAddress": 1080,
         "memory": {
           "defaultFreq": {
             "numberOfElements": 1,
@@ -10190,7 +10185,6 @@
         "byteAddress": 1080,
         "allocationUnitCount": 1,
         "allocatedByteLength": 4,
-        "endByteAddress": 1084,
         "memory": {
           "out": {
             "numberOfElements": 1,
@@ -10272,7 +10266,6 @@
         "byteAddress": 0,
         "allocationUnitCount": 5,
         "allocatedByteLength": 20,
-        "endByteAddress": 20,
         "memory": {
           "dAttack": {
             "numberOfElements": 1,
@@ -10654,7 +10647,6 @@
         "byteAddress": 20,
         "allocationUnitCount": 129,
         "allocatedByteLength": 516,
-        "endByteAddress": 536,
         "memory": {
           "buffer": {
             "numberOfElements": 128,
@@ -10826,7 +10818,6 @@
         "byteAddress": 536,
         "allocationUnitCount": 0,
         "allocatedByteLength": 0,
-        "endByteAddress": 536,
         "memory": {},
         "declarations": []
       },
@@ -10836,7 +10827,6 @@
         "byteAddress": 536,
         "allocationUnitCount": 1,
         "allocatedByteLength": 4,
-        "endByteAddress": 540,
         "memory": {
           "out": {
             "numberOfElements": 1,
@@ -10916,7 +10906,6 @@
         "byteAddress": 540,
         "allocationUnitCount": 2,
         "allocatedByteLength": 8,
-        "endByteAddress": 548,
         "memory": {
           "keyPressed": {
             "numberOfElements": 1,
@@ -11064,7 +11053,6 @@
         "byteAddress": 548,
         "allocationUnitCount": 128,
         "allocatedByteLength": 512,
-        "endByteAddress": 1060,
         "memory": {},
         "declarations": [
           {
@@ -15171,7 +15159,6 @@
         "byteAddress": 1060,
         "allocationUnitCount": 2,
         "allocatedByteLength": 8,
-        "endByteAddress": 1068,
         "memory": {
           "out": {
             "numberOfElements": 1,
@@ -15241,10 +15228,11 @@
                 },
                 {
                   "type": "identifier",
-                  "value": "&midiLUT:",
-                  "referenceKind": "intermodular-module-reference",
+                  "value": "&midiLUT:0",
+                  "referenceKind": "intermodular-module-nth-reference",
                   "scope": "intermodule",
-                  "targetModuleId": "midiLUT"
+                  "targetModuleId": "midiLUT",
+                  "targetMemoryIndex": 0
                 }
               ]
             }
@@ -15319,10 +15307,11 @@
                 },
                 {
                   "type": "identifier",
-                  "value": "&midiLUT:",
-                  "referenceKind": "intermodular-module-reference",
+                  "value": "&midiLUT:0",
+                  "referenceKind": "intermodular-module-nth-reference",
                   "scope": "intermodule",
-                  "targetModuleId": "midiLUT"
+                  "targetModuleId": "midiLUT",
+                  "targetMemoryIndex": 0
                 }
               ]
             }
@@ -15335,7 +15324,6 @@
         "byteAddress": 1068,
         "allocationUnitCount": 3,
         "allocatedByteLength": 12,
-        "endByteAddress": 1080,
         "memory": {
           "defaultFreq": {
             "numberOfElements": 1,
@@ -15561,7 +15549,6 @@
         "byteAddress": 1080,
         "allocationUnitCount": 1,
         "allocatedByteLength": 4,
-        "endByteAddress": 1084,
         "memory": {
           "out": {
             "numberOfElements": 1,
@@ -16239,7 +16226,11 @@
     "janko": {},
     "keyboard": {},
     "midiLUT": {},
-    "midiNote2Freq": {},
+    "midiNote2Freq": {
+      "1": {
+        "pointeeElementCount": 1
+      }
+    },
     "phaseAccumulator": {},
     "vca": {}
   },

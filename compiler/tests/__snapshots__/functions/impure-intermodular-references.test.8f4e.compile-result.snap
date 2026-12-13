@@ -296,7 +296,7 @@
       "name": "readBuffer",
       "type": "function",
     },
-    "readModuleEdges__void": {
+    "readSourceEdges__void": {
       "lines": [
         {
           "arguments": [
@@ -304,7 +304,7 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "readModuleEdges",
+              "value": "readSourceEdges",
             },
           ],
           "instruction": "function",
@@ -317,11 +317,12 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-module-reference",
+              "referenceKind": "intermodular-reference",
               "scope": "intermodule",
+              "targetMemoryId": "value",
               "targetModuleId": "source",
               "type": "identifier",
-              "value": "&source:",
+              "value": "&source:value",
             },
           ],
           "instruction": "push",
@@ -336,10 +337,11 @@
               "left": {
                 "referenceKind": "end-address",
                 "scope": "intermodule",
-                "targetKind": "module",
+                "targetKind": "indexed-memory",
+                "targetMemoryIndex": 3,
                 "targetModuleId": "source",
                 "type": "identifier",
-                "value": "end(source:)",
+                "value": "end(source:3)",
               },
               "operator": "-",
               "right": {
@@ -374,7 +376,7 @@
           "instruction": "functionEnd",
         },
       ],
-      "name": "readModuleEdges",
+      "name": "readSourceEdges",
       "type": "function",
     },
   },
@@ -414,8 +416,8 @@
         ],
       },
     },
-    "readModuleEdges__void": {
-      "id": "readModuleEdges__void",
+    "readSourceEdges__void": {
+      "id": "readSourceEdges__void",
       "signature": {
         "parameters": [],
         "returns": [
@@ -514,7 +516,7 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
-              "value": "readModuleEdges",
+              "value": "readSourceEdges",
             },
           ],
           "instruction": "call",
@@ -785,7 +787,7 @@
       "incrementSource__void",
       "inspectSource__void",
       "readBuffer__int",
-      "readModuleEdges__void",
+      "readSourceEdges__void",
     ],
     "compiledModules": [
       "assertions",

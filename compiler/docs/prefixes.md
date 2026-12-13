@@ -7,8 +7,6 @@
 - `&name` pushes the start address (byte address) of the memory item.
 - `&*name` pushes the byte address stored in a pointer-typed memory item without loading the pointee value. It is only valid for pointer-typed identifiers, including pointer parameters and fixed references to pointer slots.
 - `end(name)` pushes the exclusive byte address immediately after the declared elements, excluding allocation padding.
-- `&this` pushes the start byte address of the current module.
-- `end(this)` pushes the exclusive end of the current module allocation.
 
 These work in both `push` instructions and declaration initializers (e.g., `int* ptr &buffer` or `int* endPtr end(buffer)`) with the same address semantics.
 
@@ -21,17 +19,15 @@ push &value
 int8[] buffer 4
 push &buffer[0]
 
-int* moduleStart &this
-int* moduleEnd end(this)
-
+int* first &this:0
 ```
 
 ## Exclusive end queries
 
-`end(name)` is `start + count * element size`. It resolves during compilation in pushes, declaration initializers,
-and memory-aware arithmetic expressions. An empty buffer ends at its start. For byte and halfword buffers, alignment
-padding is outside the logical buffer. The returned boundary is not readable storage; use an explicit element offset
-such as `end(samples)-sizeof(samples)` to address the final element.
+`end()` requires a memory declaration or a fixed reference to one. `end(name)` is `start + count * element size`.
+It resolves during compilation in pushes, declaration initializers, and memory-aware arithmetic expressions.
+An empty buffer ends at its start. For byte and halfword buffers, alignment padding falls outside the logical buffer.
+Use an explicit element offset such as `end(samples)-sizeof(samples)` to address the final element.
 
 A fixed connection exposes the complete target boundary through `end(*connection)`:
 
@@ -49,10 +45,9 @@ ifEnd
 ```
 
 Mutable pointer variables do not provide a fixed allocation boundary; pass that boundary separately. `end(pointer)`
-queries the pointer variable's own storage. `end(module:N)` queries an indexed declaration, and `end(module:)` queries
-the complete module allocation. For a fixed reference to a pointer, `end(*connection)` gives the end of the bound
-pointer allocation. Leading `&` selects start addresses. Circular buffers wrap when
-`pointer >= end(buffer)`.
+queries the pointer variable's own storage. `end(module:N)` queries an indexed declaration. For a fixed reference
+to a pointer, `end(*connection)` gives the end of the bound pointer allocation. Leading `&` selects start addresses.
+Circular buffers wrap when `pointer >= end(buffer)`.
 
 ## Pointer dereference
 
@@ -291,22 +286,10 @@ push sizeof(buf)^2         ; push element word size squared
 push 2^EXP                 ; push 2 raised to EXP
 ```
 
-Qualified address and metadata forms refer to memory declared in a different module. The module name
-and the memory name or index are separated by a colon. Use these forms in module memory declaration initializers
-and in [`#impure` functions](instructions/blocks/function.md#impure). In executable module instructions, access
-another module's memory through a local declaration. The current module's own memory can also be accessed directly.
-
-### Module base address
-
-- `&module:` — start byte address of the module's memory allocation.
-- `end(module:)` — exclusive end byte address of the module allocation.
-
-```
-module targetModule
-int* start &sourceModule:
-int* end   end(sourceModule:)
-moduleEnd
-```
+Qualified addresses specify a declaration name or index after the module name and colon. Use qualified forms in
+module memory declaration initializers and in [`#impure` functions](instructions/blocks/function.md#impure).
+Executable module instructions access another module's memory through a local declaration. The current module's
+own memory can also be accessed directly.
 
 ### Named memory item address
 
@@ -323,8 +306,11 @@ moduleEnd
 ### Nth memory item address
 
 - `&module:N` — start byte address of the Nth memory item (0-indexed, by declaration order) within another module.
+- `end(module:N)` — exclusive logical end of that declaration.
 
-`&module:0` is equivalent to `&module:` — both resolve to the module's base address. Each subsequent index N steps to the next declared memory item regardless of its size.
+Index `0` selects the first memory declaration. Each subsequent index selects the next declaration in source order.
+Use `&this:N` and `end(this:N)` to select a declaration by index in the current module.
+For a named declaration in the current module, use `&name` and `end(name)`.
 
 ```
 module sourceModule
@@ -337,6 +323,7 @@ module targetModule
 int* ptrA &sourceModule:0   ; same as &sourceModule:a
 int* ptrB &sourceModule:1   ; same as &sourceModule:b
 int* ptrC &sourceModule:2   ; same as &sourceModule:c
+int* endC end(sourceModule:2)
 moduleEnd
 ```
 

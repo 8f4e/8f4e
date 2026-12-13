@@ -28,8 +28,8 @@ Fixed-reference accesses are prepared on layout and accepted compiler metadata c
 values without repeating target lookup.
 The plugin parses `0b`/`0x` display prefixes and retains the compiler parser's structured `end()` targets until layout.
 `@watch end(buffer)` shows the exclusive logical boundary, and `@watch end(*connection)` shows a fixed connection's
-target boundary. Module and indexed forms such as `end(source:)` and `end(source:0)` use the same selectors as the
-compiler. Inline `end()` and `end(*)` select the declaration or fixed target on the directive's source line.
+target boundary. Qualified forms such as `end(source:buffer)` and `end(source:0)` select a declaration by name or
+index. Inline `end()` and `end(*)` select the declaration or fixed target on the directive's source line.
 Formatting choices remain private to watch.
 
 Dereferenced watches such as `; @watch *pointer` follow the current pointer target and its value on every rendered frame,

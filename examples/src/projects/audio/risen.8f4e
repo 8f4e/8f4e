@@ -298,7 +298,7 @@ use midiCodes
 ; start jiffies,
 ; end jiffies tens,
 ; end jiffies ones.
-int D4	0	18	1
+int firstRow D4	0	18	1
 int E4	19	20	0
 int F4	19	38	2
 int F4	39	40	2
@@ -360,15 +360,15 @@ int B3	13	13	4
 int D4	13	13	4
 int C4	13	13	4
 int F4	13	37	6
-int SELAH	39	3	9
+int lastRow SELAH	39	3	9
 
 moduleEnd
 module sequencer
 ; @pos -38 -8
 
-int* start &scroll:
-int* end end(scroll:)
-int* yad &scroll:
+int* start &scroll:firstRow
+int* end end(scroll:lastRow)
+int* yad &scroll:firstRow
 int& tick &godClock:out
 int note
 int noteStart
@@ -612,8 +612,8 @@ moduleEnd
 module midiToFreq
 ; @pos 36 6
 
-float* start &midiLUT:
-float* note &midiLUT:
+float* start &midiLUT:0
+float* note &midiLUT:0
 int& in &sequencer:note
 float out
 

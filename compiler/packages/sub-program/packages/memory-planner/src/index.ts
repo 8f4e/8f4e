@@ -23,7 +23,7 @@ import {
 	isScalarMemoryDeclarationLine,
 } from '@8f4e/language-spec';
 import { planArrayDeclarationLayout, planScalarDeclarationLayout } from './declarations';
-import { getAllocatedByteLength, getEndByteAddress } from './layoutAddresses';
+import { getAllocatedByteLength } from './layoutAddresses';
 
 export type {
 	MemoryDeclarationLayout,
@@ -163,7 +163,7 @@ function planDeclarationLine(
 function planModuleMemory(
 	sourceModule: MemoryLayoutSourceModule,
 	moduleByteAddress: number
-): Omit<PlannedMemoryModule, 'byteAddress' | 'id' | 'lineNumber' | 'allocatedByteLength' | 'endByteAddress'> {
+): Omit<PlannedMemoryModule, 'byteAddress' | 'id' | 'lineNumber' | 'allocatedByteLength'> {
 	let localAllocationUnitOffset = 0;
 	const memory: Record<string, PlannedMemoryDeclaration> = Object.create(null);
 	const declarations: PlannedMemoryDeclaration[] = [];
@@ -212,7 +212,6 @@ function planMemoryLayout(input: MemoryLayoutPlanInput): MemoryLayoutPlan {
 			byteAddress: moduleByteAddress,
 			allocationUnitCount: moduleMemory.allocationUnitCount,
 			allocatedByteLength: getAllocatedByteLength(moduleMemory.allocationUnitCount),
-			endByteAddress: getEndByteAddress(moduleByteAddress, moduleMemory.allocationUnitCount),
 			memory: moduleMemory.memory,
 			declarations: moduleMemory.declarations,
 		};

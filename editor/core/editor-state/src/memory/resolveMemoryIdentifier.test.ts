@@ -37,7 +37,6 @@ function createModule(id: string, declarations: PlannedMemoryDeclaration[]): Pla
 		byteAddress: declarations[0]?.byteAddress ?? 0,
 		allocationUnitCount: declarations.reduce((size, declaration) => size + declaration.allocationUnitCount, 0),
 		allocatedByteLength: declarations.reduce((size, declaration) => size + declaration.allocatedByteLength, 0),
-		endByteAddress: declarations.at(-1)?.endByteAddress ?? 0,
 		memory: Object.fromEntries(declarations.map(declaration => [declaration.name, declaration])),
 		declarations,
 	};

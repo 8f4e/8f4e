@@ -18,11 +18,6 @@ export type MemoryArgumentShape =
 	| { type: 'element-count'; base: string }
 	| { type: 'intermodular-reference'; pattern: string }
 	| {
-			type: 'intermodular-module-reference';
-			module: string;
-			pattern: string;
-	  }
-	| {
 			type: 'intermodular-element-count';
 			module: string;
 			memory: string;
@@ -260,12 +255,6 @@ function classifyArgument(arg: Argument): MemoryArgumentShape {
 		case 'intermodular-reference':
 			return {
 				type: 'intermodular-reference',
-				pattern: arg.value,
-			};
-		case 'intermodular-module-reference':
-			return {
-				type: 'intermodular-module-reference',
-				module: arg.targetModuleId,
 				pattern: arg.value,
 			};
 		case 'intermodular-element-count':
