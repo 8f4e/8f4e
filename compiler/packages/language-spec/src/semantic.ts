@@ -30,7 +30,6 @@ import type {
 	PointeeBaseType,
 	ResolvedMemoryDeclaration,
 } from './memory';
-import type { ProjectMemoryAliasLookup } from './project';
 import type { ReferenceSlotMap, ResolvedReferenceSlot } from './referenceSlots';
 import type { WasmIRInstruction } from './wasmIR';
 
@@ -117,7 +116,6 @@ export interface CompilationContext extends BlockState {
 	localValueFacts: Partial<Record<number, StackItem>>;
 	stack: StackItem[];
 	memoryPlan: MemoryLayoutPlan;
-	memoryAliases: ProjectMemoryAliasLookup;
 	currentPlannedModule?: PlannedMemoryModule;
 	pointerMetadataByModuleId: Record<string, MemoryPointerMetadataMap>;
 	mode: CompilationMode;
@@ -228,14 +226,13 @@ export interface MemoryReferenceResolutionBlockFacts {
 	lineFacts: Array<MemoryReferenceResolutionLineFacts | undefined>;
 }
 
-export interface MemoryReferenceResolutionModuleFacts extends MemoryReferenceResolutionBlockFacts {
+export interface MemoryReferenceResolutionExecutableBlockFacts extends MemoryReferenceResolutionBlockFacts {
 	referenceSlots: ReferenceSlotMap;
 }
 
 export interface MemoryReferenceResolutionReport {
-	modules: readonly MemoryReferenceResolutionModuleFacts[];
-	constants: readonly MemoryReferenceResolutionBlockFacts[];
-	functions: readonly MemoryReferenceResolutionBlockFacts[];
+	modules: readonly MemoryReferenceResolutionExecutableBlockFacts[];
+	functions: readonly MemoryReferenceResolutionExecutableBlockFacts[];
 	declarationSourcesByModuleId: Record<string, MemoryReferenceResolutionBlockFacts>;
 	pointerMetadataByModuleId: Record<string, MemoryPointerMetadataMap>;
 }

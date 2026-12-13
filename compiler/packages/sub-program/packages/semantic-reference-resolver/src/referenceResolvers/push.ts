@@ -15,7 +15,7 @@ import {
 } from '@8f4e/language-spec';
 import { getResolvedMemoryDeclaration } from '@8f4e/semantic-utils';
 import type { ReferenceResolutionContext } from '../context';
-import { validateAddressReference, validateUnresolvedValueExpression } from './helpers';
+import { validateUnresolvedIdentifier, validateUnresolvedValueExpression } from './helpers';
 
 function isResolvedPointerLocal(
 	local: ReferenceResolutionContext['locals'][string] | undefined
@@ -73,7 +73,6 @@ export default function resolvePushReferences(line: PushLine, context: Reference
 	}
 	if (argument?.type === ArgumentType.IDENTIFIER) {
 		const { value, referenceKind } = argument;
-		validateAddressReference(argument, line, context);
 		if (referenceKind === 'plain') {
 			const local = context.locals[value];
 			if (local) {
@@ -190,10 +189,7 @@ export default function resolvePushReferences(line: PushLine, context: Reference
 			}
 		}
 
-		throw getError(ErrorCode.UNDECLARED_IDENTIFIER, line, {
-			symbol: context.codeBlockId,
-			details: { identifier: value },
-		});
+		validateUnresolvedIdentifier(argument, line, context);
 	}
 
 	return { ...line, arguments: [argument] };

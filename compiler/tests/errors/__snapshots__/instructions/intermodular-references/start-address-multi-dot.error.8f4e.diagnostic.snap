@@ -9,5 +9,5 @@
     "projectBlockId": 8,
     "projectGroupPath": "",
   },
-  "message": "Unknown memory declaration.",
+  "message": "Unresolved memory default value.",
 }

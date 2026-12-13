@@ -1,14 +1,8 @@
-import type {
-	ConstantsAST,
-	FunctionAST,
-	FunctionSignature,
-	ModuleAST,
-	ScalarMemoryDeclarationLine,
-} from '@8f4e/language-spec';
+import type { FunctionAST, FunctionSignature, ModuleAST, ScalarMemoryDeclarationLine } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
 import { type ResolveSemanticReferencesInput, resolveSemanticReferences } from '../src';
 
-type SemanticReferenceResolverIntegrationInput = ResolveSemanticReferencesInput<ModuleAST, ConstantsAST, FunctionAST>;
+type SemanticReferenceResolverIntegrationInput = ResolveSemanticReferencesInput<ModuleAST, FunctionAST>;
 
 describe('resolveSemanticReferences integration', () => {
 	it('resolves sub-program-level semantic references from pass-shaped fixtures', () => {
@@ -137,7 +131,6 @@ describe('resolveSemanticReferences integration', () => {
 					lines: [moduleLine, valueDeclarationLine, pushMemoryLine, pushAddressLine, callLine, moduleEndLine],
 				},
 			],
-			constants: [],
 			functions: [
 				{
 					type: 'function',
@@ -208,9 +201,9 @@ describe('resolveSemanticReferences integration', () => {
 					],
 				},
 			],
-			constants: [],
 			functions: [
 				{
+					referenceSlots: {},
 					lineFacts: [undefined, undefined, undefined, undefined, undefined, undefined, undefined],
 				},
 			],
@@ -229,7 +222,6 @@ describe('resolveSemanticReferences integration', () => {
 					lineFacts: [undefined, undefined, undefined, undefined, undefined, undefined],
 				},
 			],
-			constants: [],
 			functions: [
 				{
 					lineFacts: [undefined, undefined, undefined, undefined, undefined, undefined, undefined],
@@ -257,7 +249,6 @@ describe('resolveSemanticReferences integration', () => {
 			ast,
 			registeredFunctions: [{ ast: ast.functions[0], metadata: functions.byId.increment__int }],
 			memoryPlan,
-			memoryAliases: new Map(),
 			pointerMetadataByModuleId,
 			constantReferences,
 			memoryReferences,

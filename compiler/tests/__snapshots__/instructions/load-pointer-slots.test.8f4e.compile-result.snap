@@ -378,98 +378,6 @@
       "name": "first",
       "type": "function",
     },
-    "selectBank__int": {
-      "lines": [
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "selectBank",
-            },
-          ],
-          "instruction": "function",
-        },
-        {
-          "arguments": [],
-          "instruction": "#impure",
-          "isBlockPrologue": true,
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "int",
-            },
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "index",
-            },
-          ],
-          "instruction": "param",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "intermodular-reference",
-              "scope": "intermodule",
-              "targetMemoryId": "tables",
-              "targetModuleId": "banks",
-              "type": "identifier",
-              "value": "&banks:tables",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "index",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "isInteger": true,
-              "type": "literal",
-              "value": 4,
-            },
-          ],
-          "instruction": "mul",
-        },
-        {
-          "arguments": [],
-          "instruction": "add",
-        },
-        {
-          "arguments": [],
-          "instruction": "load",
-        },
-        {
-          "arguments": [
-            {
-              "referenceKind": "plain",
-              "scope": "local",
-              "type": "identifier",
-              "value": "int**",
-            },
-          ],
-          "instruction": "functionEnd",
-        },
-      ],
-      "name": "selectBank",
-      "type": "function",
-    },
   },
   "functionOverview": {
     "firstInBank__int_p_p": {
@@ -553,20 +461,6 @@
         ],
         "returns": [
           "int",
-        ],
-      },
-    },
-    "selectBank__int": {
-      "id": "selectBank__int",
-      "signature": {
-        "parameters": [
-          {
-            "name": "index",
-            "type": "int",
-          },
-        ],
-        "returns": [
-          "int**",
         ],
       },
     },
@@ -727,11 +621,17 @@
         {
           "arguments": [
             {
-              "referenceKind": "plain",
+              "referenceKind": "memory-reference",
               "scope": "local",
+              "targetMemoryId": "tables",
               "type": "identifier",
-              "value": "selectBank",
+              "value": "&tables",
             },
+          ],
+          "instruction": "push",
+        },
+        {
+          "arguments": [
             {
               "referenceKind": "plain",
               "scope": "local",
@@ -739,7 +639,25 @@
               "value": "index",
             },
           ],
-          "instruction": "call",
+          "instruction": "push",
+        },
+        {
+          "arguments": [
+            {
+              "isInteger": true,
+              "type": "literal",
+              "value": 4,
+            },
+          ],
+          "instruction": "mul",
+        },
+        {
+          "arguments": [],
+          "instruction": "add",
+        },
+        {
+          "arguments": [],
+          "instruction": "load",
         },
         {
           "arguments": [
@@ -1989,7 +1907,6 @@
       "first__int16_p",
       "first__int16u_p",
       "firstInBank__int_p_p",
-      "selectBank__int",
     ],
     "compiledModules": [
       "banks",

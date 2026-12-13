@@ -51,7 +51,6 @@ and
 
 functionEnd int
 
-; Impure callbacks may address their destination modules directly.
 function onMidiEvent
 ; @pos -122 7
 #export onMidiEvent
@@ -61,21 +60,26 @@ param int status
 param int data1
 param int data2
 
+int& receivedStatus &lastMidiEvent:status
+int& receivedChannel &lastMidiEvent:channel
+int& receivedData1 &lastMidiEvent:data1
+int& receivedData2 &lastMidiEvent:data2
+
 push status
-push &lastMidiEvent:status
+push receivedStatus
 store
 
 push status
 call midiChannel
-push &lastMidiEvent:channel
+push receivedChannel
 store
 
 push data1
-push &lastMidiEvent:data1
+push receivedData1
 store
 
 push data2
-push &lastMidiEvent:data2
+push receivedData2
 store
 
 functionEnd

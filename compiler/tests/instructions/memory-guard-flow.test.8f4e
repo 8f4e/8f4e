@@ -111,8 +111,9 @@ functionEnd int
 function readLoop
 #impure
 param int* pointer
+int& initial &source:value
 local int* current
-push &source:value
+push initial
 localSet current
 loop 2
 push *current

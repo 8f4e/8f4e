@@ -9,5 +9,5 @@
     "projectBlockId": 8,
     "projectGroupPath": "",
   },
-  "message": "Unknown module in memory default.",
+  "message": "Unresolved memory default value.",
 }

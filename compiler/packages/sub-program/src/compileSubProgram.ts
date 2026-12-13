@@ -153,6 +153,7 @@ export function compileSubProgram(program: ComposedProgram, options: CompileOpti
 	const memoryReferenceResolution = withCompilerStage('memory references', () =>
 		resolveMemoryReferences({
 			ast: subProgramAst,
+			registeredFunctions: registration.declarations,
 			memoryPlan,
 			memoryAliases: program.memoryAliases,
 			projectMemoryInitializerScopes: program.projectMemoryInitializerScopes,
@@ -173,7 +174,6 @@ export function compileSubProgram(program: ComposedProgram, options: CompileOpti
 			ast: subProgramAst,
 			registeredFunctions: registration.declarations,
 			memoryPlan,
-			memoryAliases: program.memoryAliases,
 			pointerMetadataByModuleId,
 			constantReferences: constantResolution.references,
 			memoryReferences: memoryReferenceResolution.references,

@@ -1,0 +1,13 @@
+8f4e/v1
+
+entry main
+module source
+int value
+moduleEnd
+entryEnd
+
+function read
+#impure
+push &source:value
+drop
+functionEnd

@@ -130,7 +130,6 @@ function withRemoteModules(
 function noConstantReferences() {
 	return {
 		modules: [],
-		constants: [],
 		functions: [],
 	};
 }
@@ -169,11 +168,8 @@ describe('resolveMemoryReferences', () => {
 		]);
 
 		const result = resolveMemoryReferences({
-			ast: {
-				modules: [ast],
-				constants: [],
-				functions: [],
-			},
+			ast: { modules: [ast] },
+			registeredFunctions: [],
 			memoryPlan,
 			memoryAliases: new Map(),
 			projectMemoryInitializerScopes: [],
@@ -256,11 +252,8 @@ describe('resolveMemoryReferences', () => {
 		]);
 
 		const result = resolveMemoryReferences({
-			ast: {
-				modules: [ast],
-				constants: [],
-				functions: [],
-			},
+			ast: { modules: [ast] },
+			registeredFunctions: [],
 			memoryPlan,
 			memoryAliases: new Map(),
 			projectMemoryInitializerScopes: [],
@@ -307,11 +300,8 @@ describe('resolveMemoryReferences', () => {
 		]);
 
 		const result = resolveMemoryReferences({
-			ast: {
-				modules: [ast],
-				constants: [],
-				functions: [],
-			},
+			ast: { modules: [ast] },
+			registeredFunctions: [],
 			memoryPlan,
 			memoryAliases: new Map(),
 			projectMemoryInitializerScopes: [],
@@ -326,7 +316,6 @@ describe('resolveMemoryReferences', () => {
 						],
 					},
 				],
-				constants: [],
 				functions: [],
 			},
 		});
@@ -403,7 +392,8 @@ describe('resolveMemoryReferences', () => {
 		]);
 
 		const result = resolveMemoryReferences({
-			ast: { modules: [ast], constants: [], functions: [] },
+			ast: { modules: [ast] },
+			registeredFunctions: [],
 			memoryPlan,
 			memoryAliases,
 			projectMemoryInitializerScopes: [],

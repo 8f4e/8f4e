@@ -16,22 +16,21 @@ int note
 int velocity
 moduleEnd
 entryEnd
-; Impure callbacks may address their destination modules directly.
 function onMidi
 #export onMidi
 #impure
 param int status
 param int note
 param int velocity
+int& statusOut &received:status
+int& noteOut &received:note
+int& velocityOut &received:velocity
 push status
-push &received:status
-store
+store statusOut
 push note
-push &received:note
-store
+store noteOut
 push velocity
-push &received:velocity
-store
+store velocityOut
 functionEnd`;
 
 function createMidiFixture() {

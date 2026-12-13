@@ -1,4 +1,4 @@
-import type { Argument, ArgumentLiteral, ArgumentStringLiteral, EndAddressIdentifier } from '@8f4e/language-spec';
+import type { Argument, ArgumentLiteral, ArgumentStringLiteral } from '@8f4e/language-spec';
 import { ArgumentType } from '@8f4e/language-spec';
 import { SyntaxErrorCode, SyntaxIssue } from './syntaxError';
 
@@ -10,37 +10,10 @@ export type SplitByteToken = { type: 'literal'; value: number } | { type: 'ident
 
 export type MemoryArgumentShape =
 	| { type: 'literal'; value: number }
-	| { type: 'end-query'; query: EndAddressIdentifier }
 	| { type: 'identifier'; value: string }
 	| { type: 'constant-identifier'; value: string }
 	| { type: 'split-byte-tokens'; tokens: SplitByteToken[] }
-	| { type: 'memory-reference'; base: string; pattern: string }
-	| { type: 'element-count'; base: string }
-	| { type: 'intermodular-reference'; pattern: string }
-	| {
-			type: 'intermodular-element-count';
-			module: string;
-			memory: string;
-			pattern: string;
-	  }
-	| {
-			type: 'intermodular-element-word-size';
-			module: string;
-			memory: string;
-			pattern: string;
-	  }
-	| {
-			type: 'intermodular-element-max';
-			module: string;
-			memory: string;
-			pattern: string;
-	  }
-	| {
-			type: 'intermodular-element-min';
-			module: string;
-			memory: string;
-			pattern: string;
-	  };
+	| { type: 'unresolved-reference' };
 
 export interface ParsedMemoryInstructionArguments {
 	firstArg: MemoryArgumentShape;
@@ -247,59 +220,8 @@ function classifyArgument(arg: Argument): MemoryArgumentShape {
 		throw new SyntaxIssue(SyntaxErrorCode.MISSING_ARGUMENT);
 	}
 
-	// Use the pre-classified referenceKind and extracted fields from the ArgumentIdentifier
-	// instead of re-detecting patterns from raw strings.
-	switch (arg.referenceKind) {
-		case 'end-address':
-			return { type: 'end-query', query: arg };
-		case 'intermodular-reference':
-			return {
-				type: 'intermodular-reference',
-				pattern: arg.value,
-			};
-		case 'intermodular-element-count':
-			return {
-				type: 'intermodular-element-count',
-				module: arg.targetModuleId,
-				memory: arg.targetMemoryId,
-				pattern: arg.value,
-			};
-		case 'intermodular-element-word-size':
-			return {
-				type: 'intermodular-element-word-size',
-				module: arg.targetModuleId,
-				memory: arg.targetMemoryId,
-				pattern: arg.value,
-			};
-		case 'intermodular-element-max':
-			return {
-				type: 'intermodular-element-max',
-				module: arg.targetModuleId,
-				memory: arg.targetMemoryId,
-				pattern: arg.value,
-			};
-		case 'intermodular-element-min':
-			return {
-				type: 'intermodular-element-min',
-				module: arg.targetModuleId,
-				memory: arg.targetMemoryId,
-				pattern: arg.value,
-			};
-		case 'memory-reference':
-			return {
-				type: 'memory-reference',
-				base: arg.targetMemoryId,
-				pattern: arg.value,
-			};
-		case 'element-count':
-			return {
-				type: 'element-count',
-				base: arg.targetMemoryId,
-			};
-		default:
-			return {
-				type: 'identifier',
-				value: arg.value,
-			};
+	if (arg.referenceKind === 'plain' || arg.referenceKind === 'constant') {
+		return { type: 'identifier', value: arg.value };
 	}
+	return { type: 'unresolved-reference' };
 }

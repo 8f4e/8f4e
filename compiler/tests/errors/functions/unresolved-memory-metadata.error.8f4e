@@ -1,0 +1,13 @@
+8f4e/v1
+
+entry main
+module source
+int[] values 4
+moduleEnd
+entryEnd
+
+function readCount
+#impure
+push count(source:values)
+drop
+functionEnd

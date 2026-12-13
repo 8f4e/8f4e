@@ -30,83 +30,35 @@ describe('parseMemoryInstructionArgumentsShape', () => {
 		});
 	});
 
-	it('parses intermodular reference argument', () => {
-		const result = parseMemoryInstructionArgumentsShape([classifyIdentifier('&mod:id')]);
-		expect(result.firstArg).toEqual({
-			type: 'intermodular-reference',
-			pattern: '&mod:id',
+	it.each([
+		'&buffer',
+		'&mod:buffer',
+		'&mod:0',
+		'&this:0',
+		'end(buffer)',
+		'end(mod:buffer)',
+		'count(buffer)',
+		'sizeof(buffer)',
+		'min(buffer)',
+		'max(buffer)',
+		'count(mod:buffer)',
+		'sizeof(mod:buffer)',
+		'min(mod:buffer)',
+		'max(mod:buffer)',
+		'count(*pointer)',
+		'sizeof(*pointer)',
+		'min(*pointer)',
+		'max(*pointer)',
+		'*pointer',
+	])('records %s as unresolved in the scalar declaration shape', value => {
+		const argument = classifyIdentifier(value);
+		expect(parseMemoryInstructionArgumentsShape([argument])).toEqual({
+			firstArg: { type: 'unresolved-reference' },
 		});
-	});
-
-	it('parses intermodular memory end-address reference argument', () => {
-		const query = classifyIdentifier('end(mod:buffer)');
-		const result = parseMemoryInstructionArgumentsShape([query]);
-		expect(result.firstArg).toEqual({
-			type: 'end-query',
-			query,
+		expect(parseMemoryInstructionArgumentsShape([classifyIdentifier('destination'), argument])).toEqual({
+			firstArg: { type: 'identifier', value: 'destination' },
+			secondArg: { type: 'unresolved-reference' },
 		});
-	});
-
-	it('parses intermodular element count argument', () => {
-		const result = parseMemoryInstructionArgumentsShape([classifyIdentifier('count(mod:buffer)')]);
-		expect(result.firstArg).toEqual({
-			type: 'intermodular-element-count',
-			module: 'mod',
-			memory: 'buffer',
-			pattern: 'count(mod:buffer)',
-		});
-	});
-
-	it('parses intermodular element word size argument', () => {
-		const result = parseMemoryInstructionArgumentsShape([classifyIdentifier('sizeof(mod:buffer)')]);
-		expect(result.firstArg).toEqual({
-			type: 'intermodular-element-word-size',
-			module: 'mod',
-			memory: 'buffer',
-			pattern: 'sizeof(mod:buffer)',
-		});
-	});
-
-	it('parses intermodular element max argument', () => {
-		const result = parseMemoryInstructionArgumentsShape([classifyIdentifier('max(mod:buffer)')]);
-		expect(result.firstArg).toEqual({
-			type: 'intermodular-element-max',
-			module: 'mod',
-			memory: 'buffer',
-			pattern: 'max(mod:buffer)',
-		});
-	});
-
-	it('parses intermodular element min argument', () => {
-		const result = parseMemoryInstructionArgumentsShape([classifyIdentifier('min(mod:buffer)')]);
-		expect(result.firstArg).toEqual({
-			type: 'intermodular-element-min',
-			module: 'mod',
-			memory: 'buffer',
-			pattern: 'min(mod:buffer)',
-		});
-	});
-
-	it('parses memory reference argument', () => {
-		const result = parseMemoryInstructionArgumentsShape([classifyIdentifier('&foo')]);
-		expect(result.firstArg).toEqual({
-			type: 'memory-reference',
-			base: 'foo',
-			pattern: '&foo',
-		});
-	});
-
-	it('parses memory end-address reference argument', () => {
-		const result = parseMemoryInstructionArgumentsShape([classifyIdentifier('end(foo)')]);
-		expect(result.firstArg).toEqual({
-			type: 'end-query',
-			query: classifyIdentifier('end(foo)'),
-		});
-	});
-
-	it('parses element count argument', () => {
-		const result = parseMemoryInstructionArgumentsShape([classifyIdentifier('count(foo)')]);
-		expect(result.firstArg).toEqual({ type: 'element-count', base: 'foo' });
 	});
 
 	it('parses identifier argument', () => {

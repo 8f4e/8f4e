@@ -12,12 +12,12 @@ function onMidiEvent
 param int status
 param int data1
 param int data2
+int& note &output:note
+int& velocity &output:velocity
 push data1
-push &output:note
-store
+store note
 push data2
-push &output:velocity
-store
+store velocity
 functionEnd
 
 entry main

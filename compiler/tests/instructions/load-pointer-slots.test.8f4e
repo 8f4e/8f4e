@@ -37,16 +37,6 @@ param float64* samples
 push *samples
 functionEnd float64
 
-function selectBank
-#impure
-param int index
-push &banks:tables
-push index
-mul 4
-add
-load
-functionEnd int**
-
 function firstInBank
 #impure
 param int** bank
@@ -129,7 +119,11 @@ int*[] alternate 2 &b &a
 int**[] tables 2 &original &alternate
 int index 1
 
-call selectBank index
+push &tables
+push index
+mul 4
+add
+load
 call firstInBank
 assertEqual 73
 moduleEnd

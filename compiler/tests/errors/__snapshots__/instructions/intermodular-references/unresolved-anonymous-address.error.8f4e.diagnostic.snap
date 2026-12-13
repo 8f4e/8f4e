@@ -1,0 +1,13 @@
+{
+  "code": 5,
+  "domain": "semantic",
+  "instruction": "int",
+  "kind": "source",
+  "location": {
+    "kind": "block",
+    "lineNumber": 1,
+    "projectBlockId": 4,
+    "projectGroupPath": "",
+  },
+  "message": "Invalid memory identifier.",
+}

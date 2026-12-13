@@ -6,23 +6,11 @@ import {
 	type CompilerASTLine,
 	ErrorCode,
 	isBinaryCompileTimeExpression,
-	resolveProjectMemoryAlias,
 } from '@8f4e/language-spec';
 import type { ReferenceResolutionContext } from '../context';
 
-function getTargetPlannedModule(context: ReferenceResolutionContext, targetModuleId: string) {
-	return context.memoryPlan.modules[targetModuleId];
-}
-
-/**
- * Validates address references, including fixed-slot storage errors and intermodule targets.
- *
- * @param identifier - identifier value to use.
- * @param line - AST line being processed.
- * @param context - Compilation context used by the operation.
- * @returns Nothing.
- */
-export function validateAddressReference(
+/** Reports an attempt to take the storage address of a fixed reference slot. */
+function assertAddressableReference(
 	identifier: ArgumentIdentifier,
 	line: CompilerASTLine,
 	context: ReferenceResolutionContext
@@ -32,57 +20,6 @@ export function validateAddressReference(
 			symbol: context.codeBlockId,
 			details: { identifier: identifier.targetMemoryId },
 		});
-	}
-	if (identifier.referenceKind === 'intermodular-reference') {
-		const { targetModuleId, targetMemoryId } = resolveProjectMemoryAlias(
-			context.memoryAliases,
-			identifier.targetModuleId,
-			identifier.targetMemoryId
-		);
-
-		const targetModule = getTargetPlannedModule(context, targetModuleId);
-		if (!targetModule) {
-			throw getError(ErrorCode.UNDECLARED_IDENTIFIER, line, {
-				symbol: context.codeBlockId,
-				details: { identifier: targetModuleId },
-			});
-		}
-
-		const targetMemory = targetModule?.memory[targetMemoryId];
-		if (!targetMemory) {
-			throw getError(ErrorCode.UNDECLARED_IDENTIFIER, line, {
-				symbol: context.codeBlockId,
-				details: { identifier: targetMemoryId },
-			});
-		}
-		return;
-	}
-
-	// For metadata queries (count, sizeof, max, min), validate module and memory existence
-	if (
-		identifier.referenceKind === 'intermodular-element-count' ||
-		identifier.referenceKind === 'intermodular-element-word-size' ||
-		identifier.referenceKind === 'intermodular-element-max' ||
-		identifier.referenceKind === 'intermodular-element-min'
-	) {
-		const { targetModuleId, targetMemoryId } = resolveProjectMemoryAlias(
-			context.memoryAliases,
-			identifier.targetModuleId,
-			identifier.targetMemoryId
-		);
-		const targetModule = getTargetPlannedModule(context, targetModuleId);
-		if (!targetModule) {
-			throw getError(ErrorCode.UNDECLARED_IDENTIFIER, line, {
-				symbol: context.codeBlockId,
-				details: { identifier: targetModuleId },
-			});
-		}
-		if (!targetModule?.memory[targetMemoryId]) {
-			throw getError(ErrorCode.UNDECLARED_IDENTIFIER, line, {
-				symbol: context.codeBlockId,
-				details: { identifier: targetMemoryId },
-			});
-		}
 	}
 }
 
@@ -100,10 +37,10 @@ export function validateUnresolvedValueExpression(
 	context: ReferenceResolutionContext
 ): never {
 	if (argument.left.type === ArgumentType.IDENTIFIER) {
-		validateAddressReference(argument.left, line, context);
+		assertAddressableReference(argument.left, line, context);
 	}
 	if (isBinaryCompileTimeExpression(argument) && argument.right.type === ArgumentType.IDENTIFIER) {
-		validateAddressReference(argument.right, line, context);
+		assertAddressableReference(argument.right, line, context);
 	}
 	const expression = isBinaryCompileTimeExpression(argument)
 		? `${argument.left.value}${argument.operator}${argument.right.value}`
@@ -130,7 +67,7 @@ export function validateUnresolvedIdentifier(
 	line: CompilerASTLine,
 	context: ReferenceResolutionContext
 ): never {
-	validateAddressReference(argument, line, context);
+	assertAddressableReference(argument, line, context);
 	throw getError(ErrorCode.UNDECLARED_IDENTIFIER, line, {
 		symbol: context.codeBlockId,
 		details: { identifier: argument.value },

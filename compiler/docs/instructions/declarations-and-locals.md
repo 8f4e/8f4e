@@ -302,7 +302,7 @@ size), and `count(samples)` is `4`; the total data allocation is 32 bytes.
 ### Fixed reference slots
 
 `int&`, `int8&`, `int8u&`, `int16&`, `int16u&`, `float&`, and `float64&` declare fixed, typed memory
-references inside a module. Each declaration requires a name and the start address of an allocated memory declaration:
+references inside a module or an `#impure` function. Each slot binds a name to the start of an allocated declaration.
 
 ```8f4e
 float& signal &oscillator:output
@@ -322,15 +322,16 @@ A fixed reference reserves no memory and needs no runtime initialization. Its bi
 allocation. Dereferencing a scalar reference emits the target address followed by one typed load. To update
 `oscillator:output`, push a float value and use `store signal`.
 
-Targets can be selected by name or by their zero-based declaration index: `&memories:0` selects the first memory
-declaration in `memories`, and `&this:0` selects the first in the current module. Indices count declarations,
-not byte offsets or array elements.
+Targets can be selected by name or by their zero-based declaration index. `&memories:0` selects the first memory
+declaration in `memories`. Inside a module, `&this:0` selects its first declaration. An array occupies one declaration
+index regardless of its length.
 
 The declared type must match the target's element type, including integer signedness and floating-point width.
 Scalar and array targets are supported, including memory exposed by project groups. The slot
 keeps the target's element count and type for `count(*slot)`, `sizeof(*slot)`, `min(*slot)`, and `max(*slot)`.
-Fixed slots are module-scoped and available throughout their module; their names must be distinct from memory and
-local names and follow the same non-constant naming convention as memory declarations.
+Fixed slots are scoped to their module or function. Their names must be distinct from memory, parameter, and local
+names in that block and follow the same naming convention as memory declarations. In a function, place slots after
+the parameters and use a qualified target such as `&source:buffer` or `&source:0`.
 
 Fixed slots have no addressable storage of their own: `&slot` and `end(slot)` report this explicitly. Use `push slot` for
 the target address. `localSet slot` reports that the binding cannot be rebound; the target contents remain mutable.
@@ -338,8 +339,8 @@ Initializers must select an allocated memory declaration of the matching type. N
 address arithmetic, end addresses, module addresses, and references to other fixed slots are not initializers.
 Slots cannot determine allocation sizes or ordinary `const` values, which resolve before memory layout.
 
-The editor draws an input connector at each fixed declaration and resolves its wire from the compiled target.
-Inside a module, use the local slot in executable instructions. For example, `push signal` supplies the bound
+The editor draws an input connector at each module slot and resolves its wire from the compiled target.
+Use the local slot in executable instructions. For example, `push signal` supplies the bound
 address, and `push count(*samples)` queries the bound array.
 
 #### Fixed references to pointer slots

@@ -1,5 +1,4 @@
 import type { CompilerASTLine, SemanticReferenceLine } from '@8f4e/language-spec';
-import { isMemoryDeclarationLine } from '@8f4e/language-spec';
 import type { ReferenceResolutionContext } from '../context';
 import resolveAssertEqualReferences from './assertEqual';
 import resolveCallReferences from './call';
@@ -9,7 +8,6 @@ import resolveLocalVariableAccess from './localVariable';
 import resolveLoopReferences from './loop';
 import resolveMapReferences from './map';
 import resolveMemoryCopyReferences from './memoryCopy';
-import resolveMemoryDeclarationReferences from './memoryDeclaration';
 import resolvePushReferences from './push';
 
 const instructionReferenceResolvers = {
@@ -41,10 +39,6 @@ export default function resolveLineReferences<TLine extends CompilerASTLine>(
 		instructionReferenceResolvers[line.instruction as keyof typeof instructionReferenceResolvers];
 	if (referenceResolver) {
 		return referenceResolver(line as never, context) as SemanticReferenceLine<TLine>;
-	}
-
-	if (isMemoryDeclarationLine(line)) {
-		return resolveMemoryDeclarationReferences(line as never, context) as SemanticReferenceLine<TLine>;
 	}
 
 	return line as SemanticReferenceLine<TLine>;

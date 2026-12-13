@@ -75,14 +75,18 @@ param int status
 param int data1
 param int data2
 
+int& receivedStatus &midiInput:status
+int& receivedData1 &midiInput:data1
+int& receivedData2 &midiInput:data2
+
 push status
-push &midiInput:status
+push receivedStatus
 store
 push data1
-push &midiInput:data1
+push receivedData1
 store
 push data2
-push &midiInput:data2
+push receivedData2
 store
 call midi
 functionEnd
@@ -2728,28 +2732,46 @@ param int** velocity
 param int** gate
 param int** counter
 
+float& voice1Frequency &voice1:frequency
+float& voice2Frequency &voice2:frequency
+float& voice3Frequency &voice3:frequency
+float& voice4Frequency &voice4:frequency
+float& voice5Frequency &voice5:frequency
+float& voice6Frequency &voice6:frequency
+float& voice7Frequency &voice7:frequency
+float& voice8Frequency &voice8:frequency
+
+int& voice1Velocity &voice1:velocity
+int& voice2Velocity &voice2:velocity
+int& voice3Velocity &voice3:velocity
+int& voice4Velocity &voice4:velocity
+int& voice5Velocity &voice5:velocity
+int& voice6Velocity &voice6:velocity
+int& voice7Velocity &voice7:velocity
+int& voice8Velocity &voice8:velocity
+
 push voice
 mapBegin int
-map 0 &voice1:frequency
-map 1 &voice2:frequency
-map 2 &voice3:frequency
-map 3 &voice4:frequency
-map 4 &voice5:frequency
-map 5 &voice6:frequency
-map 6 &voice7:frequency
-map 7 &voice8:frequency
+map 0 voice1Frequency
+map 1 voice2Frequency
+map 2 voice3Frequency
+map 3 voice4Frequency
+map 4 voice5Frequency
+map 5 voice6Frequency
+map 6 voice7Frequency
+map 7 voice8Frequency
 mapEnd int
 store frequency
 push voice
 mapBegin int
-map 0 &voice1:velocity
-map 1 &voice2:velocity
-map 2 &voice3:velocity
-map 3 &voice4:velocity
-map 4 &voice5:velocity
-map 5 &voice6:velocity
-map 6 &voice7:velocity
-map 7 &voice8:velocity
+map 0 voice1Velocity
+map 1 voice2Velocity
+map 2 voice3Velocity
+map 3 voice4Velocity
+map 4 voice5Velocity
+map 5 voice6Velocity
+map 6 voice7Velocity
+map 7 voice8Velocity
 mapEnd int
 store velocity
 call voiceGateAddress voice
@@ -2761,32 +2783,52 @@ function voiceGateAddress
 ; @pos 254 -22
 #impure
 param int voice
+
+int& voice1Gate &voice1:gate
+int& voice2Gate &voice2:gate
+int& voice3Gate &voice3:gate
+int& voice4Gate &voice4:gate
+int& voice5Gate &voice5:gate
+int& voice6Gate &voice6:gate
+int& voice7Gate &voice7:gate
+int& voice8Gate &voice8:gate
+
 push voice
 mapBegin int
-map 0 &voice1:gate
-map 1 &voice2:gate
-map 2 &voice3:gate
-map 3 &voice4:gate
-map 4 &voice5:gate
-map 5 &voice6:gate
-map 6 &voice7:gate
-map 7 &voice8:gate
+map 0 voice1Gate
+map 1 voice2Gate
+map 2 voice3Gate
+map 3 voice4Gate
+map 4 voice5Gate
+map 5 voice6Gate
+map 6 voice7Gate
+map 7 voice8Gate
 mapEnd int
 functionEnd int
 function voiceCounterAddress
 ; @pos 320 -22
 #impure
 param int voice
+
+int& voice1EventCounter &voice1:eventCounter
+int& voice2EventCounter &voice2:eventCounter
+int& voice3EventCounter &voice3:eventCounter
+int& voice4EventCounter &voice4:eventCounter
+int& voice5EventCounter &voice5:eventCounter
+int& voice6EventCounter &voice6:eventCounter
+int& voice7EventCounter &voice7:eventCounter
+int& voice8EventCounter &voice8:eventCounter
+
 push voice
 mapBegin int
-map 0 &voice1:eventCounter
-map 1 &voice2:eventCounter
-map 2 &voice3:eventCounter
-map 3 &voice4:eventCounter
-map 4 &voice5:eventCounter
-map 5 &voice6:eventCounter
-map 6 &voice7:eventCounter
-map 7 &voice8:eventCounter
+map 0 voice1EventCounter
+map 1 voice2EventCounter
+map 2 voice3EventCounter
+map 3 voice4EventCounter
+map 4 voice5EventCounter
+map 5 voice6EventCounter
+map 6 voice7EventCounter
+map 7 voice8EventCounter
 mapEnd int
 functionEnd int
 constants polyphony

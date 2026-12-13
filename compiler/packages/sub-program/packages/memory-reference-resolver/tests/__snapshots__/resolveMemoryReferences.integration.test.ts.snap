@@ -3,35 +3,6 @@
 exports[`resolveMemoryReferences integration > resolves sub-program-level memory references from pass-shaped fixtures 1`] = `
 {
   "references": {
-    "constants": [
-      {
-        "lineFacts": [
-          undefined,
-          {
-            "arguments": [
-              {
-                "referenceKind": "plain",
-                "scope": "local",
-                "type": "identifier",
-                "value": "int",
-              },
-              {
-                "referenceKind": "plain",
-                "scope": "local",
-                "type": "identifier",
-                "value": "AUDIO_SAMPLE_COUNT",
-              },
-              {
-                "isInteger": true,
-                "type": "literal",
-                "value": 6,
-              },
-            ],
-          },
-          undefined,
-        ],
-      },
-    ],
     "declarationSourcesByModuleId": {
       "audio": {
         "lineFacts": [
@@ -84,6 +55,7 @@ exports[`resolveMemoryReferences integration > resolves sub-program-level memory
           },
           undefined,
         ],
+        "referenceSlots": {},
       },
     ],
     "modules": [

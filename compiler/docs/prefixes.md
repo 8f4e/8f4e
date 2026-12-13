@@ -286,10 +286,13 @@ push sizeof(buf)^2         ; push element word size squared
 push 2^EXP                 ; push 2 raised to EXP
 ```
 
-Qualified addresses specify a declaration name or index after the module name and colon. Use qualified forms in
-module memory declaration initializers and in [`#impure` functions](instructions/blocks/function.md#impure).
-Executable module instructions access another module's memory through a local declaration. The current module's
-own memory can also be accessed directly.
+## Qualified memory references
+
+A qualified memory reference places the declaration name or index after the module name and colon. Module memory
+initializers can use qualified addresses and metadata queries. A fixed reference slot in a module or an `#impure`
+function can bind the start of a qualified declaration. Executable instructions use the local binding to reach
+another module's memory.
+See [fixed reference slots](instructions/declarations-and-locals.md#fixed-reference-slots).
 
 ### Named memory item address
 
@@ -329,7 +332,8 @@ moduleEnd
 
 ### Intermodular metadata queries
 
-The `count`, `sizeof`, `max`, and `min` queries all accept a `module:name` pair:
+The `count`, `sizeof`, `max`, and `min` queries accept a `module:name` pair in module memory initializers. To query
+another module from an executable instruction, bind the target in a fixed reference and query the slot with a leading `*`.
 
 - `count(module:name)` — element count of a memory item in another module.
 - `sizeof(module:name)` — element word size (bytes) of a memory item in another module.
@@ -345,5 +349,6 @@ push count(*buffer)
 push sizeof(*buffer)
 push max(*buffer)
 push min(*buffer)
+clearStack
 moduleEnd
 ```

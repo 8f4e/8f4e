@@ -22,9 +22,10 @@ This pass should not be used to make memory declarations plan-able. Declaration 
 
 The pass receives:
 
-- The whole sub-program AST, grouped by block kind.
-- Constant-resolution facts aligned with that AST.
-- The completed `@8f4e/memory-planner` layout plan for that same sub-program AST.
+- The sub-program's module ASTs.
+- Registered functions with their selected ASTs and purity metadata.
+- Constant-resolution facts aligned with the input blocks.
+- The completed `@8f4e/memory-planner` layout plan for the sub-program.
 - The project memory-alias table and scoped group initializer declarations from composition.
 
 The memory layout plan remains the source of truth while references are resolved. This package should read planned modules and declarations directly from that plan rather than converting them into compiler namespace state.
@@ -35,9 +36,9 @@ and group initializer destinations share this lookup, including current-module a
 Target selection uses the parsed selectors. Fixed slots check names, element types, and pointer depths after
 target resolution. Address expressions retain their start and end address metadata and safe ranges.
 
-Executable module operands resolve memory names within the current module. Memory declaration initializers,
-fixed reference bindings, and function operands can resolve project memory. Executable operands can use local
-bindings to read addresses or metadata from their bound targets.
+Executable module operands resolve memory names within the current module. Memory declaration initializers and
+fixed reference bindings can resolve project memory. Impure functions can declare fixed bindings, and executable
+operands can use those bindings to read addresses or metadata from their targets.
 
 The resolver returns pointer metadata discovered from planned memory declaration sources so later passes can use the same pointer facts without re-running memory-reference resolution.
 
@@ -52,8 +53,8 @@ initializer diagnostics retain the group's path and the initializer's source lin
 
 The pass returns `references`, a report containing:
 
-- `modules`, `constants`, and `functions`: per-line argument facts aligned with the input AST arrays.
-- Each module's `referenceSlots`: fixed bindings with source identity and canonical targets; empty when unused.
+- `modules` and `functions`: per-line argument facts aligned with the input blocks.
+- `referenceSlots` on modules and functions contains fixed bindings with source identity and canonical targets.
 - `declarationSourcesByModuleId`: per-declaration argument facts indexed by module ID and declaration ID.
 - `pointerMetadataByModuleId`: pointer target facts derived from resolved declaration-source address defaults.
 
@@ -73,9 +74,8 @@ const memoryPlan = planSubProgramMemoryLayout({
 const memoryReferences = resolveMemoryReferences({
 	ast: {
 		modules,
-		constants,
-		functions,
 	},
+	registeredFunctions,
 	memoryPlan,
 	memoryAliases,
 	projectMemoryInitializerScopes,
@@ -126,9 +126,12 @@ This package must not:
 
 ## Error Ownership
 
-The pass leaves ordinary unresolved AST references unchanged. Callers that require full resolution validate the
-composed line and report semantic errors. Group initializers are resolved completely in this pass, which reports
-semantic errors for invalid scope, invalid exposed scalar destinations, missing parent-scope sources, and duplicates.
+When a target is missing from an ordinary declaration initializer or executable operand, the pass leaves the reference
+unresolved. The memory-default resolver reports unresolved declaration initializers, and semantic reference resolution
+reports unresolved executable operands.
+
+This pass resolves group initializers and reports invalid scopes, invalid exposed scalar destinations, missing
+parent-scope sources, and duplicates.
 
 It should not revalidate facts guaranteed by earlier stages, such as token shape, argument count, or whether a declaration id is unique. Those checks belong to the parser, semantic compiler, or memory planner input builder as appropriate.
 
@@ -140,9 +143,8 @@ The package entry point is an `index.ts` function that returns an explicit resul
 const result = resolveMemoryReferences({
 	ast: {
 		modules,
-		constants,
-		functions,
 	},
+	registeredFunctions,
 	memoryPlan,
 	memoryAliases,
 	projectMemoryInitializerScopes,
