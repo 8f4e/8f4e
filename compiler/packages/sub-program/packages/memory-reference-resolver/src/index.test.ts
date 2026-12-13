@@ -356,28 +356,34 @@ describe('resolveMemoryReferences', () => {
 			instruction: 'int*',
 			arguments: [syntaxValue(classifyIdentifier('pointer')), syntaxValue(classifyIdentifier('&audio:level'))],
 		} as const;
-		const endAddressLine = {
+		const referenceLine = {
 			diagnosticSource: { kind: 'document' },
 			lineNumber: 3,
-			instruction: 'push',
-			arguments: [syntaxValue(classifyIdentifier('end(audio:level)'))],
+			instruction: 'int&',
+			arguments: [syntaxValue(classifyIdentifier('level')), syntaxValue(classifyIdentifier('&audio:level'))],
 		};
-		const countLine = {
+		const endAddressLine = {
 			diagnosticSource: { kind: 'document' },
 			lineNumber: 4,
 			instruction: 'push',
-			arguments: [syntaxValue(classifyIdentifier('count(audio:level)'))],
+			arguments: [syntaxValue(classifyIdentifier('end(*level)'))],
 		};
-		const expressionLine = {
+		const countLine = {
 			diagnosticSource: { kind: 'document' },
 			lineNumber: 5,
 			instruction: 'push',
-			arguments: [syntaxValue(parseArgument('sizeof(audio:level)+1'))],
+			arguments: [syntaxValue(classifyIdentifier('count(*level)'))],
+		};
+		const expressionLine = {
+			diagnosticSource: { kind: 'document' },
+			lineNumber: 6,
+			instruction: 'push',
+			arguments: [syntaxValue(parseArgument('sizeof(*level)+1'))],
 		};
 		const ast = {
 			type: 'module',
 			id: 'consumer',
-			lines: [moduleLine, pointerLine, endAddressLine, countLine, expressionLine],
+			lines: [moduleLine, pointerLine, referenceLine, endAddressLine, countLine, expressionLine],
 			moduleLine,
 		} as unknown as ValidatedModuleAST;
 		const pointer = createMemoryDeclaration('pointer', {
@@ -419,16 +425,16 @@ describe('resolveMemoryReferences', () => {
 			value: 64,
 			address: { safeRange: { moduleId: 'audio/source', memoryId: 0 } },
 		});
-		expect(result.references.modules[0].lineFacts[2]?.arguments?.[0]).toMatchObject({
+		expect(result.references.modules[0].lineFacts[3]?.arguments?.[0]).toMatchObject({
 			type: ArgumentType.LITERAL,
 			value: value.endByteAddress,
 			address: { safeRange: { moduleId: 'audio/source', memoryId: 0 } },
 		});
-		expect(result.references.modules[0].lineFacts[3]?.arguments?.[0]).toMatchObject({
+		expect(result.references.modules[0].lineFacts[4]?.arguments?.[0]).toMatchObject({
 			type: ArgumentType.LITERAL,
 			value: 8,
 		});
-		expect(result.references.modules[0].lineFacts[4]?.arguments?.[0]).toMatchObject({
+		expect(result.references.modules[0].lineFacts[5]?.arguments?.[0]).toMatchObject({
 			type: ArgumentType.LITERAL,
 			value: 5,
 		});

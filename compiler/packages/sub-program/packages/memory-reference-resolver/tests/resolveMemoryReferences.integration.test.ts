@@ -62,11 +62,12 @@ describe('resolveMemoryReferences integration', () => {
 				},
 			],
 		} as const;
-		const audioAddressLine = {
+		const audioReferenceLine = {
 			diagnosticSource: { kind: 'document' },
 			lineNumber: 6,
-			instruction: 'push',
+			instruction: 'int16u&',
 			arguments: [
+				{ type: 'identifier', value: 'audioSamples', referenceKind: 'plain', scope: 'local' },
 				{
 					type: 'identifier',
 					value: '&audio:samples',
@@ -77,9 +78,15 @@ describe('resolveMemoryReferences integration', () => {
 				},
 			],
 		} as const;
-		const mainModuleEndLine = {
+		const audioAddressLine = {
 			diagnosticSource: { kind: 'document' },
 			lineNumber: 7,
+			instruction: 'push',
+			arguments: [{ type: 'identifier', value: 'audioSamples', referenceKind: 'plain', scope: 'local' }],
+		} as const;
+		const mainModuleEndLine = {
+			diagnosticSource: { kind: 'document' },
+			lineNumber: 8,
 			instruction: 'moduleEnd',
 			arguments: [],
 		} as const;
@@ -240,6 +247,7 @@ describe('resolveMemoryReferences integration', () => {
 						pointerDeclarationLine,
 						localAddressExpressionLine,
 						pointeeCountLine,
+						audioReferenceLine,
 						audioAddressLine,
 						mainModuleEndLine,
 					],
@@ -329,7 +337,7 @@ describe('resolveMemoryReferences integration', () => {
 		const constantReferences = {
 			modules: [
 				{
-					lineFacts: [undefined, undefined, undefined, undefined, undefined, undefined, undefined],
+					lineFacts: [undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined],
 				},
 				{
 					lineFacts: [undefined, undefined, undefined, undefined],

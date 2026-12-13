@@ -2,11 +2,11 @@
 
 entry main
 module source
-int[] values 2 11 22
+int value 11
 moduleEnd
 
 module consumer
-push 1+sizeof(source:values)
+push &source:value
 drop
 moduleEnd
 entryEnd

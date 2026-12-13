@@ -69,7 +69,6 @@ export const ErrorCode = {
 	INVALID_CALLABLE_BINDING_TARGET: 90,
 	CALLABLE_SIGNATURE_MISMATCH: 91,
 	INVALID_PROJECT_ENTRY_EXPOSURE_TARGET: 92,
-	DIRECT_INTERMODULAR_MEMORY_REFERENCE: 93,
 } as const;
 
 export type ErrorCodeValue = (typeof ErrorCode)[keyof typeof ErrorCode];

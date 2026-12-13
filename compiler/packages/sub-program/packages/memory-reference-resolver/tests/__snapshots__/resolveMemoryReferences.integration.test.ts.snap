@@ -142,6 +142,7 @@ exports[`resolveMemoryReferences integration > resolves sub-program-level memory
               },
             ],
           },
+          undefined,
           {
             "arguments": [
               {
@@ -162,7 +163,51 @@ exports[`resolveMemoryReferences integration > resolves sub-program-level memory
           },
           undefined,
         ],
-        "referenceSlots": {},
+        "referenceSlots": {
+          "audioSamples": {
+            "id": "audioSamples",
+            "lineNumber": 6,
+            "targetMemory": {
+              "allocatedByteLength": 12,
+              "allocationUnitAddress": 1,
+              "allocationUnitCount": 3,
+              "byteAddress": 4,
+              "elementByteLength": 12,
+              "elementWordSize": 2,
+              "endByteAddress": 16,
+              "id": 0,
+              "isInteger": true,
+              "isUnsigned": true,
+              "lineNumber": 12,
+              "name": "samples",
+              "numberOfElements": 6,
+              "pointerDepth": 0,
+              "source": {
+                "arguments": [
+                  {
+                    "referenceKind": "plain",
+                    "scope": "local",
+                    "type": "identifier",
+                    "value": "samples",
+                  },
+                  {
+                    "isInteger": true,
+                    "type": "literal",
+                    "value": 6,
+                  },
+                ],
+                "diagnosticSource": {
+                  "kind": "document",
+                },
+                "instruction": "int16u[]",
+                "lineNumber": 12,
+              },
+              "type": "int16u",
+            },
+            "targetModuleId": "audio",
+            "type": "int16u&",
+          },
+        },
       },
       {
         "lineFacts": [

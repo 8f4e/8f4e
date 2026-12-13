@@ -1,5 +1,5 @@
 {
-  "code": 93,
+  "code": 5,
   "domain": "semantic",
   "instruction": "push",
   "kind": "source",
@@ -9,6 +9,6 @@
     "projectBlockId": 8,
     "projectGroupPath": "",
   },
-  "message": "Cross-module memory reference "&source:0" must be bound in a memory declaration. Use the local name in the module body. (93)",
+  "message": "Undeclared identifier: &source:value. (5)",
   "symbol": "consumer",
 }

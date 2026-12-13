@@ -95,8 +95,6 @@ function formatSemanticMessage(
 			return 'Missing argument. (' + code + ')';
 		case ErrorCode.UNDECLARED_IDENTIFIER:
 			return 'Undeclared identifier' + (details?.identifier ? `: ${details.identifier}` : '') + '. (' + code + ')';
-		case ErrorCode.DIRECT_INTERMODULAR_MEMORY_REFERENCE:
-			return `Cross-module memory reference "${details?.identifier}" must be bound in a memory declaration. Use the local name in the module body. (${code})`;
 		case ErrorCode.REFERENCE_SLOT_HAS_NO_STORAGE:
 			return `Fixed reference slot${details?.identifier ? ` "${details.identifier}"` : ''} has no addressable storage. Push the slot name to use its target address. (${code})`;
 		case ErrorCode.REFERENCE_SLOT_CANNOT_BE_REBOUND:

@@ -29,7 +29,6 @@ import { planAssertions } from './assertions';
 import { resolveCallableTargets } from './resolveCallableTargets';
 import { registerFunctions } from './semantic/buildNamespace';
 import { validateCallableSignature } from './semantic/validateCallableSignature';
-import { validateModuleMemoryReferences } from './semantic/validateModuleMemoryReferences';
 
 const DEFAULT_STARTING_MEMORY_ALLOCATION_UNIT_ADDRESS = 1;
 
@@ -131,9 +130,6 @@ export function compileSubProgram(program: ComposedProgram, options: CompileOpti
 	const functionRegistry = mergeFunctionRegistries(entryFunctionMetadata, registration.registry);
 	const callableBindings = withCompilerStage('callable bindings', () =>
 		resolveCallableTargets(program, functionRegistry)
-	);
-	withCompilerStage('module memory reference validation', () =>
-		validateModuleMemoryReferences(subProgramAst.modules, program.memoryAliases)
 	);
 	const constantResolution = withCompilerStage('constant resolution', () =>
 		resolveConstants({

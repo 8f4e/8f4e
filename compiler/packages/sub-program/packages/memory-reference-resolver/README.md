@@ -32,8 +32,12 @@ The memory layout plan remains the source of truth while references are resolved
 Within the pass, `resolveMemoryTarget` consumes the tokenizer's structured named or indexed selectors and returns
 the canonical planned module and memory declaration. Address expressions, metadata queries, fixed reference slots,
 and group initializer destinations share this lookup, including current-module aliases and exposed group names.
-Target selection does not parse token text. Fixed slots add their own name, element-type, and non-pointer checks
-after target resolution; address expressions retain their start/end address and safe-range rules.
+Target selection uses the parsed selectors. Fixed slots check names, element types, and pointer depths after
+target resolution. Address expressions retain their start and end address metadata and safe ranges.
+
+Executable module operands resolve memory names within the current module. Memory declaration initializers,
+fixed reference bindings, and function operands can resolve project memory. Executable operands can use local
+bindings to read addresses or metadata from their bound targets.
 
 The resolver returns pointer metadata discovered from planned memory declaration sources so later passes can use the same pointer facts without re-running memory-reference resolution.
 

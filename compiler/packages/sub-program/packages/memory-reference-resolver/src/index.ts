@@ -318,9 +318,14 @@ function resolveMemoryReferencesInAst(
 					referenceSlots
 				)
 			: createSubProgramResolutionContext(memoryPlan, pointerMetadata, memoryAliases);
+	const operandContext = ast.type === 'module' ? { ...context, localModuleOnly: true } : context;
 	const lineFacts = ast.lines.map((line, lineIndex) => {
 		const constantResolvedLine = applyConstantFacts(line, constantReferences?.lineFacts[lineIndex]);
-		const memoryReferenceFacts = resolveMemoryReferenceLineFacts(constantResolvedLine, context, initializerDefaults);
+		const memoryReferenceFacts = resolveMemoryReferenceLineFacts(
+			constantResolvedLine,
+			isMemoryDeclarationLine(line) ? context : operandContext,
+			initializerDefaults
+		);
 		const resolvedLine = applyMemoryReferenceFacts(constantResolvedLine, memoryReferenceFacts);
 		if (ast.type === 'function') {
 			collectFunctionLocal(resolvedLine, context.locals);

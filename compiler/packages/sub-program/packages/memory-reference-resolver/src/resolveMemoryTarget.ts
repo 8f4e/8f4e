@@ -11,7 +11,7 @@ export interface ResolvedMemoryTarget {
 	targetMemory: PlannedMemoryDeclaration;
 }
 
-/** Resolves a module name or the current-module alias against the completed memory plan. */
+/** Resolves a module name or the current-module alias within the current memory lookup scope. */
 export function resolveModuleTarget(
 	context: MemoryReferenceResolutionContext,
 	moduleId?: string
@@ -19,6 +19,7 @@ export function resolveModuleTarget(
 	if (!moduleId || moduleId === 'this') {
 		return context.currentModule ?? (context.moduleName ? context.memoryPlan.modules[context.moduleName] : undefined);
 	}
+	if (context.localModuleOnly && moduleId !== context.currentModule?.id) return undefined;
 	return context.memoryPlan.modules[moduleId];
 }
 
