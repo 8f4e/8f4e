@@ -14,6 +14,7 @@ function createTestCompiledFunction(name: string, projectBlockId: number): Compi
 	return {
 		id: functionId,
 		name,
+		referenceSlots: {},
 		signature: { parameters: [{ name: 'value', type: paramType }], returns: [] },
 		stackAnalysis: [],
 		ast: {

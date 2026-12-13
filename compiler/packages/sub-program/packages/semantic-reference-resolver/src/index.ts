@@ -71,6 +71,7 @@ export interface ModuleSemanticReferences<TModule extends ModuleAST = ModuleAST>
 export interface FunctionSemanticReferences<TFunction extends FunctionAST = FunctionAST> {
 	ast: TFunction;
 	metadata: FunctionMetadata;
+	referenceSlots: ReferenceSlotMap;
 	bindings: readonly SourceLocalBinding[];
 	body: readonly ResolvedOperation[];
 }
@@ -380,7 +381,7 @@ function resolveFunctionReferences<TFunction extends FunctionAST>(
 	const memoryReferences = input.memoryReferences.functions[astIndex]!;
 	const context = createFunctionContext(input, metadata, memoryReferences.referenceSlots);
 	const body = resolveBody(ast.lines, context, input.constantReferences.functions[astIndex], memoryReferences);
-	return [metadata.id, { ast, metadata, body, bindings: context.bindings }];
+	return [metadata.id, { ast, metadata, referenceSlots: context.referenceSlots, body, bindings: context.bindings }];
 }
 
 /**

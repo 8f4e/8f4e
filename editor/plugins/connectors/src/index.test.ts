@@ -73,6 +73,40 @@ describe('connectors plugin', () => {
 		expect(connectorPositions(sink)).toContainEqual({ x: 0, y: 4 * state.viewport.hGrid });
 	});
 
+	it('draws a fixed input and callable output on the selected function after layout gaps', async () => {
+		const { state, store, connectorPositions } = await setup(`8f4e/v1
+entry main
+module source
+float output 1
+moduleEnd
+entryEnd
+
+function read
+#impure
+float& oldInput &source:output
+push *oldInput
+functionEnd float
+
+function read
+; @pos 5 1
+#impure
+float& input &source:output
+push *input
+functionEnd float`);
+		const functions = state.project.activeLevel.blocks.filter(block => block.name === 'read');
+		const selected = functions.find(block => block.code.includes('float& input &source:output'))!;
+		const overridden = functions.find(block => block.code.includes('float& oldInput &source:output'))!;
+		const { hGrid, vGrid } = state.viewport;
+		const callablePosition = { x: selected.width - 3 * vGrid, y: 0 };
+		expect(connectorPositions(overridden)).toEqual([]);
+		expect(connectorPositions(selected)).toEqual([callablePosition, { x: 0, y: 3 * hGrid }]);
+
+		const contribution = store.layout.createContribution();
+		cleanups.push(contribution.dispose);
+		contribution.update(selected, { gaps: [{ sourceLineIndex: 2, heightInRows: 2 }] });
+		expect(connectorPositions(selected)).toEqual([callablePosition, { x: 0, y: 5 * hGrid }]);
+	});
+
 	it('reads the relocated memory declaration after accepting compiler metadata', async () => {
 		const { state, renderRegistry, memoryViews, publishCompileResult } = await setup();
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'source')!;

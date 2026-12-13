@@ -1,5 +1,5 @@
-import { displayRowToGridRow, getCallablePorts, getCompiledModuleForCodeBlock } from '@8f4e/editor-state';
-import { getProjectGroupMemoryExposures } from '@8f4e/editor-state/memory';
+import { displayRowToGridRow, getCallablePorts } from '@8f4e/editor-state';
+import { getMemoryPortsForCodeBlock } from '@8f4e/editor-state/memory';
 import type { EditorCodeBlock, State } from '@8f4e/editor-state-types';
 import type { PlannedMemoryDeclaration } from '@8f4e/language-spec';
 
@@ -8,7 +8,7 @@ export interface WireInput {
 	y: number;
 	source:
 		| { kind: 'pointer'; allocationUnitAddress: number }
-		| { kind: 'reference'; byteAddress: number }
+		| { kind: 'reference'; memory: PlannedMemoryDeclaration }
 		| { kind: 'callable'; callableId: string };
 }
 
@@ -16,7 +16,7 @@ export interface MemoryWireOutput {
 	codeBlock: EditorCodeBlock;
 	x: number;
 	y: number;
-	byteAddress: number;
+	memory: PlannedMemoryDeclaration;
 }
 
 export type WireOutput = MemoryWireOutput | { codeBlock: EditorCodeBlock; x: number; y: number; callableId: string };
@@ -46,43 +46,16 @@ export function deriveEndpoints(codeBlock: EditorCodeBlock, state: State): WireE
 		});
 	for (const port of callable.outputs)
 		endpoints.outputs.push({ codeBlock, x: outputX, y: lineY(port.lineNumber), callableId: port.callableId });
-	const isProjectGroup = codeBlock.childLevel !== undefined;
-	const addMemory = (memory: PlannedMemoryDeclaration, lineNumber: number) => {
-		const isPointer = memory.pointerDepth > 0;
-		if (isPointer && memory.numberOfElements === 0) return;
-		const y = lineY(lineNumber);
-		if (isPointer) {
-			endpoints.inputs.push({
-				x: inputX,
-				y,
-				source: { kind: 'pointer', allocationUnitAddress: memory.allocationUnitAddress },
-			});
-		}
-		if (isProjectGroup || isPointer || !memory.name?.startsWith('_')) {
-			endpoints.outputs.push({ codeBlock, x: outputX, y, byteAddress: memory.byteAddress });
-		}
-	};
-
-	if (isProjectGroup) {
-		for (const { targetMemory, lineNumber } of getProjectGroupMemoryExposures(codeBlock, state)) {
-			addMemory(targetMemory, lineNumber);
-		}
-		return endpoints;
-	}
-
-	const compiledModule = getCompiledModuleForCodeBlock(codeBlock, state);
-	if (!compiledModule) return endpoints;
-	const plannedModule = state.compiler.result.memoryPlan.modules[compiledModule.id];
-	if (!plannedModule) return endpoints;
-	for (const memory of plannedModule.declarations) {
-		addMemory(memory, memory.lineNumber);
-	}
-	for (const slot of Object.values(compiledModule.referenceSlots)) {
+	const memoryPorts = getMemoryPortsForCodeBlock(codeBlock, state);
+	for (const { kind, memory, lineNumber } of memoryPorts.inputs) {
 		endpoints.inputs.push({
 			x: inputX,
-			y: lineY(slot.lineNumber),
-			source: { kind: 'reference', byteAddress: slot.targetMemory.byteAddress },
+			y: lineY(lineNumber),
+			source: kind === 'pointer' ? { kind, allocationUnitAddress: memory.allocationUnitAddress } : { kind, memory },
 		});
+	}
+	for (const { memory, lineNumber } of memoryPorts.outputs) {
+		endpoints.outputs.push({ codeBlock, x: outputX, y: lineY(lineNumber), memory });
 	}
 	endpoints.inputs.sort((left, right) => left.y - right.y);
 	return endpoints;
