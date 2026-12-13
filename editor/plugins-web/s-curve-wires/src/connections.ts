@@ -5,7 +5,7 @@ import type {
 	EntryBounds,
 	EventDispatcher,
 } from '@8f4e/editor-state-types';
-import { createFunctionId, createProjectModuleId } from '@8f4e/language-spec';
+import { createFunctionId, createProjectModuleId, type PlannedMemoryDeclaration } from '@8f4e/language-spec';
 import type { FrameContext } from '@8f4e/web-ui';
 import { deriveEndpoints, type MemoryWireOutput, type WireEndpoints, type WireOutput } from './deriveEndpoints';
 
@@ -22,7 +22,7 @@ export type WireConnectionVisitor = (
 interface WireGeometry {
 	endpointsByBlock: WeakMap<EditorCodeBlock, WireEndpoints>;
 	outputsByByteAddress: ReadonlyMap<number, MemoryWireOutput>;
-	outputsByDeclaration: ReadonlyMap<string, MemoryWireOutput>;
+	outputsByDeclaration: ReadonlyMap<PlannedMemoryDeclaration, MemoryWireOutput>;
 	outputsByCallableId: ReadonlyMap<string, WireOutput>;
 	entryOutputsByCallableId: ReadonlyMap<string, EntryBounds>;
 }
@@ -32,7 +32,7 @@ export function createWireConnections(store: EditorPluginContext['store'], event
 	const state = store.getState();
 	const endpointsByBlock = new WeakMap<EditorCodeBlock, WireEndpoints>();
 	const outputsByByteAddress = new Map<number, MemoryWireOutput>();
-	const outputsByDeclaration = new Map<string, MemoryWireOutput>();
+	const outputsByDeclaration = new Map<PlannedMemoryDeclaration, MemoryWireOutput>();
 	const outputsByCallableId = new Map<string, WireOutput>();
 	const entryOutputsByCallableId = new Map<string, EntryBounds>();
 	const geometry = {
@@ -53,8 +53,8 @@ export function createWireConnections(store: EditorPluginContext['store'], event
 			for (const output of endpointsByBlock.get(block)?.outputs ?? []) {
 				if ('callableId' in output) outputsByCallableId.set(output.callableId, output);
 				else {
-					outputsByByteAddress.set(output.byteAddress, output);
-					outputsByDeclaration.set(output.declarationKey, output);
+					outputsByByteAddress.set(output.memory.byteAddress, output);
+					outputsByDeclaration.set(output.memory, output);
 				}
 			}
 		}
@@ -116,7 +116,7 @@ function visitConnections(
 				source.kind === 'callable'
 					? outputsByCallableId.get(source.callableId)
 					: source.kind === 'reference'
-						? outputsByDeclaration.get(source.declarationKey)
+						? outputsByDeclaration.get(source.memory)
 						: outputsByByteAddress.get(memory[source.allocationUnitAddress]);
 
 			if (!output) {

@@ -55,5 +55,8 @@ sources additionally accept `*address` to follow a double pointer; controls use 
 It returns `undefined` for rows without a memory declaration and `{ target: undefined }` for declarations awaiting
 matching accepted compiler metadata, allowing widgets to reserve layout space while compilation is pending.
 `resolveMemoryAccess` applies the same address and dereference rules to those targets. Tooltips use the shared target
-lookup during preparation. Connectors consume the resolved reference targets already supplied by the compiler;
-each plugin retains its own value formatting and source-row geometry.
+lookup during preparation.
+
+`getMemoryPortsForCodeBlock` provides pointer inputs, fixed reference inputs, and memory outputs for connector and wire
+plugins. It returns source rows and canonical declarations from the accepted compilation result. Each plugin turns
+those rows into its own geometry.

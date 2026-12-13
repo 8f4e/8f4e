@@ -9,8 +9,8 @@ Connector sprites draw through the ordered block drawer registry. They follow de
 exposures and, while compilation is pending, the current rows recorded by editor source processing.
 The plugin refreshes its bindings on accepted compiler metadata changes independently of layout updates.
 
-Sprite layout derives pointer inputs, pointer-slot address outputs, and public value outputs from the compiler
-memory plan, including exposed memory on nested project groups.
+Sprite layout uses shared memory port metadata from `@8f4e/editor-state/memory`, including pointer inputs,
+pointer-slot address outputs, public value outputs, and exposed memory on nested project groups.
 Module and function connectors belong to the source block selected by the compiler's `projectBlockId`. Fixed reference
 slots such as `float& input &source:output` produce input sprites at their declaration rows in modules and `#impure`
 functions. Allocated pointer rows and their group exposures show an `[&]` output for the slot address.

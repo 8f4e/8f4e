@@ -116,7 +116,7 @@ entryEnd`);
 	});
 
 	it('wires a function slot to the declared output when two declarations share an address', async () => {
-		const { state, memoryViews, readConnections } = await setup(`8f4e/v1
+		const { store, state, memoryViews, readConnections, publishCompileResult } = await setup(`8f4e/v1
 function consume
 ; @pos 2 12
 #impure
@@ -148,6 +148,16 @@ entryEnd`);
 		memoryViews.int32.fill(-1);
 		activeLevel.selectedBlock = fn;
 		expect(readConnections()).toEqual([[...expected.slice(0, 4), true, false]]);
+
+		applyCodeBlockSourceEdits(store, [
+			{ codeBlock: fn, code: fn.code.map(line => line.replace('&source:0', '&source:1')) },
+		]);
+		const { compiled, inputRevision } = await compileCurrentProject(state);
+		publishCompileResult(structuredClone(compiled), inputRevision);
+		expect(state.compiler.result.memoryPlan.modules.source.memory.value.byteAddress).toBe(empty.byteAddress);
+		expect(readConnections()).toEqual([
+			[...expected.slice(0, 3), sourceBlock.y + Math.round(3.5 * hGrid) - y, true, false],
+		]);
 	});
 
 	it('updates a function wire when an edit rebinds or removes the slot', async () => {

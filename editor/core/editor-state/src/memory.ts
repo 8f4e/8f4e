@@ -4,6 +4,7 @@ export {
 	type MemoryDefaultEdit,
 	type MemoryDefaultValue,
 } from './memory/getMemoryDefaultEdits';
+export { getMemoryPortsForCodeBlock } from './memory/getMemoryPortsForCodeBlock';
 export { default as getMemoryTargetAtSourceLine } from './memory/getMemoryTargetAtSourceLine';
 export {
 	isAddressAccess,
