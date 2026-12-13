@@ -36,7 +36,7 @@ import type { WasmIRInstruction } from './wasmIR';
 
 /** Proven byte range associated with an address expression or memory boundary. */
 export interface MemoryAddressRange {
-	readonly source: 'memory-start' | 'memory-end' | 'module-start' | 'module-nth-memory-start';
+	readonly source: 'memory-start' | 'memory-end' | 'module-start';
 	readonly byteAddress: number;
 	readonly safeByteLength: number;
 	readonly moduleId?: string;

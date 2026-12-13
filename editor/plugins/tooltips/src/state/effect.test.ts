@@ -389,7 +389,6 @@ functionEnd int`);
 								byteAddress: 0,
 								allocationUnitCount: 0,
 								allocatedByteLength: 0,
-								endByteAddress: 0,
 								memory: {
 									value: {
 										id: 0,

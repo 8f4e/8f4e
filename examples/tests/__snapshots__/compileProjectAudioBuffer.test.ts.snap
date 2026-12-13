@@ -1366,7 +1366,6 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             "type": "int",
           },
         ],
-        "endByteAddress": 516,
         "id": "audioout",
         "lineNumber": 0,
         "memory": {
@@ -1457,7 +1456,6 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
         "allocationUnitCount": 0,
         "byteAddress": 516,
         "declarations": [],
-        "endByteAddress": 516,
         "id": "buffer",
         "lineNumber": 0,
         "memory": {},
@@ -1575,7 +1573,6 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             "type": "float",
           },
         ],
-        "endByteAddress": 528,
         "id": "phaseAccumulator",
         "lineNumber": 0,
         "memory": {
@@ -1776,7 +1773,6 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             "type": "int",
           },
         ],
-        "endByteAddress": 516,
         "id": "audioout",
         "lineNumber": 0,
         "memory": {
@@ -1867,7 +1863,6 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
         "allocationUnitCount": 0,
         "byteAddress": 516,
         "declarations": [],
-        "endByteAddress": 516,
         "id": "buffer",
         "lineNumber": 0,
         "memory": {},
@@ -1985,7 +1980,6 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
             "type": "float",
           },
         ],
-        "endByteAddress": 528,
         "id": "phaseAccumulator",
         "lineNumber": 0,
         "memory": {

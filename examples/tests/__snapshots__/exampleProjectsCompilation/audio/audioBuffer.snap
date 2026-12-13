@@ -1087,7 +1087,6 @@
         "byteAddress": 0,
         "allocationUnitCount": 129,
         "allocatedByteLength": 516,
-        "endByteAddress": 516,
         "memory": {
           "buffer": {
             "numberOfElements": 128,
@@ -1259,7 +1258,6 @@
         "byteAddress": 516,
         "allocationUnitCount": 0,
         "allocatedByteLength": 0,
-        "endByteAddress": 516,
         "memory": {},
         "declarations": []
       },
@@ -1269,7 +1267,6 @@
         "byteAddress": 516,
         "allocationUnitCount": 3,
         "allocatedByteLength": 12,
-        "endByteAddress": 528,
         "memory": {
           "defaultFreq": {
             "numberOfElements": 1,
@@ -1497,7 +1494,6 @@
         "byteAddress": 0,
         "allocationUnitCount": 129,
         "allocatedByteLength": 516,
-        "endByteAddress": 516,
         "memory": {
           "buffer": {
             "numberOfElements": 128,
@@ -1669,7 +1665,6 @@
         "byteAddress": 516,
         "allocationUnitCount": 0,
         "allocatedByteLength": 0,
-        "endByteAddress": 516,
         "memory": {},
         "declarations": []
       },
@@ -1679,7 +1674,6 @@
         "byteAddress": 516,
         "allocationUnitCount": 3,
         "allocatedByteLength": 12,
-        "endByteAddress": 528,
         "memory": {
           "defaultFreq": {
             "numberOfElements": 1,

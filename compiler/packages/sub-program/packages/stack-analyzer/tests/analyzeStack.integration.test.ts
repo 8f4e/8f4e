@@ -190,7 +190,6 @@ describe('analyzeStack integration', () => {
 					byteAddress: 4,
 					allocationUnitCount: 4,
 					allocatedByteLength: 16,
-					endByteAddress: 20,
 					memory: {
 						buffer: bufferMemory,
 					},
@@ -204,7 +203,6 @@ describe('analyzeStack integration', () => {
 					byteAddress: 4,
 					allocationUnitCount: 4,
 					allocatedByteLength: 16,
-					endByteAddress: 20,
 					memory: {
 						buffer: bufferMemory,
 					},

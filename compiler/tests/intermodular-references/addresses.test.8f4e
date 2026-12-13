@@ -126,9 +126,20 @@ module addressReferenceAssertions
 ; should point at the first
 ; value.
 int* bufferStart &addressSource:buffer
+int* indexedStart &addressSource:0
+int* indexedOffset &addressSource:0+4
 
 push *bufferStart
 assertEqual 11
+
+push count(*bufferStart)
+assertEqual 3
+push count(*indexedStart)
+assertEqual count(*bufferStart)
+push count(*indexedOffset)
+assertEqual 2
+push *indexedOffset
+assertEqual 22
 
 ; End-address references should
 ; use an explicit offset to read

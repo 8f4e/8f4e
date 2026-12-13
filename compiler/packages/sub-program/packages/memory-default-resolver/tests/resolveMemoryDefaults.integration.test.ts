@@ -188,7 +188,6 @@ describe('resolveMemoryDefaults integration', () => {
 					byteAddress: 4,
 					allocationUnitCount: 7,
 					allocatedByteLength: 28,
-					endByteAddress: 32,
 					memory: {
 						counter: counterMemory,
 						values: valuesMemory,
@@ -204,7 +203,6 @@ describe('resolveMemoryDefaults integration', () => {
 					byteAddress: 4,
 					allocationUnitCount: 3,
 					allocatedByteLength: 12,
-					endByteAddress: 16,
 					memory: {
 						samples: audioSamplesMemory,
 					},
@@ -218,7 +216,6 @@ describe('resolveMemoryDefaults integration', () => {
 					byteAddress: 4,
 					allocationUnitCount: 7,
 					allocatedByteLength: 28,
-					endByteAddress: 32,
 					memory: {
 						counter: counterMemory,
 						values: valuesMemory,
@@ -234,7 +231,6 @@ describe('resolveMemoryDefaults integration', () => {
 					byteAddress: 4,
 					allocationUnitCount: 3,
 					allocatedByteLength: 12,
-					endByteAddress: 16,
 					memory: {
 						samples: audioSamplesMemory,
 					},

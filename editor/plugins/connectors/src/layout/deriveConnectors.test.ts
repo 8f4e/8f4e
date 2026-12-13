@@ -49,7 +49,6 @@ function setMemories(state: State, memories: PlannedMemoryDeclaration[]) {
 		byteAddress: 0,
 		allocationUnitCount: 1,
 		allocatedByteLength: 4,
-		endByteAddress: 4,
 		memory: Object.fromEntries(memories.flatMap(memory => (memory.name === undefined ? [] : [[memory.name, memory]]))),
 		declarations: memories,
 	};

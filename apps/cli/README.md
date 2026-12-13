@@ -71,8 +71,9 @@ When `--wasm-output` is used, the CLI writes a decoded WebAssembly binary (`.was
 
 `--memory-output` writes JSON containing the unrounded `requiredMemoryBytes`, the exact Wasm `memoryImportLimits`,
 and the complete `memoryPlan` from the same compilation. A standalone host can allocate shared memory using
-`minPages` and `maxPages` from the import limits; projects that emit no Wasm omit those limits. The memory plan
-includes qualified module ids, byte addresses, types and element counts. It can be consumed
+`minPages` and `maxPages` from the import limits. Projects that emit no Wasm omit those limits. The memory plan
+includes qualified module ids, byte addresses, types and element counts. Add a module's `byteAddress` and
+`allocatedByteLength` to get its exclusive end. The plan can be consumed
 by the [runtime command generator](../runtime-command/README.md) to print numeric launch arguments for the
 [Linux audio/MIDI runtime](../runtime-linux/README.md). Compiled programs always import shared memory. Output paths
 must differ from each other and from the source project.

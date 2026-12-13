@@ -88,22 +88,7 @@ export function resolveMemoryExpressionOperand(
 		operand.referenceKind === 'intermodular-module-nth-reference'
 	) {
 		const target = resolveMemoryTarget(operand, context);
-		if (!target) return undefined;
-		const { targetMemory, targetModule } = target;
-		if (operand.referenceKind !== 'intermodular-module-nth-reference')
-			return memoryStartAddressValue(targetMemory, targetModule.id);
-		return {
-			...memoryStartAddressValue(targetMemory, targetModule.id),
-			address: {
-				safeRange: {
-					source: 'module-nth-memory-start',
-					byteAddress: targetMemory.byteAddress,
-					safeByteLength: targetMemory.allocatedByteLength,
-					moduleId: targetModule.id,
-					memoryId: targetMemory.id,
-				},
-			},
-		};
+		return target ? memoryStartAddressValue(target.targetMemory, target.targetModule.id) : undefined;
 	}
 
 	return undefined;

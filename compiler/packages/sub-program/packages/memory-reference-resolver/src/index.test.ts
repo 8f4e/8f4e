@@ -26,10 +26,6 @@ function getAllocatedByteLength(allocationUnitCount: number): number {
 	return Math.max(0, allocationUnitCount) * 4;
 }
 
-function getEndByteAddress(byteAddress: number, allocationUnitCount: number): number {
-	return allocationUnitCount <= 0 ? byteAddress : byteAddress + allocationUnitCount * 4;
-}
-
 function createMemoryDeclaration(
 	name: string,
 	overrides: Partial<PlannedMemoryDeclaration> = {}
@@ -95,7 +91,6 @@ function createPlannedModule(
 	return {
 		...module,
 		allocatedByteLength: getAllocatedByteLength(module.allocationUnitCount),
-		endByteAddress: getEndByteAddress(module.byteAddress, module.allocationUnitCount),
 	} as PlannedMemoryModule;
 }
 
@@ -940,7 +935,7 @@ describe('tryResolveValueArgument', () => {
 			isInteger: true,
 			address: {
 				safeRange: {
-					source: 'module-nth-memory-start',
+					source: 'memory-start',
 					byteAddress: 32,
 					safeByteLength: 16,
 					moduleId: 'main',

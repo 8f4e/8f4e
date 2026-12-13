@@ -286,7 +286,6 @@ describe('resolveMemoryReferences integration', () => {
 					byteAddress: 4,
 					allocationUnitCount: 5,
 					allocatedByteLength: 20,
-					endByteAddress: 24,
 					memory: {
 						samples: samplesMemory,
 						ptr: ptrMemory,
@@ -299,7 +298,6 @@ describe('resolveMemoryReferences integration', () => {
 					byteAddress: 4,
 					allocationUnitCount: 3,
 					allocatedByteLength: 12,
-					endByteAddress: 16,
 					memory: {
 						samples: audioSamplesMemory,
 					},
@@ -313,7 +311,6 @@ describe('resolveMemoryReferences integration', () => {
 					byteAddress: 4,
 					allocationUnitCount: 5,
 					allocatedByteLength: 20,
-					endByteAddress: 24,
 					memory: {
 						samples: samplesMemory,
 						ptr: ptrMemory,
@@ -326,7 +323,6 @@ describe('resolveMemoryReferences integration', () => {
 					byteAddress: 4,
 					allocationUnitCount: 3,
 					allocatedByteLength: 12,
-					endByteAddress: 16,
 					memory: {
 						samples: audioSamplesMemory,
 					},

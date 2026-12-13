@@ -200,8 +200,6 @@ export interface PlannedMemoryModule {
 	allocationUnitCount: number;
 	/** Reserved byte length, equal to `allocationUnitCount * ALLOCATION_UNIT_BYTE_SIZE`. */
 	allocatedByteLength: number;
-	/** Exclusive end address of this module allocation. */
-	endByteAddress: number;
 	/** Named declarations, keyed by source name. */
 	memory: Record<string, PlannedMemoryDeclaration>;
 	/** All declarations in source order, indexed by declaration ID. */

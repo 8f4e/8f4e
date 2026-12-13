@@ -2261,7 +2261,6 @@
         "byteAddress": 0,
         "allocationUnitCount": 1,
         "allocatedByteLength": 4,
-        "endByteAddress": 4,
         "memory": {
           "out": {
             "numberOfElements": 1,
@@ -2341,7 +2340,6 @@
         "byteAddress": 4,
         "allocationUnitCount": 1,
         "allocatedByteLength": 4,
-        "endByteAddress": 8,
         "memory": {
           "out": {
             "numberOfElements": 1,
@@ -2421,7 +2419,6 @@
         "byteAddress": 8,
         "allocationUnitCount": 1,
         "allocatedByteLength": 4,
-        "endByteAddress": 12,
         "memory": {
           "out": {
             "numberOfElements": 1,
@@ -2501,7 +2498,6 @@
         "byteAddress": 12,
         "allocationUnitCount": 2,
         "allocatedByteLength": 8,
-        "endByteAddress": 20,
         "memory": {
           "in1": {
             "numberOfElements": 1,
@@ -2669,7 +2665,6 @@
         "byteAddress": 20,
         "allocationUnitCount": 0,
         "allocatedByteLength": 0,
-        "endByteAddress": 20,
         "memory": {},
         "declarations": []
       },
@@ -2679,7 +2674,6 @@
         "byteAddress": 20,
         "allocationUnitCount": 1,
         "allocatedByteLength": 4,
-        "endByteAddress": 24,
         "memory": {
           "out": {
             "numberOfElements": 1,
@@ -2759,7 +2753,6 @@
         "byteAddress": 24,
         "allocationUnitCount": 1,
         "allocatedByteLength": 4,
-        "endByteAddress": 28,
         "memory": {
           "out": {
             "numberOfElements": 1,
@@ -2839,7 +2832,6 @@
         "byteAddress": 28,
         "allocationUnitCount": 1,
         "allocatedByteLength": 4,
-        "endByteAddress": 32,
         "memory": {
           "out": {
             "numberOfElements": 1,
@@ -2919,7 +2911,6 @@
         "byteAddress": 32,
         "allocationUnitCount": 1,
         "allocatedByteLength": 4,
-        "endByteAddress": 36,
         "memory": {
           "out": {
             "numberOfElements": 1,
@@ -3019,7 +3010,6 @@
         "byteAddress": 0,
         "allocationUnitCount": 1,
         "allocatedByteLength": 4,
-        "endByteAddress": 4,
         "memory": {
           "out": {
             "numberOfElements": 1,
@@ -3099,7 +3089,6 @@
         "byteAddress": 4,
         "allocationUnitCount": 1,
         "allocatedByteLength": 4,
-        "endByteAddress": 8,
         "memory": {
           "out": {
             "numberOfElements": 1,
@@ -3179,7 +3168,6 @@
         "byteAddress": 8,
         "allocationUnitCount": 1,
         "allocatedByteLength": 4,
-        "endByteAddress": 12,
         "memory": {
           "out": {
             "numberOfElements": 1,
@@ -3259,7 +3247,6 @@
         "byteAddress": 12,
         "allocationUnitCount": 2,
         "allocatedByteLength": 8,
-        "endByteAddress": 20,
         "memory": {
           "in1": {
             "numberOfElements": 1,
@@ -3427,7 +3414,6 @@
         "byteAddress": 20,
         "allocationUnitCount": 0,
         "allocatedByteLength": 0,
-        "endByteAddress": 20,
         "memory": {},
         "declarations": []
       },
@@ -3437,7 +3423,6 @@
         "byteAddress": 20,
         "allocationUnitCount": 1,
         "allocatedByteLength": 4,
-        "endByteAddress": 24,
         "memory": {
           "out": {
             "numberOfElements": 1,
@@ -3517,7 +3502,6 @@
         "byteAddress": 24,
         "allocationUnitCount": 1,
         "allocatedByteLength": 4,
-        "endByteAddress": 28,
         "memory": {
           "out": {
             "numberOfElements": 1,
@@ -3597,7 +3581,6 @@
         "byteAddress": 28,
         "allocationUnitCount": 1,
         "allocatedByteLength": 4,
-        "endByteAddress": 32,
         "memory": {
           "out": {
             "numberOfElements": 1,
@@ -3677,7 +3660,6 @@
         "byteAddress": 32,
         "allocationUnitCount": 1,
         "allocatedByteLength": 4,
-        "endByteAddress": 36,
         "memory": {
           "out": {
             "numberOfElements": 1,
