@@ -1,0 +1,7 @@
+8f4e/v1
+
+entry main
+module output
+int &missing:0
+moduleEnd
+entryEnd

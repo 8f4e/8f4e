@@ -109,16 +109,6 @@ function applyResolvedArgumentFacts<TLine extends CompilerASTLine>(
 	return applyMemoryReferenceFacts(applyConstantFacts(line, constantFacts), memoryReferenceFacts);
 }
 
-function getPlannedMemoryDeclaration(
-	context: ReferenceResolutionContext,
-	memoryId: string,
-	moduleId = context.namespace.moduleName
-) {
-	const currentModule = context.currentPlannedModule;
-	const module = !moduleId || moduleId === currentModule?.id ? currentModule : context.memoryPlan.modules[moduleId];
-	return module?.memory[memoryId];
-}
-
 function bindLocal(context: ReferenceResolutionContext, name: string, type: FunctionValueType): void {
 	const binding: SourceLocalBinding = {
 		id: context.bindings.length,
@@ -152,7 +142,7 @@ function applyLocalLine(line: CompilerASTLine, context: ReferenceResolutionConte
 	const nameArg = line.arguments[1] as { value: string };
 	const localName = nameArg.value;
 
-	if (getPlannedMemoryDeclaration(context, localName)) {
+	if (context.currentPlannedModule?.memory[localName]) {
 		throw getError(ErrorCode.LOCAL_NAME_COLLISION_WITH_MEMORY, line, {
 			symbol: context.codeBlockId,
 			details: { identifier: localName },
@@ -208,13 +198,10 @@ function applyMapLine(line: ResolvedMapLine, context: ReferenceResolutionContext
 
 function applyResolvedLineEffect(line: SemanticReferenceLine, context: ReferenceResolutionContext): void {
 	switch (line.instruction) {
-		case 'module': {
-			const moduleId = line.arguments[0].value;
+		case 'module':
 			pushBlock(context, { expectedResultTypes: [], blockType: BlockType.MODULE });
-			context.namespace.moduleName = moduleId;
-			context.codeBlockId = moduleId;
+			context.codeBlockId = line.arguments[0].value;
 			return;
-		}
 		case 'moduleEnd':
 		case 'functionEnd':
 			popBlock(context);
@@ -276,7 +263,6 @@ function createModuleContext(
 		callableDeclarations,
 		callableTargets,
 		namespace: {
-			moduleName: undefined,
 			functions: input.functions,
 		},
 		locals: {},
@@ -301,7 +287,6 @@ function createFunctionContext(
 		callableDeclarations: new Map(),
 		callableTargets: new Map(),
 		namespace: {
-			moduleName: undefined,
 			functions: input.functions,
 		},
 		locals: {},

@@ -1,10 +1,4 @@
-import type {
-	CompilationContext,
-	MemoryLayoutPlan,
-	PlannedMemoryDeclaration,
-	PlannedMemoryModule,
-	ResolvedMemoryDeclaration,
-} from '@8f4e/language-spec';
+import type { CompilationContext, MemoryLayoutPlan, ResolvedMemoryDeclaration } from '@8f4e/language-spec';
 
 /** Creates an empty memory plan for contexts that do not compile module memory. */
 export function createEmptyMemoryPlan(): MemoryLayoutPlan {
@@ -14,33 +8,19 @@ export function createEmptyMemoryPlan(): MemoryLayoutPlan {
 	};
 }
 
-function getCurrentPlannedModule(context: CompilationContext): PlannedMemoryModule | undefined {
-	return context.currentPlannedModule;
-}
-
-function getPlannedMemoryDeclaration(
-	context: CompilationContext,
-	memoryId: string,
-	moduleId = context.namespace.moduleName
-): PlannedMemoryDeclaration | undefined {
-	const currentModule = getCurrentPlannedModule(context);
-	const module = !moduleId || moduleId === currentModule?.id ? currentModule : context.memoryPlan.modules[moduleId];
-	return module?.memory[memoryId];
-}
-
-/** Returns a resolved memory declaration for the active module, or for a target module namespace. */
+/** Returns the active module's declaration with its resolved pointer metadata. */
 export function getResolvedMemoryDeclaration(
 	context: CompilationContext,
-	memoryId: string,
-	moduleId = context.namespace.moduleName
+	memoryId: string
 ): ResolvedMemoryDeclaration | undefined {
-	const declaration = getPlannedMemoryDeclaration(context, memoryId, moduleId);
+	const module = context.currentPlannedModule;
+	if (!module) return undefined;
+	const declaration = module.memory[memoryId];
 	if (!declaration) {
 		return undefined;
 	}
 
-	const resolvedModuleId = moduleId ?? context.currentPlannedModule?.id;
-	const metadata = resolvedModuleId ? context.pointerMetadataByModuleId[resolvedModuleId]?.[declaration.id] : undefined;
+	const metadata = context.pointerMetadataByModuleId[module.id]?.[declaration.id];
 	return {
 		...declaration,
 		...(metadata?.pointeeElementCount !== undefined ? { pointeeElementCount: metadata.pointeeElementCount } : {}),

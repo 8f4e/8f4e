@@ -220,20 +220,8 @@ function classifyArgument(arg: Argument): MemoryArgumentShape {
 		throw new SyntaxIssue(SyntaxErrorCode.MISSING_ARGUMENT);
 	}
 
-	switch (arg.referenceKind) {
-		case 'end-address':
-		case 'intermodular-reference':
-		case 'intermodular-element-count':
-		case 'intermodular-element-word-size':
-		case 'intermodular-element-max':
-		case 'intermodular-element-min':
-		case 'memory-reference':
-		case 'element-count':
-			return { type: 'unresolved-reference' };
-		default:
-			return {
-				type: 'identifier',
-				value: arg.value,
-			};
+	if (arg.referenceKind === 'plain' || arg.referenceKind === 'constant') {
+		return { type: 'identifier', value: arg.value };
 	}
+	return { type: 'unresolved-reference' };
 }

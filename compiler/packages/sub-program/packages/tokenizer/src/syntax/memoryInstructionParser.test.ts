@@ -33,13 +33,23 @@ describe('parseMemoryInstructionArgumentsShape', () => {
 	it.each([
 		'&buffer',
 		'&mod:buffer',
+		'&mod:0',
+		'&this:0',
 		'end(buffer)',
 		'end(mod:buffer)',
 		'count(buffer)',
+		'sizeof(buffer)',
+		'min(buffer)',
+		'max(buffer)',
 		'count(mod:buffer)',
 		'sizeof(mod:buffer)',
 		'min(mod:buffer)',
 		'max(mod:buffer)',
+		'count(*pointer)',
+		'sizeof(*pointer)',
+		'min(*pointer)',
+		'max(*pointer)',
+		'*pointer',
 	])('records %s as unresolved in the scalar declaration shape', value => {
 		const argument = classifyIdentifier(value);
 		expect(parseMemoryInstructionArgumentsShape([argument])).toEqual({
