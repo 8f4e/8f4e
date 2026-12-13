@@ -17,7 +17,7 @@ export function resolveModuleTarget(
 	moduleId?: string
 ): PlannedMemoryModule | undefined {
 	if (!moduleId || moduleId === 'this') {
-		return context.currentModule ?? (context.moduleName ? context.memoryPlan.modules[context.moduleName] : undefined);
+		return context.currentModule;
 	}
 	if (context.localModuleOnly && moduleId !== context.currentModule?.id) return undefined;
 	return context.memoryPlan.modules[moduleId];

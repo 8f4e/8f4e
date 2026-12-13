@@ -18,6 +18,5 @@ export interface MemoryReferenceResolutionContext {
 	currentModule?: PlannedMemoryModule;
 	localModuleOnly?: boolean;
 	pointerMetadata: MemoryReferencePointerMetadataByModuleId;
-	moduleName?: string;
 	locals: LocalMap;
 }
