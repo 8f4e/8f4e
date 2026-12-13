@@ -1,11 +1,16 @@
-import { displayRowToGridRow, getCallablePorts, getCompiledModuleForCodeBlock } from '@8f4e/editor-state';
+import {
+	displayRowToGridRow,
+	getCallablePorts,
+	getCompiledFunctionForCodeBlock,
+	getCompiledModuleForCodeBlock,
+} from '@8f4e/editor-state';
 import { getProjectGroupMemoryExposures } from '@8f4e/editor-state/memory';
 import type { EditorCodeBlock, State } from '@8f4e/editor-state-types';
 import type { PlannedMemoryDeclaration } from '@8f4e/language-spec';
 import type { ConnectorWidgets } from '../types';
 import { isInputMemoryDeclaration, isOutputMemoryDeclaration } from './connectors/memoryDeclarations';
 
-/** Derive both connector lists from one ordered traversal of the block's memory declarations. */
+/** Place callable and memory connectors on their settled declaration rows. */
 export default function deriveConnectors(codeBlock: EditorCodeBlock, state: State): ConnectorWidgets {
 	const widgets: ConnectorWidgets = { inputs: [], outputs: [] };
 	if (!codeBlock.name) return widgets;
@@ -43,21 +48,24 @@ export default function deriveConnectors(codeBlock: EditorCodeBlock, state: Stat
 		for (const { targetMemory, lineNumber } of getProjectGroupMemoryExposures(codeBlock, state)) {
 			addConnector(targetMemory, displayRowToGridRow(lineNumber, codeBlock.gaps));
 		}
-	} else {
-		const compiledModule = getCompiledModuleForCodeBlock(codeBlock, state);
-		if (!compiledModule) return widgets;
-		const plannedModule = state.compiler.result.memoryPlan.modules[compiledModule.id];
+		return widgets;
+	}
+	const isFunction = codeBlock.blockType === 'function';
+	const compiled = isFunction
+		? getCompiledFunctionForCodeBlock(codeBlock, state)
+		: getCompiledModuleForCodeBlock(codeBlock, state);
+	if (!compiled) return widgets;
+
+	if (!isFunction) {
+		const plannedModule = state.compiler.result.memoryPlan.modules[compiled.id];
 		if (!plannedModule) return widgets;
 		for (const memory of plannedModule.declarations) {
 			addConnector(memory, displayRowToGridRow(memory.lineNumber, codeBlock.gaps));
 		}
-		for (const slot of Object.values(compiledModule.referenceSlots)) {
-			widgets.inputs.push({
-				x: 0,
-				y: displayRowToGridRow(slot.lineNumber, codeBlock.gaps) * height,
-			});
-		}
-		widgets.inputs.sort((left, right) => left.y - right.y);
 	}
+	for (const slot of Object.values(compiled.referenceSlots)) {
+		widgets.inputs.push({ x: 0, y: displayRowToGridRow(slot.lineNumber, codeBlock.gaps) * height });
+	}
+	widgets.inputs.sort((left, right) => left.y - right.y);
 	return widgets;
 }

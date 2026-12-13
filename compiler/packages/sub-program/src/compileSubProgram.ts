@@ -223,10 +223,11 @@ export function compileSubProgram(program: ComposedProgram, options: CompileOpti
 	const codeBuffer = withCompilerStage('Wasm emission', () => emitWasmProgram(simplified));
 	const { minPages, maxPages } = simplified.memory;
 	const compiledFunctions = Object.fromEntries(
-		Object.entries(semanticReferences.functions).map(([id, { ast, metadata }]) => {
+		Object.entries(semanticReferences.functions).map(([id, { ast, metadata, referenceSlots }]) => {
 			const functionResult: CompiledFunction = {
 				...metadata,
 				ast,
+				referenceSlots,
 				...(options.includeStackAnalysis ? { stackAnalysis: stackReport.functions[id].stackAnalysis } : {}),
 			};
 			return [id, functionResult];

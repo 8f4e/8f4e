@@ -1,9 +1,51 @@
+import { createFunctionId } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
 import { compileProject, parseProjectSource } from '../src';
 import { createTestBlockParser } from './testBlockParser';
 import { disassembleWasm } from './wasmTestUtils';
 
 describe('fixed reference artifacts', () => {
+	it('reports resolved slots on the owning function overload', async () => {
+		const project = parseProjectSource(`8f4e/v1
+entry main
+group bank
+expose output &source:signal
+entry main
+module source
+float signal 1.5
+moduleEnd
+entryEnd
+groupEnd
+entryEnd
+
+function read
+#impure
+param int selector
+float& signal &bank:output
+push *signal
+functionEnd float
+
+function read
+param float selector
+push selector
+functionEnd float`);
+		const result = await compileProject(project);
+		const functions = result.compiledFunctions!;
+		const boundFunction = functions[createFunctionId('read', ['int'])];
+		const slot = boundFunction.referenceSlots.signal;
+
+		expect(boundFunction.ast.projectBlockId).toBe(project.functions[0].id);
+		expect(slot).toMatchObject({
+			id: 'signal',
+			type: 'float&',
+			lineNumber: 3,
+			targetModuleId: 'bank/source',
+			targetMemory: { id: 0, name: 'signal', lineNumber: 1 },
+		});
+		expect(slot.targetMemory).toBe(result.memoryPlan.modules['bank/source'].memory.signal);
+		expect(functions[createFunctionId('read', ['float'])].referenceSlots).toEqual({});
+	});
+
 	it.each(['&source:output', '&source:0'])(
 		'allocates no reference storage and emits one direct typed load for %s',
 		async targetAddress => {

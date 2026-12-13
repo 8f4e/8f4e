@@ -108,6 +108,7 @@ exports[`resolveSemanticReferences integration > resolves sub-program-level sema
           ],
         },
       },
+      "referenceSlots": {},
     },
   },
   "modules": {

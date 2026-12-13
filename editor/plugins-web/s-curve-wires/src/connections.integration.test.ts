@@ -115,6 +115,78 @@ entryEnd`);
 		expect(readConnections()).toEqual(wires);
 	});
 
+	it('wires a function slot to the declared output when two declarations share an address', async () => {
+		const { state, memoryViews, readConnections } = await setup(`8f4e/v1
+function consume
+; @pos 2 12
+#impure
+int& input &source:0
+functionEnd
+entry main
+module source
+; @pos 40 2
+int[] empty 0
+int value 7
+moduleEnd
+entryEnd`);
+		const { activeLevel } = state.project;
+		const fn = activeLevel.blocks.find(block => block.name === 'consume')!;
+		const sourceBlock = activeLevel.blocks.find(block => block.name === 'source')!;
+		const { empty, value } = state.compiler.result.memoryPlan.modules.source.memory;
+		expect(empty.byteAddress).toBe(value.byteAddress);
+		const { x, y, vGrid, hGrid } = state.viewport;
+		const expected = [
+			fn.x + Math.round(1.5 * vGrid) - x,
+			fn.y + Math.round(3.5 * hGrid) - y,
+			sourceBlock.x + Math.round(sourceBlock.width - 1.5 * vGrid) - x,
+			sourceBlock.y + Math.round(2.5 * hGrid) - y,
+			false,
+			false,
+		];
+		expect(readConnections()).toEqual([expected]);
+
+		memoryViews.int32.fill(-1);
+		activeLevel.selectedBlock = fn;
+		expect(readConnections()).toEqual([[...expected.slice(0, 4), true, false]]);
+	});
+
+	it('updates a function wire when an edit rebinds or removes the slot', async () => {
+		const { store, state, readConnections, publishCompileResult } = await setup(`8f4e/v1
+function consume
+#impure
+float& input &bank:first
+functionEnd
+entry main
+group bank
+expose first &source:a
+expose second &source:b
+entry main
+module source
+float a 1
+float b 2
+moduleEnd
+entryEnd
+groupEnd
+entryEnd`);
+		const fn = state.project.activeLevel.blocks.find(block => block.name === 'consume')!;
+		const group = state.project.activeLevel.blocks.find(block => block.name === 'bank')!;
+		const { hGrid, y } = state.viewport;
+		const outputRows = () => readConnections().map(connection => connection[3] - group.y + y);
+		expect(outputRows()).toEqual([Math.round(1.5 * hGrid)]);
+
+		applyCodeBlockSourceEdits(store, [
+			{ codeBlock: fn, code: fn.code.map(line => line.replace('&bank:first', '&bank:second')) },
+		]);
+		const rebound = await compileCurrentProject(state);
+		publishCompileResult(rebound.compiled, rebound.inputRevision);
+		expect(outputRows()).toEqual([Math.round(2.5 * hGrid)]);
+
+		applyCodeBlockSourceEdits(store, [{ codeBlock: fn, code: fn.code.filter(line => !line.startsWith('float& ')) }]);
+		const removed = await compileCurrentProject(state);
+		publishCompileResult(removed.compiled, removed.inputRevision);
+		expect(readConnections()).toEqual([]);
+	});
+
 	it('uses the rendered origins for both endpoints, including offscreen blocks', async () => {
 		const { state, readConnections } = await setup();
 		const sourceBlock = state.project.activeLevel.blocks.find(block => block.name === 'source')!;

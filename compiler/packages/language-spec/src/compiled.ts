@@ -92,6 +92,8 @@ export interface FunctionRegistry {
 /** Source and semantic metadata for a compiled function. */
 export interface CompiledFunction extends FunctionMetadata {
 	readonly ast: ComposedFunctionAST;
+	/** Fixed references declared by this function, keyed by slot name. */
+	readonly referenceSlots: ReferenceSlotMap;
 	readonly stackAnalysis?: readonly CompiledStackAnalysisLine[];
 }
 

@@ -11,9 +11,9 @@ The plugin refreshes its bindings on accepted compiler metadata changes independ
 
 Sprite layout derives pointer inputs, pointer-slot address outputs, and public value outputs from the compiler
 memory plan, including exposed memory on nested project groups.
-Module connectors belong only to the block selected by the compiler's `projectBlockId`, so overridden definitions do
-not draw duplicate connectors. Fixed reference slots such as `float& input &source:output` produce input sprites
-at their declaration rows. Allocated pointer rows and their group exposures show an `[&]` output for the slot address.
+Module and function connectors belong to the source block selected by the compiler's `projectBlockId`. Fixed reference
+slots such as `float& input &source:output` produce input sprites at their declaration rows in modules and `#impure`
+functions. Allocated pointer rows and their group exposures show an `[&]` output for the slot address.
 
 Input `[ ]` and output `[*]` connectors are composed at runtime from the shared fill and font sprites. Both use a
 three-cell `surfaceOverlay` background; input brackets use `primaryBase`, and output brackets use `secondaryBase`.

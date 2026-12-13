@@ -7,6 +7,7 @@ import initEditor, {
 } from '@8f4e/editor-core';
 import { mountDefaultEditor } from '@8f4e/editor-default';
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
+import { codeBlockBackgroundPlugin } from '@8f4e/editor-plugin-code-block-background';
 import { connectorsPlugin } from '@8f4e/editor-plugin-connectors';
 import { coordinateGridPlugin } from '@8f4e/editor-plugin-coordinate-grid';
 import { createElasticViewportPlugin } from '@8f4e/editor-plugin-elastic-viewport';
@@ -370,6 +371,45 @@ test('renders fixed reference wires without allocated pointer slots and restores
 	editor.resize(800, 400);
 	render();
 	await expect(canvas).toMatchScreenshot('fixed-reference-wires');
+});
+
+test('renders a fixed reference from an impure function to module memory', async () => {
+	const { editor, canvas, context, gl, render } = await setup(
+		`8f4e/v1
+function readSignal
+; @pos 45 3
+#impure
+float& input &oscillator:output
+push *input
+functionEnd float
+entry main
+module oscillator
+; @pos 2 4
+float output 0.5
+call readSignal
+drop
+moduleEnd
+entryEnd`,
+		[codeBlockBackgroundPlugin, connectorsPlugin, sCurveWiresPlugin]
+	);
+	const blocks = editor.state.project.activeLevel.blocks;
+	registerSourceText(context);
+	const env = blocks.find(block => block.name === 'env')!;
+	const { vGrid, hGrid } = editor.state.viewport;
+	env.gridX = Math.ceil(canvas.width / vGrid);
+	env.x = env.gridX * vGrid;
+	render();
+
+	const output = blocks.find(block => block.name === 'oscillator')!;
+	const input = blocks.find(block => block.name === 'readSignal')!;
+	const x = Math.floor((output.x + output.width + input.x) / 2);
+	const y = input.y + Math.round((displayRowToGridRow(3, input.gaps) + 0.5) * hGrid);
+	const pixel = new Uint8Array(4);
+	gl.readPixels(x, canvas.height - 1 - (y - 2), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+	expect(pixel[3]).toBe(0);
+	gl.readPixels(x, canvas.height - 1 - y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+	expect(pixel[3]).toBeGreaterThan(0);
+	await expect(canvas).toMatchScreenshot('function-fixed-reference-wire');
 });
 
 test('keeps the fixed wire on the exposed pointer slot as its live wire moves', async () => {

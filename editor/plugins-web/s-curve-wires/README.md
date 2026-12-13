@@ -5,7 +5,8 @@ resolves its own connections from compiler metadata and live memory, independent
 Endpoints follow the blocks' rendered positions, including offscreen blocks.
 Dashed callable wires use compiler identities to connect bindings to function headers, exposed group entry rows, and
 local entry titles.
-Memory wires are solid.
+Solid memory wires connect fixed reference slots in modules and impure functions to their declared targets.
+Pointer wires follow the address currently stored in memory.
 
 The drawer batches one GPU instance per wire by segment budget. Its vertex shader interpolates between the endpoints
 along a cubic S-curve with horizontal tangents at both connectors and an inflection at the midpoint. Horizontal and

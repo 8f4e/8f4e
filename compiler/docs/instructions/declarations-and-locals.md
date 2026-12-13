@@ -339,7 +339,8 @@ Initializers must select an allocated memory declaration of the matching type. N
 address arithmetic, end addresses, module addresses, and references to other fixed slots are not initializers.
 Slots cannot determine allocation sizes or ordinary `const` values, which resolve before memory layout.
 
-The editor draws an input connector at each module slot and resolves its wire from the compiled target.
+The editor draws an input connector for each fixed reference slot in a module or function and resolves the wire from
+the compiled target.
 Use the local slot in executable instructions. For example, `push signal` supplies the bound
 address, and `push count(*samples)` queries the bound array.
 

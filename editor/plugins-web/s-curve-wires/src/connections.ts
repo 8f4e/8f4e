@@ -7,7 +7,7 @@ import type {
 } from '@8f4e/editor-state-types';
 import { createFunctionId, createProjectModuleId } from '@8f4e/language-spec';
 import type { FrameContext } from '@8f4e/web-ui';
-import { deriveEndpoints, type WireEndpoints, type WireOutput } from './deriveEndpoints';
+import { deriveEndpoints, type MemoryWireOutput, type WireEndpoints, type WireOutput } from './deriveEndpoints';
 
 /** Receives viewport-relative endpoints, selection highlighting and whether the connection is callable. */
 export type WireConnectionVisitor = (
@@ -21,7 +21,8 @@ export type WireConnectionVisitor = (
 
 interface WireGeometry {
 	endpointsByBlock: WeakMap<EditorCodeBlock, WireEndpoints>;
-	outputsByByteAddress: ReadonlyMap<number, WireOutput>;
+	outputsByByteAddress: ReadonlyMap<number, MemoryWireOutput>;
+	outputsByDeclaration: ReadonlyMap<string, MemoryWireOutput>;
 	outputsByCallableId: ReadonlyMap<string, WireOutput>;
 	entryOutputsByCallableId: ReadonlyMap<string, EntryBounds>;
 }
@@ -30,20 +31,31 @@ interface WireGeometry {
 export function createWireConnections(store: EditorPluginContext['store'], events: EventDispatcher) {
 	const state = store.getState();
 	const endpointsByBlock = new WeakMap<EditorCodeBlock, WireEndpoints>();
-	const outputsByByteAddress = new Map<number, WireOutput>();
+	const outputsByByteAddress = new Map<number, MemoryWireOutput>();
+	const outputsByDeclaration = new Map<string, MemoryWireOutput>();
 	const outputsByCallableId = new Map<string, WireOutput>();
 	const entryOutputsByCallableId = new Map<string, EntryBounds>();
-	const geometry = { endpointsByBlock, outputsByByteAddress, outputsByCallableId, entryOutputsByCallableId };
+	const geometry = {
+		endpointsByBlock,
+		outputsByByteAddress,
+		outputsByDeclaration,
+		outputsByCallableId,
+		entryOutputsByCallableId,
+	};
 	const refresh = ({ level, codeBlocks }: CodeBlockLayoutsChangedEvent) => {
 		if (level !== state.project.activeLevel) return;
 		if (state.viewport.vGrid <= 0 || state.viewport.hGrid <= 0) return;
 		for (const block of codeBlocks) endpointsByBlock.set(block, deriveEndpoints(block, state));
 		outputsByByteAddress.clear();
+		outputsByDeclaration.clear();
 		outputsByCallableId.clear();
 		for (const block of level.blocks) {
 			for (const output of endpointsByBlock.get(block)?.outputs ?? []) {
 				if ('callableId' in output) outputsByCallableId.set(output.callableId, output);
-				else outputsByByteAddress.set(output.byteAddress, output);
+				else {
+					outputsByByteAddress.set(output.byteAddress, output);
+					outputsByDeclaration.set(output.declarationKey, output);
+				}
 			}
 		}
 	};
@@ -72,6 +84,7 @@ export function createWireConnections(store: EditorPluginContext['store'], event
 			store.unsubscribe('compiler.result', refreshActiveLevel);
 			store.unsubscribe('project.entryBounds', refreshEntryOutputs);
 			outputsByByteAddress.clear();
+			outputsByDeclaration.clear();
 			outputsByCallableId.clear();
 			entryOutputsByCallableId.clear();
 		},
@@ -80,7 +93,13 @@ export function createWireConnections(store: EditorPluginContext['store'], event
 
 function visitConnections(
 	{ state, blockPositions, memoryViews, viewport }: FrameContext,
-	{ endpointsByBlock, outputsByByteAddress, outputsByCallableId, entryOutputsByCallableId }: WireGeometry,
+	{
+		endpointsByBlock,
+		outputsByByteAddress,
+		outputsByDeclaration,
+		outputsByCallableId,
+		entryOutputsByCallableId,
+	}: WireGeometry,
 	visit: WireConnectionVisitor
 ): void {
 	const selectedBlock = state.project.activeLevel.selectedBlock;
@@ -92,16 +111,17 @@ function visitConnections(
 
 		const isInputSelected = codeBlock === selectedBlock;
 		for (const input of endpointsByBlock.get(codeBlock)?.inputs ?? []) {
+			const { source } = input;
 			const output =
-				input.source.kind === 'callable'
-					? outputsByCallableId.get(input.source.callableId)
-					: outputsByByteAddress.get(
-							input.source.kind === 'reference' ? input.source.byteAddress : memory[input.source.allocationUnitAddress]
-						);
+				source.kind === 'callable'
+					? outputsByCallableId.get(source.callableId)
+					: source.kind === 'reference'
+						? outputsByDeclaration.get(source.declarationKey)
+						: outputsByByteAddress.get(memory[source.allocationUnitAddress]);
 
 			if (!output) {
-				if (input.source.kind !== 'callable') continue;
-				const entry = entryOutputsByCallableId.get(input.source.callableId);
+				if (source.kind !== 'callable') continue;
+				const entry = entryOutputsByCallableId.get(source.callableId);
 				if (!entry) continue;
 
 				// The title connector is three cells wide and inset one cell from the outline's left edge.
@@ -125,7 +145,7 @@ function visitConnections(
 				renderedOutput.x + output.x,
 				renderedOutput.y + output.y,
 				highlighted,
-				input.source.kind === 'callable'
+				source.kind === 'callable'
 			);
 		}
 	}
