@@ -3,7 +3,6 @@ import type {
 	CallableBindingLine,
 	CompilerASTLine,
 	ConstantResolutionBlockFacts,
-	ConstantsAST,
 	ExecutableInstructionLine,
 	FunctionAST,
 	FunctionMetadata,
@@ -15,14 +14,12 @@ import type {
 	MemoryReferenceResolutionLineFacts,
 	MemoryReferenceResolutionReport,
 	ModuleAST,
-	ProjectMemoryAliasLookup,
 	ReferenceSlotMap,
 	RegisteredFunction,
 	ResolvedCallableBinding,
 	ResolvedMapLine,
 	SemanticReferenceLine,
 	SourceLocalBinding,
-	ValidatedConstantsAST,
 	ValidatedFunctionAST,
 	ValidatedModuleAST,
 } from '@8f4e/language-spec';
@@ -40,27 +37,16 @@ import type { ReferenceResolutionContext } from './context';
 import { normalizeOperands } from './normalizeOperands';
 import resolveLineReferences from './resolveLineReferences';
 
-export interface SemanticReferenceResolverSubProgramAST<
-	TModule extends ModuleAST = ValidatedModuleAST,
-	TConstants extends ConstantsAST = ValidatedConstantsAST,
-> {
-	modules: readonly TModule[];
-	constants: readonly TConstants[];
-}
-
 export interface ResolveSemanticReferencesInput<
 	TModule extends ModuleAST = ValidatedModuleAST,
-	TConstants extends ConstantsAST = ValidatedConstantsAST,
 	TFunction extends FunctionAST = ValidatedFunctionAST,
 > {
-	ast: SemanticReferenceResolverSubProgramAST<TModule, TConstants>;
+	ast: { modules: readonly TModule[] };
 	registeredFunctions: readonly RegisteredFunction<TFunction>[];
 	memoryPlan: MemoryLayoutPlan;
-	memoryAliases: ProjectMemoryAliasLookup;
 	pointerMetadataByModuleId: Record<string, MemoryPointerMetadataMap>;
 	constantReferences: {
 		modules: readonly ConstantResolutionBlockFacts[];
-		constants: readonly ConstantResolutionBlockFacts[];
 		functions: readonly ConstantResolutionBlockFacts[];
 	};
 	memoryReferences: MemoryReferenceResolutionReport;
@@ -261,7 +247,7 @@ function applyResolvedLineEffect(line: SemanticReferenceLine, context: Reference
 }
 
 function createModuleContext(
-	input: ResolveSemanticReferencesInput<ModuleAST, ConstantsAST, FunctionAST>,
+	input: ResolveSemanticReferencesInput<ModuleAST, FunctionAST>,
 	ast: ModuleAST,
 	astIndex: number
 ): ReferenceResolutionContext {
@@ -299,7 +285,6 @@ function createModuleContext(
 		stack: [],
 		blockStack: [],
 		memoryPlan: input.memoryPlan,
-		memoryAliases: input.memoryAliases,
 		currentPlannedModule: plannedModule,
 		pointerMetadataByModuleId: input.pointerMetadataByModuleId,
 		mode: 'module',
@@ -307,7 +292,7 @@ function createModuleContext(
 }
 
 function createFunctionContext(
-	input: ResolveSemanticReferencesInput<ModuleAST, ConstantsAST, FunctionAST>,
+	input: ResolveSemanticReferencesInput<ModuleAST, FunctionAST>,
 	functionMetadata: FunctionMetadata,
 	referenceSlots: ReferenceSlotMap
 ): ReferenceResolutionContext {
@@ -325,7 +310,6 @@ function createFunctionContext(
 		stack: [],
 		blockStack: [],
 		memoryPlan: input.memoryPlan,
-		memoryAliases: input.memoryAliases,
 		pointerMetadataByModuleId: input.pointerMetadataByModuleId,
 		mode: 'function',
 		currentFunctionMetadata: functionMetadata,
@@ -379,7 +363,7 @@ function resolveBody(
 }
 
 function resolveModuleReferences<TModule extends ModuleAST>(
-	input: ResolveSemanticReferencesInput<ModuleAST, ConstantsAST, FunctionAST>,
+	input: ResolveSemanticReferencesInput<ModuleAST, FunctionAST>,
 	ast: TModule,
 	astIndex: number
 ): [string, ModuleSemanticReferences<TModule>] {
@@ -403,7 +387,7 @@ function resolveModuleReferences<TModule extends ModuleAST>(
 }
 
 function resolveFunctionReferences<TFunction extends FunctionAST>(
-	input: ResolveSemanticReferencesInput<ModuleAST, ConstantsAST, FunctionAST>,
+	input: ResolveSemanticReferencesInput<ModuleAST, FunctionAST>,
 	declaration: RegisteredFunction<TFunction>,
 	astIndex: number
 ): [string, FunctionSemanticReferences<TFunction>] {
@@ -422,11 +406,8 @@ function resolveFunctionReferences<TFunction extends FunctionAST>(
  */
 export function resolveSemanticReferences<
 	TModule extends ModuleAST = ValidatedModuleAST,
-	TConstants extends ConstantsAST = ValidatedConstantsAST,
 	TFunction extends FunctionAST = ValidatedFunctionAST,
->(
-	input: ResolveSemanticReferencesInput<TModule, TConstants, TFunction>
-): ResolveSemanticReferencesResult<TModule, TFunction> {
+>(input: ResolveSemanticReferencesInput<TModule, TFunction>): ResolveSemanticReferencesResult<TModule, TFunction> {
 	return {
 		references: {
 			modules: Object.fromEntries(input.ast.modules.map((ast, index) => resolveModuleReferences(input, ast, index))),

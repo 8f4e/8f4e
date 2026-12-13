@@ -240,7 +240,6 @@ describe('resolveLineReferences', () => {
 			referenceSlots: Object.create(null),
 			namespace: { moduleName: 'test' },
 			memoryPlan: createEmptyMemoryPlan(),
-			memoryAliases: new Map(),
 			locals: {},
 		} as unknown as ReferenceResolutionContext;
 		const line: CompilerASTLine = {
@@ -269,144 +268,25 @@ describe('resolveLineReferences', () => {
 		expect(() => resolveLineReferences(line, context)).toThrow(`${ErrorCode.UNDECLARED_IDENTIFIER}`);
 	});
 
-	it('throws UNDECLARED_IDENTIFIER for push with undeclared intermodule reference', () => {
-		const context = {
-			referenceSlots: Object.create(null),
-			namespace: {
-				moduleName: 'test',
-			},
-			memoryPlan: createEmptyMemoryPlan(),
-			memoryAliases: new Map(),
-			locals: {},
-		} as unknown as ReferenceResolutionContext;
-		const line: CompilerASTLine = {
-			diagnosticSource: { kind: 'document' },
-			lineNumber: 1,
-			instruction: 'push',
-			arguments: [syntaxValue(classifyIdentifier('&otherModule:missingMemory'))],
-		};
+	it.each(['&otherModule:missingMemory', '&source:buffer', 'count(source:buffer)'])(
+		'reports the unresolved qualified push operand %s',
+		operand => {
+			const context = {
+				referenceSlots: Object.create(null),
+				namespace: { moduleName: 'test' },
+				memoryPlan: createSourceMemoryPlan(),
+				locals: {},
+			} as unknown as ReferenceResolutionContext;
+			const line: CompilerASTLine = {
+				diagnosticSource: { kind: 'document' },
+				lineNumber: 1,
+				instruction: 'push',
+				arguments: [syntaxValue(classifyIdentifier(operand))],
+			};
 
-		expect(() => resolveLineReferences(line, context)).toThrow(`${ErrorCode.UNDECLARED_IDENTIFIER}`);
-	});
-
-	it('throws UNDECLARED_IDENTIFIER for memory declaration with undeclared intermodule memory reference', () => {
-		const context = {
-			referenceSlots: Object.create(null),
-			namespace: {
-				moduleName: 'test',
-			},
-			memoryPlan: createSourceMemoryPlan(),
-			memoryAliases: new Map(),
-			locals: {},
-		} as unknown as ReferenceResolutionContext;
-		const line: CompilerASTLine = {
-			diagnosticSource: { kind: 'document' },
-			lineNumber: 1,
-			instruction: 'int',
-			arguments: [syntaxValue(classifyIdentifier('buffer')), syntaxValue(classifyIdentifier('&source:missingBuffer'))],
-		};
-
-		expect(() => resolveLineReferences(line, context)).toThrow(`${ErrorCode.UNDECLARED_IDENTIFIER}`);
-	});
-
-	it('does not strip unresolved intermodule address defaults from memory declarations', () => {
-		const context = {
-			referenceSlots: Object.create(null),
-			namespace: {
-				moduleName: 'test',
-			},
-			memoryPlan: createSourceMemoryPlan(),
-			memoryAliases: new Map(),
-			locals: {},
-		} as unknown as ReferenceResolutionContext;
-		const line: CompilerASTLine = {
-			diagnosticSource: { kind: 'document' },
-			lineNumber: 1,
-			instruction: 'int',
-			arguments: [syntaxValue(classifyIdentifier('ptr')), syntaxValue(classifyIdentifier('&source:buffer'))],
-		};
-
-		const result = resolveLineReferences(line, context);
-		expect(result.arguments).toHaveLength(2);
-		expect(result.arguments[0]).toEqual(syntaxValue(classifyIdentifier('ptr')));
-		expect(result.arguments[1]).toEqual(syntaxValue(classifyIdentifier('&source:buffer')));
-	});
-
-	it('validates unresolved intermodule references through group aliases', () => {
-		const context = {
-			referenceSlots: Object.create(null),
-			namespace: { moduleName: 'test' },
-			memoryPlan: createSourceMemoryPlan(),
-			memoryAliases: new Map([['audio', new Map([['level', { targetModuleId: 'source', targetMemoryId: 'buffer' }]])]]),
-			locals: {},
-		} as unknown as ReferenceResolutionContext;
-		const line: CompilerASTLine = {
-			diagnosticSource: { kind: 'document' },
-			lineNumber: 1,
-			instruction: 'int*',
-			arguments: [syntaxValue(classifyIdentifier('ptr')), syntaxValue(classifyIdentifier('&audio:level'))],
-		};
-
-		const result = resolveLineReferences(line, context);
-
-		expect(result.arguments[1]).toEqual(syntaxValue(classifyIdentifier('&audio:level')));
-	});
-
-	it('does not strip array declaration element count arguments', () => {
-		const context = {
-			referenceSlots: Object.create(null),
-			namespace: {
-				moduleName: 'test',
-			},
-			memoryPlan: createSourceMemoryPlan(),
-			memoryAliases: new Map(),
-			locals: {},
-		} as unknown as ReferenceResolutionContext;
-		const line: CompilerASTLine = {
-			diagnosticSource: { kind: 'document' },
-			lineNumber: 1,
-			instruction: 'int[]',
-			arguments: [syntaxValue(classifyIdentifier('buffer')), syntaxValue(classifyIdentifier('&source:buffer'))],
-		};
-
-		expect(() => resolveLineReferences(line, context)).toThrow(`${ErrorCode.UNDECLARED_IDENTIFIER}`);
-	});
-
-	it('throws UNDECLARED_IDENTIFIER for memory declaration with unresolved value-expression default', () => {
-		const context = {
-			referenceSlots: Object.create(null),
-			namespace: { moduleName: 'test' },
-			locals: {},
-		} as unknown as ReferenceResolutionContext;
-		const line: CompilerASTLine = {
-			diagnosticSource: { kind: 'document' },
-			lineNumber: 1,
-			instruction: 'int',
-			arguments: [syntaxValue(classifyIdentifier('buffer')), syntaxValue(parseArgument('2*MISSING'))],
-		};
-
-		expect(() => resolveLineReferences(line, context)).toThrow(`${ErrorCode.UNDECLARED_IDENTIFIER}`);
-	});
-
-	it('throws when an intermodule address push reaches semantic reference resolution', () => {
-		const context = {
-			referenceSlots: Object.create(null),
-			namespace: {
-				moduleName: 'test',
-			},
-			memoryPlan: createSourceMemoryPlan(),
-			memoryAliases: new Map(),
-			locals: {},
-		} as unknown as ReferenceResolutionContext;
-		const line: CompilerASTLine = {
-			diagnosticSource: { kind: 'document' },
-			lineNumber: 1,
-			instruction: 'push',
-			arguments: [syntaxValue(classifyIdentifier('&source:buffer'))],
-		};
-
-		expect(() => resolveLineReferences(line, context)).toThrow(`${ErrorCode.UNDECLARED_IDENTIFIER}`);
-	});
+			expect(() => resolveLineReferences(line, context)).toThrow('Undeclared identifier: ' + operand + '.');
+		}
+	);
 
 	it('throws UNDECLARED_IDENTIFIER for push with &name when memory does not exist', () => {
 		const context = {
@@ -429,7 +309,6 @@ describe('resolveLineReferences', () => {
 			referenceSlots: Object.create(null),
 			namespace: { moduleName: 'test' },
 			memoryPlan: createEmptyMemoryPlan(),
-			memoryAliases: new Map(),
 			locals: {
 				lut: { kind: 'value', valueType: 'int', pointeeBaseType: 'float', pointerDepth: 1 },
 			},
@@ -584,15 +463,13 @@ describe('resolveSemanticReferences', () => {
 
 		const result = resolveSemanticReferences({
 			callableBindings: new Map(),
-			ast: { modules: [], constants: [] },
+			ast: { modules: [] },
 			registeredFunctions: [{ ast, metadata }],
 			memoryPlan: createEmptyMemoryPlan(),
-			memoryAliases: new Map(),
 			pointerMetadataByModuleId: {},
-			constantReferences: { modules: [], constants: [], functions: [{ lineFacts: [] }] },
+			constantReferences: { modules: [], functions: [{ lineFacts: [] }] },
 			memoryReferences: {
 				modules: [],
-				constants: [],
 				functions: [{ lineFacts: [], referenceSlots: {} }],
 				declarationSourcesByModuleId: {},
 				pointerMetadataByModuleId: {},

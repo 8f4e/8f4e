@@ -5,7 +5,6 @@ import type {
 	Const,
 	ConstantResolutionBlockFacts,
 	ConstantResolutionLineFacts,
-	ConstantsAST,
 	FunctionAST,
 	FunctionValueType,
 	LocalDeclarationLine,
@@ -23,7 +22,6 @@ import type {
 	RegisteredFunction,
 	ResolvedArgumentLiteral,
 	SourceArgumentsSpec,
-	ValidatedConstantsAST,
 	ValidatedFunctionAST,
 	ValidatedModuleAST,
 } from '@8f4e/language-spec';
@@ -45,6 +43,7 @@ import type {
 import { resolveProjectMemoryInitializers } from './resolveProjectMemoryInitializers';
 import { resolveReferenceSlots } from './resolveReferenceSlots';
 import { tryResolveValueArgument } from './tryResolveValueArgument';
+import { validateScalarMemoryDefaultReference } from './validateScalarMemoryDefaultReference';
 
 export type {
 	MemoryReferenceResolutionBlockFacts,
@@ -52,27 +51,17 @@ export type {
 	MemoryReferenceResolutionReport,
 } from '@8f4e/language-spec';
 
-export interface MemoryReferenceSubProgramAST<
-	TModule extends ModuleAST = ValidatedModuleAST,
-	TConstants extends ConstantsAST = ValidatedConstantsAST,
-> {
-	modules: readonly TModule[];
-	constants: readonly TConstants[];
-}
-
 export interface ResolveMemoryReferencesInput<
 	TModule extends ModuleAST = ValidatedModuleAST,
-	TConstants extends ConstantsAST = ValidatedConstantsAST,
 	TFunction extends FunctionAST = ValidatedFunctionAST,
 > {
-	ast: MemoryReferenceSubProgramAST<TModule, TConstants>;
+	ast: { modules: readonly TModule[] };
 	registeredFunctions: readonly RegisteredFunction<TFunction>[];
 	memoryPlan: MemoryLayoutPlan;
 	memoryAliases: ProjectMemoryAliasLookup;
 	projectMemoryInitializerScopes: readonly ProjectMemoryInitializerScope[];
 	constantReferences: {
 		modules: readonly ConstantResolutionBlockFacts[];
-		constants: readonly ConstantResolutionBlockFacts[];
 		functions: readonly ConstantResolutionBlockFacts[];
 	};
 }
@@ -297,12 +286,12 @@ function applyMemoryReferenceFacts<TLine extends CompilerASTLine>(
 }
 
 function resolveMemoryReferencesInAst(
-	ast: ModuleAST | ConstantsAST | FunctionAST,
+	ast: ModuleAST | FunctionAST,
 	context: MemoryReferenceResolutionContext,
 	constantReferences: ConstantResolutionBlockFacts | undefined,
 	initializerDefaults?: ReadonlyMap<number, Const>
 ): MemoryReferenceResolutionBlockFacts {
-	const operandContext = ast.type === 'constants' ? context : { ...context, localModuleOnly: true };
+	const operandContext = { ...context, localModuleOnly: true };
 	const lineFacts = ast.lines.map((line, lineIndex) => {
 		const constantResolvedLine = applyConstantFacts(line, constantReferences?.lineFacts[lineIndex]);
 		const memoryReferenceFacts = resolveMemoryReferenceLineFacts(
@@ -335,7 +324,9 @@ function resolveDeclarationSourceReferences(
 	const context = createModuleResolutionContext(memoryPlan, pointerMetadata, memoryAliases, module, referenceSlots);
 	const lineFacts = module.declarations.map(({ source: line }) => {
 		const memoryReferenceFacts = resolveMemoryReferenceLineFacts(line, context, initializerDefaults);
-		updatePointerMemoryMetadata(applyMemoryReferenceFacts(line, memoryReferenceFacts), context);
+		const resolvedLine = applyMemoryReferenceFacts(line, memoryReferenceFacts);
+		validateScalarMemoryDefaultReference(resolvedLine, context);
+		updatePointerMemoryMetadata(resolvedLine, context);
 		return memoryReferenceFacts;
 	});
 
@@ -345,14 +336,13 @@ function resolveDeclarationSourceReferences(
 /**
  * Resolves memory-layout value references once for the full sub-program.
  *
- * @param input - Sub-program AST, registered functions, completed memory layout plan, and constant-resolution facts.
+ * @param input - Module ASTs, registered functions, completed memory layout plan, and constant-resolution facts.
  * @returns Memory-reference facts aligned with the input blocks and planned memory declaration sources.
  */
 export function resolveMemoryReferences<
 	TModule extends ModuleAST = ValidatedModuleAST,
-	TConstants extends ConstantsAST = ValidatedConstantsAST,
 	TFunction extends FunctionAST = ValidatedFunctionAST,
->(input: ResolveMemoryReferencesInput<TModule, TConstants, TFunction>): ResolveMemoryReferencesResult {
+>(input: ResolveMemoryReferencesInput<TModule, TFunction>): ResolveMemoryReferencesResult {
 	const pointerMetadata: Record<string, MemoryPointerMetadataMap> = {};
 	const declarationSourcesByModuleId: Record<string, MemoryReferenceResolutionBlockFacts> = {};
 	const slotsByModuleId = Object.fromEntries(
@@ -406,13 +396,6 @@ export function resolveMemoryReferences<
 					),
 				};
 			}),
-			constants: input.ast.constants.map((ast, index) =>
-				resolveMemoryReferencesInAst(
-					ast,
-					createSubProgramResolutionContext(input.memoryPlan, pointerMetadata, input.memoryAliases),
-					input.constantReferences.constants[index]
-				)
-			),
 			functions: input.registeredFunctions.map((declaration, index) => {
 				const context = createSubProgramResolutionContext(input.memoryPlan, pointerMetadata, input.memoryAliases);
 				const referenceSlots = resolveReferenceSlots(declaration, context);

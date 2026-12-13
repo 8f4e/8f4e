@@ -29,15 +29,13 @@ function resolveFunction(body: string[], isImpure = false) {
 
 	return resolveSemanticReferences({
 		callableBindings: new Map(),
-		ast: { modules: [], constants: [] },
+		ast: { modules: [] },
 		registeredFunctions: [{ ast, metadata }],
 		memoryPlan: { modules: {}, moduleList: [] },
-		memoryAliases: new Map(),
 		pointerMetadataByModuleId: {},
-		constantReferences: { modules: [], constants: [], functions: [{ lineFacts: [] }] },
+		constantReferences: { modules: [], functions: [{ lineFacts: [] }] },
 		memoryReferences: {
 			modules: [],
-			constants: [],
 			functions: [{ lineFacts: [], referenceSlots: {} }],
 			declarationSourcesByModuleId: {},
 			pointerMetadataByModuleId: {},

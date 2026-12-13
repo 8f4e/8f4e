@@ -1,14 +1,8 @@
-import {
-	type ConstantsAST,
-	createFunctionId,
-	type FunctionAST,
-	type FunctionSignature,
-	type ModuleAST,
-} from '@8f4e/language-spec';
+import { createFunctionId, type FunctionAST, type FunctionSignature, type ModuleAST } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
 import { type ResolveMemoryReferencesInput, resolveMemoryReferences } from '../src';
 
-type MemoryReferenceResolverIntegrationInput = ResolveMemoryReferencesInput<ModuleAST, ConstantsAST, FunctionAST>;
+type MemoryReferenceResolverIntegrationInput = ResolveMemoryReferencesInput<ModuleAST, FunctionAST>;
 
 describe('resolveMemoryReferences integration', () => {
 	it('resolves sub-program-level memory references from pass-shaped fixtures', () => {
@@ -115,35 +109,6 @@ describe('resolveMemoryReferences integration', () => {
 			diagnosticSource: { kind: 'document' },
 			lineNumber: 13,
 			instruction: 'moduleEnd',
-			arguments: [],
-		} as const;
-		const constantsLine = {
-			diagnosticSource: { kind: 'document' },
-			lineNumber: 1,
-			instruction: 'constants',
-			arguments: [{ type: 'identifier', value: 'layout', referenceKind: 'plain', scope: 'local' }],
-		} as const;
-		const audioCountConstantLine = {
-			diagnosticSource: { kind: 'document' },
-			lineNumber: 2,
-			instruction: 'const',
-			arguments: [
-				{ type: 'identifier', value: 'int', referenceKind: 'plain', scope: 'local' },
-				{ type: 'identifier', value: 'AUDIO_SAMPLE_COUNT', referenceKind: 'plain', scope: 'local' },
-				{
-					type: 'identifier',
-					value: 'count(audio:samples)',
-					referenceKind: 'intermodular-element-count',
-					scope: 'intermodule',
-					targetModuleId: 'audio',
-					targetMemoryId: 'samples',
-				},
-			],
-		} as const;
-		const constantsEndLine = {
-			diagnosticSource: { kind: 'document' },
-			lineNumber: 3,
-			instruction: 'constantsEnd',
 			arguments: [],
 		} as const;
 		const functionLine = {
@@ -265,14 +230,6 @@ describe('resolveMemoryReferences integration', () => {
 					lines: [audioModuleLine, audioSamplesDeclarationLine, audioModuleEndLine],
 				},
 			],
-			constants: [
-				{
-					type: 'constants',
-					id: 'layout',
-					constantsLine,
-					lines: [constantsLine, audioCountConstantLine, constantsEndLine],
-				},
-			],
 		} as const;
 		const registeredFunctions = [
 			{
@@ -346,11 +303,6 @@ describe('resolveMemoryReferences integration', () => {
 				},
 				{
 					lineFacts: [undefined, undefined, undefined, undefined],
-				},
-			],
-			constants: [
-				{
-					lineFacts: [undefined, undefined, undefined],
 				},
 			],
 			functions: [

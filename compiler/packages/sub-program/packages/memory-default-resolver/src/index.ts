@@ -11,10 +11,9 @@ import type {
 	MemoryReferenceResolutionReport,
 	PlannedMemoryDeclaration,
 	PlannedMemoryModule,
-	PointeeBaseType,
 	ScalarMemoryDeclarationLine,
 } from '@8f4e/language-spec';
-import { ArgumentType, BASE_TYPE_METADATA, ErrorCode, isArrayMemoryDeclarationLine } from '@8f4e/language-spec';
+import { ArgumentType, ErrorCode, isArrayMemoryDeclarationLine } from '@8f4e/language-spec';
 import { type MemoryArgumentShape, parseMemoryInstructionArgumentsShape, type SplitByteToken } from '@8f4e/tokenizer';
 
 export interface ResolveMemoryDefaultsInput {
@@ -106,92 +105,7 @@ function assertDeclarableScalarIdentifier(shape: MemoryArgumentShape, line: Scal
 	}
 }
 
-function getMemoryDeclarationOrThrow(
-	module: PlannedMemoryModule,
-	memoryId: string,
-	line: CompilerASTLine
-): PlannedMemoryDeclaration {
-	const declaration = module.memory[memoryId];
-	if (!declaration) {
-		throw resolverError(ErrorCode.UNDECLARED_IDENTIFIER, line, 'Unknown memory declaration.', { identifier: memoryId });
-	}
-	return declaration;
-}
-
-function getIntermoduleMemoryDeclaration(
-	shape: Extract<
-		MemoryArgumentShape,
-		{
-			type:
-				| 'intermodular-element-count'
-				| 'intermodular-element-word-size'
-				| 'intermodular-element-max'
-				| 'intermodular-element-min';
-		}
-	>,
-	line: ScalarMemoryDeclarationLine,
-	memoryPlan: MemoryLayoutPlan
-): PlannedMemoryDeclaration {
-	const targetModule = memoryPlan.modules[shape.module];
-	if (!targetModule) {
-		throw resolverError(ErrorCode.UNDECLARED_IDENTIFIER, line, 'Unknown module in memory default.', {
-			identifier: shape.module,
-		});
-	}
-
-	const targetMemory = targetModule.memory[shape.memory];
-	if (!targetMemory) {
-		throw resolverError(ErrorCode.UNDECLARED_IDENTIFIER, line, 'Unknown memory declaration in memory default.', {
-			identifier: shape.memory,
-		});
-	}
-
-	return targetMemory;
-}
-
-function getElementMetadataKey(declaration: PlannedMemoryDeclaration): PointeeBaseType | 'pointer' {
-	return declaration.pointerDepth > 0 ? 'pointer' : (declaration.type as PointeeBaseType);
-}
-
-function resolveMemoryDefaultValue(
-	shape: MemoryArgumentShape,
-	line: ScalarMemoryDeclarationLine,
-	module: PlannedMemoryModule,
-	memoryPlan: MemoryLayoutPlan
-): number {
-	switch (shape.type) {
-		case 'literal':
-			return shape.value;
-		case 'memory-reference': {
-			const declaration = getMemoryDeclarationOrThrow(module, shape.base, line);
-			return declaration.byteAddress;
-		}
-		case 'element-count':
-			return getMemoryDeclarationOrThrow(module, shape.base, line).numberOfElements;
-		case 'intermodular-element-count':
-			return getIntermoduleMemoryDeclaration(shape, line, memoryPlan).numberOfElements;
-		case 'intermodular-element-word-size':
-			return getIntermoduleMemoryDeclaration(shape, line, memoryPlan).elementWordSize;
-		case 'intermodular-element-max':
-			return BASE_TYPE_METADATA[getElementMetadataKey(getIntermoduleMemoryDeclaration(shape, line, memoryPlan))].max;
-		case 'intermodular-element-min':
-			return BASE_TYPE_METADATA[getElementMetadataKey(getIntermoduleMemoryDeclaration(shape, line, memoryPlan))].min;
-		case 'intermodular-reference':
-			throw resolverError(ErrorCode.UNDECLARED_IDENTIFIER, line, 'Unresolved intermodule memory default value.', {
-				identifier: shape.pattern,
-			});
-		default:
-			throw resolverError(ErrorCode.UNDECLARED_IDENTIFIER, line, 'Unresolved memory default value.', {
-				identifier: shape.type === 'identifier' || shape.type === 'constant-identifier' ? shape.value : '',
-			});
-	}
-}
-
-function resolveScalarDefault(
-	line: ScalarMemoryDeclarationLine,
-	module: PlannedMemoryModule,
-	memoryPlan: MemoryLayoutPlan
-): ScalarDefaultResolution {
+function resolveScalarDefault(line: ScalarMemoryDeclarationLine): ScalarDefaultResolution {
 	if (line.arguments.length === 0) {
 		return {
 			defaultValue: 0,
@@ -219,9 +133,15 @@ function resolveScalarDefault(
 		};
 	}
 
-	return {
-		defaultValue: resolveMemoryDefaultValue(shape.secondArg, line, module, memoryPlan),
-	};
+	if (shape.secondArg.type === 'literal') {
+		return { defaultValue: shape.secondArg.value };
+	}
+	throw resolverError(ErrorCode.UNDECLARED_IDENTIFIER, line, 'Unresolved memory default value.', {
+		identifier:
+			shape.secondArg.type === 'identifier' || shape.secondArg.type === 'constant-identifier'
+				? shape.secondArg.value
+				: '',
+	});
 }
 
 function createArrayDefaultValues(line: ArrayMemoryDeclarationLine, plannedDeclaration: PlannedMemoryDeclaration) {
@@ -287,7 +207,6 @@ function applyMemoryReferenceFacts<TLine extends CompilerASTLine>(
 
 function resolveModuleMemoryDefaults(
 	plannedModule: PlannedMemoryModule,
-	memoryPlan: MemoryLayoutPlan,
 	memoryReferences: ResolveMemoryDefaultsInput['memoryReferences']
 ): MemoryDefaults {
 	const memoryDefaults: MemoryDefaults = {};
@@ -308,7 +227,7 @@ function resolveModuleMemoryDefaults(
 			continue;
 		}
 
-		const { defaultValue } = resolveScalarDefault(resolvedLine, plannedModule, memoryPlan);
+		const { defaultValue } = resolveScalarDefault(resolvedLine);
 		setMemoryDefault(
 			memoryDefaults,
 			plannedDeclaration.id,
@@ -332,7 +251,7 @@ export function resolveMemoryDefaults(input: ResolveMemoryDefaultsInput): Record
 	const memoryDefaultsByModuleId: Record<string, MemoryDefaults> = {};
 
 	for (const plannedModule of input.memoryPlan.moduleList) {
-		const memoryDefaults = resolveModuleMemoryDefaults(plannedModule, input.memoryPlan, input.memoryReferences);
+		const memoryDefaults = resolveModuleMemoryDefaults(plannedModule, input.memoryReferences);
 		memoryDefaultsByModuleId[plannedModule.id] = memoryDefaults;
 	}
 

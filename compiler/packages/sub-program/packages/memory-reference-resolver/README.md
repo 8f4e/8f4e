@@ -22,7 +22,7 @@ This pass should not be used to make memory declarations plan-able. Declaration 
 
 The pass receives:
 
-- The sub-program's module and constants ASTs.
+- The sub-program's module ASTs.
 - Registered functions with their selected ASTs and purity metadata.
 - Constant-resolution facts aligned with the input blocks.
 - The completed `@8f4e/memory-planner` layout plan for the sub-program.
@@ -53,7 +53,7 @@ initializer diagnostics retain the group's path and the initializer's source lin
 
 The pass returns `references`, a report containing:
 
-- `modules`, `constants`, and `functions`: per-line argument facts aligned with the input blocks.
+- `modules` and `functions`: per-line argument facts aligned with the input blocks.
 - `referenceSlots` on modules and functions contains fixed bindings with source identity and canonical targets.
 - `declarationSourcesByModuleId`: per-declaration argument facts indexed by module ID and declaration ID.
 - `pointerMetadataByModuleId`: pointer target facts derived from resolved declaration-source address defaults.
@@ -74,7 +74,6 @@ const memoryPlan = planSubProgramMemoryLayout({
 const memoryReferences = resolveMemoryReferences({
 	ast: {
 		modules,
-		constants,
 	},
 	registeredFunctions,
 	memoryPlan,
@@ -128,8 +127,9 @@ This package must not:
 ## Error Ownership
 
 The pass leaves ordinary unresolved AST references unchanged. Callers that require full resolution validate the
-composed line and report semantic errors. Group initializers are resolved completely in this pass, which reports
-semantic errors for invalid scope, invalid exposed scalar destinations, missing parent-scope sources, and duplicates.
+composed line and report semantic errors. This pass reports missing targets for scalar address defaults and qualified
+metadata defaults. It also resolves group initializers and reports invalid scopes, invalid exposed scalar destinations,
+missing parent-scope sources, and duplicates.
 
 It should not revalidate facts guaranteed by earlier stages, such as token shape, argument count, or whether a declaration id is unique. Those checks belong to the parser, semantic compiler, or memory planner input builder as appropriate.
 
@@ -141,7 +141,6 @@ The package entry point is an `index.ts` function that returns an explicit resul
 const result = resolveMemoryReferences({
 	ast: {
 		modules,
-		constants,
 	},
 	registeredFunctions,
 	memoryPlan,

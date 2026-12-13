@@ -22,7 +22,7 @@ moduleEnd
 ```
 
 **Behavior:**
-- The module is compiled normally (AST, memory map, inter-module references preserved)
+- The compiler still allocates the module's memory and resolves bindings to it
 - Module memory defaults and initialization still run during the init/memory-init phase
 - The module's cycle function is not called from the global cycle dispatcher
 - Multiple prologue `#skipExecution` directives in the same module are idempotent (same effect)
@@ -54,19 +54,20 @@ module skippedModule
 int data 42
 moduleEnd
 
-; Another module can still reference the skipped module's memory
+; Another module can still read the skipped module's memory
 module consumer
 use skippedModule
-push skippedModule:data
-load
-; ... use the value ...
+int& skippedData &skippedModule:data
+int lastValue
+push *skippedData
+store &lastValue
 moduleEnd
 ```
 
 In this example:
 - `activeModule` executes every cycle, incrementing its value
 - `skippedModule` does not execute, but its memory is initialized with `data = 42`
-- `consumer` can access `skippedModule:data` even though `skippedModule` doesn't execute
+- `consumer` binds `skippedData` to `skippedModule:data` and copies its value into `lastValue` each cycle
 
 ## Function-Scoped Directives
 
