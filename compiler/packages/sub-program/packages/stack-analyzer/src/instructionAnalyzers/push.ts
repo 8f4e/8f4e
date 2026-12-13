@@ -22,7 +22,7 @@ function getAddressMemoryItem(context: CompilationContext, address: AddressMetad
 		return undefined;
 	}
 
-	const moduleId = range.moduleId ?? context.namespace.moduleName;
+	const moduleId = range.moduleId;
 	const currentModule = context.currentPlannedModule;
 	const module = !moduleId || moduleId === currentModule?.id ? currentModule : context.memoryPlan.modules[moduleId];
 	return module?.declarations[range.memoryId];

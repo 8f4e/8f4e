@@ -1,18 +1,8 @@
-import type { BlockStack, CompilationContext } from '@8f4e/language-spec';
+import type { BlockStack } from '@8f4e/language-spec';
 import { BlockType } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
 import { popBlock, pushBlock } from './blockStack';
 import { createCompilationContext } from './createCompilationContext';
-
-function createBlockStackTestContext(overrides: Partial<CompilationContext> = {}): CompilationContext {
-	return createCompilationContext({
-		...overrides,
-		namespace: {
-			moduleName: 'test',
-			...overrides.namespace,
-		},
-	});
-}
 
 describe('blockStack utilities', () => {
 	const mockModuleBlock: BlockStack[number] = {
@@ -60,7 +50,7 @@ describe('blockStack utilities', () => {
 			['constants', mockConstantsBlock],
 			['map', mockMapBlock],
 		] as const)('pushes and pops %s blocks', (_name, block) => {
-			const context = createBlockStackTestContext({ blockStack: [] });
+			const context = createCompilationContext({ blockStack: [] });
 
 			pushBlock(context, block);
 
@@ -71,7 +61,7 @@ describe('blockStack utilities', () => {
 		});
 
 		it('tracks active loop blocks without scanning the block stack', () => {
-			const context = createBlockStackTestContext({ blockStack: [] });
+			const context = createCompilationContext({ blockStack: [] });
 			const outerLoopBlock: typeof mockLoopBlock = {
 				...mockLoopBlock,
 			};
@@ -96,7 +86,7 @@ describe('blockStack utilities', () => {
 		});
 
 		it('tracks the active non-nestable map block directly', () => {
-			const context = createBlockStackTestContext({ blockStack: [] });
+			const context = createCompilationContext({ blockStack: [] });
 
 			pushBlock(context, mockMapBlock);
 
@@ -111,7 +101,7 @@ describe('blockStack utilities', () => {
 		const outerLoopBlock = { ...mockLoopBlock };
 		const innerLoopBlock = { ...mockLoopBlock };
 		const blockStack = [mockModuleBlock, outerLoopBlock, mockGenericBlock, innerLoopBlock, mockMapBlock];
-		const context = createBlockStackTestContext({ blockStack });
+		const context = createCompilationContext({ blockStack });
 
 		expect(context.blockStack).toEqual(blockStack);
 		expect(context.activeLoopBlocks).toEqual([outerLoopBlock, innerLoopBlock]);

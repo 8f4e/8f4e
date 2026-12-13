@@ -5,6 +5,8 @@ export const ArgumentType = {
 	COMPILE_TIME_EXPRESSION: 'compile_time_expression',
 } as const;
 
+type ElementQueryKind = 'count' | 'word-size' | 'max' | 'min';
+
 /**
  * The syntactic class of an identifier-shaped argument.
  * Computed from token shape alone by the tokenizer; no semantic resolution is needed.
@@ -14,21 +16,10 @@ export type ReferenceKind =
 	| 'constant'
 	| 'memory-pointer'
 	| 'memory-reference'
-	| 'element-count'
-	| 'element-word-size'
-	| 'element-max'
-	| 'element-min'
-	| 'pointee-element-count'
-	| 'pointee-element-word-size'
-	| 'pointee-element-max'
-	| 'pointee-element-min'
 	| 'end-address'
 	| 'intermodular-reference'
 	| 'intermodular-module-nth-reference'
-	| 'intermodular-element-count'
-	| 'intermodular-element-word-size'
-	| 'intermodular-element-max'
-	| 'intermodular-element-min';
+	| `${'' | 'pointee-' | 'intermodular-'}element-${ElementQueryKind}`;
 
 export type ArgumentLiteral = {
 	readonly type: typeof ArgumentType.LITERAL;
@@ -54,32 +45,20 @@ export type MemoryPointerIdentifier = IdentifierBase<'memory-pointer', 'local'> 
 type MemoryReferenceIdentifier = IdentifierBase<'memory-reference', 'local'> & {
 	readonly targetMemoryId: string;
 };
-type ElementCountIdentifier = IdentifierBase<'element-count', 'local'> & {
-	readonly targetMemoryId: string;
-};
-type ElementWordSizeIdentifier = IdentifierBase<'element-word-size', 'local'> & { readonly targetMemoryId: string };
-type ElementMaxIdentifier = IdentifierBase<'element-max', 'local'> & {
-	readonly targetMemoryId: string;
-};
-type ElementMinIdentifier = IdentifierBase<'element-min', 'local'> & {
-	readonly targetMemoryId: string;
-};
-type PointeeElementCountIdentifier = IdentifierBase<'pointee-element-count', 'local'> & {
-	readonly targetMemoryId: string;
-	readonly isPointee: true;
-};
-type PointeeElementWordSizeIdentifier = IdentifierBase<'pointee-element-word-size', 'local'> & {
-	readonly targetMemoryId: string;
-	readonly isPointee: true;
-};
-type PointeeElementMaxIdentifier = IdentifierBase<'pointee-element-max', 'local'> & {
-	readonly targetMemoryId: string;
-	readonly isPointee: true;
-};
-type PointeeElementMinIdentifier = IdentifierBase<'pointee-element-min', 'local'> & {
-	readonly targetMemoryId: string;
-	readonly isPointee: true;
-};
+
+type MetadataQueryIdentifier = {
+	[Kind in ElementQueryKind]:
+		| (IdentifierBase<`element-${Kind}`, 'local'> & { readonly targetMemoryId: string })
+		| (IdentifierBase<`pointee-element-${Kind}`, 'local'> & {
+				readonly targetMemoryId: string;
+				readonly isPointee: true;
+		  })
+		| (IdentifierBase<`intermodular-element-${Kind}`, 'intermodule'> & {
+				readonly targetModuleId: string;
+				readonly targetMemoryId: string;
+		  });
+}[ElementQueryKind];
+
 /** An explicit exclusive-end query, independent of start-address reference syntax. */
 export type EndAddressIdentifier =
 	| (IdentifierBase<'end-address', 'local'> & {
@@ -105,43 +84,16 @@ type IntermodularModuleNthReferenceIdentifier = IdentifierBase<'intermodular-mod
 	readonly targetModuleId: string;
 	readonly targetMemoryIndex: number;
 };
-type IntermodularElementCountIdentifier = IdentifierBase<'intermodular-element-count', 'intermodule'> & {
-	readonly targetModuleId: string;
-	readonly targetMemoryId: string;
-};
-type IntermodularElementWordSizeIdentifier = IdentifierBase<'intermodular-element-word-size', 'intermodule'> & {
-	readonly targetModuleId: string;
-	readonly targetMemoryId: string;
-};
-type IntermodularElementMaxIdentifier = IdentifierBase<'intermodular-element-max', 'intermodule'> & {
-	readonly targetModuleId: string;
-	readonly targetMemoryId: string;
-};
-type IntermodularElementMinIdentifier = IdentifierBase<'intermodular-element-min', 'intermodule'> & {
-	readonly targetModuleId: string;
-	readonly targetMemoryId: string;
-};
 
 export type ArgumentIdentifier =
 	| PlainIdentifier
 	| ConstantIdentifier
 	| MemoryPointerIdentifier
 	| MemoryReferenceIdentifier
-	| ElementCountIdentifier
-	| ElementWordSizeIdentifier
-	| ElementMaxIdentifier
-	| ElementMinIdentifier
-	| PointeeElementCountIdentifier
-	| PointeeElementWordSizeIdentifier
-	| PointeeElementMaxIdentifier
-	| PointeeElementMinIdentifier
+	| MetadataQueryIdentifier
 	| EndAddressIdentifier
 	| IntermodularReferenceIdentifier
-	| IntermodularModuleNthReferenceIdentifier
-	| IntermodularElementCountIdentifier
-	| IntermodularElementWordSizeIdentifier
-	| IntermodularElementMaxIdentifier
-	| IntermodularElementMinIdentifier;
+	| IntermodularModuleNthReferenceIdentifier;
 
 export type ArgumentStringLiteral = {
 	readonly type: typeof ArgumentType.STRING_LITERAL;

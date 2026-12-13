@@ -227,7 +227,7 @@ function resolveMemoryReferenceArgument(
 function resolveMemoryReferenceLineFacts(
 	line: CompilerASTLine,
 	context: MemoryReferenceResolutionContext,
-	initializerDefaults: ReadonlyMap<number, Const> | undefined
+	initializerDefaults?: ReadonlyMap<number, Const>
 ): MemoryReferenceResolutionLineFacts | undefined {
 	if (isReferenceSlotLine(line)) return undefined;
 	const firstArgument = line.arguments[0];
@@ -287,23 +287,15 @@ function applyMemoryReferenceFacts<TLine extends CompilerASTLine>(
 function resolveMemoryReferencesInAst(
 	ast: ModuleAST | FunctionAST,
 	context: MemoryReferenceResolutionContext,
-	constantReferences: ConstantResolutionBlockFacts | undefined,
-	initializerDefaults?: ReadonlyMap<number, Const>
+	constantReferences: ConstantResolutionBlockFacts | undefined
 ): MemoryReferenceResolutionBlockFacts {
 	const operandContext = { ...context, localModuleOnly: true };
 	const lineFacts = ast.lines.map((line, lineIndex) => {
+		if (isMemoryDeclarationLine(line)) return undefined;
 		const constantResolvedLine = applyConstantFacts(line, constantReferences?.lineFacts[lineIndex]);
-		const memoryReferenceFacts = resolveMemoryReferenceLineFacts(
-			constantResolvedLine,
-			isMemoryDeclarationLine(line) ? context : operandContext,
-			initializerDefaults
-		);
-		const resolvedLine = applyMemoryReferenceFacts(constantResolvedLine, memoryReferenceFacts);
+		const memoryReferenceFacts = resolveMemoryReferenceLineFacts(constantResolvedLine, operandContext);
 		if (ast.type === 'function') {
-			collectFunctionLocal(resolvedLine, context.locals);
-		}
-		if (ast.type === 'module') {
-			updatePointerMemoryMetadata(resolvedLine, context);
+			collectFunctionLocal(applyMemoryReferenceFacts(constantResolvedLine, memoryReferenceFacts), context.locals);
 		}
 		return memoryReferenceFacts;
 	});
@@ -385,12 +377,7 @@ export function resolveMemoryReferences<
 				);
 				return {
 					referenceSlots,
-					...resolveMemoryReferencesInAst(
-						ast,
-						context,
-						input.constantReferences.modules[index],
-						initializerDefaults.get(ast.id)
-					),
+					...resolveMemoryReferencesInAst(ast, context, input.constantReferences.modules[index]),
 				};
 			}),
 			functions: input.registeredFunctions.map((declaration, index) => {

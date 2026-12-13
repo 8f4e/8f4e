@@ -48,7 +48,7 @@ If the address is out of bounds, it pushes `0` instead of trapping.
 
 ```
 int8[] buffer 1 -1
-push &buffer[0]
+push &buffer
 load8s
 ```
 
@@ -61,7 +61,7 @@ If the address is out of bounds, it pushes `0` instead of trapping.
 
 ```
 int8[] buffer 1 127
-push &buffer[0]
+push &buffer
 load8u
 ```
 
@@ -74,7 +74,7 @@ If the address is out of bounds, it pushes `0` instead of trapping.
 
 ```
 int16[] buffer 1 -1
-push &buffer[0]
+push &buffer
 load16s
 ```
 
@@ -87,7 +87,7 @@ If the address is out of bounds, it pushes `0` instead of trapping.
 
 ```
 int16[] buffer 1 32000
-push &buffer[0]
+push &buffer
 load16u
 ```
 

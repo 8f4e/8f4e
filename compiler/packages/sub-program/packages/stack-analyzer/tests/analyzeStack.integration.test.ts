@@ -210,9 +210,6 @@ describe('analyzeStack integration', () => {
 				},
 			],
 		} as const;
-		const pointerMetadataByModuleId = {
-			main: {},
-		} as const;
 		const functions = {
 			byId: {
 				increment__int: {
@@ -257,6 +254,7 @@ describe('analyzeStack integration', () => {
 				increment__int: {
 					ast: ast.functions[0],
 					metadata: { ...functions.byId.increment__int, exportName: 'inc' },
+					referenceSlots: {},
 					bindings: [valueBinding, tempBinding],
 					body: ast.functions[0].lines.slice(4, -1).map((line, index) => ({
 						sourceLineIndex: index + 4,
@@ -278,7 +276,6 @@ describe('analyzeStack integration', () => {
 			analyzeStack({
 				semanticReferences,
 				memoryPlan,
-				pointerMetadataByModuleId,
 				functions,
 				includeStackAnalysis: true,
 			} satisfies StackAnalyzerIntegrationInput)
