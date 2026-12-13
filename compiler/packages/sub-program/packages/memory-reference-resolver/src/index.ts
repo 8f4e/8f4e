@@ -43,7 +43,6 @@ import type {
 import { resolveProjectMemoryInitializers } from './resolveProjectMemoryInitializers';
 import { resolveReferenceSlots } from './resolveReferenceSlots';
 import { tryResolveValueArgument } from './tryResolveValueArgument';
-import { validateScalarMemoryDefaultReference } from './validateScalarMemoryDefaultReference';
 
 export type {
 	MemoryReferenceResolutionBlockFacts,
@@ -324,9 +323,7 @@ function resolveDeclarationSourceReferences(
 	const context = createModuleResolutionContext(memoryPlan, pointerMetadata, memoryAliases, module, referenceSlots);
 	const lineFacts = module.declarations.map(({ source: line }) => {
 		const memoryReferenceFacts = resolveMemoryReferenceLineFacts(line, context, initializerDefaults);
-		const resolvedLine = applyMemoryReferenceFacts(line, memoryReferenceFacts);
-		validateScalarMemoryDefaultReference(resolvedLine, context);
-		updatePointerMemoryMetadata(resolvedLine, context);
+		updatePointerMemoryMetadata(applyMemoryReferenceFacts(line, memoryReferenceFacts), context);
 		return memoryReferenceFacts;
 	});
 

@@ -6,6 +6,9 @@ The package reads the completed `@8f4e/memory-planner` layout and the `@8f4e/mem
 The plan supplies declarations in layout order, each with its type and source line. The report supplies resolved
 default and initializer arguments.
 
+A scalar initializer that remains unresolved produces `Unresolved memory default value.` on the declaration.
+Unresolved array entries produce `Unresolved array initializer value.` on the declaration.
+
 ```ts
 const memoryDefaultsByModuleId = resolveMemoryDefaults({
 	memoryPlan,

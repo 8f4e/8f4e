@@ -126,10 +126,12 @@ This package must not:
 
 ## Error Ownership
 
-The pass leaves ordinary unresolved AST references unchanged. Callers that require full resolution validate the
-composed line and report semantic errors. This pass reports missing targets for scalar address defaults and qualified
-metadata defaults. It also resolves group initializers and reports invalid scopes, invalid exposed scalar destinations,
-missing parent-scope sources, and duplicates.
+When a target is missing from an ordinary declaration initializer or executable operand, the pass leaves the reference
+unresolved. The memory-default resolver reports unresolved declaration initializers, and semantic reference resolution
+reports unresolved executable operands.
+
+This pass resolves group initializers and reports invalid scopes, invalid exposed scalar destinations, missing
+parent-scope sources, and duplicates.
 
 It should not revalidate facts guaranteed by earlier stages, such as token shape, argument count, or whether a declaration id is unique. Those checks belong to the parser, semantic compiler, or memory planner input builder as appropriate.
 
