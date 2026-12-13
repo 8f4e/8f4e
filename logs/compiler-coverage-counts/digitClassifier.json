@@ -12085,5 +12085,94 @@
 				"maxRangesPerFunction": 6
 			}
 		}
+	},
+	{
+		"schemaVersion": 3,
+		"measurementMode": "jitless",
+		"nodeVersion": "v24.16.0",
+		"v8Version": "13.6.233.17-node.49",
+		"commit": "7e93aa96c8d3d663f30278d3439bbe67d2edaab7",
+		"version": "18.0.0",
+		"benchmark": "digitClassifier.8f4e",
+		"coverage": {
+			"compilerPipeline": {
+				"coveredFunctions": 327,
+				"functionEntries": 398074,
+				"rangeExecutions": 982706,
+				"maxRangesPerFunction": 32
+			},
+			"compiler": {
+				"coveredFunctions": 5,
+				"functionEntries": 5,
+				"rangeExecutions": 5,
+				"maxRangesPerFunction": 2
+			},
+			"tokenizer": {
+				"coveredFunctions": 62,
+				"functionEntries": 110174,
+				"rangeExecutions": 478741,
+				"maxRangesPerFunction": 25
+			},
+			"constantResolver": {
+				"coveredFunctions": 26,
+				"functionEntries": 32217,
+				"rangeExecutions": 55543,
+				"maxRangesPerFunction": 12
+			},
+			"memoryPlanner": {
+				"coveredFunctions": 19,
+				"functionEntries": 5915,
+				"rangeExecutions": 15857,
+				"maxRangesPerFunction": 8
+			},
+			"memoryReferenceResolver": {
+				"coveredFunctions": 33,
+				"functionEntries": 35282,
+				"rangeExecutions": 83400,
+				"maxRangesPerFunction": 15
+			},
+			"memoryDefaultResolver": {
+				"coveredFunctions": 8,
+				"functionEntries": 921,
+				"rangeExecutions": 1600,
+				"maxRangesPerFunction": 11
+			},
+			"semanticReferenceResolver": {
+				"coveredFunctions": 26,
+				"functionEntries": 36849,
+				"rangeExecutions": 77680,
+				"maxRangesPerFunction": 12
+			},
+			"semanticUtils": {
+				"coveredFunctions": 10,
+				"functionEntries": 17156,
+				"rangeExecutions": 17402,
+				"maxRangesPerFunction": 3
+			},
+			"stackAnalyzer": {
+				"coveredFunctions": 60,
+				"functionEntries": 36334,
+				"rangeExecutions": 73403,
+				"maxRangesPerFunction": 32
+			},
+			"wasmCodegen": {
+				"coveredFunctions": 17,
+				"functionEntries": 169,
+				"rangeExecutions": 8171,
+				"maxRangesPerFunction": 20
+			},
+			"compilerWasmUtils": {
+				"coveredFunctions": 28,
+				"functionEntries": 4470,
+				"rangeExecutions": 9380,
+				"maxRangesPerFunction": 8
+			},
+			"languageSpec": {
+				"coveredFunctions": 33,
+				"functionEntries": 118582,
+				"rangeExecutions": 161524,
+				"maxRangesPerFunction": 6
+			}
+		}
 	}
 ]
