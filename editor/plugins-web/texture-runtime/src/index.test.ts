@@ -570,15 +570,17 @@ int second 0x88776655
 ; @texture simulation:current 16 1 1
 moduleEnd
 module simulation
-int* current &screen:first
+int& first &screen:first
+int& second &screen:second
+int* current first
 push current
-push &screen:first
+push first
 equal
 if
-push &screen:second
+push second
 store &current
 else
-push &screen:first
+push first
 store &current
 ifEnd
 moduleEnd

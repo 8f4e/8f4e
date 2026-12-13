@@ -44,18 +44,18 @@ float& connected &source:samples
 int8& narrow &source:bytes
 float* bound end(*connected)
 float* last end(*connected)-4
+int8* indexedLimit end(source:0)
+int moduleLength end(source:)-&source:
 
 push bound
-assertEqual end(source:samples)
+assertEqual connected+16
 push end(*narrow)
-assertEqual end(source:bytes)
+assertEqual narrow+3
 push *last
 assertEqual 0.5
-push end(source:0)
-assertEqual end(source:bytes)
-push end(source:)
-push &source:
-sub
+push indexedLimit
+assertEqual narrow+3
+push moduleLength
 assertEqual 48
 moduleEnd
 entryEnd

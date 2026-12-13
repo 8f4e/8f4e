@@ -339,7 +339,8 @@ address arithmetic, end addresses, module addresses, and references to other fix
 Slots cannot determine allocation sizes or ordinary `const` values, which resolve before memory layout.
 
 The editor draws an input connector at each fixed declaration and resolves its wire from the compiled target.
-Direct intermodular operands, including `push &oscillator:output` and `push count(sampleData:buffer)`, remain supported.
+Inside a module, use the local slot in executable instructions. For example, `push signal` supplies the bound
+address, and `push count(*samples)` queries the bound array.
 
 #### Fixed references to pointer slots
 
@@ -349,6 +350,7 @@ forms above require non-pointer targets.
 
 ```8f4e
 int16*& selected &sampleSelector:current
+int16& nextBuffer &sampleSelector:nextBuffer
 
 push selected    ; address of current, typed int16**
 drop
@@ -357,7 +359,7 @@ drop
 push **selected  ; signed sample at the current address, typed int
 drop
 
-push &sampleSelector:nextBuffer
+push nextBuffer
 store selected   ; writes a four-byte pointer to current
 ```
 

@@ -15,7 +15,7 @@ assertEqual 41
 push count(*signal)
 assertEqual 1
 push end(*signal)
-assertEqual end(audio:exposed)
+assertEqual signal+4
 moduleEnd
 
 group audio

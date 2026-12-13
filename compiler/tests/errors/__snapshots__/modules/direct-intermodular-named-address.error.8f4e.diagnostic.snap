@@ -1,0 +1,14 @@
+{
+  "code": 93,
+  "domain": "semantic",
+  "instruction": "push",
+  "kind": "source",
+  "location": {
+    "kind": "block",
+    "lineNumber": 1,
+    "projectBlockId": 8,
+    "projectGroupPath": "",
+  },
+  "message": "Cross-module memory reference "&source:values" must be bound in a memory declaration. Use the local name in the module body. (93)",
+  "symbol": "consumer",
+}

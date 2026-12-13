@@ -27,7 +27,7 @@ module mReader
 float64& start &aSource:value
 push start
 drop
-push end(aSource:value)
+push end(*start)
 drop
 moduleEnd
 module zTail

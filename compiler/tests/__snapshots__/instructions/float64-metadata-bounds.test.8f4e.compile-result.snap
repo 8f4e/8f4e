@@ -468,6 +468,25 @@
               "referenceKind": "plain",
               "scope": "local",
               "type": "identifier",
+              "value": "arrayRef",
+            },
+            {
+              "referenceKind": "intermodular-reference",
+              "scope": "intermodule",
+              "targetMemoryId": "doubles",
+              "targetModuleId": "boundsSource",
+              "type": "identifier",
+              "value": "&boundsSource:doubles",
+            },
+          ],
+          "instruction": "float64&",
+        },
+        {
+          "arguments": [
+            {
+              "referenceKind": "plain",
+              "scope": "local",
+              "type": "identifier",
               "value": "single",
             },
             {
@@ -589,12 +608,12 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-element-min",
-              "scope": "intermodule",
-              "targetMemoryId": "value",
-              "targetModuleId": "boundsSource",
+              "isPointee": true,
+              "referenceKind": "pointee-element-min",
+              "scope": "local",
+              "targetMemoryId": "boundRef",
               "type": "identifier",
-              "value": "min(boundsSource:value)",
+              "value": "min(*boundRef)",
             },
           ],
           "instruction": "push",
@@ -613,12 +632,12 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-element-max",
-              "scope": "intermodule",
-              "targetMemoryId": "value",
-              "targetModuleId": "boundsSource",
+              "isPointee": true,
+              "referenceKind": "pointee-element-max",
+              "scope": "local",
+              "targetMemoryId": "boundRef",
               "type": "identifier",
-              "value": "max(boundsSource:value)",
+              "value": "max(*boundRef)",
             },
           ],
           "instruction": "push",
@@ -637,12 +656,12 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-element-min",
-              "scope": "intermodule",
-              "targetMemoryId": "doubles",
-              "targetModuleId": "boundsSource",
+              "isPointee": true,
+              "referenceKind": "pointee-element-min",
+              "scope": "local",
+              "targetMemoryId": "arrayRef",
               "type": "identifier",
-              "value": "min(boundsSource:doubles)",
+              "value": "min(*arrayRef)",
             },
           ],
           "instruction": "push",
@@ -661,12 +680,12 @@
         {
           "arguments": [
             {
-              "referenceKind": "intermodular-element-max",
-              "scope": "intermodule",
-              "targetMemoryId": "doubles",
-              "targetModuleId": "boundsSource",
+              "isPointee": true,
+              "referenceKind": "pointee-element-max",
+              "scope": "local",
+              "targetMemoryId": "arrayRef",
               "type": "identifier",
-              "value": "max(boundsSource:doubles)",
+              "value": "max(*arrayRef)",
             },
           ],
           "instruction": "push",
@@ -715,54 +734,6 @@
               "targetMemoryId": "pointer",
               "type": "identifier",
               "value": "max(*pointer)",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "isFloat64": true,
-              "isInteger": false,
-              "type": "literal",
-              "value": 1.7976931348623157e+308,
-            },
-          ],
-          "instruction": "assertEqual",
-        },
-        {
-          "arguments": [
-            {
-              "isPointee": true,
-              "referenceKind": "pointee-element-min",
-              "scope": "local",
-              "targetMemoryId": "boundRef",
-              "type": "identifier",
-              "value": "min(*boundRef)",
-            },
-          ],
-          "instruction": "push",
-        },
-        {
-          "arguments": [
-            {
-              "isFloat64": true,
-              "isInteger": false,
-              "type": "literal",
-              "value": -1.7976931348623157e+308,
-            },
-          ],
-          "instruction": "assertEqual",
-        },
-        {
-          "arguments": [
-            {
-              "isPointee": true,
-              "referenceKind": "pointee-element-max",
-              "scope": "local",
-              "targetMemoryId": "boundRef",
-              "type": "identifier",
-              "value": "max(*boundRef)",
             },
           ],
           "instruction": "push",

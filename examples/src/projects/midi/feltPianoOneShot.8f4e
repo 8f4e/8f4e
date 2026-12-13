@@ -287,9 +287,10 @@ module consumeTrigger
 ; @pos 182 0
 ; Clear the event after all voice
 ; modules have consumed it.
+int& trigger &inputs:trigger
+
 push 0
-push &inputs:trigger
-store
+store trigger
 moduleEnd
 entryEnd
 templateEnd

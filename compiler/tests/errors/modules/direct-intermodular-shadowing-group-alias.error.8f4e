@@ -1,0 +1,18 @@
+8f4e/v1
+
+entry main
+module consumer
+int value 11
+push &consumer:value
+drop
+moduleEnd
+
+group consumer
+expose value &source:value
+entry main
+module source
+int value 22
+moduleEnd
+entryEnd
+groupEnd
+entryEnd

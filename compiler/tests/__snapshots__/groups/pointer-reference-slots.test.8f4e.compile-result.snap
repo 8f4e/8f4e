@@ -226,13 +226,19 @@
         {
           "arguments": [
             {
-              "referenceKind": "end-address",
-              "scope": "intermodule",
-              "targetKind": "memory",
-              "targetMemoryId": "selected",
-              "targetModuleId": "audio",
-              "type": "identifier",
-              "value": "end(audio:selected)",
+              "left": {
+                "referenceKind": "plain",
+                "scope": "local",
+                "type": "identifier",
+                "value": "exposed",
+              },
+              "operator": "+",
+              "right": {
+                "isInteger": true,
+                "type": "literal",
+                "value": 4,
+              },
+              "type": "compile_time_expression",
             },
           ],
           "instruction": "assertEqual",

@@ -201,16 +201,21 @@ assertEqual 1072955392
 moduleEnd
 ; Read the final four-byte unit through explicit end offsets.
 module zzFloat64Third
-push end(zzFloat64First:padded)-4
+float64& firstPadded &zzFloat64First:padded
+float64& firstAligned &zzFloat64First:aligned
+float64& secondPadded &zzFloat64Second:padded
+float64& secondAligned &zzFloat64Second:aligned
+
+push end(*firstPadded)-4
 load
 assertEqual 1072955392
-push end(zzFloat64First:aligned)-4
+push end(*firstAligned)-4
 load
 assertEqual 1072955392
-push end(zzFloat64Second:padded)-4
+push end(*secondPadded)-4
 load
 assertEqual 1072955392
-push end(zzFloat64Second:aligned)-4
+push end(*secondAligned)-4
 load
 assertEqual 1072955392
 moduleEnd

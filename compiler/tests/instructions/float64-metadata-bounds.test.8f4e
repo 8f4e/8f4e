@@ -19,6 +19,7 @@ float64[] doubles 2 1.0f64
 float64* pointer &value
 float64** pointerPointer &pointer
 float64& boundRef &boundsSource:value
+float64& arrayRef &boundsSource:doubles
 float single 1.0
 int integer 1
 
@@ -32,24 +33,19 @@ assertEqual -1.7976931348623157e308f64
 push max(doubles)
 assertEqual 1.7976931348623157e308f64
 
-push min(boundsSource:value)
+push min(*boundRef)
 assertEqual -1.7976931348623157e308f64
-push max(boundsSource:value)
+push max(*boundRef)
 assertEqual 1.7976931348623157e308f64
 
-push min(boundsSource:doubles)
+push min(*arrayRef)
 assertEqual -1.7976931348623157e308f64
-push max(boundsSource:doubles)
+push max(*arrayRef)
 assertEqual 1.7976931348623157e308f64
 
 push min(*pointer)
 assertEqual -1.7976931348623157e308f64
 push max(*pointer)
-assertEqual 1.7976931348623157e308f64
-
-push min(*boundRef)
-assertEqual -1.7976931348623157e308f64
-push max(*boundRef)
 assertEqual 1.7976931348623157e308f64
 
 push min(value)/2

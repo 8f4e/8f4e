@@ -31,6 +31,7 @@ module writes
 int ticks
 int phase
 int16u& wire &peer:target
+int16u& neighbor &peer:neighbor
 float64 precise
 int8u[] first 1 11
 int8u[] second 1 22
@@ -51,7 +52,7 @@ push 0x12345
 store wire
 push *wire
 assertEqual 0x2345
-push &peer:neighbor
+push neighbor
 load16u
 assertEqual 456
 

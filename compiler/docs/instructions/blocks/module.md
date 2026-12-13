@@ -19,6 +19,10 @@ Modules are the primary unit of code organization in 8f4e. Each module:
 - Can contain memory declarations, constants, and executable code
 - Has its own namespace that can be imported by other modules using `use`
 
+Bind another module's memory in a declaration and use the local name in executable instructions. For example,
+`int& input &source:out` binds `input` to the address of `source:out`, and `push *input` reads its current value.
+See [fixed reference slots](../declarations-and-locals.md#fixed-reference-slots) for typed bindings and target queries.
+
 ### Example Module
 
 ```8f4e
