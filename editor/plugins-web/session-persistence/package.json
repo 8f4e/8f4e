@@ -1,6 +1,6 @@
 {
   "name": "@8f4e/editor-plugin-session-persistence",
-  "version": "0.3.33",
+  "version": "0.3.34",
   "private": true,
   "description": "Session restoration and autosaving for the 8f4e editor",
   "type": "module",
