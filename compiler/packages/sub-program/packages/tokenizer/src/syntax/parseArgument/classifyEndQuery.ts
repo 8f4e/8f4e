@@ -4,7 +4,7 @@ import { SyntaxErrorCode, SyntaxIssue } from '../syntaxError';
 function invalid(value: string): never {
 	throw new SyntaxIssue(
 		SyntaxErrorCode.INVALID_IDENTIFIER,
-		`Invalid end() query: ${value}. Expected end(memory), end(module:memory), end(module:), or end(*fixedReference).`
+		`Invalid end() query: ${value}. Expected end(memory), end(module:memory), end(module:index), or end(*fixedReference).`
 	);
 }
 
@@ -23,9 +23,8 @@ export function classifyEndQuery(value: string): EndAddressIdentifier | null {
 	if (target.includes('*')) invalid(value);
 	const parts = target.split(':');
 	if (parts.length === 1) return { ...base, scope: 'local', targetKind: 'memory', targetMemoryId: target };
-	if (parts.length !== 2 || !parts[0]) invalid(value);
+	if (parts.length !== 2 || !parts[0] || !parts[1]) invalid(value);
 	const [targetModuleId, selector] = parts;
-	if (!selector) return { ...base, scope: 'intermodule', targetKind: 'module', targetModuleId };
 	if (/^\d+$/.test(selector))
 		return {
 			...base,

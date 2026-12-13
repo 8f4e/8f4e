@@ -32,12 +32,9 @@ sub
 assertEqual 16
 push end(empty)
 assertEqual &empty
-push end(this)
 push &this
-sub
-push 0
-greaterThan
-assert
+load8u
+assertEqual 11
 moduleEnd
 module consumer
 float& connected &source:samples
@@ -45,7 +42,7 @@ int8& narrow &source:bytes
 float* bound end(*connected)
 float* last end(*connected)-4
 int8* indexedLimit end(source:0)
-int moduleLength end(source:)-&source:
+int declarationSpan end(source:tail)-&source:bytes
 
 push bound
 assertEqual connected+16
@@ -55,7 +52,7 @@ push *last
 assertEqual 0.5
 push indexedLimit
 assertEqual narrow+3
-push moduleLength
+push declarationSpan
 assertEqual 48
 moduleEnd
 entryEnd

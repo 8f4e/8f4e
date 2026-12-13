@@ -459,7 +459,7 @@ module midiNote2Freq
 ; @pos 251 43
 
 int& in &janko:out
-float* notes &midiLUT:
+float* notes &midiLUT:0
 float out
 
 ; @watch out

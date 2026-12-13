@@ -1,5 +1,10 @@
 import type { CompilerDiagnosticLine, CompileTimeOperand, Const, PlannedMemoryDeclaration } from '@8f4e/language-spec';
-import { ArgumentType, memoryStartAddressValue, moduleAddressValue, type PointerMetadata } from '@8f4e/language-spec';
+import {
+	ArgumentType,
+	memoryStartAddressValue,
+	moduleStartAddressValue,
+	type PointerMetadata,
+} from '@8f4e/language-spec';
 
 import type { MemoryReferenceResolutionContext } from './context';
 import {
@@ -9,7 +14,7 @@ import {
 	type ResolvedMetadataTarget,
 } from './metadataQuery';
 import { resolveEndAddress } from './resolveEndAddress';
-import { resolveMemoryTarget, resolveModuleTarget } from './resolveMemoryTarget';
+import { resolveMemoryTarget } from './resolveMemoryTarget';
 
 function getPointerFacts(
 	context: MemoryReferenceResolutionContext,
@@ -82,15 +87,8 @@ export function resolveMemoryExpressionOperand(
 		return target ? evaluateMetadataQuery(metadataQuery.query, target) : undefined;
 	}
 
-	if (
-		operand.referenceKind === 'intermodular-module-reference' ||
-		(operand.referenceKind === 'memory-reference' && operand.targetMemoryId === 'this')
-	) {
-		const targetModule = resolveModuleTarget(
-			context,
-			operand.scope === 'intermodule' ? operand.targetModuleId : undefined
-		);
-		return targetModule ? moduleAddressValue(targetModule, 'module-start', targetModule.id) : undefined;
+	if (operand.referenceKind === 'memory-reference' && operand.targetMemoryId === 'this') {
+		return context.currentModule ? moduleStartAddressValue(context.currentModule) : undefined;
 	}
 
 	if (

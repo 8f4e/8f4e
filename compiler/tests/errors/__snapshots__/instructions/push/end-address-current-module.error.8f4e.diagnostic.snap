@@ -1,0 +1,14 @@
+{
+  "code": 5,
+  "domain": "semantic",
+  "instruction": "push",
+  "kind": "source",
+  "location": {
+    "kind": "block",
+    "lineNumber": 2,
+    "projectBlockId": 4,
+    "projectGroupPath": "",
+  },
+  "message": "Undeclared identifier: end(this). (5)",
+  "symbol": "source",
+}

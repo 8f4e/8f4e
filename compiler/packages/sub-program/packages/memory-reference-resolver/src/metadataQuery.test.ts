@@ -21,7 +21,7 @@ describe('getMetadataQuery', () => {
 		}
 	});
 
-	it.each(['123', 'plain', '&samples', '*samples', '&source:samples', '&source:'])(
+	it.each(['123', 'plain', '&samples', '*samples', '&source:samples', '&source:0'])(
 		'leaves nonmetadata operand %s to the other resolvers',
 		value => expect(getMetadataQuery(syntaxValue(parseCompileTimeOperand(value)))).toBeUndefined()
 	);

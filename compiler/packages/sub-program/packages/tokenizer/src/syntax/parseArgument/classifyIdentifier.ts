@@ -92,7 +92,7 @@ export function classifyIdentifier(value: string): ArgumentIdentifier {
 		};
 	}
 
-	// Intermodular module-base and memory references must be checked before local memory references.
+	// Qualified memory references must be checked before local memory references.
 	if (hasIntermoduleSeparator) {
 		const intermodularReference = classifyIntermodularReference(value);
 		if (intermodularReference) {
@@ -109,7 +109,7 @@ export function classifyIdentifier(value: string): ArgumentIdentifier {
 	}
 
 	// Leading & denotes a start address; end() is classified separately as a query.
-	// Checked after all intermodular forms since &mod: and &mod:mem also start with &.
+	// Checked after qualified forms since &mod:mem and &mod:0 also start with &.
 	if (hasMemoryReferenceSigil) {
 		const targetMemoryId = value.substring(1);
 		return {

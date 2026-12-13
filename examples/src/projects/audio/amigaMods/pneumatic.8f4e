@@ -1315,7 +1315,7 @@ module sampleOffset1
 ; @pos 200 -73
 ; @group ch1
 use mod
-int* row &rowBuffer1:
+int* row &rowBuffer1:0
 int out ;@w
 int memory ;@w
 push 0
@@ -1346,7 +1346,7 @@ module sampleOffset2
 ; @pos 200 -25
 ; @group ch2
 use mod
-int* row &rowBuffer2:
+int* row &rowBuffer2:0
 int out ;@w
 int memory ;@w
 
@@ -1378,7 +1378,7 @@ module sampleOffset3
 ; @pos 200 23
 ; @group ch3
 use mod
-int* row &rowBuffer3:
+int* row &rowBuffer3:0
 int out ;@w
 int memory ;@w
 
@@ -1410,7 +1410,7 @@ module sampleOffset4
 ; @pos 200 71
 ; @group ch4
 use mod
-int* row &rowBuffer4:
+int* row &rowBuffer4:0
 int out ;@w
 int memory ;@w
 
@@ -1442,7 +1442,7 @@ module tempo1
 ; @pos 234 -73
 ; @group ch1
 use mod
-int* row &rowBuffer1:
+int* row &rowBuffer1:0
 int& tempo &modTickClock:tempo
 int& ticks &modRowClock:ticks
 int& rowCounter &rowCount2:out
@@ -1475,7 +1475,7 @@ module tempo2
 ; @pos 234 -25
 ; @group ch2
 use mod
-int* row &rowBuffer2:
+int* row &rowBuffer2:0
 int& tempo &modTickClock:tempo
 int& ticks &modRowClock:ticks
 int& rowCounter &rowCount2:out
@@ -1505,7 +1505,7 @@ module tempo3
 ; @pos 234 23
 ; @group ch3
 use mod
-int* row &rowBuffer3:
+int* row &rowBuffer3:0
 int& tempo &modTickClock:tempo
 int& ticks &modRowClock:ticks
 int& rowCounter &rowCount2:out
@@ -1535,7 +1535,7 @@ module tempo4
 ; @pos 234 71
 ; @group ch4
 use mod
-int* row &rowBuffer4:
+int* row &rowBuffer4:0
 int& tempo &modTickClock:tempo
 int& ticks &modRowClock:ticks
 int& rowCounter &rowCount2:out
@@ -1564,7 +1564,7 @@ moduleEnd
 module sampleNumber1
 ; @pos 274 -73
 ; @group ch1
-int* row &rowBuffer1:
+int* row &rowBuffer1:0
 int out
 int param
 
@@ -1584,7 +1584,7 @@ moduleEnd
 module sampleNumber2
 ; @pos 274 -25
 ; @group ch2
-int* row &rowBuffer2:
+int* row &rowBuffer2:0
 int out
 int param
 
@@ -1604,7 +1604,7 @@ moduleEnd
 module sampleNumber3
 ; @pos 274 23
 ; @group ch3
-int* row &rowBuffer3:
+int* row &rowBuffer3:0
 int out
 int param
 
@@ -1624,7 +1624,7 @@ moduleEnd
 module sampleNumber4
 ; @pos 274 71
 ; @group ch4
-int* row &rowBuffer4:
+int* row &rowBuffer4:0
 int out
 int param
 
@@ -1644,7 +1644,7 @@ moduleEnd
 module period1
 ; @pos 308 -73
 ; @group ch1
-int* row &rowBuffer1:
+int* row &rowBuffer1:0
 int& sampleNumber &sampleNumber1:out
 int out
 
@@ -1669,7 +1669,7 @@ moduleEnd
 module period2
 ; @pos 308 -25
 ; @group ch2
-int* row &rowBuffer2:
+int* row &rowBuffer2:0
 int& sampleNumber &sampleNumber2:out
 int out
 
@@ -1694,7 +1694,7 @@ moduleEnd
 module period3
 ; @pos 308 23
 ; @group ch3
-int* row &rowBuffer3:
+int* row &rowBuffer3:0
 int& sampleNumber &sampleNumber3:out
 int out
 
@@ -1719,7 +1719,7 @@ moduleEnd
 module period4
 ; @pos 308 71
 ; @group ch4
-int* row &rowBuffer4:
+int* row &rowBuffer4:0
 int& sampleNumber &sampleNumber4:out
 int out
 
@@ -1744,7 +1744,7 @@ moduleEnd
 module trigger1
 ; @pos 353 -73
 ; @group ch1
-int* row &rowBuffer1:
+int* row &rowBuffer1:0
 int& rowCounter &rowCount2:out
 int& period &period1:out
 int out
@@ -1767,7 +1767,7 @@ moduleEnd
 module trigger2
 ; @pos 353 -25
 ; @group ch2
-int* row &rowBuffer2:
+int* row &rowBuffer2:0
 int& rowCounter &rowCount2:out
 int& period &period2:out
 int out
@@ -1790,7 +1790,7 @@ moduleEnd
 module trigger3
 ; @pos 353 23
 ; @group ch3
-int* row &rowBuffer3:
+int* row &rowBuffer3:0
 int& rowCounter &rowCount2:out
 int& period &period3:out
 int out
@@ -1813,7 +1813,7 @@ moduleEnd
 module trigger4
 ; @pos 353 71
 ; @group ch4
-int* row &rowBuffer4:
+int* row &rowBuffer4:0
 int& rowCounter &rowCount2:out
 int& period &period4:out
 int out
@@ -1835,7 +1835,7 @@ module volume1
 ; @pos 393 -73
 ; @group ch1
 use mod
-int* row &rowBuffer1:
+int* row &rowBuffer1:0
 int& tick &modTickClock:out
 int previousTick
 int& rowTrigger &modRowClock:out
@@ -1876,7 +1876,7 @@ module volume2
 ; @pos 393 -25
 ; @group ch2
 use mod
-int* row &rowBuffer2:
+int* row &rowBuffer2:0
 int& tick &modTickClock:out
 int previousTick
 int& rowTrigger &modRowClock:out
@@ -1917,7 +1917,7 @@ module volume3
 ; @pos 393 23
 ; @group ch3
 use mod
-int* row &rowBuffer3:
+int* row &rowBuffer3:0
 int& tick &modTickClock:out
 int previousTick
 int& rowTrigger &modRowClock:out
@@ -1958,7 +1958,7 @@ module volume4
 ; @pos 393 71
 ; @group ch4
 use mod
-int* row &rowBuffer4:
+int* row &rowBuffer4:0
 int& tick &modTickClock:out
 int previousTick
 int& rowTrigger &modRowClock:out

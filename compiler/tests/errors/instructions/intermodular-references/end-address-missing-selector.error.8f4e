@@ -1,0 +1,11 @@
+8f4e/v1
+
+entry main
+module source
+int value
+moduleEnd
+
+module consumer
+int* limit end(source:)
+moduleEnd
+entryEnd

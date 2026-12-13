@@ -33,9 +33,11 @@ function prepareTargetEnd(
 		: undefined;
 }
 
-function getQueryModuleId(query: EndAddressIdentifier, scope: MemoryScope): string | undefined {
-	if (query.scope === 'local' || query.targetModuleId === 'this')
-		return scope.kind === 'module' ? scope.moduleId : undefined;
+function getQueryModuleId(
+	query: Extract<EndAddressIdentifier, { scope: 'intermodule' }>,
+	scope: MemoryScope
+): string | undefined {
+	if (query.targetModuleId === 'this') return scope.kind === 'module' ? scope.moduleId : undefined;
 	const groupPath = scope.kind === 'module' ? getProjectGroupPathFromModuleId(scope.moduleId) : scope.groupPath;
 	return query.targetModuleId.includes('/')
 		? query.targetModuleId
@@ -47,14 +49,6 @@ function prepareEndQuery(
 	scope: MemoryScope,
 	query: EndAddressIdentifier
 ): WatchDisplay | undefined {
-	if (
-		query.targetKind === 'module' ||
-		(query.scope === 'local' && query.targetKind === 'memory' && query.targetMemoryId === 'this')
-	) {
-		const moduleId = getQueryModuleId(query, scope);
-		const module = moduleId === undefined ? undefined : state.compiler.result.memoryPlan.modules[moduleId];
-		return module && fixedEnd(module.endByteAddress);
-	}
 	if (query.targetKind === 'indexed-memory') {
 		const moduleId = getQueryModuleId(query, scope);
 		const memory =

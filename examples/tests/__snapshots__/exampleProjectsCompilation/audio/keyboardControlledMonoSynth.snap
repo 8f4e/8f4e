@@ -2702,10 +2702,11 @@
               },
               {
                 "type": "identifier",
-                "value": "&midiLUT:",
-                "referenceKind": "intermodular-module-reference",
+                "value": "&midiLUT:0",
+                "referenceKind": "intermodular-module-nth-reference",
                 "scope": "intermodule",
-                "targetModuleId": "midiLUT"
+                "targetModuleId": "midiLUT",
+                "targetMemoryIndex": 0
               }
             ]
           },
@@ -9870,10 +9871,11 @@
                 },
                 {
                   "type": "identifier",
-                  "value": "&midiLUT:",
-                  "referenceKind": "intermodular-module-reference",
+                  "value": "&midiLUT:0",
+                  "referenceKind": "intermodular-module-nth-reference",
                   "scope": "intermodule",
-                  "targetModuleId": "midiLUT"
+                  "targetModuleId": "midiLUT",
+                  "targetMemoryIndex": 0
                 }
               ]
             }
@@ -9948,10 +9950,11 @@
                 },
                 {
                   "type": "identifier",
-                  "value": "&midiLUT:",
-                  "referenceKind": "intermodular-module-reference",
+                  "value": "&midiLUT:0",
+                  "referenceKind": "intermodular-module-nth-reference",
                   "scope": "intermodule",
-                  "targetModuleId": "midiLUT"
+                  "targetModuleId": "midiLUT",
+                  "targetMemoryIndex": 0
                 }
               ]
             }
@@ -15241,10 +15244,11 @@
                 },
                 {
                   "type": "identifier",
-                  "value": "&midiLUT:",
-                  "referenceKind": "intermodular-module-reference",
+                  "value": "&midiLUT:0",
+                  "referenceKind": "intermodular-module-nth-reference",
                   "scope": "intermodule",
-                  "targetModuleId": "midiLUT"
+                  "targetModuleId": "midiLUT",
+                  "targetMemoryIndex": 0
                 }
               ]
             }
@@ -15319,10 +15323,11 @@
                 },
                 {
                   "type": "identifier",
-                  "value": "&midiLUT:",
-                  "referenceKind": "intermodular-module-reference",
+                  "value": "&midiLUT:0",
+                  "referenceKind": "intermodular-module-nth-reference",
                   "scope": "intermodule",
-                  "targetModuleId": "midiLUT"
+                  "targetModuleId": "midiLUT",
+                  "targetMemoryIndex": 0
                 }
               ]
             }

@@ -1,8 +1,9 @@
 import type { ArgumentIdentifier } from '@8f4e/language-spec';
 import { ArgumentType } from '@8f4e/language-spec';
+import { SyntaxErrorCode, SyntaxIssue } from '../syntaxError';
 
 /**
- * Classifies intermodular module-base and memory-reference identifier forms.
+ * Classifies named and indexed intermodular start-address references.
  *
  * @param value - Identifier token that may refer to another module or one of its memory items.
  * @returns Classified intermodular identifier, or `null` when the token is not an intermodular reference.
@@ -28,13 +29,10 @@ function classifyStartAddressIntermodularReference(value: string): ArgumentIdent
 
 	const targetMemoryId = value.slice(colonIndex + 1);
 	if (targetMemoryId.length === 0) {
-		return {
-			type: ArgumentType.IDENTIFIER,
-			value,
-			referenceKind: 'intermodular-module-reference',
-			scope: 'intermodule',
-			targetModuleId,
-		};
+		throw new SyntaxIssue(
+			SyntaxErrorCode.INVALID_IDENTIFIER,
+			`Qualified memory reference requires a declaration name or index: ${value}.`
+		);
 	}
 
 	if (isDecimalDigits(targetMemoryId)) {

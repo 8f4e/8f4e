@@ -2,6 +2,7 @@ import { ArgumentType } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
 
 import { classifyIdentifier, decodeStringLiteral, parseArgument } from './parseArgument';
+import { SyntaxErrorCode } from './syntaxError';
 
 /**
  * Ordering regression tests for classifyIdentifier.
@@ -9,24 +10,18 @@ import { classifyIdentifier, decodeStringLiteral, parseArgument } from './parseA
  * The if-chain in classifyIdentifier is order-dependent. These tests assert the
  * correct referenceKind for tokens that would be misclassified if the order were violated:
  *
- * 1. intermodular-module-reference (&mod:) before intermodular-reference (&mod:mem)
- *    — the module selector must win over a named-memory selector with an empty name.
- * 2. intermodular-module-nth-reference (&mod:0) before intermodular-reference (&mod:mem)
+ * 1. intermodular-module-nth-reference (&mod:0) before intermodular-reference (&mod:mem)
  *    — digits are valid [^\s&:.] characters, so &mod:0 silently classifies as a
  *      named memory reference if the nth check comes second.
- * 3. All intermodular forms before the local memory-reference check (&name)
+ * 2. All intermodular forms before the local memory-reference check (&name)
  *    — both start with & so &mod:mem would fall through to memory-reference
  *      if the intermodular check were removed.
  */
 describe('classifyIdentifier – check ordering regression', () => {
-	describe('&mod: → intermodular-module-reference, not intermodular-reference', () => {
-		it('classifies &mod: as intermodular-module-reference', () => {
-			expect(classifyIdentifier('&mod:').referenceKind).toBe('intermodular-module-reference');
-		});
-
-		it('classifies end(module:) as an end-address query', () => {
-			expect(classifyIdentifier('end(module:)').referenceKind).toBe('end-address');
-		});
+	it.each(['&mod:', '&this:'])('rejects a qualified memory reference without a declaration in %s', value => {
+		expect(() => classifyIdentifier(value)).toThrow(
+			expect.objectContaining({ code: SyntaxErrorCode.INVALID_IDENTIFIER })
+		);
 	});
 
 	describe('&mod:0 → intermodular-module-nth-reference, not intermodular-reference', () => {
@@ -55,7 +50,7 @@ describe('classifyIdentifier – check ordering regression', () => {
 			expect(result.scope).toBe('intermodule');
 		});
 
-		it.each(['&module:', 'module:0', '&module:-1', '&module:1.5'])(
+		it.each(['module:0', '&module:-1', '&module:1.5'])(
 			'does not classify malformed nth reference %s as an nth reference',
 			value => {
 				expect(classifyIdentifier(value).referenceKind).not.toBe('intermodular-module-nth-reference');
@@ -74,8 +69,8 @@ describe('classifyIdentifier – check ordering regression', () => {
 	});
 
 	describe('&name → memory-reference, not any intermodular form', () => {
-		it('classifies &name as memory-reference', () => {
-			const result = classifyIdentifier('&name');
+		it.each(['&name', '&this'])('classifies %s as memory-reference', value => {
+			const result = classifyIdentifier(value);
 			expect(result.referenceKind).toBe('memory-reference');
 			expect(result.scope).toBe('local');
 		});

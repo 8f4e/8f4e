@@ -54,10 +54,9 @@ assertEqual 5
 moduleEnd
 module addressSource
 ; @pos 15 16
-; The source module gives start,
-; end, scalar-end, and
-; module-end
-; references visible values.
+; The source module gives named
+; start and end references
+; visible values.
 int[] buffer 3 11 22 33
 int scalar 42
 int tail 99
@@ -69,16 +68,15 @@ moduleEnd
 module nthAddressAssertions
 ; @pos 55 113
 ; &module:0 is the first memory
-; item and matches the module
-; base
+; item and matches its named
 ; address.
 int* first &nthAddressSource:0
-int* base &nthAddressSource:
+int* namedFirst &nthAddressSource:a
 int* second &nthAddressSource:1
 int* third &nthAddressSource:2
 
 push first
-push base
+push namedFirst
 equal
 assertEqual 1
 
@@ -101,14 +99,13 @@ moduleEnd
 module currentModuleShorthandAssertions
 ; @pos 58 78
 ; Current-module shorthand
-; references should resolve
-; start, end,
-; and nth declaration addresses.
+; resolves the module start and
+; indexed declaration addresses.
 int a 10
 int b 20
 int[] tail 2 30 40
 int* moduleStart &this
-int* moduleEndPtr end(this)
+int* tailEnd end(this:2)-4
 int* second &this:1
 
 push *moduleStart
@@ -117,12 +114,8 @@ assertEqual 10
 push *second
 assertEqual 20
 
-push moduleEndPtr
-push &second
-push sizeof(second)
-add
-equal
-assertEqual 1
+push *tailEnd
+assertEqual 40
 moduleEnd
 module addressReferenceAssertions
 ; @pos 63 6
@@ -130,12 +123,8 @@ module addressReferenceAssertions
 ; should point at the first
 ; value.
 int* bufferStart &addressSource:buffer
-int* moduleStart &addressSource:
 
 push *bufferStart
-assertEqual 11
-
-push *moduleStart
 assertEqual 11
 
 ; End-address references should
@@ -143,7 +132,7 @@ assertEqual 11
 ; the final four-byte value.
 int* bufferEnd end(addressSource:buffer)-4
 int* scalarEnd end(addressSource:scalar)-4
-int* moduleEnd end(addressSource:)-4
+int* tailEnd end(addressSource:tail)-4
 
 push *bufferEnd
 assertEqual 33
@@ -151,7 +140,7 @@ assertEqual 33
 push *scalarEnd
 assertEqual 42
 
-push *moduleEnd
+push *tailEnd
 assertEqual 99
 moduleEnd
 module outOfOrderAddressAssertions

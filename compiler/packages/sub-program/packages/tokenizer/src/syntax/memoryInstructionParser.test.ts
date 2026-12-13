@@ -38,20 +38,12 @@ describe('parseMemoryInstructionArgumentsShape', () => {
 		});
 	});
 
-	it('parses intermodular module-base reference argument', () => {
-		const result = parseMemoryInstructionArgumentsShape([classifyIdentifier('&mod:')]);
-		expect(result.firstArg).toEqual({
-			type: 'intermodular-module-reference',
-			module: 'mod',
-			pattern: '&mod:',
-		});
-	});
-
-	it('parses intermodular module-end reference argument', () => {
-		const result = parseMemoryInstructionArgumentsShape([classifyIdentifier('end(mod:)')]);
+	it('parses intermodular memory end-address reference argument', () => {
+		const query = classifyIdentifier('end(mod:buffer)');
+		const result = parseMemoryInstructionArgumentsShape([query]);
 		expect(result.firstArg).toEqual({
 			type: 'end-query',
-			query: classifyIdentifier('end(mod:)'),
+			query,
 		});
 	});
 

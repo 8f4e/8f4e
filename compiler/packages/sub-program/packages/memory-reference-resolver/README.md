@@ -96,9 +96,6 @@ The memory reference resolver owns value resolution for memory-layout expression
 - `&name`
 - `end(name)`
 - `&this`
-- `end(this)`
-- `&module:`
-- `end(module:)`
 - `&module:name`
 - `end(module:name)`
 - `end(module:index)`

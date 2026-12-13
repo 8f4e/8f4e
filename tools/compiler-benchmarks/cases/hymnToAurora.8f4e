@@ -1251,7 +1251,7 @@ moduleEnd
 module period1
 ; @pos 247 -64
 ; @group ch0
-int* row &rowBuffer1:
+int* row &rowBuffer1:0
 int out
 
 ; @watch out
@@ -1270,7 +1270,7 @@ moduleEnd
 module period2
 ; @pos 246 -26
 ; @group ch1
-int* row &rowBuffer2:
+int* row &rowBuffer2:0
 int out
 
 ; @watch out
@@ -1289,7 +1289,7 @@ moduleEnd
 module period3
 ; @pos 246 11
 ; @group ch2
-int* row &rowBuffer3:
+int* row &rowBuffer3:0
 int out
 
 ; @watch out
@@ -1308,7 +1308,7 @@ moduleEnd
 module period4
 ; @pos 246 49
 ; @group ch3
-int* row &rowBuffer4:
+int* row &rowBuffer4:0
 int out
 
 ; @watch out
@@ -1530,7 +1530,7 @@ moduleEnd
 module sampleNumber1
 ; @pos 213 -64
 ; @group ch0
-int* row &rowBuffer1:
+int* row &rowBuffer1:0
 int out
 int param
 
@@ -1550,7 +1550,7 @@ moduleEnd
 module sampleNumber2
 ; @pos 212 -26
 ; @group ch1
-int* row &rowBuffer2:
+int* row &rowBuffer2:0
 int out
 int param
 
@@ -1570,7 +1570,7 @@ moduleEnd
 module sampleNumber3
 ; @pos 212 11
 ; @group ch2
-int* row &rowBuffer3:
+int* row &rowBuffer3:0
 int out
 int param
 
@@ -1590,7 +1590,7 @@ moduleEnd
 module sampleNumber4
 ; @pos 212 49
 ; @group ch3
-int* row &rowBuffer4:
+int* row &rowBuffer4:0
 int out
 int param
 
@@ -1760,7 +1760,7 @@ moduleEnd
 module trigger1
 ; @pos 281 -64
 ; @group ch0
-int* row &rowBuffer1:
+int* row &rowBuffer1:0
 int& rowCounter &rowCount2:out
 int& period &period1:out
 int out
@@ -1784,7 +1784,7 @@ moduleEnd
 module trigger2
 ; @pos 280 -26
 ; @group ch1
-int* row &rowBuffer2:
+int* row &rowBuffer2:0
 int& rowCounter &rowCount2:out
 int& period &period2:out
 int out
@@ -1808,7 +1808,7 @@ moduleEnd
 module trigger3
 ; @pos 280 11
 ; @group ch2
-int* row &rowBuffer3:
+int* row &rowBuffer3:0
 int& rowCounter &rowCount2:out
 int& period &period3:out
 int out
@@ -1832,7 +1832,7 @@ moduleEnd
 module trigger4
 ; @pos 280 49
 ; @group ch3
-int* row &rowBuffer4:
+int* row &rowBuffer4:0
 int& rowCounter &rowCount2:out
 int& period &period4:out
 int out
@@ -1871,7 +1871,7 @@ module volume1
 ; @pos 320 -64
 ; @group ch0
 use mod
-int* row &rowBuffer1:
+int* row &rowBuffer1:0
 int& sampleNumber &sampleNumber1:out
 int out
 
@@ -1903,7 +1903,7 @@ module volume2
 ; @pos 319 -26
 ; @group ch1
 use mod
-int* row &rowBuffer2:
+int* row &rowBuffer2:0
 int& sampleNumber &sampleNumber2:out
 int out
 
@@ -1935,7 +1935,7 @@ module volume3
 ; @pos 319 11
 ; @group ch2
 use mod
-int* row &rowBuffer3:
+int* row &rowBuffer3:0
 int& sampleNumber &sampleNumber3:out
 int out
 
@@ -1967,7 +1967,7 @@ module volume4
 ; @pos 319 49
 ; @group ch3
 use mod
-int* row &rowBuffer4:
+int* row &rowBuffer4:0
 int& sampleNumber &sampleNumber4:out
 int out
 
