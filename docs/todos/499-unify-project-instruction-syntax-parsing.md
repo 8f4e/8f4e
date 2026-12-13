@@ -12,13 +12,13 @@ completed: null
 
 ## Problem Description
 
-Project instructions have inconsistent syntax ownership. `expose` is parsed in `@8f4e/project-preparser` using manual
-whitespace splitting and reference-string checks. `pass` and `init` use `@8f4e/tokenizer`, which already handles inline
-comments, classifies reference arguments, and attaches structured syntax diagnostics.
+`@8f4e/project-preparser` has separate parsers for memory exposures (`expose NAME &module:memory`) and callable entry
+exposures (`expose NAME entry TARGET`). Both split tokens and validate reference strings manually. Both emit structured
+syntax diagnostics using the caller's source context. The entry exposure parser strips inline comments before splitting.
 
-The separate exposure parser duplicates token-level rules and reports plain errors. Group statement classification and
-the composer's collection of `pass` and `init` declarations are now shared, but the operand-parsing differences remain.
-These differences reflect how the features were introduced rather than different language requirements.
+`pass` and `init` use `@8f4e/tokenizer` for inline comments and reference argument classification. These instructions
+already share group statement classification and declaration collection in the composer. The remaining work is to
+consolidate token and operand parsing for both forms of `expose` with the tokenizer path.
 
 Named project instructions add more variants: `entry`, `group` (including its optional `use NAME` clause), and
 `template` names have separate whitespace/comment splitting and name parsers.
@@ -36,8 +36,9 @@ and diagnostic-context code where useful without introducing another project obj
 
 ## Implementation Plan
 
-1. Move exposure syntax parsing into the tokenizer, using structured identifier fields rather than splitting
-   `&module:memory` again. Define its syntax errors and default messages in the central syntax-error registry.
+1. Move memory and entry exposure syntax parsing into the tokenizer. Reuse structured identifier fields for memory
+   references and share lexical handling for local entries and direct child exposure names. Preserve structured errors
+   and centralize the exposure-specific messages in the syntax-error registry.
 2. Make the preparser delegate exposure syntax to that parser while retaining group ownership, duplicate-name
    validation, canonical exposure metadata, and original source text.
 3. Update editor consumers and parser tests to use the tokenizer-owned API. Preserve tolerant handling of incomplete
@@ -58,7 +59,7 @@ and diagnostic-context code where useful without introducing another project obj
 - [ ] `entry`, `group` (including its template reference), and `template` names share lexical helpers instead of independent whitespace/comment splitting.
 - [ ] Inline comments and whitespace are handled consistently across project instructions while their own naming rules remain explicit.
 - [ ] Template semantics stay in preprocessing; only token/argument parsing is shared with other instructions.
-- [ ] Malformed exposure syntax produces structured syntax diagnostics with the correct group and source line.
+- [ ] Both exposure forms retain structured syntax diagnostics with the correct group and source line after migration.
 - [ ] Incomplete editor lines remain tolerable without a second syntax implementation.
 - [ ] Project structure, source preservation, exposure resolution, namespace passes, and initializer semantics remain intact.
 - [ ] Downstream phases trust validated argument shapes instead of repeating syntax checks.
@@ -67,9 +68,10 @@ and diagnostic-context code where useful without introducing another project obj
 ## Affected Components
 
 - `compiler/packages/sub-program/packages/tokenizer/src/` and its project-instruction parsers/tests.
-- `compiler/packages/project-preparser/src/projectMemoryExposure.ts`, its exports, project-source parsing, `projectLines.ts`, and template instruction parsing.
+- `compiler/packages/project-preparser/src/` exposure parsers (`projectMemoryExposure.ts` and `projectEntryExposure.ts`),
+  their exports, project-source parsing, `projectLines.ts`, and template instruction parsing.
 - `compiler/packages/program-composer/src/composeProgram.ts` and composition fixtures.
-- Editor exposure consumers in `features/code-blocks/features/connectors/` and `project/serialization/`.
+- Under `editor/core/editor-state/src/`, `memory/projectGroupMemoryExposures.ts` and `project/serialization/`.
 - `@8f4e/language-spec` project contracts only where shared syntax types are needed.
 
 ## Risks & Considerations

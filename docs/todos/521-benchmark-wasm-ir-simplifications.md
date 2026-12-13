@@ -12,9 +12,10 @@ completed: null
 
 ## Problem Description
 
-The opt-in `--simplify-wasm-locals` pass fused 862 local write/read pairs in the inlined DX7 build
-with compiler memory guards disabled. Measure its effect on Wasmtime render time and compare it
-with other small IR rewrites. [Local simplification PR](https://github.com/8f4e/8f4e/pull/1450)
+An earlier inlined DX7 build with compiler memory guards disabled recorded 862 local write/read fusions from
+`--simplify-wasm-locals`. The DX7 source has since been refactored. Establish a fresh baseline with the current
+source, then measure the pass's effect on Wasmtime render time and compare it with other small IR rewrites.
+[Local simplification PR](https://github.com/8f4e/8f4e/pull/1450)
 
 ## Proposed Solution
 
@@ -30,8 +31,9 @@ Treat every declared memory location as observable through the editor.
 
 ## Implementation Plan
 
-1. Measure the baseline and the current local fusion pass on Wasmtime on the Pi 5. Use the same
-   compiler revision, DX7 source, 48 kHz sample rate, and 128-sample blocks.
+1. Measure the current DX7 project on Wasmtime on the Pi 5 with local fusion disabled and enabled.
+   Record the source and compiler revisions and the new fusion count. Use those same revisions, a
+   48 kHz sample rate, and 128-sample blocks for each comparison.
 2. Measure each candidate independently against the fusion pass. Start with literal propagation
    and integer folding together, then compare a build that combines the candidates. Keep
    inlining, pruning, and memory guard settings fixed within each comparison.
@@ -40,7 +42,7 @@ Treat every declared memory location as observable through the editor.
 
 ## Success Criteria
 
-- [ ] Record the size and timing change for the current fusion pass and each candidate.
+- [ ] Record the current DX7 baseline and fusion count, plus the size and timing change for the fusion pass and each candidate.
 - [ ] Compare all shared memory bytes after each of 768 blocks with the same 468 scripted MIDI
       events across every variant.
 - [ ] Repeat the JACK probes and record the Pi clock and throttling status with the results.

@@ -677,14 +677,23 @@ and lists its containing directory. A directory URL ending in `/` starts with no
 ; @load bin.kick https://example.com/samples/ browse
 ```
 
-The picker reads the directory's `index.json`, which contains
-`{ "files": [{ "path": "drums/kick.pcm", "label": "Kick" }] }`. Paths are relative to the directory,
-and labels are optional. An index that returns HTTP 404 or 410 yields an empty list. When the list overflows,
-click the scrollbar's up or down button to scroll one file at a time.
+Serve an `index.uri` file in the directory as `text/uri-list` with one absolute HTTP or HTTPS file URL per line.
+The picker skips blank lines and lines beginning with `#`. It displays each file's decoded filename and accepts
+files from other directories or origins.
 
-In edit mode, choosing a file replaces the URL and keeps `browse`. The file loads directly, and the
-picker displays the list from its containing directory. The listing and files must allow cross-origin
-requests when hosted on a different origin from the editor.
+```txt
+# Drum samples
+https://example.com/samples/drums/kick.pcm
+https://example.com/samples/drums/snare.pcm
+```
+
+An index that returns HTTP 404 or 410 yields an empty list. When the list overflows, click the scrollbar's up
+or down button to scroll one file at a time. The index and files must allow cross-origin requests when hosted
+on a different origin from the editor.
+
+In edit mode, choosing a file updates the URL in project source as an undoable edit and keeps `browse`. The
+editor loads the selected file and uses the `index.uri` from its containing directory. If the file is under
+the configured `load.baseUrl`, the editor writes the URL relative to that base.
 
 ```txt
 ; @load bin.kick https://example.com/samples/drums/kick.pcm browse

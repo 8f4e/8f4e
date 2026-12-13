@@ -12,19 +12,17 @@ completed: null
 
 ## Problem Description
 
-The audio-runtime plugin currently injects `const AUDIO_BUFFER_SIZE 128` as an auto-managed environment constant in `editor/plugins-web/audio-runtime/src/index.ts`.
+The AudioWorklet plugin injects `const AUDIO_BUFFER_SIZE 128` as a compile-time environment constant. Projects still use
+it to size arrays such as `float[] buffer AUDIO_BUFFER_SIZE` and to bound per-buffer loops.
 
-That matches the current browser render quantum, but it bakes a host runtime property into compile-time project memory layout. AudioWorklet code can observe the real block size only once the processor is running, while 8f4e source uses `AUDIO_BUFFER_SIZE` in declarations such as `float[] buffer AUDIO_BUFFER_SIZE`, which must be resolved before compilation finishes.
-
-This creates a brittle contract:
-
-- the project assumes the browser render quantum is always 128
-- the worklet implementation already uses `channel.length` at runtime, so the hardcoded constant is only partially true
-- if browsers ever allow variable render quanta, the env constant and the actual worklet block length can diverge
+The worklet reads the actual render quantum from the input or output channels in `process()`, reports changes as
+`audioBufferSize`, and copies samples using each channel's length. It calls the configured WebAssembly entry once per
+buffer and defaults to `main`. If a callback supplies a block length other than 128, project memory layout and loop
+bounds can diverge from the worklet's copy lengths.
 
 ## Proposed Solution
 
-Stop treating AudioWorklet render-quantum size as a fixed compile-time constant owned by runtime directives.
+Replace the fixed compile-time AudioWorklet render-quantum size with a contract that accounts for the observed block length.
 
 The target design should separate:
 
@@ -57,7 +55,7 @@ Likely directions to evaluate:
 
 ### Step 3: Implement the transition
 - Remove or demote the hardcoded AudioWorklet `AUDIO_BUFFER_SIZE` env constant.
-- Update runtime initialization to surface the actual observed quantum from the worklet.
+- Use the already observed render quantum in the chosen buffer-sizing contract.
 - Migrate affected examples, tests, and snapshot fixtures to the new contract.
 
 ## Validation Checkpoints
@@ -70,7 +68,7 @@ Likely directions to evaluate:
 ## Success Criteria
 
 - [ ] The AudioWorklet runtime no longer treats render-quantum size as a permanently hardcoded compile-time env constant.
-- [ ] Runtime code reads actual per-block lengths from the worklet processing path.
+- [x] Runtime code reads actual per-block lengths from the worklet processing path and reports changes to the host.
 - [ ] Examples and snapshots no longer rely on a hidden assumption that AudioWorklet block size is always 128.
 - [ ] The chosen contract is documented clearly enough that future runtime changes do not reintroduce compile-time coupling.
 
@@ -100,5 +98,7 @@ Likely directions to evaluate:
 
 ## Progress Notes
 
-- 2026-05-29: Buffer execution was moved out of compiler-generated code and into user-authored `function buffer` exports for AudioWorklet examples. The AudioWorklet runtime now also reports the observed `audioBufferSize` and tolerates projects without a `buffer` export by using a no-op placeholder.
-- This TODO remains open because the audio-runtime plugin still injects `const AUDIO_BUFFER_SIZE 128`, and examples still size audio buffers from `AUDIO_BUFFER_SIZE`.
+- On 2026-05-29, AudioWorklet examples moved buffer execution into user-authored `function buffer` exports. The worklet
+  began reporting the observed `audioBufferSize` and using a no-op when the configured export was missing.
+- On 2026-12-11, audio hosts changed the default buffer export to `main`. AudioWorklet projects can select a different
+  export with `@config audioRuntime.entry`.

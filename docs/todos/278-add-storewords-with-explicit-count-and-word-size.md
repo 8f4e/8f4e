@@ -20,38 +20,35 @@ Without a word-oriented variant, users must manually compute per-element address
 
 Add `storeWords <count> <wordSizeExpr>` as an explicit memory instruction.
 
-Semantics:
-- Stack layout before call: `... , dstAddress , value1 , value2 , ... , valueN`
-- `storeWords N W` pops `N` values from the top of the stack, then pops destination address.
-- Writes words contiguously in original push order at stride `W` bytes:
+The destination is at the top of the stack, as with `store` and `storeBytes`. The words are written in push order,
+so the earliest value pushed goes to the lowest address.
+
+- Stack layout before the instruction is `... , value1 , value2 , ... , valueN , dstAddress`.
+- `storeWords N W` pops the destination address, then consumes `N` values.
+- Consecutive words are spaced `W` bytes apart.
   - `value1 -> dstAddress + 0 * W`
   - `value2 -> dstAddress + 1 * W`
   - ...
   - `valueN -> dstAddress + (N-1) * W`
-- `wordSizeExpr` is compile-time resolved and may be:
-  - a literal (`1`, `2`, `4`),
-  - a constant identifier,
-  - a supported derived identifier such as `%buffer`.
-- Resolved `wordSize` values: `1`, `2`, `4` (MVP).
-  - `1` uses `i32.store8`
-  - `2` uses `i32.store16`
-  - `4` uses `i32.store`
-
-Example:
+- `wordSizeExpr` resolves at compile time from a literal, a constant, or a memory metadata query such as `sizeof(buffer)`.
+- Word sizes of `1`, `2`, and `4` bytes use `i32.store8`, `i32.store16`, and `i32.store`, respectively.
 
 ```8f4e
-push &buffer
+int16[] buffer 3
 push 10
 push 20
 push 30
+push &buffer
 storeWords 3 2
 ```
 
 ```8f4e
-int16[] buffer 16 0
+int16[] buffer 3
+push 10
+push 20
+push 30
 push &buffer
-; push 16 values...
-storeWords 16 %buffer
+storeWords 3 sizeof(buffer)
 ```
 
 ## Anti-Patterns
@@ -62,45 +59,45 @@ storeWords 16 %buffer
 
 ## Implementation Plan
 
-### Step 1: Add wasm store helpers for subword writes
-- Add `i32.store16` helper (and reuse `i32.store8` from `storeBytes` work).
+### Step 1: Reuse the Wasm store helpers
+- Use the existing `i32store8`, `i32store16`, and `i32store` helpers from the Wasm IR lowering package.
 
 ### Step 2: Add `storeWords` instruction compiler
-- Implement `compiler/src/instructionCompilers/storeWords.ts`.
+- Define the instruction in language-spec and implement its stack analysis and Wasm IR lowering.
 - Validate arguments (`count` and `wordSizeExpr` required; non-negative count; supported resolved word sizes).
-- Resolve `wordSizeExpr` at compile time from literals/constants/supported prefixes (including `%buffer`).
+- Resolve `wordSizeExpr` at compile time, including queries such as `sizeof(buffer)`.
 - Validate operand availability (`count + 1` stack items including destination address).
 - Emit contiguous stores in correct source order with opcode chosen from `wordSize`.
 
-### Step 3: Register and document instruction
-- Register in `compiler/src/instructionCompilers/index.ts`.
+### Step 3: Document the instruction
 - Add docs to `compiler/docs/instructions/memory.md`.
 - Add link in `compiler/docs/instructions.md`.
 
 ### Step 4: Tests
 - Add happy-path tests for `wordSize` 1/2/4.
 - Add invalid-argument tests (unsupported sizes, negative values, unresolved identifiers).
-- Add `%buffer` argument test for word-size resolution.
+- Add a `sizeof(buffer)` argument test for word-size resolution.
 - Add ordering and operand-underflow tests.
 
 ## Validation Checkpoints
 
-- `npx nx run @8f4e/compiler:test -- --run instructionCompilers`
-- `rg -n "storeWords|store16|store8|wordSize" compiler/src compiler/docs`
+- `npx nx run @8f4e/stack-analyzer:test`
+- `npx nx run @8f4e/wasm-ir-lowering:test`
+- `npx nx run @8f4e/compiler:test`
 
 ## Success Criteria
 
 - [ ] `storeWords <count> <wordSize>` compiles and writes contiguous words with correct stride.
-- [ ] `storeWords <count> %buffer` resolves `%buffer` to the target element word size at compile time.
+- [ ] `storeWords <count> sizeof(buffer)` resolves the target element word size at compile time.
 - [ ] `wordSize` 1/2/4 map to correct wasm store opcodes.
 - [ ] Value write order matches push order.
 - [ ] Invalid arguments and insufficient operands produce compiler errors.
 
 ## Affected Components
 
-- `compiler/src/instructionCompilers/storeWords.ts` (new)
-- `compiler/src/instructionCompilers/index.ts`
-- `compiler/src/wasmUtils/store/i32store16.ts` (new)
+- `compiler/packages/language-spec/src/instructionSpecs.ts`
+- `compiler/packages/sub-program/packages/stack-analyzer/src/instructionAnalyzers/`
+- `compiler/packages/sub-program/packages/wasm-ir-lowering/src/instructionCompilers/`
 - `compiler/docs/instructions/memory.md`
 - `compiler/docs/instructions.md`
 
@@ -114,7 +111,3 @@ storeWords 16 %buffer
 
 - **Depends on**: `docs/todos/archived/277-add-storebytes-with-explicit-byte-count.md`
 - **Related**: `docs/todos/archived/146-investigate-index-arithmetic-support.md`
-
-## Notes
-
-- This TODO keeps `storeWords` explicit and predictable, matching the `storeBytes <count>` direction.

@@ -19,7 +19,7 @@ cancelled proposals in `docs/todos/archived/`.
 | 297 | Add url runtime directive for clickable links | 🟡 | 4-8h | 2026-03-12 | The editor currently has no directive for attaching a clickable external link to a code block. |
 | 302 | Add jump runtime directive for code block navigation | 🟡 | 4-8h | 2026-03-14 | The editor currently supports code block navigation through the context-menu jump flow, but there is no in-code directive for linking one code block to another. |
 | 321 | Investigate buffer boundaries for mutable pointers | 🟡 | 2-4h | 2026-03-26 | Compare ways to expose reliable bounds for mutable pointers without changing the existing fixed-reference `end()` contract. |
-| 380 | Remove hardcoded AudioWorklet buffer size from runtime contract | 🟡 | 1-2 days | 2026-04-21 | The audio-runtime plugin currently injects `const AUDIO_BUFFER_SIZE 128` as an auto-managed environment constant in `editor/plugins-web/audio-runtime/src/index.ts`. |
+| 380 | Remove hardcoded AudioWorklet buffer size from runtime contract | 🟡 | 1-2 days | 2026-04-21 | The worklet reports the actual render quantum, while project memory still uses a compile-time `AUDIO_BUFFER_SIZE` of 128. |
 | 383 | Extend CLI run with tracing and derived debug signals | 🟡 | 1-2d | 2026-04-23 | The new `cli run` command is already useful for inspecting final state after a fixed |
 | 385 | Guard i32.div_s signed overflow | 🟡 | 2-4h | 2026-04-30 | The `div` instruction emits WebAssembly `i32.div_s` for integer operands. The compiler already rejects division when the divisor is not known to be non-zero, which prevents the... |
 | 390 | Add compiler passive data inputs for array initialization | 🟡 | 1-2d | 2026-05-04 | Accept caller-supplied array bytes for self-contained Wasm artifacts and restore them with `initDefaults`; editor asset loading stays separate. |
@@ -28,19 +28,17 @@ cancelled proposals in `docs/todos/archived/`.
 | 427 | Add depth-aware pointer metadata query dereferencing | 🟡 | 2-4h | 2026-05-27 | `sizeof(**ptr)` and `max(**ptr)` should carry explicit dereference depth and resolve against double-pointer metadata instead of targeting a literal `*ptr` identifier. |
 | 430 | Nest pointer metadata shape | 🟡 | 4-8h | 2026-05-27 | Move scattered pointer fields into a shared nested pointer metadata shape used consistently by memory, locals, and stack address metadata. |
 | 434 | Show const values in declaration tooltips | 🟡 | 2-4h | 2026-05-28 | Selected-line tooltips should show resolved value and type rows for highlighted `const` declaration lines when compiler metadata is available. |
-| 453 | Add indirect calls and function reference type | 🟡 | 2-4d | 2026-06-11 | Add typed function references backed by WebAssembly table indices so 8f4e can store, load, and call runtime-selected functions through `call_indirect`. |
 | 454 | Decide whether to add a compile-time int cast helper | 🟡 | 4-8h | 2026-06-11 | Decide whether exact truncation toward zero warrants `int(...)` now that the rounding helpers cover the original reverb use case. |
 | 457 | Make load infer narrow width from pointer metadata | 🟡 | 4-8h | 2026-06-12 | Let plain `load` choose narrow signed or unsigned integer loads when address metadata proves the pointee width, while keeping raw integer addresses 32-bit. |
-| 461 | Decouple language-spec from WASM output contracts | 🟡 | 1-2d | 2026-06-16 | Move the remaining Wasm IR, emitted output, and host-memory contracts to their owners; keep language metadata target-neutral. |
+| 461 | Decouple language-spec from WASM output contracts | 🟡 | 1-2d | 2026-06-16 | Move the remaining symbolic Wasm IR and emitted artifact contracts to their owners and remove the Wasm page-size re-export. |
 | 494 | Measure editor block-highlight parser scaling | 🟡 | 3-6h | 2026-10-14 | Extend the existing sibling timing benchmark with allocations, nested and malformed cases, and complete highlight-preparation costs. |
-| 499 | Unify project instruction syntax parsing | 🟡 | 4-8h | 2026-10-14 | Move exposure syntax into the tokenizer alongside pass and init, with shared comment handling, validation, and source diagnostics. |
+| 499 | Unify project instruction syntax parsing | 🟡 | 4-8h | 2026-10-14 | Move memory and callable-entry exposure syntax into the tokenizer alongside `pass` and `init`, and share lexical rules for project names. |
 | 502 | Add browser-driven accessibility color-scheme overrides | 🟡 | 2-4d | 2026-10-18 | Add tested alternative editor palettes selected automatically from supported browser contrast and forced-color preferences. |
 | 504 | Add a color-theme contrast audit tool | 🟡 | 1-2d | 2026-10-21 | Reuse contrast and compositing helpers to audit rendered color pairs and report results for default and bundled themes. |
-| 506 | Add an inline sample browser directive | 🟡 | TBD | 2026-10-22 | Render a folder/file browser inside a code block and update a bound binary asset URL when a sample is selected. |
 | 512 | Investigate integer sprite instance packing | 🟡 | TBD | 2026-10-26 | Evaluate a 12-byte integer sprite layout against the 20-byte baseline, checking coordinate limits, code complexity, and measured CPU/GPU costs. |
 | 514 | Investigate viewport culling for code text | 🟡 | TBD | 2026-10-26 | Determine visible text row and column ranges before sprite submission, preserving partial glyphs and layout while measuring traversal, upload, and CPU/GPU savings. |
 | 520 | Explore performance controls and custom banks for Grids | 🟡 | TBD | 2026-11-10 | Start with momentary fills and Snap/Morph playback, then explore density, timing, velocity, and MIDI-derived banks. |
-| 521 | Benchmark Wasm IR simplifications | 🟡 | TBD | 2026-11-10 | Compare local fusion, literal propagation and integer folding, dead local writes, and conditional branch simplification on the DX7. |
+| 521 | Benchmark Wasm IR simplifications | 🟡 | TBD | 2026-11-10 | Establish a fresh baseline on the current DX7 project, then compare local fusion, literal propagation and integer folding, dead local writes, and conditional branch simplification. |
 | 522 | Add composable Wasm IR passes | 🟡 | TBD | 2026-11-11 | Let usage sites lazily load ordered IR passes and separate inlining from subsequent pruning through read-only reachability analysis. |
 | 523 | Investigate sharing source across projects | 🟡 | TBD | 2026-11-18 | Explore how projects can share user-owned functions and group templates across the CLI and editor. |
 
@@ -54,6 +52,8 @@ cancelled proposals in `docs/todos/archived/`.
 
 | ID | Title | Completed | Notes |
 | ---- | ----- | --------- | ----- |
+| 506 | Add an inline sample browser directive | 2026-12-12 | Superseded by `@load … browse`. The inline picker reads `index.uri` and records file selections as undoable source edits. [PR #1721](https://github.com/8f4e/8f4e/pull/1721), [PR #1753](https://github.com/8f4e/8f4e/pull/1753) |
+| 453 | Add signatures, fixed callable bindings, and exposed group entries | 2026-12-09 | Named signatures, fixed `fn&` bindings, and explicit group entry exposures shipped with direct calls. Runtime-selected callables remain deferred under [issue #947](https://github.com/8f4e/8f4e/issues/947). |
 | 515 | Share editor plugin test setup | 2026-11-30 | Reused real headless editor services, compiled memory, and drawing fixtures across plugin suites while keeping feature-specific behavior local. |
 | 516 | Separate browser-dependent plugin lists | 2026-11-30 | Cancelled: browser-dependent plugins already live in separate packages after [PR #1572](https://github.com/8f4e/8f4e/pull/1572); separate host-facing lists are not planned. |
 | 305 | Reuse WASM instance across incremental compiles | 2026-11-29 | Cancelled: the targeted worker reuse helper was removed; future investigations would start from the current initialization and execution lifecycles. |

@@ -12,23 +12,24 @@ completed: null
 
 ## Problem Description
 
-The plain `load` instruction currently performs a 32-bit integer load. This is predictable, but easy to misuse when an
-address is known to point into a narrow integer buffer such as `int8[]`, `int16[]`, `int8u[]`, or `int16u[]`.
+Plain `load` reads four bytes. A load from a typed pointer slot, such as an `int16**` address, preserves the
+loaded pointer's declared type and depth. A load from a typed narrow integer cell still reads four bytes and
+produces an `int`. [Current load behavior](../../compiler/docs/instructions/memory.md#load)
 
-The `readInterpolated(int16* ...)` overload showed the sharp edge: using `load` on an `int16*` address reads two packed
-16-bit samples as one 32-bit integer. The correct implementation must use `load16s`, but that width information already
-exists in stack pointer metadata when the address still has provenance.
+The `readInterpolated(int16* ...)` overload uses `load16s` because plain `load` reads two packed 16-bit samples as
+one 32-bit integer. Stack analysis already carries the 16-bit pointee type when the address retains its type.
 
 ## Proposed Solution
 
-Make `load` metadata-aware:
+Use pointee metadata to infer the width and signedness when `load` reads an integer cell.
 
-- If the consumed stack item is an address with known pointee metadata, choose the load variant from the pointee type.
+- Select a narrow variant only when the consumed address points to a scalar integer cell of that width.
 - If the address points to `int8`, use signed 8-bit load.
 - If the address points to `int8u`, use unsigned 8-bit load.
 - If the address points to `int16`, use signed 16-bit load.
 - If the address points to `int16u`, use unsigned 16-bit load.
 - If the address points to normal `int`, keep the current 32-bit integer load.
+- If the address points to a typed pointer slot, read four bytes and preserve the loaded pointer's type and depth.
 
 For raw integer addresses, computed addresses that have lost provenance, or any address without pointee metadata, keep
 the current 32-bit `load` behavior. Users can still choose explicit `load8s`, `load8u`, `load16s`, or `load16u` when the
@@ -51,13 +52,14 @@ compiler cannot know the address type.
 ### Step 2: Select the Load Variant
 
 - Map known pointee base types to the matching load bytecode and access byte width.
-- Preserve current `load` behavior when pointee metadata is absent or points to normal `int`.
+- Preserve the current `load` behavior for untyped addresses, ordinary `int` cells, and typed pointer slots.
 
 ### Step 3: Add Regression Tests
 
 - Add compiler instruction tests for `load` from `int8*`, `int8u*`, `int16*`, and `int16u*` addresses.
 - Add a regression fixture showing that `int16[]` sample reads do not return packed 32-bit values.
 - Add a fallback test showing that raw integer addresses still compile as 32-bit `load`.
+- Retain regression coverage for reading a typed pointer slot and using the resulting pointer in a separate load.
 
 ## Validation Checkpoints
 
@@ -68,13 +70,14 @@ compiler cannot know the address type.
 
 - [ ] `load` emits narrow signed/unsigned load instructions when address metadata proves a narrow pointee type.
 - [ ] `load` keeps 32-bit behavior for untyped integer addresses.
+- [ ] `load` from a typed pointer slot still reads four bytes and preserves its declared pointer type and depth.
 - [ ] Existing explicit load instructions continue to work unchanged.
 - [ ] `readInterpolated(int16* ...)` can use plain `load` safely if desired.
 
 ## Affected Components
 
-- `compiler/src/instructionCompilers/load.ts` - load variant selection.
-- `compiler/src/stackAnalysis` - consumed address metadata must remain available to codegen.
+- `compiler/packages/sub-program/packages/wasm-ir-lowering/src/instructionCompilers/load.ts` - load variant selection.
+- `compiler/packages/sub-program/packages/stack-analyzer/src/instructionAnalyzers/memory.ts` - loaded value facts and consumed address metadata.
 - `compiler/tests` - instruction and fixture coverage.
 - `compiler/packages/stdlib/std/memory/readInterpolated.8f4e` - may simplify the `int16*` overload after the compiler behavior lands.
 
@@ -89,6 +92,6 @@ compiler cannot know the address type.
 
 ## Related Items
 
-- **Related**: `docs/todos/425-split-stack-item-value-and-address.md`
+- [Archived TODO 425: Split StackItem into value and address variants](archived/425-split-stack-item-value-and-address.md)
 - [Issue #1571](https://github.com/8f4e/8f4e/issues/1571) tracks pointer provenance across assignments and control flow.
-- **Related**: `docs/todos/456-improve-function-overload-mismatch-diagnostics.md`
+- [Archived TODO 456: Improve function overload mismatch diagnostics](archived/456-improve-function-overload-mismatch-diagnostics.md)

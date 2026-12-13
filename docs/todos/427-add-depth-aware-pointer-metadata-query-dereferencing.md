@@ -21,6 +21,11 @@ Current state:
 - `max(*pptr)` on a `float64** pptr` resolves to the pointer-slot max, `2147483647`
 - `sizeof(**pptr)` and `max(**pptr)` are parsed as queries against target `*pptr`, then fail to resolve
 
+Executable code in a module or an `#impure` function uses a fixed reference slot to query another module's memory.
+A query such as `sizeof(*connection)` describes the declaration bound to that slot. Module memory initializers
+also accept qualified queries such as `sizeof(source:buffer)`.
+[Fixed reference slots](../../compiler/docs/instructions/declarations-and-locals.md#fixed-reference-slots)
+
 Why this is a problem:
 - helper syntax no longer follows the same dereference-depth contract as `push`
 - generic pointer code cannot ask for the final pointee metadata through a double pointer
@@ -64,6 +69,7 @@ Expected semantics:
 ### Step 3: Add parser and semantic tests
 - Cover `sizeof(**ptr)` and `max(**ptr)` classification.
 - Cover memory-backed and local pointer-backed resolution.
+- Cover a fixed reference to a pointer slot and preserve the one-star query against its bound declaration.
 - Cover excessive depth rejection for `sizeof(**ptr)` on a single pointer.
 
 ### Step 4: Add public/compiler behavior tests
@@ -72,7 +78,9 @@ Expected semantics:
 
 ## Validation Checkpoints
 
-- `npx nx run compiler:test -- --run packages/tokenizer/src/syntax/parseArgument.test.ts src/semantic/resolveCompileTimeArgument.test.ts src/utils/memoryData.test.ts tests/instructions/call.test.ts`
+- `npx nx run @8f4e/tokenizer:test`
+- `npx nx run @8f4e/memory-reference-resolver:test`
+- `npx nx run @8f4e/compiler:test`
 - `npx nx run @8f4e/language-spec:typecheck`
 - `npx nx run @8f4e/compiler:typecheck`
 
@@ -87,14 +95,14 @@ Expected semantics:
 ## Affected Components
 
 - `compiler/packages/language-spec/src/arguments.ts` - argument metadata shape for pointee queries.
-- `compiler/packages/sub-program/packages/tokenizer/src/syntax/parseArgument.ts` - parsing/classification of pointer metadata queries.
-- `compiler/src/semantic/resolveCompileTimeArgument.ts` - compile-time metadata resolution.
-- `compiler/src/utils/memoryData.ts` - depth-aware pointer metadata helpers.
+- `compiler/packages/sub-program/packages/tokenizer/src/syntax/parseArgument/` - parsing and classification of pointer metadata queries.
+- `compiler/packages/sub-program/packages/memory-reference-resolver/src/` - compile-time metadata resolution.
+- `compiler/packages/language-spec/src/memoryData.ts` - depth-aware pointer metadata helpers.
 - `compiler/tests/instructions/` - public behavior coverage.
 
 ## Risks & Considerations
 
-- **Parser overlap**: `sizeof(*module:memory)` currently has ambiguous-looking intermodule behavior; preserve or intentionally clarify it while adding depth metadata.
+- Preserve qualified metadata queries in module memory initializers and fixed-reference queries in executable code.
 - **Error boundary**: syntax caps such as `***ptr` belong in tokenizer/syntax validation, while declared-depth excess belongs in semantic validation.
 - **Breaking Changes**: This is additive for currently failing `**` helper forms; existing one-star behavior should remain stable.
 

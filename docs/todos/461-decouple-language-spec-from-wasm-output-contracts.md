@@ -13,14 +13,14 @@ completed: null
 ## Problem Description
 
 `@8f4e/language-spec` should describe 8f4e source and shared compiler facts without requiring a specific backend. The
-Wasm function-type registry is now private to the emitter, and the compiled-function metadata no longer exposes
-Wasm function or type indices. Do not reopen those changes.
+emitter owns the Wasm function-type registry, and compiled-function metadata describes the compiled source. The
+editor compiler worker owns its result and live memory contracts, including the response that carries
+`WebAssembly.Memory`. [Compiler worker messages](../../editor/plugins-web/compiler/packages/compiler-worker/src/messages.ts)
 
 What remains is ownership of the Wasm-specific contracts that are still public:
 
 - Symbolic IR and the Wasm function signature shape shared between lowering, optimization, and emission.
 - Emitted bytes and Wasm memory import limits in `CompileResult`, separate from its source and layout metadata.
-- Host and worker result types that carry `WebAssembly.Memory` and emitted bytes.
 - The `WASM_MEMORY_PAGE_SIZE` re-export and the dependency on `@8f4e/compiler-wasm-utils`.
 
 ## Proposed Solution
@@ -34,9 +34,8 @@ Keep language-spec focused on source-level and target-neutral language facts:
 - target-neutral memory layout facts such as declaration addresses, sizes, and element types.
 
 Give the Wasm IR a backend-owned home that lowering, optimization, and codegen can all import without depending on
-the emitter implementation. Put public artifact and host/worker contracts at their existing consumer boundaries
-instead of forcing unrelated clients to import codegen. Keep source-only compiled module and function metadata in
-language-spec where it is shared independently of emitted bytes.
+the emitter implementation. Put the public artifact contract at the compiler-facing boundary. Keep source-only
+compiled module and function metadata in language-spec where it is shared independently of emitted bytes.
 
 ## Anti-Patterns
 
@@ -62,17 +61,12 @@ language-spec where it is shared independently of emitted bytes.
 - Point backend consumers directly to the owner of the Wasm page-size constant, then remove the language-spec
   re-export and its Wasm utility dependency once no references remain.
 
-### Step 3: Move Wasm host-memory contracts
-
-- Move worker and runtime result types that carry host memory and emitted code out of language-spec to the boundary
-  that produces and consumes them.
-- Update compiler-worker, runtime packages, CLI, and tests to import WASM runtime contracts from the WASM-specific owner.
-
-### Step 4: Validate Package Boundaries
+### Step 3: Validate Package Boundaries
 
 - Confirm language-spec no longer imports WASM utilities.
 - Confirm WASM codegen still owns all WebAssembly emission details.
 - Confirm target-neutral compiler passes can depend on language-spec without pulling in a backend.
+- Validate the CLI, runtime, and compiler worker against the moved artifact contract.
 
 ## Validation Checkpoints
 
@@ -89,13 +83,13 @@ language-spec where it is shared independently of emitted bytes.
 - [x] The WASM function-type registry is private to the emitter.
 - [x] Compiled-function source metadata no longer carries Wasm function or type indices.
 - [ ] Symbolic Wasm IR and emitted artifact contracts no longer live in language-spec.
-- [ ] Host-memory and worker contracts that carry `WebAssembly.Memory` are not exported from language-spec.
+- [x] The editor compiler worker owns the live memory contracts that carry `WebAssembly.Memory`.
 - [ ] Target-neutral language, AST, diagnostics, and memory layout facts remain available without importing a backend.
 - [ ] Existing compiler, codegen, worker, runtime, and app builds pass after import updates.
 
 ## Affected Components
 
-- `compiler/packages/language-spec` - loses WASM-only output/runtime contracts.
+- `compiler/packages/language-spec` - loses Wasm IR and emitted artifact contracts.
 - `compiler/packages/wasm-codegen` and the Wasm IR lowering and optimization packages - backend IR and artifact
   contracts.
 - `compiler/src` - should remain an orchestrator using target-neutral contracts and the WASM backend API.
