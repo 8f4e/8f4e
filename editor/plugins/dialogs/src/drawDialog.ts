@@ -2,10 +2,10 @@ import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import type { State } from '@8f4e/editor-state-types';
 import type { DrawContext } from '@8f4e/web-ui';
 import { textToGlyphIds } from '@8f4e/web-ui';
+import { BUTTON_HORIZONTAL_PADDING_GRID_CELLS } from './constants';
 import type { DialogLayout } from './types';
 
 const DIALOG_CORNER = textToGlyphIds('+');
-const BUTTON_HORIZONTAL_PADDING_GRID_CELLS = 4;
 const BUTTON_VERTICAL_PADDING_GRID_CELLS = 1;
 
 export default function drawDialog(engine: DrawContext, state: State, dialog: DialogLayout): void {
