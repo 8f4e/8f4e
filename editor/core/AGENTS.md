@@ -2,10 +2,7 @@
 
 ## Core Boundaries
 
-- Editor-core owns plugin installation, initialization and the frame loop. Pass the frame timestamp to web-ui.
-  Await source-only `prepareInitialProject` before loading the selected font and settling layout and first-visit
-  placement. Draw the first frame, then emit `ready`.
-  Dispose plugins in reverse installation order and continue cleanup if a disposer throws.
+- Editor-core owns plugin installation, initialization and the frame loop (see [editor-core README](editor-core/README.md) for startup, `ready`, and disposal ordering).
 - Editor-state owns the project tree, entry assignment and bounds, authored snapshots and restoration, generic source operations, folding,
   text geometry and pointer routing. Keep editor `@group` behavior, authoring commands and browser input in plugins.
   Keep clipboard, file handling, undo/redo history and session persistence in their owning plugins.
@@ -22,8 +19,7 @@
 
 ## Editing and Layout
 
-- Route project mutations through the synchronous project transaction service. It uses the shared source update path
-  to settle facts, configuration, generated environment source and any available layout, then notifies consumers.
+- Route project mutations through the synchronous project transaction service (see [editor-core README](editor-core/README.md) for transaction timing).
   Authored updates and deletions of read-only blocks have no effect; only their owner materializes generated source.
 - Keep public edits on `Editor.editing` and view navigation on `Editor.navigation`. Validate command preconditions
   before applying a public batch as one undo step; the compiler validates source syntax and semantics. Internal
@@ -47,9 +43,7 @@
 
 ## Input and Drawing
 
-- Route normalized pointer events before default block selection and dragging. UI input layers match drawer
-  stages in `INPUT_LAYERS`. Dispatch higher layers first and handlers within each capture or normal phase in
-  reverse registration order. Preserve FIFO delivery for unlayered notifications and default effects.
+- Route normalized pointer events before default block selection and dragging (see [editor-core README](editor-core/README.md) for `INPUT_LAYERS` and dispatch ordering).
 - Draw in registration order within each stage. Web-ui prepares one frame's rendered block geometry for all drawing
   stages, including offscreen blocks. Use its viewport-relative origins for drawing and keep logical editor-state
   geometry for layout and hit testing. Use one block drawer registry in the visible-block traversal and the dedicated
