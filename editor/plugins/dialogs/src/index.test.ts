@@ -166,6 +166,24 @@ describe('dialogs plugin', () => {
 		expect(test.state.dialogStack).toEqual([content]);
 	});
 
+	it('keeps drawn button padding tied to the four-cell layout padding at a custom grid size', () => {
+		const test = setup(content);
+		test.state.viewport.vGrid = 6;
+		test.state.viewport.hGrid = 10;
+		test.events.dispatch('gridSizeChanged');
+		test.render();
+		const buttonBackground = test.draw.drawFill.mock.calls.find(
+			([, , color]) => color === PALETTE_INDICES.selectionSurface
+		)!;
+		expect(buttonBackground[3]).toBe((content.buttons[0].title.length + 8) * 6);
+		expect(test.draw.drawGlyphs).toHaveBeenCalledWith(
+			buttonBackground[0] + 4 * 6,
+			buttonBackground[1] + 1 * 10,
+			textToGlyphIds('Allow'),
+			PALETTE_INDICES.selectionInk
+		);
+	});
+
 	it('keeps layout and listeners independent between editors', () => {
 		const first = setup(content);
 		const second = setup();

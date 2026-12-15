@@ -1,8 +1,8 @@
 import type { DialogButton } from '@8f4e/editor-state-types';
 import { textToGlyphIds } from '@8f4e/web-ui';
+import { BUTTON_HORIZONTAL_PADDING_GRID_CELLS } from './constants';
 import type { DialogButtonLayout } from './types';
 
-const BUTTON_HORIZONTAL_PADDING_GRID_CELLS = 4;
 const BUTTON_HEIGHT_GRID_CELLS = 3;
 const BUTTON_GAP_GRID_CELLS = 1;
 
