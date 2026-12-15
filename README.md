@@ -275,6 +275,10 @@ Thanks to everyone who has contributed to 8f4e.
 </tr>
 <tr>
 <td align="center" valign="top" width="25%">
+<a href="https://github.com/prascli"><img src="https://github.com/prascli.png?size=96" width="72" alt="@prascli"><br><sub><b>Indra Prasetya</b></sub></a><br>
+<sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Aprascli">🔀 1</a></sub>
+</td>
+<td align="center" valign="top" width="25%">
 <a href="https://github.com/jay23606"><img src="https://github.com/jay23606.png?size=96" width="72" alt="@jay23606"><br><sub><b>Jay</b></sub></a><br>
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Ajay23606">🔀 1</a></sub>
 </td>
@@ -286,12 +290,12 @@ Thanks to everyone who has contributed to 8f4e.
 <a href="https://github.com/cjy851096"><img src="https://github.com/cjy851096.png?size=96" width="72" alt="@cjy851096"><br><sub><b>Jianyang Chen</b></sub></a><br>
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Acjy851096">🔀 1</a></sub>
 </td>
+</tr>
+<tr>
 <td align="center" valign="top" width="25%">
 <a href="https://github.com/Khushbu677"><img src="https://github.com/Khushbu677.png?size=96" width="72" alt="@Khushbu677"><br><sub><b>Khushbu Kumari</b></sub></a><br>
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3AKhushbu677">🔀 1</a></sub>
 </td>
-</tr>
-<tr>
 <td align="center" valign="top" width="25%">
 <a href="https://github.com/badgujarkunal93-blip"><img src="https://github.com/badgujarkunal93-blip.png?size=96" width="72" alt="@badgujarkunal93-blip"><br><sub><b>Kunal Badgujar</b></sub></a><br>
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Abadgujarkunal93-blip">🔀 1</a></sub>
@@ -304,12 +308,12 @@ Thanks to everyone who has contributed to 8f4e.
 <a href="https://github.com/mehmetalikaner"><img src="https://github.com/mehmetalikaner.png?size=96" width="72" alt="@mehmetalikaner"><br><sub><b>Mehmet Ali Kaner</b></sub></a><br>
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Amehmetalikaner">🔀 1</a></sub>
 </td>
+</tr>
+<tr>
 <td align="center" valign="top" width="25%">
 <a href="https://github.com/Prisha38"><img src="https://github.com/Prisha38.png?size=96" width="72" alt="@Prisha38"><br><sub><b>Prisha</b></sub></a><br>
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3APrisha38">🔀 1</a></sub>
 </td>
-</tr>
-<tr>
 <td align="center" valign="top" width="25%">
 <a href="https://github.com/ryzetv7505"><img src="https://github.com/ryzetv7505.png?size=96" width="72" alt="@ryzetv7505"><br><sub><b>RyZe</b></sub></a><br>
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Aryzetv7505">🔀 1</a></sub>
@@ -322,12 +326,12 @@ Thanks to everyone who has contributed to 8f4e.
 <a href="https://github.com/TanmayNileshShinde"><img src="https://github.com/TanmayNileshShinde.png?size=96" width="72" alt="@TanmayNileshShinde"><br><sub><b>Tanmay Nilesh Shinde</b></sub></a><br>
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3ATanmayNileshShinde">🔀 1</a></sub>
 </td>
+</tr>
+<tr>
 <td align="center" valign="top" width="25%">
 <a href="https://github.com/umar-farouq360"><img src="https://github.com/umar-farouq360.png?size=96" width="72" alt="@umar-farouq360"><br><sub><b>Umar Farouq Ibrahim</b></sub></a><br>
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Aumar-farouq360">🔀 1</a></sub>
 </td>
-</tr>
-<tr>
 <td align="center" valign="top" width="25%">
 <a href="https://github.com/yazouv"><img src="https://github.com/yazouv.png?size=96" width="72" alt="@yazouv"><br><sub><b>Yazouv</b></sub></a><br>
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Ayazouv">🔀 1</a></sub>
