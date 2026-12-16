@@ -447,4 +447,32 @@ describe('scope plugin', () => {
 		expect(first.backgrounds()).toHaveLength(0);
 		expect(second.traces()).toHaveLength(4);
 	});
+
+	it('pauses a folded scope and resumes with its prior history when expanded', async () => {
+		const test = await setup(['module audio', 'float level 0', '; @hide', '; @scope level 10 -1 1', 'moduleEnd']);
+		const address = test.compiled.memoryPlan.modules.audio.memory.level.byteAddress / 4;
+		test.store.set('project.activeLevel.selectedBlock', test.block);
+		test.memoryViews.float32[address] = -1;
+		vi.advanceTimersByTime(100);
+		test.memoryViews.float32[address] = 1;
+		vi.advanceTimersByTime(100);
+		test.render();
+		const samples = test.traces();
+		expect(samples).toHaveLength(2);
+
+		test.store.set('project.activeLevel.selectedBlock', undefined);
+		test.memoryViews.float32[address] = 0;
+		vi.advanceTimersByTime(300);
+		test.render();
+		expect(test.backgrounds()).toHaveLength(0);
+		expect(test.getMemory).toHaveBeenCalledTimes(2);
+
+		test.store.set('project.activeLevel.selectedBlock', test.block);
+		test.render();
+		expect(test.traces()).toEqual(samples);
+		vi.advanceTimersByTime(100);
+		test.render();
+		expect(test.traces()).toHaveLength(3);
+		expect(test.getMemory).toHaveBeenCalledTimes(3);
+	});
 });
