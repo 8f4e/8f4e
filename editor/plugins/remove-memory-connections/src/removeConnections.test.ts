@@ -76,4 +76,59 @@ describe('remove intermodular memory connections from code', () => {
 
 		expect(result).toEqual(['module synth', 'int size', 'moduleEnd']);
 	});
+
+	it('removes an intermodular scalar default from an argument continuation line', () => {
+		const code = ['module synth', 'float foo', '- &source:value ; keep connection note', 'moduleEnd'];
+
+		expect(hasIntermodularMemoryConnections(code)).toBe(true);
+		expect(removeIntermodularMemoryConnectionsFromCode(code)).toEqual([
+			'module synth',
+			'float foo',
+			'; keep connection note',
+			'moduleEnd',
+		]);
+	});
+
+	it('drops a continuation line that only carried the intermodular default', () => {
+		const code = ['module synth', 'float foo', '- &source:value', 'moduleEnd'];
+
+		expect(removeIntermodularMemoryConnectionsFromCode(code)).toEqual(['module synth', 'float foo', 'moduleEnd']);
+	});
+
+	it('removes intermodular continuation arguments while preserving local defaults, comments, and other continuation lines', () => {
+		const result = removeIntermodularMemoryConnectionsFromCode([
+			'module synth',
+			'int[] buffer',
+			'- 4 &source:head &tail ; keep inline',
+			'- &source:other ; keep note',
+			'moduleEnd',
+		]);
+
+		expect(result).toEqual(['module synth', 'int[] buffer', '- 4 &tail ; keep inline', '; keep note', 'moduleEnd']);
+		expect(result && hasIntermodularMemoryConnections(result)).toBe(false);
+	});
+
+	it('handles declarations whose name and size are also on continuation lines', () => {
+		const result = removeIntermodularMemoryConnectionsFromCode([
+			'module synth',
+			'int[]',
+			'- buffer',
+			'- 4 &source:head &tail',
+			'moduleEnd',
+		]);
+
+		expect(result).toEqual(['module synth', 'int[]', '- buffer', '- 4 &tail', 'moduleEnd']);
+	});
+
+	it('leaves invalid continuation rows alone while disconnecting valid declarations', () => {
+		const result = removeIntermodularMemoryConnectionsFromCode([
+			'module synth',
+			'float foo',
+			'- "unterminated',
+			'- &source:value',
+			'moduleEnd',
+		]);
+
+		expect(result).toEqual(['module synth', 'float foo', '- "unterminated', 'moduleEnd']);
+	});
 });
