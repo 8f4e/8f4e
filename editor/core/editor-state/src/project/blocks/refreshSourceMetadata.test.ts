@@ -64,6 +64,67 @@ describe('source-owned block directive facts', () => {
 		refreshBlockSourceMetadata(block);
 		expect(block.hideAfterSourceLineIndex).toBe(4);
 	});
+
+	it('does not fold past a memory connector declaration', () => {
+		const block = createEditorCodeBlock({
+			code: ['module source', '; @hide', 'float level 1', 'moduleEnd'],
+		});
+
+		refreshBlockSourceMetadata(block);
+
+		expect(block.hideAfterSourceLineIndex).toBeUndefined();
+	});
+
+	it('keeps a block foldable when @hide follows the last connector declaration', () => {
+		const block = createEditorCodeBlock({
+			code: ['module source', 'float level 1', '; @hide', '; hidden', 'moduleEnd'],
+		});
+
+		refreshBlockSourceMetadata(block);
+
+		expect(block.hideAfterSourceLineIndex).toBe(2);
+	});
+
+	it('allows folding before private memory declarations that do not create connectors', () => {
+		const block = createEditorCodeBlock({
+			code: ['module source', '; @hide', 'float _local 1', 'moduleEnd'],
+		});
+
+		refreshBlockSourceMetadata(block);
+
+		expect(block.hideAfterSourceLineIndex).toBe(1);
+	});
+
+	it('does not fold past a callable binding', () => {
+		const block = createEditorCodeBlock({
+			code: ['module caller', '; @hide', 'fn& tick advanceFirst first:tick', 'moduleEnd'],
+		});
+
+		refreshBlockSourceMetadata(block);
+
+		expect(block.hideAfterSourceLineIndex).toBeUndefined();
+	});
+
+	it('keeps group memory and entry exposures visible before allowing the fold', () => {
+		const { state } = setup(`8f4e/v1
+entry main
+group sink
+; @hide
+expose level &source:level
+expose tick entry advance
+entry main
+module source
+float level 1
+moduleEnd
+entryEnd
+groupEnd
+entryEnd`);
+		const sink = state.project.rootLevel.blocks.find(candidate => candidate.name === 'sink')!;
+
+		expect(sink.hideAfterSourceLineIndex).toBeUndefined();
+		expect(sink.projectMemoryExposures?.map(exposure => exposure.lineNumber)).toEqual([2]);
+		expect(sink.projectEntryExposures?.map(exposure => exposure.lineNumber)).toEqual([3]);
+	});
 });
 
 it('keeps the template header when renaming an expanded group and updating child paths', () => {

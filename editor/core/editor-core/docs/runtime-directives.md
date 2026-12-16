@@ -802,6 +802,8 @@ Notes:
 - Selecting the block expands the full source again for editing.
 - Directives with arguments are ignored.
 - If multiple valid `@hide` directives exist, the first one wins.
+- The directive must appear on or after the last connector declaration in its block. A misplaced directive is
+  reported and the block stays unfolded.
 - Works with all block types (modules, functions, configs, constants, notes).
 
 ### `@pos`

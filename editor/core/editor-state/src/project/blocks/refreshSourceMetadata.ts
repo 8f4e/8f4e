@@ -8,6 +8,7 @@ import {
 import { parseLine, prepareSourceLines } from '@8f4e/tokenizer';
 import parsePositionDirective from '../../directives/block/positionDirective';
 import { prepareRuntimeDirectives } from '../../directives/directiveRecords';
+import { getHideDirectiveValidation } from '../../directives/hideConnectorValidation';
 import { clampSourcePosition } from '../../layout/text-geometry/clampSourcePosition';
 import { getTabStopsByLine } from '../../layout/text-geometry/tabLayout';
 import { updateProjectGroupMemoryExposureDeclarations } from '../../memory/projectGroupMemoryExposures';
@@ -55,9 +56,6 @@ export function refreshBlockSourceMetadata(block: EditorCodeBlock, longArguments
 		block.focus.col = col;
 	}
 	block.parsedDirectives = records;
-	block.hideAfterSourceLineIndex = block.parsedDirectives.find(
-		directive => directive.name === 'hide' && directive.args.length === 0
-	)?.sourceLineIndex;
 	updateProjectGroupMemoryExposureDeclarations(block);
 	block.tabStopsByLine = getTabStopsByLine(block.code.length, block.parsedDirectives);
 	const previousName = block.name;
@@ -78,6 +76,7 @@ export function refreshBlockSourceMetadata(block: EditorCodeBlock, longArguments
 	} else if (block.blockType !== 'unknown') {
 		block.entry = undefined;
 	}
+	block.hideAfterSourceLineIndex = getHideDirectiveValidation(block).hideAfterSourceLineIndex;
 }
 
 /** Prepare newly attached source trees and remember their execution entries. */
