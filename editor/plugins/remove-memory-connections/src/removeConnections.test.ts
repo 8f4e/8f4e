@@ -131,4 +131,26 @@ describe('remove intermodular memory connections from code', () => {
 
 		expect(result).toEqual(['module synth', 'float foo', '- "unterminated', 'moduleEnd']);
 	});
+
+	it('moves an inline directive on a removed continuation row back to the declaration', () => {
+		const result = removeIntermodularMemoryConnectionsFromCode([
+			'module synth',
+			'float foo',
+			'- &source:value ; @w',
+			'moduleEnd',
+		]);
+
+		expect(result).toEqual(['module synth', 'float foo ; @w', 'moduleEnd']);
+	});
+
+	it('keeps a directive on a continuation row that still carries another argument', () => {
+		const result = removeIntermodularMemoryConnectionsFromCode([
+			'module synth',
+			'int[] buffer',
+			'- 4 &source:head ; @w 0x',
+			'moduleEnd',
+		]);
+
+		expect(result).toEqual(['module synth', 'int[] buffer', '- 4 ; @w 0x', 'moduleEnd']);
+	});
 });

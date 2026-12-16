@@ -41,6 +41,10 @@ function splitComment(line: string): { body: string; comment?: string } {
 	return { body: line };
 }
 
+function isDirectiveComment(comment: string): boolean {
+	return /^\s*@\w/.test(comment);
+}
+
 function getMemoryDefaultArgumentStartIndex(parsedLine: CompilerASTLine): number | undefined {
 	if (isArrayMemoryDeclarationLine(parsedLine)) {
 		return 2;
@@ -150,10 +154,18 @@ export function removeIntermodularMemoryConnectionsFromCode(code: readonly strin
 			if (row !== ownerRow && keptTokens.length === 1) {
 				if (comment === undefined) {
 					deletedRows.add(row);
-				} else {
-					const leadingWhitespace = body.match(/^\s*/)?.[0] ?? '';
-					updatedCode[row] = `${leadingWhitespace};${comment}`;
+					continue;
 				}
+
+				if (isDirectiveComment(comment)) {
+					const ownerLine = (updatedCode[ownerRow] ?? code[ownerRow]).replace(/[ \t]+$/, '');
+					updatedCode[ownerRow] = `${ownerLine} ;${comment}`;
+					deletedRows.add(row);
+					continue;
+				}
+
+				const leadingWhitespace = body.match(/^\s*/)?.[0] ?? '';
+				updatedCode[row] = `${leadingWhitespace};${comment}`;
 				continue;
 			}
 
