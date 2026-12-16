@@ -5,7 +5,7 @@ import {
 	isArrayMemoryDeclarationLine,
 	isScalarMemoryDeclarationLine,
 } from '@8f4e/language-spec';
-import { parseInstructionTokens, parseLine } from '@8f4e/tokenizer';
+import { parseInstructionTokens, parseLine, prepareSourceLines } from '@8f4e/tokenizer';
 
 function parseSourceLine(line: string, lineNumber: number): CompilerASTLine | undefined {
 	const result = parseLine(line, lineNumber);
@@ -69,51 +69,99 @@ function isIntermodularMemorySourceArgument(argument: CompilerASTLine['arguments
 	);
 }
 
-function removeIntermodularMemoryConnectionsFromLine(line: string, lineNumber: number): string | undefined {
-	const parsedLine = parseSourceLine(line, lineNumber);
-	if (!parsedLine) {
-		return undefined;
-	}
-
+function getRemovedArgumentIndexes(parsedLine: CompilerASTLine): Set<number> {
+	const removedArgumentIndexes = new Set<number>();
 	const defaultArgumentStartIndex = getMemoryDefaultArgumentStartIndex(parsedLine);
 	if (defaultArgumentStartIndex === undefined) {
-		return undefined;
+		return removedArgumentIndexes;
 	}
 
-	const removedTokenIndexes = new Set<number>();
 	for (let argumentIndex = defaultArgumentStartIndex; argumentIndex < parsedLine.arguments.length; argumentIndex++) {
 		if (isIntermodularMemorySourceArgument(parsedLine.arguments[argumentIndex])) {
-			removedTokenIndexes.add(argumentIndex + 1);
+			removedArgumentIndexes.add(argumentIndex);
 		}
 	}
 
-	if (removedTokenIndexes.size === 0) {
-		return undefined;
-	}
+	return removedArgumentIndexes;
+}
 
-	const { body, comment } = splitComment(line);
-	const leadingWhitespace = body.match(/^\s*/)?.[0] ?? '';
-	const tokens = parseInstructionTokens(body, lineNumber);
-	if (!tokens.ok) return undefined;
-	const keptTokens = tokens.value.filter((_token, tokenIndex) => !removedTokenIndexes.has(tokenIndex));
-	const updatedLine = `${leadingWhitespace}${keptTokens.join(' ')}`;
-
+function rewriteLine(line: string, tokens: readonly string[], comment: string | undefined): string {
+	const leadingWhitespace = splitComment(line).body.match(/^\s*/)?.[0] ?? '';
+	const updatedLine = `${leadingWhitespace}${tokens.join(' ')}`;
 	return comment !== undefined ? `${updatedLine} ;${comment}` : updatedLine;
 }
 
 export function removeIntermodularMemoryConnectionsFromCode(code: readonly string[]): string[] | undefined {
+	const prepared = prepareSourceLines(code);
+	const rowsByOwner = new Map<number, number[]>();
+	for (let row = 0; row < code.length; row++) {
+		const ownerRow = prepared.instructionLineBySourceLine[row];
+		if (ownerRow === undefined) continue;
+		let rows = rowsByOwner.get(ownerRow);
+		if (!rows) rowsByOwner.set(ownerRow, (rows = []));
+		rows.push(row);
+	}
+
+	const updatedCode = [...code];
+	const deletedRows = new Set<number>();
 	let didUpdate = false;
-	const updatedCode = code.map((line, index) => {
-		const updatedLine = removeIntermodularMemoryConnectionsFromLine(line, index + 1);
-		if (updatedLine === undefined) {
-			return line;
+
+	for (const sourceLine of prepared.lines) {
+		const ownerRow = sourceLine.lineNumber;
+		const parsedLine = parseSourceLine(sourceLine.line, ownerRow + 1);
+		if (!parsedLine) continue;
+
+		const removedArgumentIndexes = getRemovedArgumentIndexes(parsedLine);
+		if (removedArgumentIndexes.size === 0) continue;
+
+		const rowTokens = new Map<number, string[]>();
+		const tokenLocations: Array<{ row: number; tokenIndex: number }> = [];
+		let canRewrite = true;
+		for (const row of rowsByOwner.get(ownerRow) ?? [ownerRow]) {
+			const tokens = parseInstructionTokens(code[row], row + 1);
+			if (!tokens.ok) {
+				canRewrite = false;
+				break;
+			}
+			rowTokens.set(row, tokens.value);
+			const startTokenIndex = row === ownerRow ? 0 : 1;
+			for (let tokenIndex = startTokenIndex; tokenIndex < tokens.value.length; tokenIndex++) {
+				tokenLocations.push({ row, tokenIndex });
+			}
 		}
+		if (!canRewrite) continue;
+
+		const removedTokensByRow = new Map<number, Set<number>>();
+		for (const argumentIndex of removedArgumentIndexes) {
+			const location = tokenLocations[argumentIndex + 1];
+			if (!location) continue;
+			let tokenIndexes = removedTokensByRow.get(location.row);
+			if (!tokenIndexes) removedTokensByRow.set(location.row, (tokenIndexes = new Set()));
+			tokenIndexes.add(location.tokenIndex);
+		}
+		if (removedTokensByRow.size === 0) continue;
 
 		didUpdate = true;
-		return updatedLine;
-	});
+		for (const [row, tokenIndexes] of removedTokensByRow) {
+			const tokens = rowTokens.get(row)!;
+			const keptTokens = tokens.filter((_token, tokenIndex) => !tokenIndexes.has(tokenIndex));
+			const { body, comment } = splitComment(code[row]);
 
-	return didUpdate ? updatedCode : undefined;
+			if (row !== ownerRow && keptTokens.length === 1) {
+				if (comment === undefined) {
+					deletedRows.add(row);
+				} else {
+					const leadingWhitespace = body.match(/^\s*/)?.[0] ?? '';
+					updatedCode[row] = `${leadingWhitespace};${comment}`;
+				}
+				continue;
+			}
+
+			updatedCode[row] = rewriteLine(code[row], keptTokens, comment);
+		}
+	}
+
+	return didUpdate ? updatedCode.filter((_line, row) => !deletedRows.has(row)) : undefined;
 }
 
 export function hasIntermodularMemoryConnections(code: readonly string[]): boolean {
