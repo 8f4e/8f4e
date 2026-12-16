@@ -19,11 +19,12 @@ The `./catalog` subpath exports `createModuleCatalog`, and `./public-block` expo
 Each source is a canonical `8f4e/v1` example file with a public module, function, constants, or note block marked
 with `; @public`. Test-entry modules are excluded from selection, and the public marker is removed before insertion.
 Sources without an eligible public block fail with an error explaining the required `; @public` marker.
-The plugin reads `use` dependencies that match catalog slugs and inserts missing blocks to the right, skipping
-blocks of the same name and type already in the current project slice. Dependency discovery covers the requested
-file's direct dependencies. Core owns ordinary block creation, entry assignment, and persistence. The insertion
-helper returns each created block after layout settles; dependency placement uses that block's width, including
-contributed minimum widths.
+The plugin resolves the requested block and its direct `use` dependencies before inserting anything. Missing
+dependencies are deduplicated against the current project slice and the pending batch by block name and type.
+The requested block is placed at the chosen position; dependencies use fixed horizontal slots 40 grid cells apart.
+This keeps placement deterministic without waiting for layout measurements, so unusually wide contributed blocks
+may overlap. The available blocks are inserted in one checkpointed project transaction and can be undone or redone
+as one operation. Core owns ordinary block creation, entry assignment, and persistence.
 Color scheme presets use named public notes so palette configuration adds no executable modules.
 
 The plugin registers its complete submenu through `menus.registerMenu` and contributes its opening item through
@@ -42,4 +43,5 @@ npx nx run @8f4e/editor-plugin-example-modules:test:browser
 
 Every requested module source and dependency contributes ID `module:<slug>` and message `Loading module <slug>...`.
 Source availability or failure settles its status; disposal cancels pending reads. Repeated requests replace the
-same ID, and results remain in state independently of presentation. Source caching and insertion order are unchanged.
+same ID, and results remain in state independently of presentation. Source caching and insertion order are unchanged. The requested source and dependencies are resolved before the
+single insertion transaction; failed dependency chunks are reported while other dependencies continue loading.
