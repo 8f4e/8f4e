@@ -1,13 +1,9 @@
-import type { EditorCodeBlock } from '@8f4e/editor-state-types';
+import type { EditorCodeBlock, State } from '@8f4e/editor-state-types';
 import { isMemoryDeclarationInstructionName, isReferenceSlotInstruction } from '@8f4e/language-spec';
-import { parseLine } from '@8f4e/tokenizer';
+import { getCallablePorts } from '../compiler-metadata/getCallablePorts';
+import { getMemoryPortsForCodeBlock } from '../memory/getMemoryPortsForCodeBlock';
 
 export const MISPLACED_HIDE_DIRECTIVE_MESSAGE = '@hide must follow all connector declarations';
-
-type HideDirectiveBlock = Pick<
-	EditorCodeBlock,
-	'blockType' | 'parsedDirectives' | 'sourcePreparation' | 'projectEntryExposures' | 'projectMemoryExposures'
->;
 
 interface HideDirectiveValidation {
 	hideAfterSourceLineIndex?: number;
@@ -31,30 +27,49 @@ function isMemoryConnector(
 	return name?.type !== 'identifier' || !name.value.startsWith('_');
 }
 
-function getCallableDeclarationRows(block: HideDirectiveBlock): number[] {
-	const declarationRows: number[] = [];
-	for (const sourceLine of block.sourcePreparation.lines) {
-		const instruction = sourceLine.line.trimStart().split(/[\s;]/, 1)[0] ?? '';
-		if (instruction !== 'fn&' && !(block.blockType === 'function' && instruction === 'function')) continue;
-		const parsed = parseLine(sourceLine.line, sourceLine.lineNumber);
-		if (parsed.ok && parsed.value.instruction === instruction) declarationRows.push(sourceLine.lineNumber);
+function getSourceConnectorRows(block: EditorCodeBlock): number[] {
+	const rows = new Set<number>();
+	if (block.blockType === 'module' || block.blockType === 'function') {
+		for (const [sourceLineIndex, line] of block.sourcePreparation.parsedMemoryLineBySourceLine.entries()) {
+			if (!line || !isMemoryConnector(line)) continue;
+			const ownerRow = block.sourcePreparation.instructionLineBySourceLine[sourceLineIndex];
+			if (ownerRow !== undefined) rows.add(ownerRow);
+		}
+		for (const line of block.sourcePreparation.parsedCallableLineBySourceLine) {
+			if (!line) continue;
+			if (
+				(block.blockType === 'module' && line.instruction === 'fn&') ||
+				(block.blockType === 'function' && line.instruction === 'function')
+			) {
+				rows.add(line.lineNumber);
+			}
+		}
 	}
-	return declarationRows;
+	if (block.blockType === 'group') {
+		for (const exposure of block.projectMemoryExposures ?? []) rows.add(exposure.lineNumber);
+		for (const exposure of block.projectEntryExposures ?? []) rows.add(exposure.lineNumber);
+	}
+	return [...rows];
 }
 
-/** Validate the first active @hide against source rows that own editor connectors. */
-export function getHideDirectiveValidation(block: HideDirectiveBlock): HideDirectiveValidation {
+function getAcceptedConnectorRows(block: EditorCodeBlock, state: State): number[] {
+	const memoryPorts = getMemoryPortsForCodeBlock(block, state);
+	const callablePorts = getCallablePorts(block, state);
+	return [...memoryPorts.inputs, ...memoryPorts.outputs, ...callablePorts.inputs, ...callablePorts.outputs].map(
+		port => port.lineNumber
+	);
+}
+
+/** Validate @hide against source declarations before compilation, then accepted visible connector rows. */
+export function getHideDirectiveValidation(block: EditorCodeBlock, state?: State): HideDirectiveValidation {
 	const directive = block.parsedDirectives.find(record => record.name === 'hide' && record.args.length === 0);
 	if (!directive) return {};
 
-	const connectorRows = [
-		...block.sourcePreparation.parsedMemoryLineBySourceLine.flatMap((line, sourceLineIndex) =>
-			line && isMemoryConnector(line) ? [sourceLineIndex] : []
-		),
-		...(block.projectMemoryExposures ?? []).map(exposure => exposure.lineNumber),
-		...(block.projectEntryExposures ?? []).map(exposure => exposure.lineNumber),
-		...getCallableDeclarationRows(block),
-	];
+	const hasCurrentCompilerResult =
+		state !== undefined && state.compiler.result.inputRevision === state.compilerInputRevision;
+	const connectorRows = hasCurrentCompilerResult
+		? getAcceptedConnectorRows(block, state)
+		: getSourceConnectorRows(block);
 	const lastConnectorRow = connectorRows.reduce((lastRow, row) => Math.max(lastRow, row), -1);
 
 	if (directive.sourceLineIndex < lastConnectorRow) {

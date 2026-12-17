@@ -18,6 +18,7 @@ import type { ProjectObjectModel } from '@8f4e/language-spec';
 import type { StateManager } from '@8f4e/state-manager';
 import { planDirectiveArgumentEdits } from '../directives/editing/planDirectiveArgumentEdits';
 import createProjectDirectiveResolver from '../directives/global/resolveProjectDirectives';
+import { getHideDirectiveValidation } from '../directives/hideConnectorValidation';
 import { LongDirectiveArguments } from '../directives/longDirectiveArguments';
 import type { LayoutCoordinator } from '../layout/blockLayoutCoordinator';
 import {
@@ -59,7 +60,7 @@ export function createProjectTransactionService(
 	coordinator: LayoutCoordinator,
 	getConfigSchemas: () => EditorConfigSchemaContributionRegistry,
 	configProviders: ReadonlyMap<string, EditorConfigProvider>
-): ProjectTransactionService & { refreshConfig: () => void } {
+): ProjectTransactionService & { refreshConfig: () => void; dispose: () => void } {
 	const state = store.getState();
 	const projectState = state.project;
 	let longArguments = new LongDirectiveArguments();
@@ -70,6 +71,19 @@ export function createProjectTransactionService(
 	let sourcePending = false;
 	let environmentPending = false;
 	const resolveProjectDirectives = createProjectDirectiveResolver(store);
+	const onCompilerResultChanged = () => {
+		if (state.compiler.result.inputRevision !== state.compilerInputRevision) return;
+		const changedBlocks = [];
+		for (const block of walkProjectBlocks(projectState.rootLevel)) {
+			const hideAfterSourceLineIndex = getHideDirectiveValidation(block, state).hideAfterSourceLineIndex;
+			if (block.hideAfterSourceLineIndex === hideAfterSourceLineIndex) continue;
+			block.hideAfterSourceLineIndex = hideAfterSourceLineIndex;
+			changedBlocks.push(block);
+		}
+		if (changedBlocks.length > 0) coordinator.refreshBlocks(changedBlocks);
+		resolveProjectDirectives(getConfigSchemas(), configProviders, state);
+	};
+	store.subscribe('compiler.result', onCompilerResultChanged);
 
 	const materializeEnvironment = (mutation: Mutation) => {
 		if (!projectLoaded) return;
@@ -311,5 +325,13 @@ export function createProjectTransactionService(
 			environmentPending = true;
 		}, generatedChange);
 	});
-	return { apply, load, capture, restore, setDirectiveArguments, refreshConfig };
+	return {
+		apply,
+		load,
+		capture,
+		restore,
+		setDirectiveArguments,
+		refreshConfig,
+		dispose: () => store.unsubscribe('compiler.result', onCompilerResultChanged),
+	};
 }

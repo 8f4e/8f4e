@@ -1,10 +1,63 @@
 import { EventEmitter } from 'node:events';
+import { compileProject } from '@8f4e/compiler';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { CodeBlockLayoutsChangedEvent, EditorCodeBlock } from '@8f4e/editor-state-types';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { expect, it, vi } from 'vitest';
 import initState from '~/__tests__/helpers/configState';
-import { applyCodeBlockSourceEdits, markGridSizePending, serializeToProject, setGridSize } from '~/index';
+import {
+	applyCodeBlockSourceEdits,
+	markGridSizePending,
+	projectCompilerResult,
+	serializeToProject,
+	setGridSize,
+} from '~/index';
+
+it('refreshes hide validation from accepted connector metadata', async () => {
+	const emitter = new EventEmitter();
+	const events = { on: emitter.on.bind(emitter), off: emitter.off.bind(emitter), dispatch: emitter.emit.bind(emitter) };
+	const store = initState(events, { callbacks: {} });
+	try {
+		store.projectTransactions.load(
+			parseProjectSource(`8f4e/v1
+constants sizes
+const ZERO 0
+constantsEnd
+entry main
+module sample
+use sizes
+; @hide
+int*[] pointers ZERO
+moduleEnd
+entryEnd`)
+		);
+		const state = store.getState();
+		const block = state.project.activeLevel.blocks.find(candidate => candidate.name === 'sample')!;
+		expect(block.hideAfterSourceLineIndex).toBeUndefined();
+		expect(state.codeErrors['runtime-directives']).toContainEqual(
+			expect.objectContaining({
+				codeBlockId: block.creationIndex,
+				message: '@hide must follow all connector declarations',
+			})
+		);
+
+		const compiled = await compileProject(serializeToProject(state));
+		store.set(
+			'compiler.result',
+			projectCompilerResult({ ...compiled, memoryGeneration: 1 }, state.compilerInputRevision)
+		);
+
+		expect(block.hideAfterSourceLineIndex).toBe(2);
+		expect(state.codeErrors['runtime-directives']).not.toContainEqual(
+			expect.objectContaining({
+				codeBlockId: block.creationIndex,
+				message: '@hide must follow all connector declarations',
+			})
+		);
+	} finally {
+		store.dispose();
+	}
+});
 
 it('settles source and configuration immediately, but publishes pixel layout only once the grid is available', () => {
 	const emitter = new EventEmitter();

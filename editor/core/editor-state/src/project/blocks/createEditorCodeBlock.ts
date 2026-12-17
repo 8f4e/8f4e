@@ -37,6 +37,7 @@ export function createEditorCodeBlock(overrides: Partial<EditorCodeBlock> = {}):
 			lines: [],
 			instructionLineBySourceLine: [],
 			parsedMemoryLineBySourceLine: [],
+			parsedCallableLineBySourceLine: [],
 			directiveLines: [],
 		},
 		tabStopsByLine: code.map(() => []),

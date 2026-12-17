@@ -448,7 +448,14 @@ it('stacks independent texture views without sharing or overwriting their GPU st
 it('hides texture views and their reserved space when source is collapsed', async () => {
 	const test = await setup();
 	test.store.set('project.activeLevel.selectedBlock', undefined);
-	test.editTextures('; @hide\n; @textureUpload &rgba rgba 1 1\n; @texture &rgba 512:16 1 1');
+	test.editTextures('; @textureUpload &rgba rgba 1 1\n; @texture &rgba 512:16 1 1');
+	const code = [...test.block.code];
+	const rgbaIndex = code.indexOf('int rgba 0');
+	const rgba = code.splice(rgbaIndex, 1)[0];
+	const frames = code.splice(code.indexOf('int frames 0'), 1)[0];
+	const textureIndex = code.findIndex(line => line.includes('@textureUpload'));
+	code.splice(textureIndex, 0, rgba, frames, '; @hide');
+	applyCodeBlockSourceEdits(test.store, [{ codeBlock: test.block, code }]);
 	const sourceWidth = test.block.width;
 	expect(test.block.gaps.length).toBe(0);
 	test.store.set('project.activeLevel.selectedBlock', test.block);

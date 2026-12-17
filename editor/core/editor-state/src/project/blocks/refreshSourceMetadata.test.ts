@@ -75,6 +75,17 @@ describe('source-owned block directive facts', () => {
 		expect(block.hideAfterSourceLineIndex).toBeUndefined();
 	});
 
+	it('does not treat continuation rows as separate memory connector declarations', () => {
+		const block = createEditorCodeBlock({
+			code: ['module source', 'int[] values', '; @hide', '- 2', 'moduleEnd'],
+		});
+
+		refreshBlockSourceMetadata(block);
+
+		expect(block.sourcePreparation.instructionLineBySourceLine[3]).toBe(1);
+		expect(block.hideAfterSourceLineIndex).toBe(2);
+	});
+
 	it('keeps a block foldable when @hide follows the last connector declaration', () => {
 		const block = createEditorCodeBlock({
 			code: ['module source', 'float level 1', '; @hide', '; hidden', 'moduleEnd'],
@@ -103,6 +114,27 @@ describe('source-owned block directive facts', () => {
 		refreshBlockSourceMetadata(block);
 
 		expect(block.hideAfterSourceLineIndex).toBeUndefined();
+	});
+
+	it('prepares callable declaration facts without reparsing them during validation', () => {
+		const block = createEditorCodeBlock({
+			code: ['module caller', '; @hide', 'fn& tick advanceFirst first:tick', 'moduleEnd'],
+		});
+
+		refreshBlockSourceMetadata(block);
+
+		expect(block.sourcePreparation.parsedCallableLineBySourceLine[2]?.instruction).toBe('fn&');
+		expect(block.hideAfterSourceLineIndex).toBeUndefined();
+	});
+
+	it('does not treat memory declarations in notes as connectors', () => {
+		const block = createEditorCodeBlock({
+			code: ['note source', '; @hide', 'float level 1', 'noteEnd'],
+		});
+
+		refreshBlockSourceMetadata(block);
+
+		expect(block.hideAfterSourceLineIndex).toBe(1);
 	});
 
 	it('keeps group memory and entry exposures visible before allowing the fold', () => {

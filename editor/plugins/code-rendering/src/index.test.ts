@@ -282,10 +282,10 @@ it('does not inspect a block whose source replacement has not completed', () => 
 it('refreshes folded placeholder rows from completed layouts', () => {
 	const test = setup();
 	applyCodeBlockSourceEdits(test.store, [
-		{ codeBlock: test.block, code: ['module audio', '; @hide', 'int value 1', 'moduleEnd'] },
+		{ codeBlock: test.block, code: ['module audio', 'int value 1', '; @hide', 'moduleEnd'] },
 	]);
 	const rows = test.render();
-	expect(test.block.displayModel.lines.at(-1)).toEqual({ sourceLineIndex: 1, text: '...', isPlaceholder: true });
+	expect(test.block.displayModel.lines.at(-1)).toEqual({ sourceLineIndex: 2, text: '...', isPlaceholder: true });
 	expect(rows).toHaveLength(test.block.displayModel.lines.length);
 });
 

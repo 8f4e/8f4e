@@ -55,6 +55,7 @@ export interface CodeBlockSourcePreparation {
 	lines: Array<{ line: string; lineNumber: number }>;
 	instructionLineBySourceLine: Array<number | undefined>;
 	parsedMemoryLineBySourceLine: Array<CompilerASTLine | undefined>;
+	parsedCallableLineBySourceLine: Array<CompilerASTLine | undefined>;
 	/** Comment and directive marker positions, indexed by zero-based raw source line. */
 	directiveLines: readonly RuntimeDirectiveLinePresentation[];
 }
