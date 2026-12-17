@@ -55,7 +55,6 @@ export function createExampleModulesPlugin({
 				if (disposed || state.editorMode !== 'edit') return;
 				if (state.viewport.vGrid <= 0 || state.viewport.hGrid <= 0) return;
 				const code = extractPublicBlockFromModuleSource(source);
-				if (getCodeBlockTypeFromSource(code) === 'constants' && getCodeBlockNameFromSource(code) === 'env') return;
 
 				const dependencies = [...new Set(catalog.getDependenciesFromSource(slug, source))];
 				const loadedDependencies: string[] = [];
