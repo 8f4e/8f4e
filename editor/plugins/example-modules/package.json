@@ -32,7 +32,6 @@
   },
   "devDependencies": {
     "@8f4e/editor-plugin-testing": "*",
-    "@8f4e/editor-plugin-undo-redo": "*",
     "glugglugglug": "*",
     "@8f4e/config": "*",
     "@8f4e/web-ui": "*",

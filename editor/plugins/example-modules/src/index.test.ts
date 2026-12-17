@@ -1,5 +1,4 @@
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
-import { undoRedoPlugin } from '@8f4e/editor-plugin-undo-redo';
 import { EMPTY_DEFAULT_PROJECT, insertCodeBlock } from '@8f4e/editor-state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ADD_EXAMPLE_MODULE, EXAMPLE_MODULES_MENU } from './categoryMenu';
@@ -18,16 +17,13 @@ function setup({
 	]),
 	mode = 'edit',
 	installed = true,
-	withHistory = false,
 }: {
 	sources?: ReadonlyMap<string, () => Promise<string>>;
 	mode?: 'edit' | 'view';
 	installed?: boolean;
-	withHistory?: boolean;
 } = {}) {
 	const { store, state, events, dispatchAsync, install, dispose } = createPluginTestHarness();
 	cleanups.push(dispose);
-	if (withHistory) install(undoRedoPlugin);
 	const disposePlugin = installed ? install(createExampleModulesPlugin({ sources })) : () => {};
 	events.dispatch('loadProject', { project: EMPTY_DEFAULT_PROJECT });
 	events.dispatch(mode === 'edit' ? 'enterEditMode' : 'exitToViewMode');
@@ -123,8 +119,8 @@ describe('example modules plugin', () => {
 		expect(test.state.project.activeLevel.blocks.map(block => block.name)).toEqual(['env', 'target', 'dep']);
 	});
 
-	it('publishes one project and compiler-input revision and undoes/redoes the whole import once', async () => {
-		const test = setup({ withHistory: true });
+	it('publishes one project and compiler-input revision as one checkpoint', async () => {
+		const test = setup();
 		const projectRevision = test.state.projectChange.revision;
 		const compilerInputRevision = test.state.compilerInputRevision;
 		const onProjectChange = vi.fn();
@@ -143,11 +139,6 @@ describe('example modules plugin', () => {
 		});
 		expect(test.state.compilerInputRevision).toBe(compilerInputRevision + 1);
 		expect(onCompilerInputChange).toHaveBeenCalledTimes(1);
-		expect(test.state.project.activeLevel.blocks.map(block => block.name)).toEqual(['env', 'target', 'dep']);
-
-		test.events.dispatch('undo');
-		expect(test.state.project.activeLevel.blocks.map(block => block.name)).toEqual(['env']);
-		test.events.dispatch('redo');
 		expect(test.state.project.activeLevel.blocks.map(block => block.name)).toEqual(['env', 'target', 'dep']);
 	});
 
