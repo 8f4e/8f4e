@@ -36,6 +36,7 @@ export function createEditorCodeBlock(overrides: Partial<EditorCodeBlock> = {}):
 		sourcePreparation: overrides.sourcePreparation ?? {
 			lines: [],
 			instructionLineBySourceLine: [],
+			tokenLocationsBySourceLine: [],
 			parsedMemoryLineBySourceLine: [],
 			directiveLines: [],
 		},

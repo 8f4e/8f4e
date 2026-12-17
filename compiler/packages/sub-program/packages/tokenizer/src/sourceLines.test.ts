@@ -54,6 +54,21 @@ describe('foldArgumentContinuationLines', () => {
 		expect(prepared.instructionLineBySourceLine).toEqual([0, 1, 1, 3, undefined, 5, 5, 7]);
 	});
 
+	it('retains physical token locations for folded continuations including markers', () => {
+		const prepared = prepareSourceLines(['float value ; keep this note', '- &source:output ; @w', 'moduleEnd']);
+
+		expect(prepared.tokenLocationsBySourceLine[0]).toEqual([
+			{ text: 'float', row: 0, tokenIndex: 0, isContinuationMarker: false },
+			{ text: 'value', row: 0, tokenIndex: 1, isContinuationMarker: false },
+			{ text: '-', row: 1, tokenIndex: 0, isContinuationMarker: true },
+			{ text: '&source:output', row: 1, tokenIndex: 1, isContinuationMarker: false },
+		]);
+		expect(prepared.tokenLocationsBySourceLine[1]).toBeUndefined();
+		expect(prepared.tokenLocationsBySourceLine[2]).toEqual([
+			{ text: 'moduleEnd', row: 2, tokenIndex: 0, isContinuationMarker: false },
+		]);
+	});
+
 	it('preserves quoted semicolons and removes inline comments from continuation arguments', () => {
 		expect(foldArgumentContinuationLines(['push', ' - "hello; world" ; comment', 'drop'])).toEqual([
 			{ line: 'push "hello; world"', lineNumber: 0 },

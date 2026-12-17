@@ -51,9 +51,22 @@ export interface RuntimeDirectiveLinePresentation {
 	readonly directiveMarkerPositions: readonly number[];
 }
 
+export interface CodeBlockSourceTokenLocation {
+	/** Token text as produced by the instruction tokenizer. */
+	readonly text: string;
+	/** Zero-based physical source row containing the token. */
+	readonly row: number;
+	/** Zero-based token index within the physical row's instruction tokens. */
+	readonly tokenIndex: number;
+	/** True for the leading `-` marker of an argument-continuation row. */
+	readonly isContinuationMarker: boolean;
+}
+
 export interface CodeBlockSourcePreparation {
 	lines: Array<{ line: string; lineNumber: number }>;
 	instructionLineBySourceLine: Array<number | undefined>;
+	/** Physical token locations for each folded logical line, indexed by the owner row, in physical row order. */
+	tokenLocationsBySourceLine: Array<readonly CodeBlockSourceTokenLocation[] | undefined>;
 	parsedMemoryLineBySourceLine: Array<CompilerASTLine | undefined>;
 	/** Comment and directive marker positions, indexed by zero-based raw source line. */
 	directiveLines: readonly RuntimeDirectiveLinePresentation[];

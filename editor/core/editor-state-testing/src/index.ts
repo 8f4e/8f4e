@@ -103,6 +103,7 @@ export function createMockCodeBlock(options: Partial<EditorCodeBlock> & { cursor
 		sourcePreparation: overrides.sourcePreparation ?? {
 			lines: [],
 			instructionLineBySourceLine: [],
+			tokenLocationsBySourceLine: [],
 			parsedMemoryLineBySourceLine: [],
 			directiveLines: [],
 		},

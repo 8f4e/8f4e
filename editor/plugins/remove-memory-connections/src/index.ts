@@ -8,7 +8,11 @@ export const removeMemoryConnectionsPlugin: EditorPlugin = {
 	setup: ({ store, events, menus }) => {
 		const onRemove = ({ codeBlock }: { codeBlock: EditorCodeBlock }) => {
 			if (store.getState().editorMode !== 'edit') return;
-			const code = removeIntermodularMemoryConnectionsFromCode(codeBlock.code);
+			const code = removeIntermodularMemoryConnectionsFromCode(
+				codeBlock.code,
+				codeBlock.sourcePreparation,
+				codeBlock.parsedDirectives
+			);
 			if (!code) return;
 
 			applyCodeBlockSourceEdits(store, [{ codeBlock, code }]);
@@ -18,7 +22,9 @@ export const removeMemoryConnectionsPlugin: EditorPlugin = {
 		const unregisterMenu = menus.registerItem('codeBlockMenu', ({ state, codeBlock }) => {
 			if (state.editorMode !== 'edit' || codeBlock.readOnly) return;
 			const title = 'Remove connections';
-			if (!hasIntermodularMemoryConnections(codeBlock.code)) return { title, disabled: true };
+			if (!hasIntermodularMemoryConnections(codeBlock.code, codeBlock.sourcePreparation, codeBlock.parsedDirectives)) {
+				return { title, disabled: true };
+			}
 			return {
 				title,
 				action: 'removeConnections',

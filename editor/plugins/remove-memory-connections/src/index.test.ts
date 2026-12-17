@@ -136,6 +136,43 @@ describe('remove memory connections plugin', () => {
 		expect(getMemoryTargetAtSourceLine(test.state, test.block, watchAfter[0].sourceLineIndex)?.target).toBeDefined();
 	});
 
+	it('preserves an existing declaration comment while keeping an inline watch attached', async () => {
+		const code = [
+			'module source',
+			'float output 1',
+			'moduleEnd',
+			'module target',
+			'float value ; keep this note',
+			'- &source:output ; @w',
+			'moduleEnd',
+		];
+		const source = `8f4e/v1\nconstants env\n; @pos 120 60\nconstantsEnd\nentry main\n${code.join('\n')}\nentryEnd`;
+		const compiledBefore = await compileProject(parseProjectSource(source), { includeStackAnalysis: true });
+
+		const test = setup(code);
+		test.publishCompileResult(compiledBefore, test.state.compilerInputRevision);
+		const watchBefore = matchRuntimeDirectives(test.block.parsedDirectives, [{ name: 'watch', aliases: ['w'] }]);
+		expect(watchBefore).toHaveLength(1);
+		expect(getMemoryTargetAtSourceLine(test.state, test.block, watchBefore[0].sourceLineIndex)?.target).toBeDefined();
+
+		await test.openMenu();
+		const index = test.state.contextMenu.items.findIndex(item => item.action === 'removeConnections');
+		expect(index).toBeGreaterThanOrEqual(0);
+		test.events.dispatch('activateContextMenuItem', {
+			x: test.block.x + 8,
+			y: test.block.y + 8,
+			index,
+		});
+
+		expect(test.block.code).toEqual(['module target', 'float value ; @w', '; keep this note', 'moduleEnd']);
+
+		const compiledAfter = await compileProject(serializeToProject(test.state), { includeStackAnalysis: true });
+		test.publishCompileResult(compiledAfter, test.state.compilerInputRevision);
+		const watchAfter = matchRuntimeDirectives(test.block.parsedDirectives, [{ name: 'watch', aliases: ['w'] }]);
+		expect(watchAfter).toHaveLength(1);
+		expect(getMemoryTargetAtSourceLine(test.state, test.block, watchAfter[0].sourceLineIndex)?.target).toBeDefined();
+	});
+
 	it('leaves local references unchanged and disables the menu action', async () => {
 		const code = ['module target', 'float value &local', 'moduleEnd'];
 		const test = setup(code);

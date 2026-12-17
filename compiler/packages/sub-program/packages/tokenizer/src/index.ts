@@ -8,6 +8,7 @@ export {
 	type PreparedSourceLines,
 	prepareSourceLines,
 	type SourceLine,
+	type SourceTokenLocation,
 } from './sourceLines';
 export * from './syntax';
 export { instructionParser };
