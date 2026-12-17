@@ -37,7 +37,7 @@ afterEach(() => {
 });
 
 describe('example modules plugin', () => {
-	it("places dependencies after the inserted block's contributed width", async () => {
+	it('places dependencies in fixed horizontal grid slots independent of contributed width', async () => {
 		const test = setup();
 		const contribution = test.store.layout.createContribution();
 		const unsubscribe = test.store.layout.subscribe({
@@ -55,7 +55,8 @@ describe('example modules plugin', () => {
 		const target = test.state.project.activeLevel.blocks.find(block => block.name === 'target')!;
 		const dependency = test.state.project.activeLevel.blocks.find(block => block.name === 'dep')!;
 		expect(target.width).toBe(60 * test.state.viewport.vGrid);
-		expect(dependency.gridX).toBe(target.gridX + 60 + 4);
+		expect(dependency.gridX).toBe(target.gridX + 40);
+		expect(dependency.gridY).toBe(target.gridY);
 	});
 
 	it('opens categories through contributed menu items, supports Back, and inserts the selected module and dependency', async () => {
@@ -96,7 +97,7 @@ describe('example modules plugin', () => {
 		expect(target.code).not.toContain('; @public');
 		expect(target.gridX).toBe(Math.round((test.state.viewport.x + position.x) / test.state.viewport.vGrid));
 		expect(target.gridY).toBe(Math.round((test.state.viewport.y + position.y) / test.state.viewport.hGrid));
-		expect(dep.gridX).toBe(target.gridX + target.width / test.state.viewport.vGrid + 4);
+		expect(dep.gridX).toBe(target.gridX + 40);
 		expect(dep.gridY).toBe(target.gridY);
 	});
 
@@ -105,6 +106,40 @@ describe('example modules plugin', () => {
 		await test.addModule();
 		await test.addModule();
 		expect(test.state.project.activeLevel.blocks.map(block => block.name)).toEqual(['env', 'target', 'dep', 'target']);
+	});
+
+	it('deduplicates repeated dependencies in the batch', async () => {
+		const test = setup({
+			sources: new Map([
+				['audio/target', async () => publicSource('module target\n; @public\nuse dep\nuse dep\nmoduleEnd')],
+				['constants/dep', async () => publicSource(dependencyCode, 'constants')],
+			]),
+		});
+		await test.addModule();
+		expect(test.state.project.activeLevel.blocks.map(block => block.name)).toEqual(['env', 'target', 'dep']);
+	});
+
+	it('publishes one project and compiler-input revision as one checkpoint', async () => {
+		const test = setup();
+		const projectRevision = test.state.projectChange.revision;
+		const compilerInputRevision = test.state.compilerInputRevision;
+		const onProjectChange = vi.fn();
+		const onCompilerInputChange = vi.fn();
+		test.store.subscribe('projectChange', onProjectChange);
+		test.store.subscribe('compilerInputRevision', onCompilerInputChange);
+
+		await test.addModule();
+
+		expect(test.state.projectChange.revision).toBe(projectRevision + 1);
+		expect(onProjectChange).toHaveBeenCalledTimes(1);
+		expect(onProjectChange).toHaveBeenCalledExactlyOnceWith({
+			revision: projectRevision + 1,
+			kind: 'edit',
+			history: 'checkpoint',
+		});
+		expect(test.state.compilerInputRevision).toBe(compilerInputRevision + 1);
+		expect(onCompilerInputChange).toHaveBeenCalledTimes(1);
+		expect(test.state.project.activeLevel.blocks.map(block => block.name)).toEqual(['env', 'target', 'dep']);
 	});
 
 	it('does not confuse a dependency with a different block type of the same name', async () => {
@@ -214,7 +249,7 @@ describe('example modules plugin', () => {
 		expect(test.state.project.activeLevel.blocks.map(block => block.name)).toEqual(['env']);
 	});
 
-	it('does not insert a dependency whose load finishes after disposal', async () => {
+	it('does not insert any blocks when dependency loading finishes after disposal', async () => {
 		let finish!: (source: string) => void;
 		const pending = new Promise<string>(resolve => {
 			finish = resolve;
@@ -235,7 +270,7 @@ describe('example modules plugin', () => {
 		expect(test.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([]);
 		finish(publicSource(dependencyCode, 'constants'));
 		await insertion;
-		expect(test.state.project.activeLevel.blocks.map(block => block.name)).toEqual(['env', 'target']);
+		expect(test.state.project.activeLevel.blocks.map(block => block.name)).toEqual(['env']);
 	});
 
 	it('isolates menus, source caches, and disposal between editors', async () => {

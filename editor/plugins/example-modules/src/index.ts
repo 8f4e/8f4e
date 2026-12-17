@@ -1,5 +1,10 @@
 import type { EditorPlugin, LoadingIndicatorHandle } from '@8f4e/editor-core';
-import { getCodeBlockNameFromSource, getCodeBlockTypeFromSource, insertCodeBlock } from '@8f4e/editor-state';
+import {
+	getCodeBlockNameFromSource,
+	getCodeBlockTypeFromSource,
+	insertCodeBlocks,
+	type SerializedCodeBlock,
+} from '@8f4e/editor-state';
 import { createModuleCatalog } from './catalog';
 import { ADD_EXAMPLE_MODULE, buildCategoryTree, EXAMPLE_MODULES_MENU, getCategoryMenuItems } from './categoryMenu';
 import extractPublicBlockFromModuleSource from './extractPublicBlockFromModuleSource';
@@ -48,33 +53,41 @@ export function createExampleModulesPlugin({
 				if (disposed || state.editorMode !== 'edit') return;
 				const source = await loadSource(slug);
 				if (disposed || state.editorMode !== 'edit') return;
+				if (state.viewport.vGrid <= 0 || state.viewport.hGrid <= 0) return;
 				const code = extractPublicBlockFromModuleSource(source);
-				const block = insertCodeBlock(store, { code, x, y });
-				if (!block) return;
-				const gap = 4;
-				let gridX = block.gridX + block.width / state.viewport.vGrid + gap;
-				for (const dependency of catalog.getDependenciesFromSource(slug, source)) {
+
+				const dependencies = [...new Set(catalog.getDependenciesFromSource(slug, source))];
+				const loadedDependencies: string[] = [];
+				for (const dependency of dependencies) {
 					if (disposed || state.editorMode !== 'edit') return;
-					let dependencySource: string;
 					try {
-						dependencySource = await loadSource(dependency);
+						const dependencySource = await loadSource(dependency);
+						if (disposed || state.editorMode !== 'edit') return;
+						loadedDependencies.push(dependencySource);
 					} catch (error) {
 						console.warn(`Failed to load dependency: ${dependency}`, error);
-						continue;
 					}
-					if (disposed || state.editorMode !== 'edit') return;
-					const dependencyCode = extractPublicBlockFromModuleSource(dependencySource);
-					const name = getCodeBlockNameFromSource(dependencyCode);
-					const type = getCodeBlockTypeFromSource(dependencyCode);
-					if (state.project.activeLevel.blocks.some(block => block.name === name && block.blockType === type)) continue;
-					const insertedDependency = insertCodeBlock(store, {
-						code: dependencyCode,
-						x: gridX * state.viewport.vGrid - state.viewport.x,
-						y,
-					});
-					if (!insertedDependency) continue;
-					gridX = insertedDependency.gridX + insertedDependency.width / state.viewport.vGrid + gap;
 				}
+
+				if (disposed || state.editorMode !== 'edit') return;
+				const importedBlocks: SerializedCodeBlock[] = [{ code, gridCoordinates: { x: 0, y: 0 } }];
+				const importedIdentities = new Set(
+					state.project.activeLevel.blocks.map(block => `${block.blockType}\0${block.name}`)
+				);
+				importedIdentities.add(`${getCodeBlockTypeFromSource(code)}\0${getCodeBlockNameFromSource(code)}`);
+				let dependencyGridX = 40;
+				for (const dependencySource of loadedDependencies) {
+					const dependencyCode = extractPublicBlockFromModuleSource(dependencySource);
+					const identity = `${getCodeBlockTypeFromSource(dependencyCode)}\0${getCodeBlockNameFromSource(dependencyCode)}`;
+					if (importedIdentities.has(identity)) continue;
+					importedIdentities.add(identity);
+					importedBlocks.push({
+						code: dependencyCode,
+						gridCoordinates: { x: dependencyGridX, y: 0 },
+					});
+					dependencyGridX += 40;
+				}
+				insertCodeBlocks(store, { x, y, blocks: importedBlocks }, { history: 'checkpoint' });
 			};
 			events.on(ADD_EXAMPLE_MODULE, addModule);
 			return () => {

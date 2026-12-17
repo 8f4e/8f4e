@@ -46,6 +46,20 @@ describe('insertCodeBlocks', () => {
 		]);
 		for (const block of blocks) expect(block.code).toContain('push &same:value');
 	});
+
+	it('assigns unique entries to module sources in a batch', () => {
+		const { store } = setup('module existing\nmoduleEnd');
+		const inserted = insertCodeBlocks(store, {
+			x: 10_000,
+			y: 10_000,
+			blocks: [
+				{ code: ['module first', 'moduleEnd'], gridCoordinates: { x: 0, y: 0 } },
+				{ code: ['module second', 'moduleEnd'], gridCoordinates: { x: 4, y: 0 } },
+			],
+		});
+		expect(inserted.map(block => block.entry)).toEqual(['entry', 'entry2']);
+	});
+
 	it('preserves nested source data and updates descendant ownership when adding and removing a group', () => {
 		const { store } = setup('group layer\ngroupEnd');
 		const [owner] = insertCodeBlocks(store, {
