@@ -69,6 +69,24 @@ describe('foldArgumentContinuationLines', () => {
 		]);
 	});
 
+	it('keeps owner and continuation locations when a comment precedes several continuations', () => {
+		const prepared = prepareSourceLines(['int[] values ; keep this note', '- &a:out ; @w', '- 2 3', 'moduleEnd']);
+
+		expect(prepared.lines).toEqual([
+			{ line: 'int[] values &a:out 2 3', lineNumber: 0 },
+			{ line: 'moduleEnd', lineNumber: 3 },
+		]);
+		expect(prepared.tokenLocationsBySourceLine[0]).toEqual([
+			{ text: 'int[]', row: 0, tokenIndex: 0, isContinuationMarker: false },
+			{ text: 'values', row: 0, tokenIndex: 1, isContinuationMarker: false },
+			{ text: '-', row: 1, tokenIndex: 0, isContinuationMarker: true },
+			{ text: '&a:out', row: 1, tokenIndex: 1, isContinuationMarker: false },
+			{ text: '-', row: 2, tokenIndex: 0, isContinuationMarker: true },
+			{ text: '2', row: 2, tokenIndex: 1, isContinuationMarker: false },
+			{ text: '3', row: 2, tokenIndex: 2, isContinuationMarker: false },
+		]);
+	});
+
 	it('preserves quoted semicolons and removes inline comments from continuation arguments', () => {
 		expect(foldArgumentContinuationLines(['push', ' - "hello; world" ; comment', 'drop'])).toEqual([
 			{ line: 'push "hello; world"', lineNumber: 0 },

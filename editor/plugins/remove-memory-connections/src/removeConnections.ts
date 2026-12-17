@@ -1,14 +1,11 @@
-import type {
-	CodeBlockSourcePreparation,
-	CodeBlockSourceTokenLocation,
-	ParsedDirectiveRecord,
-} from '@8f4e/editor-state-types';
+import type { CodeBlockSourcePreparation, ParsedDirectiveRecord } from '@8f4e/editor-state-types';
 import {
 	ArgumentType,
 	type CompilerASTLine,
 	type CompileTimeOperand,
 	isArrayMemoryDeclarationLine,
 	isScalarMemoryDeclarationLine,
+	type SourceTokenLocation,
 } from '@8f4e/language-spec';
 
 function splitComment(line: string): { body: string; comment?: string } {
@@ -128,7 +125,7 @@ export function removeIntermodularMemoryConnectionsFromCode(
 
 		const removedTokensByRow = new Map<number, Set<number>>();
 		for (const argumentIndex of removedArgumentIndexes) {
-			const location: CodeBlockSourceTokenLocation | undefined = logicalTokenLocations[argumentIndex + 1];
+			const location: SourceTokenLocation | undefined = logicalTokenLocations[argumentIndex + 1];
 			if (!location) continue;
 			let tokenIndexes = removedTokensByRow.get(location.row);
 			if (!tokenIndexes) removedTokensByRow.set(location.row, (tokenIndexes = new Set()));

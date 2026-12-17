@@ -1,3 +1,4 @@
+import type { SourceTokenLocation } from '@8f4e/language-spec';
 import { parseInstructionTokens } from './parseLine';
 import isComment from './syntax/isComment';
 import isInstructionLikeLine from './syntax/isInstructionLikeLine';
@@ -7,17 +8,6 @@ export type SourceLine = {
 	line: string;
 	lineNumber: number;
 };
-
-export interface SourceTokenLocation {
-	/** Token text as produced by the instruction tokenizer. */
-	readonly text: string;
-	/** Zero-based physical source row containing the token. */
-	readonly row: number;
-	/** Zero-based token index within the physical row's instruction tokens. */
-	readonly tokenIndex: number;
-	/** True for the leading `-` marker of an argument-continuation row. */
-	readonly isContinuationMarker: boolean;
-}
 
 export interface PreparedSourceLines {
 	lines: SourceLine[];
@@ -54,6 +44,7 @@ function foldSourceLines(
 ): SourceLine[] {
 	const lines: SourceLine[] = [];
 	let previousSourceLine: SourceLine | undefined;
+	let previousTokens: string[] | undefined;
 	let previousLineHasContinuations = false;
 
 	for (let lineNumber = 0; lineNumber < code.length; lineNumber++) {
@@ -68,14 +59,14 @@ function foldSourceLines(
 			if (instructionLineBySourceLine) instructionLineBySourceLine[lineNumber] = lineNumber;
 			if (tokenLocationsBySourceLine) {
 				try {
-					tokenLocationsBySourceLine[lineNumber] = createTokenLocations(
-						parseInstructionTokens(line, lineNumber),
-						lineNumber,
-						false
-					);
+					previousTokens = parseInstructionTokens(line, lineNumber);
+					tokenLocationsBySourceLine[lineNumber] = createTokenLocations(previousTokens, lineNumber, false);
 				} catch {
+					previousTokens = undefined;
 					tokenLocationsBySourceLine[lineNumber] = undefined;
 				}
+			} else {
+				previousTokens = undefined;
 			}
 			previousSourceLine = sourceLine;
 			previousLineHasContinuations = false;
@@ -112,16 +103,17 @@ function foldSourceLines(
 		}
 
 		if (!previousLineHasContinuations) {
-			let previousTokens: string[];
-			try {
-				previousTokens = parseInstructionTokens(previousSourceLine.line, previousSourceLine.lineNumber);
-				previousSourceLine.line = previousTokens.join(' ');
-			} catch (error) {
-				if (strict) throw error;
-				continue;
+			if (!previousTokens) {
+				try {
+					previousTokens = parseInstructionTokens(previousSourceLine.line, previousSourceLine.lineNumber);
+				} catch (error) {
+					if (strict) throw error;
+					continue;
+				}
 			}
+			previousSourceLine.line = previousTokens.join(' ');
 			previousLineHasContinuations = true;
-			if (tokenLocationsBySourceLine) {
+			if (tokenLocationsBySourceLine && !tokenLocationsBySourceLine[previousSourceLine.lineNumber]) {
 				tokenLocationsBySourceLine[previousSourceLine.lineNumber] = createTokenLocations(
 					previousTokens,
 					previousSourceLine.lineNumber,
