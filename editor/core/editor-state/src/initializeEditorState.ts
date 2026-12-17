@@ -72,7 +72,11 @@ export default function initializeEditorState(events: EventDispatcher, options: 
 	const configProviders = createConfigProviderRegistry(state);
 	const membership = createProjectMembership(state.project.rootLevel);
 	const coordinator = createLayoutCoordinator(state, events, layout, membership);
-	const { refreshConfig, ...projectTransactions } = createProjectTransactionService(
+	const {
+		refreshConfig,
+		dispose: disposeProjectTransactions,
+		...projectTransactions
+	} = createProjectTransactionService(
 		store,
 		events,
 		membership,
@@ -80,6 +84,7 @@ export default function initializeEditorState(events: EventDispatcher, options: 
 		configSchemas.getSchemas,
 		configProviders.providers
 	);
+	cleanups.push(disposeProjectTransactions);
 	cleanups.push(registerPointerCaretSelection(store, events));
 	cleanups.push(trackBlockLayout(store, events, coordinator));
 	const editingStore = { ...store, projectTransactions };

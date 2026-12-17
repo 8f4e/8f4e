@@ -1,18 +1,21 @@
 import type { EditorConfigProvider, ParsedDirectiveRecord } from '@8f4e/editor-state-types';
 import { describe, expect, it } from 'vitest';
+import { createEditorCodeBlock } from '../../project/blocks/createEditorCodeBlock';
 import { collectProjectRuntimeDirectives, type RuntimeDirectiveSource } from './collectProjectRuntimeDirectives';
 
 function source(parsedDirectives: ParsedDirectiveRecord[], readOnly = false): RuntimeDirectiveSource {
+	const block = createEditorCodeBlock({
+		code: ['module example'],
+		creationIndex: 17,
+		name: 'example',
+		projectPath: 'outer',
+		readOnly,
+	});
+	block.blockType = 'module';
+	block.parsedDirectives = parsedDirectives;
 	return {
 		groupPath: 'outer',
-		block: {
-			readOnly,
-			projectPath: 'outer',
-			creationIndex: 17,
-			name: 'example',
-			blockType: 'module',
-			parsedDirectives,
-		},
+		block,
 	};
 }
 

@@ -8,6 +8,7 @@ import {
 import { parseLine, prepareSourceLines } from '@8f4e/tokenizer';
 import parsePositionDirective from '../../directives/block/positionDirective';
 import { prepareRuntimeDirectives } from '../../directives/directiveRecords';
+import { getHideDirectiveValidation } from '../../directives/hideConnectorValidation';
 import { clampSourcePosition } from '../../layout/text-geometry/clampSourcePosition';
 import { getTabStopsByLine } from '../../layout/text-geometry/tabLayout';
 import { updateProjectGroupMemoryExposureDeclarations } from '../../memory/projectGroupMemoryExposures';
@@ -22,16 +23,25 @@ function prepareBlockSource(
 ): CodeBlockSourcePreparation {
 	const prepared = prepareSourceLines(code);
 	const parsedMemoryLineByInstructionLine = new Map<number, CompilerASTLine>();
+	const parsedCallableLineBySourceLine = new Map<number, CompilerASTLine>();
 	for (const sourceLine of prepared.lines) {
 		const instruction = sourceLine.line.trimStart().split(/[\s;]/, 1)[0] ?? '';
-		if (!isMemoryDeclarationInstructionName(instruction) && !isReferenceSlotInstruction(instruction)) continue;
+		const isMemoryDeclaration =
+			isMemoryDeclarationInstructionName(instruction) || isReferenceSlotInstruction(instruction);
+		const isCallableDeclaration = instruction === 'fn&' || instruction === 'function';
+		if (!isMemoryDeclaration && !isCallableDeclaration) continue;
 		const parsed = parseLine(sourceLine.line, sourceLine.lineNumber);
-		if (parsed.ok) parsedMemoryLineByInstructionLine.set(sourceLine.lineNumber, parsed.value);
+		if (!parsed.ok) continue;
+		if (isMemoryDeclaration) parsedMemoryLineByInstructionLine.set(sourceLine.lineNumber, parsed.value);
+		if (isCallableDeclaration) parsedCallableLineBySourceLine.set(sourceLine.lineNumber, parsed.value);
 	}
 
 	return {
 		...prepared,
 		directiveLines,
+		parsedCallableLineBySourceLine: code.map((_, sourceLineIndex) =>
+			parsedCallableLineBySourceLine.get(sourceLineIndex)
+		),
 		parsedMemoryLineBySourceLine: prepared.instructionLineBySourceLine.map(instructionLineNumber =>
 			instructionLineNumber === undefined ? undefined : parsedMemoryLineByInstructionLine.get(instructionLineNumber)
 		),
@@ -55,9 +65,6 @@ export function refreshBlockSourceMetadata(block: EditorCodeBlock, longArguments
 		block.focus.col = col;
 	}
 	block.parsedDirectives = records;
-	block.hideAfterSourceLineIndex = block.parsedDirectives.find(
-		directive => directive.name === 'hide' && directive.args.length === 0
-	)?.sourceLineIndex;
 	updateProjectGroupMemoryExposureDeclarations(block);
 	block.tabStopsByLine = getTabStopsByLine(block.code.length, block.parsedDirectives);
 	const previousName = block.name;
@@ -78,6 +85,7 @@ export function refreshBlockSourceMetadata(block: EditorCodeBlock, longArguments
 	} else if (block.blockType !== 'unknown') {
 		block.entry = undefined;
 	}
+	block.hideAfterSourceLineIndex = getHideDirectiveValidation(block).hideAfterSourceLineIndex;
 }
 
 /** Prepare newly attached source trees and remember their execution entries. */

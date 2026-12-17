@@ -1,3 +1,4 @@
+import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { EditorLifecycleEvents } from '@8f4e/editor-state-types';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { expect, it, onTestFinished, vi } from 'vitest';
@@ -22,6 +23,46 @@ function setup() {
 	const block = (name: string) => state.project.rootLevel.blocks.find(block => block.name === name)!;
 	return { store, state, events, load, block };
 }
+
+it('reports misplaced @hide and restores folding when it follows the last connector', () => {
+	const { store, state, events, load, block } = setup();
+	load(`entry main
+module source
+; @hide
+float level 1
+moduleEnd
+entryEnd`);
+	const source = block('source');
+	setGridSize(state, events, TEST_GRID_SIZE);
+
+	expect(source.hideAfterSourceLineIndex).toBeUndefined();
+	expect(source.displayModel.lines.map(line => line.text)).toEqual(source.code);
+	expect(state.codeErrors['runtime-directives']).toEqual([
+		{
+			codeBlockId: source.creationIndex,
+			lineNumber: 1,
+			message: '@hide must follow all connector declarations',
+		},
+	]);
+
+	store.projectTransactions.apply({
+		updates: [
+			{
+				codeBlock: source,
+				code: ['module source', 'float level 1', '; @hide', 'moduleEnd'],
+			},
+		],
+	});
+
+	expect(source.hideAfterSourceLineIndex).toBe(2);
+	expect(source.displayModel.lines.map(line => line.text)).toEqual([
+		'module source',
+		'float level 1',
+		'; @hide',
+		'...',
+	]);
+	expect(state.codeErrors['runtime-directives']).toEqual([]);
+});
 
 it('notifies once with combined source, values and provenance before environment and compiler publication', () => {
 	const { store, state, events, load, block } = setup();

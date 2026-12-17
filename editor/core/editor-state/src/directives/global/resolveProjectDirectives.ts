@@ -39,13 +39,18 @@ export default function createProjectDirectiveResolver(store: Pick<StateManager<
 	 */
 	return function resolveProjectDirectives(
 		schemas: EditorConfigSchemaContributionRegistry,
-		providers: ReadonlyMap<string, EditorConfigProvider>
+		providers: ReadonlyMap<string, EditorConfigProvider>,
+		connectorState?: State
 	): { initialMode: EditorMode | undefined; configChanged: boolean } {
 		const state = store.getState();
 		const root = state.project.rootLevel;
 		// The generated environment depends on resolved configuration, never the reverse.
 		const directiveSources = collectDirectiveSources(root);
-		const { initialMode, configEntries, errors } = collectProjectRuntimeDirectives(directiveSources, providers);
+		const { initialMode, configEntries, errors } = collectProjectRuntimeDirectives(
+			directiveSources,
+			providers,
+			connectorState
+		);
 		const {
 			config: nextEditorConfig,
 			sources,

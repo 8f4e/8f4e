@@ -45,9 +45,9 @@ it('settles @hide and publishes the full compiler source on insertion', () => {
 		const block = insertCodeBlock(store, {
 			x: 80,
 			y: 64,
-			code: ['module inserted', '; @hide', 'int value 1', 'moduleEnd'],
+			code: ['module inserted', 'int value 1', '; @hide', 'moduleEnd'],
 		})!;
-		expect(block.hideAfterSourceLineIndex).toBe(2);
+		expect(block.hideAfterSourceLineIndex).toBe(3);
 		expect(changed).toHaveBeenCalledOnce();
 		const module = changed.mock.results[0].value.execution.find(entry => entry.id === block.creationIndex);
 		expect(module).toMatchObject({ code: block.code });

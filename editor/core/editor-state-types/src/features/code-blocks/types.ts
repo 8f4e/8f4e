@@ -58,6 +58,7 @@ export interface CodeBlockSourcePreparation {
 	/** Physical token locations for each folded logical line, indexed by the owner row, in physical row order. */
 	tokenLocationsBySourceLine: Array<readonly SourceTokenLocation[] | undefined>;
 	parsedMemoryLineBySourceLine: Array<CompilerASTLine | undefined>;
+	parsedCallableLineBySourceLine: Array<CompilerASTLine | undefined>;
 	/** Comment and directive marker positions, indexed by zero-based raw source line. */
 	directiveLines: readonly RuntimeDirectiveLinePresentation[];
 }

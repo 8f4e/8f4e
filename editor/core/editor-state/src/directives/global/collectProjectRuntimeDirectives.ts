@@ -4,23 +4,23 @@ import type {
 	EditorConfigProvider,
 	EditorMode,
 	ParsedDirectiveRecord,
+	State,
 } from '@8f4e/editor-state-types';
 import type { ProjectGroupPath } from '@8f4e/language-spec';
 import { collectProviderEntries, type ProvidedConfigEntry } from '../../editor-config/configProviders';
 import { isLongDirectiveArgumentReference } from '../directiveRecords';
+import { getHideDirectiveValidation } from '../hideConnectorValidation';
 
 export interface RuntimeDirectiveSource {
-	block: Pick<
-		EditorCodeBlock,
-		'parsedDirectives' | 'projectPath' | 'creationIndex' | 'name' | 'blockType' | 'readOnly'
-	>;
+	block: EditorCodeBlock;
 	groupPath: ProjectGroupPath;
 }
 
 /** Collect core-owned project directives and provider values in spatial order. */
 export function collectProjectRuntimeDirectives(
 	sources: RuntimeDirectiveSource[],
-	providers: ReadonlyMap<string, EditorConfigProvider>
+	providers: ReadonlyMap<string, EditorConfigProvider>,
+	connectorState?: State
 ) {
 	const configEntries: ProvidedConfigEntry[] = [];
 	const errors: CodeError[] = [];
@@ -30,6 +30,14 @@ export function collectProjectRuntimeDirectives(
 	for (const { block, groupPath } of sources) {
 		const directives: ParsedDirectiveRecord[] = [];
 		const blockErrors: CodeError[] = [];
+		const hideValidation = getHideDirectiveValidation(block, connectorState);
+		if (hideValidation.diagnostic) {
+			blockErrors.push({
+				lineNumber: hideValidation.diagnostic.sourceLineIndex,
+				message: hideValidation.diagnostic.message,
+				codeBlockId: block.creationIndex,
+			});
+		}
 		for (const directive of block.parsedDirectives) {
 			const { name, args, sourceLineIndex } = directive;
 			const codeBlockId = block.creationIndex;
