@@ -1,5 +1,7 @@
-import { parseProjectSource } from '@8f4e/compiler';
+import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { matchRuntimeDirectives, serializeToProject } from '@8f4e/editor-state';
+import { getMemoryTargetAtSourceLine } from '@8f4e/editor-state/memory';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { removeMemoryConnectionsPlugin } from './index';
 
@@ -8,7 +10,7 @@ function setup(
 	installed = true,
 	mode: 'edit' | 'view' = 'edit'
 ) {
-	const { store, state, events, dispatchAsync, install, dispose } = createPluginTestHarness();
+	const { store, state, events, dispatchAsync, install, dispose, publishCompileResult } = createPluginTestHarness();
 	onTestFinished(dispose);
 	events.dispatch(mode === 'edit' ? 'enterEditMode' : 'exitToViewMode');
 	const disposePlugin = installed ? install(removeMemoryConnectionsPlugin) : () => {};
@@ -21,7 +23,7 @@ function setup(
 	const block = state.project.rootLevel.blocks.find(candidate => candidate.name === 'target')!;
 
 	const openMenu = () => dispatchAsync('contextmenu', { x: block.x + 8, y: block.y + 8 });
-	return { store, state, events, block, disposePlugin, openMenu };
+	return { store, state, events, block, disposePlugin, openMenu, publishCompileResult };
 }
 
 describe('remove memory connections plugin', () => {
@@ -64,6 +66,111 @@ describe('remove memory connections plugin', () => {
 		expect(other.code).toEqual(originalOtherCode);
 		await test.openMenu();
 		expect(test.state.contextMenu.items).toContainEqual({ title: 'Remove connections', disabled: true });
+	});
+
+	it('removes a continuation default through the menu and recompiles the edited project', async () => {
+		const code = [
+			'module source',
+			'float output 1',
+			'moduleEnd',
+			'module target',
+			'float value',
+			'- &source:output',
+			'moduleEnd',
+		];
+		const source = `8f4e/v1\nconstants env\n; @pos 120 60\nconstantsEnd\nentry main\n${code.join('\n')}\nentryEnd`;
+		await expect(compileProject(parseProjectSource(source))).resolves.toBeDefined();
+
+		const test = setup(code);
+		await test.openMenu();
+		const index = test.state.contextMenu.items.findIndex(item => item.action === 'removeConnections');
+		expect(index).toBeGreaterThanOrEqual(0);
+		expect(test.state.contextMenu.items[index].disabled).not.toBe(true);
+
+		test.events.dispatch('activateContextMenuItem', {
+			x: test.block.x + 8,
+			y: test.block.y + 8,
+			index,
+		});
+
+		expect(test.block.code).toEqual(['module target', 'float value', 'moduleEnd']);
+		await expect(compileProject(serializeToProject(test.state))).resolves.toBeDefined();
+		await test.openMenu();
+		expect(test.state.contextMenu.items).toContainEqual({ title: 'Remove connections', disabled: true });
+	});
+
+	it('keeps an inline watch attached to its declaration after removing a continuation default', async () => {
+		const code = [
+			'module source',
+			'float output 1',
+			'moduleEnd',
+			'module target',
+			'float value',
+			'- &source:output ; @w',
+			'moduleEnd',
+		];
+		const source = `8f4e/v1\nconstants env\n; @pos 120 60\nconstantsEnd\nentry main\n${code.join('\n')}\nentryEnd`;
+		const compiledBefore = await compileProject(parseProjectSource(source), { includeStackAnalysis: true });
+
+		const test = setup(code);
+		test.publishCompileResult(compiledBefore, test.state.compilerInputRevision);
+		const watchBefore = matchRuntimeDirectives(test.block.parsedDirectives, [{ name: 'watch', aliases: ['w'] }]);
+		expect(watchBefore).toHaveLength(1);
+		expect(getMemoryTargetAtSourceLine(test.state, test.block, watchBefore[0].sourceLineIndex)?.target).toBeDefined();
+
+		await test.openMenu();
+		const index = test.state.contextMenu.items.findIndex(item => item.action === 'removeConnections');
+		expect(index).toBeGreaterThanOrEqual(0);
+		test.events.dispatch('activateContextMenuItem', {
+			x: test.block.x + 8,
+			y: test.block.y + 8,
+			index,
+		});
+
+		expect(test.block.code).toEqual(['module target', 'float value ; @w', 'moduleEnd']);
+
+		const compiledAfter = await compileProject(serializeToProject(test.state), { includeStackAnalysis: true });
+		test.publishCompileResult(compiledAfter, test.state.compilerInputRevision);
+		const watchAfter = matchRuntimeDirectives(test.block.parsedDirectives, [{ name: 'watch', aliases: ['w'] }]);
+		expect(watchAfter).toHaveLength(1);
+		expect(getMemoryTargetAtSourceLine(test.state, test.block, watchAfter[0].sourceLineIndex)?.target).toBeDefined();
+	});
+
+	it('preserves an existing declaration comment while keeping an inline watch attached', async () => {
+		const code = [
+			'module source',
+			'float output 1',
+			'moduleEnd',
+			'module target',
+			'float value ; keep this note',
+			'- &source:output ; @w',
+			'moduleEnd',
+		];
+		const source = `8f4e/v1\nconstants env\n; @pos 120 60\nconstantsEnd\nentry main\n${code.join('\n')}\nentryEnd`;
+		const compiledBefore = await compileProject(parseProjectSource(source), { includeStackAnalysis: true });
+
+		const test = setup(code);
+		test.publishCompileResult(compiledBefore, test.state.compilerInputRevision);
+		const watchBefore = matchRuntimeDirectives(test.block.parsedDirectives, [{ name: 'watch', aliases: ['w'] }]);
+		expect(watchBefore).toHaveLength(1);
+		expect(getMemoryTargetAtSourceLine(test.state, test.block, watchBefore[0].sourceLineIndex)?.target).toBeDefined();
+
+		await test.openMenu();
+		const index = test.state.contextMenu.items.findIndex(item => item.action === 'removeConnections');
+		expect(index).toBeGreaterThanOrEqual(0);
+		test.events.dispatch('activateContextMenuItem', {
+			x: test.block.x + 8,
+			y: test.block.y + 8,
+			index,
+		});
+
+		expect(test.block.code).toEqual(['module target', 'float value ; @w', '; keep this note', 'moduleEnd']);
+
+		const compiledAfter = await compileProject(serializeToProject(test.state), { includeStackAnalysis: true });
+		test.publishCompileResult(compiledAfter, test.state.compilerInputRevision);
+		const watchAfter = matchRuntimeDirectives(test.block.parsedDirectives, [{ name: 'watch', aliases: ['w'] }]);
+		expect(watchAfter).toHaveLength(1);
+		expect(getMemoryTargetAtSourceLine(test.state, test.block, watchAfter[0].sourceLineIndex)?.target).toBeDefined();
 	});
 
 	it('leaves local references unchanged and disables the menu action', async () => {

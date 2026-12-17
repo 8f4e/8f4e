@@ -20,4 +20,5 @@ export * from './options';
 export * from './project';
 export * from './referenceSlots';
 export * from './semantic';
+export * from './sourceTokenLocation';
 export * from './wasmIR';

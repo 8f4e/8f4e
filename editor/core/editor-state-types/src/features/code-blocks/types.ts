@@ -10,6 +10,7 @@ import type {
 	ProjectEntryName,
 	ProjectGroupPath,
 	ProjectMemoryExposure,
+	SourceTokenLocation,
 } from '@8f4e/language-spec';
 import type { Position } from '../../shared/types';
 import type { CodeBlockDisplayModel } from './buildDisplayModel';
@@ -54,6 +55,8 @@ export interface RuntimeDirectiveLinePresentation {
 export interface CodeBlockSourcePreparation {
 	lines: Array<{ line: string; lineNumber: number }>;
 	instructionLineBySourceLine: Array<number | undefined>;
+	/** Physical token locations for each folded logical line, indexed by the owner row, in physical row order. */
+	tokenLocationsBySourceLine: Array<readonly SourceTokenLocation[] | undefined>;
 	parsedMemoryLineBySourceLine: Array<CompilerASTLine | undefined>;
 	/** Comment and directive marker positions, indexed by zero-based raw source line. */
 	directiveLines: readonly RuntimeDirectiveLinePresentation[];
