@@ -46,8 +46,8 @@ function getSourceConnectorRows(block: EditorCodeBlock): number[] {
 		}
 	}
 	if (block.blockType === 'group') {
-		for (const exposure of block.projectMemoryExposures ?? []) rows.add(exposure.lineNumber);
-		for (const exposure of block.projectEntryExposures ?? []) rows.add(exposure.lineNumber);
+		for (const exposure of block.projectMemoryExposures) rows.add(exposure.lineNumber);
+		for (const exposure of block.projectEntryExposures) rows.add(exposure.lineNumber);
 	}
 	return [...rows];
 }

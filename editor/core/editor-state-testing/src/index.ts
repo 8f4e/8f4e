@@ -115,6 +115,8 @@ export function createMockCodeBlock(options: Partial<EditorCodeBlock> & { cursor
 		creationIndex: 0,
 		blockType: overrides.childLevel ? 'group' : 'unknown',
 		projectPath,
+		projectMemoryExposures: overrides.projectMemoryExposures ?? [],
+		projectEntryExposures: overrides.projectEntryExposures ?? [],
 		parsedDirectives: [],
 	};
 

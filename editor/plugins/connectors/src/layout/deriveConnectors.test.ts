@@ -149,6 +149,10 @@ describe('deriveConnectors', () => {
 				'expose publicValue &source:_privateValue',
 				'groupEnd',
 			],
+			projectMemoryExposures: [
+				{ name: 'publicInput', targetModuleName: 'source', targetMemoryName: '_input', lineNumber: 1 },
+				{ name: 'publicValue', targetModuleName: 'source', targetMemoryName: '_privateValue', lineNumber: 2 },
+			],
 		});
 		state.compiler.result.projectMemoryExposuresByGroupPath.audio = [
 			{

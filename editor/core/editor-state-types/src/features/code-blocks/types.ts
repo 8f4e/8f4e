@@ -157,9 +157,9 @@ export interface EditorCodeBlock {
 	/** Child project level owned by a language-level project-group block. */
 	childLevel?: ProjectLevel;
 	/** Current source declarations prepared for a project group, separate from accepted compiler targets. */
-	projectMemoryExposures?: readonly ProjectMemoryExposure[];
+	projectMemoryExposures: readonly ProjectMemoryExposure[];
 	/** Explicit callable output declarations on this group. */
-	projectEntryExposures?: readonly ProjectEntryExposure[];
+	projectEntryExposures: readonly ProjectEntryExposure[];
 	/**
 	 * Parsed directive records derived from this block's code lines during the central update pass.
 	 * Covers runtime directives (`; @name`).
