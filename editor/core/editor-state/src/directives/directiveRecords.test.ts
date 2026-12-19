@@ -75,7 +75,7 @@ describe('parseDirectiveRecords', () => {
 });
 
 describe('prepareRuntimeDirectives', () => {
-	it('keeps highlighting spans for real comments without interpreting prose or documentation as directives', () => {
+	it('highlights only recognized runtime directive and documentation tag markers', () => {
 		const quoted = 'push "a; @hide" ; @watch value @hide';
 		const prose = '; See @watch, and;@hide';
 		const docs = '; @doc See @watch';
@@ -94,9 +94,9 @@ describe('prepareRuntimeDirectives', () => {
 				commentStart: quoted.lastIndexOf(';'),
 				directiveMarkerPositions: [quoted.indexOf('@watch')],
 			},
-			{ commentStart: 0, directiveMarkerPositions: [prose.indexOf('@watch'), prose.indexOf('@hide')] },
-			{ commentStart: 0, directiveMarkerPositions: [docs.indexOf('@doc'), docs.indexOf('@watch')] },
-			{ commentStart: 0, directiveMarkerPositions: [continuation.indexOf('@watch')] },
+			{ commentStart: 0, directiveMarkerPositions: [] },
+			{ commentStart: 0, directiveMarkerPositions: [docs.indexOf('@doc')] },
+			{ commentStart: 0, directiveMarkerPositions: [] },
 		]);
 		expect(records).toEqual([{ name: 'watch', args: ['value', '@hide'], isTrailing: true, sourceLineIndex: 1 }]);
 	});
@@ -107,9 +107,9 @@ describe('prepareRuntimeDirectives', () => {
 		expect(records[0].args).toEqual(['@argument', '@more', '@again']);
 	});
 
-	it('does not interpret punctuation attached to a directive name', () => {
+	it('does not interpret or highlight punctuation attached to a directive name', () => {
 		const { directiveLines, records } = prepareRuntimeDirectives(['; @watch, value']);
-		expect(directiveLines[0].directiveMarkerPositions).toEqual([2]);
+		expect(directiveLines[0].directiveMarkerPositions).toEqual([]);
 		expect(records).toEqual([]);
 	});
 
