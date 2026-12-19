@@ -533,7 +533,7 @@ entryEnd`);
 		memoryViews.int32.fill(-1);
 		expect(readConnections()).toEqual(edges);
 		const voice = state.project.activeLevel.blocks.find(block => block.name === 'voice')!;
-		expect(voice.projectEntryExposures?.map(exposure => exposure.name)).toEqual(['first', 'second']);
+		expect(voice.projectEntryExposures.map(exposure => exposure.name)).toEqual(['first', 'second']);
 	});
 
 	it('connects a fixed function binding to the selected overload', async () => {

@@ -26,11 +26,10 @@ export function getProjectGroupMemoryExposures(
 	if (!accepted?.length) return [];
 	const currentRows = block.projectMemoryExposures;
 	if (
-		!currentRows ||
-		(currentRows.length === accepted.length &&
-			currentRows.every(
-				({ name, lineNumber }, index) => name === accepted[index].name && lineNumber === accepted[index].lineNumber
-			))
+		currentRows.length === accepted.length &&
+		currentRows.every(
+			({ name, lineNumber }, index) => name === accepted[index].name && lineNumber === accepted[index].lineNumber
+		)
 	) {
 		return accepted;
 	}

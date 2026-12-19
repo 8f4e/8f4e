@@ -154,8 +154,18 @@ entryEnd`);
 		const sink = state.project.rootLevel.blocks.find(candidate => candidate.name === 'sink')!;
 
 		expect(sink.hideAfterSourceLineIndex).toBeUndefined();
-		expect(sink.projectMemoryExposures?.map(exposure => exposure.lineNumber)).toEqual([2]);
-		expect(sink.projectEntryExposures?.map(exposure => exposure.lineNumber)).toEqual([3]);
+		expect(sink.projectMemoryExposures.map(exposure => exposure.lineNumber)).toEqual([2]);
+		expect(sink.projectEntryExposures.map(exposure => exposure.lineNumber)).toEqual([3]);
+	});
+
+	it('initializes group exposure records during block construction', () => {
+		const group = createEditorCodeBlock({
+			code: ['group sink', 'expose level &source:level', 'expose tick entry advance', 'groupEnd'],
+			childLevel: { path: 'sink', entries: ['advance'], blocks: [] },
+		});
+
+		expect(group.projectMemoryExposures.map(exposure => exposure.lineNumber)).toEqual([1]);
+		expect(group.projectEntryExposures.map(exposure => exposure.lineNumber)).toEqual([2]);
 	});
 });
 

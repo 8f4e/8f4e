@@ -126,6 +126,40 @@ it('shares current source exposure metadata while leaving accepted targets in pl
 	}
 });
 
+it('serializes initialized exposure lists directly and preserves earlier snapshots across source edits', () => {
+	const test = setup();
+	try {
+		const group = test.group();
+		const firstProject = test.serialize();
+		const [firstSerializedGroup] = getProjectGroups(firstProject);
+		const firstMemoryExposures = group.projectMemoryExposures;
+		const firstEntryExposures = group.projectEntryExposures;
+
+		expect(firstSerializedGroup.exposures).toBe(firstMemoryExposures);
+		expect(firstSerializedGroup.entryExposures).toBe(firstEntryExposures);
+		expect(firstEntryExposures).toEqual([]);
+
+		applyCodeBlockSourceEdits(test.store, [
+			{
+				codeBlock: group,
+				code: ['group patch', 'expose output &source:second', 'expose tick entry main', 'groupEnd'],
+			},
+		]);
+
+		const secondProject = test.serialize();
+		const [secondSerializedGroup] = getProjectGroups(secondProject);
+		expect(secondSerializedGroup.exposures).toBe(group.projectMemoryExposures);
+		expect(secondSerializedGroup.entryExposures).toBe(group.projectEntryExposures);
+		expect(group.projectEntryExposures).toHaveLength(1);
+		expect(firstSerializedGroup.exposures).toBe(firstMemoryExposures);
+		expect(firstSerializedGroup.entryExposures).toBe(firstEntryExposures);
+		expect(firstSerializedGroup.exposures[0].targetMemoryName).toBe('first');
+		expect(firstSerializedGroup.entryExposures).toEqual([]);
+	} finally {
+		test.store.dispose();
+	}
+});
+
 it('keeps settled exposure records current and preserves compiler diagnostics for unresolved targets', async () => {
 	const test = setup();
 	test.events.dispatch('enterEditMode');

@@ -31,8 +31,8 @@ export default function serializeProjectLevel(
 				entry: codeBlock.entry!,
 
 				code,
-				exposures: codeBlock.projectMemoryExposures ?? [],
-				entryExposures: codeBlock.projectEntryExposures ?? [],
+				exposures: codeBlock.projectMemoryExposures,
+				entryExposures: codeBlock.projectEntryExposures,
 			});
 			continue;
 		}
