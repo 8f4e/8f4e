@@ -23,9 +23,10 @@ describe('pixelated S-curve wire shader', () => {
 		engine.destroy();
 	});
 
-	function renderWires(wires: readonly Wire[], frameTime = 0) {
+	function renderWires(wires: readonly Wire[], phase = 0) {
 		const gl = engine.gl;
 		const draw = vi.spyOn(gl, 'drawArraysInstanced');
+		const clock = vi.spyOn(performance, 'now').mockReturnValue(phase * 16);
 		const batches: Array<[vertexCount: number, instanceCount: number]> = [];
 		try {
 			engine.renderFrame(() => {
@@ -33,7 +34,7 @@ describe('pixelated S-curve wire shader', () => {
 				for (const { from, to, color = DEFAULT_COLOR, dashed = false, flowStrength = 0 } of wires) {
 					drawer.drawWire(...from, ...to, color, dashed, flowStrength);
 				}
-				drawer.flush(frameTime, FLOW_COLOR);
+				drawer.flush(FLOW_COLOR);
 			});
 			for (const [mode, first, vertices, instances] of draw.mock.calls) {
 				expect(mode).toBe(gl.TRIANGLES);
@@ -43,6 +44,7 @@ describe('pixelated S-curve wire shader', () => {
 			expect(batches.reduce((sum, [, count]) => sum + count, 0)).toBe(wires.length);
 		} finally {
 			draw.mockRestore();
+			clock.mockRestore();
 		}
 		const pixels = new Uint8Array(size * size * 4);
 		gl.readPixels(0, 0, size, size, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
@@ -186,16 +188,15 @@ describe('pixelated S-curve wire shader', () => {
 		{ from: [60, 20], to: [4, 20] },
 		{ from: [20, 4], to: [20, 60] },
 		{ from: [20, 60], to: [20, 4] },
-	] as const)('advances ten highlighted pixels from $from toward $to at 40 pixels per second', ({ from, to }) => {
+	] as const)('draws ten highlighted pixels from $from toward $to at successive phases', ({ from, to }) => {
 		const wire = { from, to, flowStrength: 1 };
-		for (const frameTime of [0, 250, 500, 2000]) {
-			const { pixels } = renderWires([wire], frameTime);
-			const phase = (frameTime * 0.04) % 80;
+		for (const phase of [0, 10, 20, 75, 80]) {
+			const { pixels } = renderWires([wire], phase);
 			for (let step = 0; step <= 56; step++) {
 				const x = from[0] + Math.sign(to[0] - from[0]) * step;
 				const y = from[1] + Math.sign(to[1] - from[1]) * step;
 				const offset = ((size - 1 - y) * size + x) * 4;
-				const highlighted = step >= phase && step < phase + 10;
+				const highlighted = (step - phase + 80) % 80 < 10;
 				expect([...pixels.subarray(offset, offset + 4)]).toEqual(highlighted ? [0, 128, 0, 128] : [128, 128, 128, 128]);
 			}
 		}
@@ -203,15 +204,15 @@ describe('pixelated S-curve wire shader', () => {
 
 	test('keeps animated curve pixels connected and carries the pulse across segments and viewport clipping', () => {
 		const wire: Wire = { from: [56, 44], to: [8, 12], flowStrength: 1 };
-		const first = renderWires([wire], 250).pixels;
-		const second = renderWires([wire], 500).pixels;
+		const first = renderWires([wire], 10).pixels;
+		const second = renderWires([wire], 20).pixels;
 		expect(first).not.toEqual(second);
 		expectContinuousWire(first, wire.from, wire.to);
 		expectContinuousWire(second, wire.from, wire.to);
 		const shift = 13;
 		const clipped = renderWires(
 			[{ ...wire, from: [wire.from[0] - shift, wire.from[1]], to: [wire.to[0] - shift, wire.to[1]] }],
-			250
+			10
 		).pixels;
 		for (let y = 0; y < size; y++) {
 			for (let x = 0; x < size - shift; x++) {
@@ -224,7 +225,7 @@ describe('pixelated S-curve wire shader', () => {
 
 	test('keeps callable dashes static as the flow phase changes', () => {
 		const wire: Wire = { from: [56, 44], to: [8, 12], dashed: true, flowStrength: 1 };
-		expect(renderWires([wire], 250).pixels).toEqual(renderWires([wire], 500).pixels);
+		expect(renderWires([wire], 10).pixels).toEqual(renderWires([wire], 20).pixels);
 	});
 
 	test('batches straight and short wires by segment budget regardless of stroke style', () => {

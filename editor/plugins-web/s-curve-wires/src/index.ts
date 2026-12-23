@@ -27,7 +27,7 @@ export const sCurveWiresPlugin: EditorPlugin = {
 					draw: frame => {
 						drawer.reset();
 						if (frame.state.dialogStack.length === 0) connections.visit(frame, drawConnection);
-						drawer.flush(frame.frameTime, colors.highlightBase);
+						drawer.flush(colors.highlightBase);
 					},
 					loadPalette: nextPalette => {
 						colors = nextPalette.rgba;

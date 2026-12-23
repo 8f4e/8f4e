@@ -45,9 +45,7 @@ async function setup(text = source, gridReady = true) {
 		blockPositions = createFrameBlockPositionsFixture(state, viewport),
 	}: Partial<Pick<FrameContext, 'viewport' | 'blockPositions'>> = {}) => {
 		const endpoints: Array<Parameters<WireConnectionVisitor>> = [];
-		connections.visit({ state, frameTime: 0, viewport, memoryViews, blockPositions }, (...endpoint) =>
-			endpoints.push(endpoint)
-		);
+		connections.visit({ state, viewport, memoryViews, blockPositions }, (...endpoint) => endpoints.push(endpoint));
 		return endpoints;
 	};
 	return { store, state, events, memoryViews, readConnections, publishCompileResult };

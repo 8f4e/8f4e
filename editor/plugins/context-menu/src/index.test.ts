@@ -43,7 +43,6 @@ function setup({
 			draw,
 			state,
 			viewport,
-			frameTime: 0,
 			blockPositions: { ordered: [], byCodeBlock: new Map() },
 			memoryViews,
 		});

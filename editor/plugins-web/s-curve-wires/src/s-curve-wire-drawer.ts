@@ -5,7 +5,6 @@ const FLOAT_BYTES = Float32Array.BYTES_PER_ELEMENT;
 const INSTANCE_FLOATS = 11;
 const STRIDE = INSTANCE_FLOATS * FLOAT_BYTES;
 const MAX_SEGMENTS = 64;
-const FLOW_PIXELS_PER_MS = 0.04;
 type WireColor = readonly [number, number, number, number];
 
 interface WireBatch {
@@ -96,7 +95,7 @@ export function createSCurveWireDrawer(gl: WebGL2RenderingContext) {
 				batch.used = used;
 				totalUsed += INSTANCE_FLOATS;
 			},
-			flush(frameTime: number, highlightColor: WireColor): void {
+			flush(highlightColor: WireColor): void {
 				if (totalUsed === 0) return;
 				prepareRenderPass(gl, program, vao);
 				gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
@@ -113,7 +112,7 @@ export function createSCurveWireDrawer(gl: WebGL2RenderingContext) {
 					offset += batch.used * FLOAT_BYTES;
 				}
 				gl.uniform2f(pixelToClip, 2 / gl.drawingBufferWidth, -2 / gl.drawingBufferHeight);
-				gl.uniform1f(flowPhase, (frameTime * FLOW_PIXELS_PER_MS) % FLOW_SPACING);
+				gl.uniform1f(flowPhase, (performance.now() / 16) % FLOW_SPACING);
 				gl.uniform4f(flowColor, highlightColor[0], highlightColor[1], highlightColor[2], highlightColor[3]);
 				offset = 0;
 				for (const batch of batches) {

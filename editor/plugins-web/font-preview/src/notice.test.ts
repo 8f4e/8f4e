@@ -17,7 +17,6 @@ function setupNotice() {
 			draw: draw as unknown as DrawContext,
 			state: test.state,
 			viewport: test.state.viewport,
-			frameTime: 0,
 			blockPositions: { ordered: [], byCodeBlock: new Map() },
 			memoryViews: {} as MemoryViews,
 		});

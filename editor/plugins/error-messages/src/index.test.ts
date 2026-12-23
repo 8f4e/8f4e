@@ -49,7 +49,6 @@ function setup(errors: Record<string, CodeError[]> = {}, initializeGrid = true) 
 			draw,
 			state,
 			viewport: state.viewport,
-			frameTime: 0,
 			blockPositions: { ordered: [], byCodeBlock: new Map() },
 			memoryViews: {} as MemoryViews,
 		});

@@ -46,14 +46,7 @@ describe('drawCodeBlocks', () => {
 		});
 		const removeSecond = renderRegistry.registerCodeBlockDrawer(() => calls.push('second'));
 		renderRegistry.registerCodeBlockDrawer(() => calls.push('third'));
-		const frame = {
-			draw,
-			state,
-			frameTime: 0,
-			viewport: state.viewport,
-			memoryViews,
-			blockPositions,
-		};
+		const frame = { draw, state, viewport: state.viewport, memoryViews, blockPositions };
 		drawCodeBlocks(frame, renderRegistry);
 		expect(calls).toEqual(['first', 'second', 'third']);
 		removeSecond();
@@ -82,14 +75,7 @@ describe('drawCodeBlocks', () => {
 			calls.push(renderedBlock.codeBlock === offscreen ? 'offscreen' : 'last offscreen');
 		});
 		renderRegistry.registerCodeBlockDrawer(() => calls.push('visible'));
-		const frame = {
-			draw,
-			state,
-			frameTime: 0,
-			viewport,
-			memoryViews: createMemoryViews(),
-			blockPositions,
-		};
+		const frame = { draw, state, viewport, memoryViews: createMemoryViews(), blockPositions };
 		drawCodeBlocks(frame, renderRegistry);
 		expect(calls).toEqual(['offscreen', 'visible', 'last offscreen']);
 		expect(draw.startGroup).toHaveBeenCalledExactlyOnceWith(24 - viewport.x, 32 - viewport.y);
@@ -121,7 +107,7 @@ describe('drawCodeBlocks', () => {
 		renderRegistry.registerCodeBlockDrawer(visible);
 		renderRegistry.registerOffscreenCodeBlockDrawer(offscreen);
 
-		drawCodeBlocks({ draw, state, frameTime: 0, viewport, memoryViews, blockPositions }, renderRegistry);
+		drawCodeBlocks({ draw, state, viewport, memoryViews, blockPositions }, renderRegistry);
 
 		expect(draw.startGroup).toHaveBeenCalledExactlyOnceWith(5, 15);
 		expect(visible).toHaveBeenCalledExactlyOnceWith({ draw, state, codeBlock: logicalOffscreen, memoryViews });

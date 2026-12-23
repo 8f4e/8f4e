@@ -40,7 +40,7 @@ export function createFrameRenderer(
 			const frameStartedAt = stats.beginFrame();
 			const offsets = renderRegistry.prepareCodeBlockOffsets(state, frameTime, suppressBlockOffsets);
 			const blockPositions = positions.prepare(state.project.activeLevel.blocks, viewport, offsets);
-			frameContext = { state, frameTime, viewport, memoryViews, blockPositions };
+			frameContext = { state, viewport, memoryViews, blockPositions };
 			engine.renderFrame(drawSprites);
 			stats.endFrame(frameStartedAt);
 		},

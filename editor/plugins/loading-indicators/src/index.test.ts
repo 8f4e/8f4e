@@ -38,7 +38,6 @@ function setup(width = 320, height = 160, plugin = pluginWithMotion, initializeG
 			draw: draw as unknown as DrawContext,
 			state: store.getState(),
 			viewport: store.getState().viewport,
-			frameTime: 0,
 			blockPositions: { ordered: [], byCodeBlock: new Map() },
 			memoryViews: {} as MemoryViews,
 		});

@@ -125,7 +125,6 @@ describe('web-ui init', () => {
 		view.renderFrame(1000);
 		expect(draw.mock.lastCall![0]).toMatchObject({
 			viewport: { x: -23, y: 12 },
-			frameTime: 1000,
 		});
 
 		store.set('viewport', { ...store.getState().viewport, x: 44, y: -39 });
@@ -133,12 +132,10 @@ describe('web-ui init', () => {
 		view.renderFrame(1250);
 		expect(draw.mock.lastCall![0]).toMatchObject({
 			viewport: prefersReducedMotion ? { x: 44, y: -39 } : { x: -23, y: 12 },
-			frameTime: 1250,
 		});
 		view.renderFrame(1450);
 		expect(draw.mock.lastCall![0]).toMatchObject({
 			viewport: { x: 44, y: -39 },
-			frameTime: 1450,
 		});
 		view.destroy();
 		store.dispose();
@@ -310,7 +307,6 @@ describe('web-ui init', () => {
 			state,
 			viewport: state.viewport,
 			memoryViews,
-			frameTime: expect.any(Number),
 			blockPositions: expect.anything(),
 		});
 		expect(background).toHaveBeenCalledWith(frame);

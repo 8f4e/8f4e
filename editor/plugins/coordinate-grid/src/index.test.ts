@@ -16,7 +16,6 @@ function setup(viewport: Partial<State['viewport']>) {
 		state,
 		viewport: presentedViewport,
 		memoryViews: {} as MemoryViews,
-		frameTime: 0,
 		blockPositions: { ordered: [], byCodeBlock: new Map() },
 	};
 	const render = () => {
