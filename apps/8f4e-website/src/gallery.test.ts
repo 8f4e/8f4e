@@ -183,7 +183,9 @@ entryEnd`),
 	const rendering = editor.state.project;
 	rendering.activeLevel.selectedBlock = rendering.activeLevel.blocks.find(block => block.name === 'amp');
 	editor.resize(704, 352);
+	const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
 	editor.renderFrame();
+	clock.mockRestore();
 	await expect(canvas).toMatchScreenshot(screenshot);
 });
 

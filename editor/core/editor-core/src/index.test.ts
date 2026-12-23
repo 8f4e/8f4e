@@ -519,6 +519,35 @@ describe('editor init', () => {
 		editor.dispose();
 	});
 
+	it.each([false, true])('reads the host reduced-motion preference (%s) once during initialization', async value => {
+		const { default: init } = await import('./index');
+		const { default: initView } = await import('@8f4e/web-ui');
+		const readPreference = vi.fn(() => value);
+		const matchMedia = vi.fn(() => ({
+			get matches() {
+				return readPreference();
+			},
+		}));
+		const canvas = {
+			width: 640,
+			height: 480,
+			ownerDocument: { defaultView: { matchMedia } },
+		} as unknown as HTMLCanvasElement;
+
+		const editor = await init(canvas, { renderer });
+		try {
+			expect(vi.mocked(initView).mock.lastCall![4]!.prefersReducedMotion).toBe(value);
+			requestFrame.mock.calls[0][0](1000);
+			requestFrame.mock.calls[1][0](1016);
+			editor.pauseRendering();
+			editor.renderFrame();
+			expect(matchMedia).toHaveBeenCalledExactlyOnceWith('(prefers-reduced-motion: reduce)');
+			expect(readPreference).toHaveBeenCalledOnce();
+		} finally {
+			editor.dispose();
+		}
+	});
+
 	it('cleans up when the first frame fails and stops scheduling after a later frame fails', async () => {
 		const { default: init } = await import('./index');
 		const error = new Error('drawing failed');

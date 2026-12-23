@@ -15,8 +15,8 @@ export interface WebUiOptions {
 	loading: EditorLoadingRegistry;
 	/** Per-editor font used when project configuration does not select one. Defaults to ibmvga8x16. */
 	defaultFont?: Font;
-	/** Read the host's live motion preference without creating browser listeners in web-ui. */
-	prefersReducedMotion?: () => boolean;
+	/** The host's motion preference for this UI instance. */
+	prefersReducedMotion?: boolean;
 	renderRegistry: EditorRenderHost;
 	onRenderStats?: (stats: RenderStats) => void;
 }
@@ -34,10 +34,14 @@ export default async function initializeWebUi(
 		const initialFont = await loadInitialFontAtlas(state, options.defaultFont);
 		const palette = createPaletteController(store, engine);
 		const stats = createFrameStats(engine, options.onRenderStats);
-		const { renderRegistry } = options;
+		const { renderRegistry, prefersReducedMotion = false } = options;
 		const fonts = createFontAtlasController(store, events, options.loading, engine, initialFont, options.defaultFont);
-		const renderLayers = renderRegistry.attachRenderLayers({ gl: engine.gl, palette: palette.initial });
-		const camera = createCameraController(store, events, options.prefersReducedMotion);
+		const renderLayers = renderRegistry.attachRenderLayers({
+			gl: engine.gl,
+			palette: palette.initial,
+			prefersReducedMotion,
+		});
+		const camera = createCameraController(store, events, prefersReducedMotion);
 		const unsubscribeFont = fonts.subscribe();
 		const unsubscribePalette = palette.subscribe(renderLayers);
 		const frame = createFrameRenderer(state, engine, fonts.draw, memoryViews, renderRegistry, renderLayers, stats);

@@ -2,10 +2,10 @@ import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import initEditor, { type EditorPlugin, type EditorPluginContext } from '@8f4e/editor-core';
 import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import { Engine } from 'glugglugglug';
-import { expect, onTestFinished, test } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import { sCurveWiresPlugin } from '../src';
 
-test('highlights the incoming and outgoing wires of the selected block only', async () => {
+test.each([false, true])('highlights connected wires with reduced motion %s', async reducedMotion => {
 	const project = parseProjectSource(`8f4e/v1
 note colors
 ; @config color.stroke rgba(133,133,133,0.5)
@@ -50,6 +50,14 @@ entryEnd`);
 			return () => {};
 		},
 	};
+	const query = '(prefers-reduced-motion: reduce)';
+	const matchMedia = window.matchMedia.bind(window);
+	const preference = matchMedia(query);
+	Object.defineProperty(preference, 'matches', { value: reducedMotion });
+	const media = vi
+		.spyOn(window, 'matchMedia')
+		.mockImplementation(value => (value === query ? preference : matchMedia(value)));
+	onTestFinished(() => media.mockRestore());
 	const renderer = new Engine(canvas);
 	const editor = await initEditor(canvas, {
 		renderer,
@@ -67,10 +75,14 @@ entryEnd`);
 	editor.state.viewport.x = 0;
 	editor.state.viewport.y = 0;
 
+	const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+	onTestFinished(() => clock.mockRestore());
 	const { gl } = renderer;
 	const { blocks } = editor.state.project.activeLevel;
 	const inputs = ['amplifier', 'mixer', 'speaker'].map(name => blocks.find(block => block.name === name)!);
 	const readInputAlphas = () => {
+		// At the start of a traversal, the pulse has yet to enter any wire.
+		clock.mockReturnValue(0);
 		editor.renderFrame();
 		const { hGrid, vGrid } = editor.state.viewport;
 		return inputs.map(block => {
@@ -83,7 +95,6 @@ entryEnd`);
 		});
 	};
 
-	// The fixture's normal stroke is translucent; the highlighted stroke is opaque.
 	const unselected = readInputAlphas();
 	for (const alpha of unselected) {
 		expect(alpha).toBeGreaterThan(0);
@@ -93,4 +104,34 @@ entryEnd`);
 	expect(readInputAlphas()).toEqual([255, 255, unselected[2]]);
 	context.store.set('project.activeLevel.selectedBlock', inputs[1]);
 	expect(readInputAlphas()).toEqual([unselected[0], 255, 255]);
+
+	const pixelsAt = (frameTime: number) => {
+		clock.mockReturnValue(frameTime);
+		editor.renderFrame();
+		const pixels = new Uint8Array(canvas.width * canvas.height * 4);
+		gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+		return pixels;
+	};
+	const first = pixelsAt(1250);
+	const second = pixelsAt(1500);
+	expect(first.some((value, index) => value !== second[index])).toBe(!reducedMotion);
+	const containsOpaqueShade = (pixels: Uint8Array, shade: number) =>
+		pixels.some(
+			(value, index) =>
+				index % 4 === 0 &&
+				value === shade &&
+				pixels[index + 1] === shade &&
+				pixels[index + 2] === shade &&
+				pixels[index + 3] === 255
+		);
+	expect(containsOpaqueShade(first, 255)).toBe(!reducedMotion);
+
+	context.store.set('editorConfig.color', {
+		stroke: 'rgba(133,133,133,0.5)',
+		canvas: '#fff',
+		surface: '#fff',
+		ink: '#000',
+	});
+	const light = pixelsAt(1250);
+	expect(containsOpaqueShade(light, 0)).toBe(!reducedMotion);
 });

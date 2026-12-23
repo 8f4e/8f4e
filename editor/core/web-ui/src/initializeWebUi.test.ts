@@ -100,18 +100,43 @@ describe('web-ui init', () => {
 		expect(mocks.engine.destroy).toHaveBeenCalledOnce();
 	});
 
-	it('supplies the current presented viewport to a layer before sprite submission', async () => {
+	it.each([false, true])('shares motion preference (%s) with the camera and layers', async prefersReducedMotion => {
 		const store = createStateManager(createMockState({ viewport: { x: -23, y: 12 } }));
+		const emitter = new EventEmitter();
+		const events = {
+			on: emitter.on.bind(emitter),
+			off: emitter.off.bind(emitter),
+			dispatch: vi.fn(emitter.emit.bind(emitter)),
+		};
 		const renderRegistry = createEditorRenderRegistry();
 		const draw = vi.fn();
-		renderRegistry.registerRenderLayer('beforeSprites', () => ({ draw, destroy: vi.fn() }));
-		const view = await init(store, createMockEventDispatcher(), createMemoryViews(), { loading, renderRegistry });
-		view.renderFrame();
-		expect(draw.mock.lastCall![0].viewport).toMatchObject({ x: -23, y: 12 });
+		const factory = vi.fn(() => ({ draw, destroy: vi.fn() }));
+		renderRegistry.registerRenderLayer('beforeSprites', factory);
+		const view = await init(store, events, createMemoryViews(), {
+			loading,
+			renderRegistry,
+			prefersReducedMotion,
+		});
+		expect(factory).toHaveBeenCalledExactlyOnceWith({
+			gl: mocks.engine.gl,
+			palette: resolvePalette(),
+			prefersReducedMotion,
+		});
+		view.renderFrame(1000);
+		expect(draw.mock.lastCall![0]).toMatchObject({
+			viewport: { x: -23, y: 12 },
+		});
 
 		store.set('viewport', { ...store.getState().viewport, x: 44, y: -39 });
-		view.renderFrame();
-		expect(draw.mock.lastCall![0].viewport).toMatchObject({ x: 44, y: -39 });
+		events.dispatch('viewportChanged', { previousX: -23, previousY: 12, x: 44, y: -39, source: 'navigation' });
+		view.renderFrame(1250);
+		expect(draw.mock.lastCall![0]).toMatchObject({
+			viewport: prefersReducedMotion ? { x: 44, y: -39 } : { x: -23, y: 12 },
+		});
+		view.renderFrame(1450);
+		expect(draw.mock.lastCall![0]).toMatchObject({
+			viewport: { x: 44, y: -39 },
+		});
 		view.destroy();
 		store.dispose();
 	});
@@ -149,6 +174,7 @@ describe('web-ui init', () => {
 		expect(factory).toHaveBeenCalledExactlyOnceWith({
 			gl: mocks.engine.gl,
 			palette: resolvePalette(),
+			prefersReducedMotion: false,
 		});
 		expect(events.dispatch.mock.calls).toEqual([['gridSizeChanged']]);
 		view.destroy();
@@ -236,6 +262,7 @@ describe('web-ui init', () => {
 		expect(factory).toHaveBeenCalledExactlyOnceWith({
 			gl: mocks.engine.gl,
 			palette: resolvePalette(),
+			prefersReducedMotion: false,
 		});
 		expect(mocks.engine.renderFrame).not.toHaveBeenCalled();
 		view.renderFrame();
@@ -545,6 +572,7 @@ describe('web-ui init', () => {
 		expect(pendingFactory).toHaveBeenCalledExactlyOnceWith({
 			gl: mocks.engine.gl,
 			palette: resolvePalette(),
+			prefersReducedMotion: false,
 		});
 		expect(state.gridSizeReady).toBe(false);
 		const replacementPalette = resolvePalette({ primary: '#00ff00' });

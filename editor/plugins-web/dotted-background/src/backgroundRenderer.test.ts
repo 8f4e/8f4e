@@ -220,6 +220,7 @@ it('registers an optional before-sprites layer that tracks the presented viewpor
 	const layers = renderRegistry.attachRenderLayers({
 		gl: context,
 		palette: resolvePalette({ canvas: '#1a334c' }),
+		prefersReducedMotion: false,
 	});
 	expect(gl.uniform4fv).toHaveBeenCalledWith(
 		{ name: 'u_baseColor' },
