@@ -1,10 +1,10 @@
-import type { EditorCodeBlock, State } from '@8f4e/editor-state-types';
+import type { EditorCodeBlock, ProjectGroupCodeBlock, State } from '@8f4e/editor-state-types';
 import type { ProjectMemoryExposure, ResolvedProjectMemoryExposure } from '@8f4e/language-spec';
 import { tryParseProjectEntryExposureLine, tryParseProjectMemoryExposureLine } from '@8f4e/project-preparser';
+import { isProjectGroupCodeBlock } from '../project/blocks/isProjectGroupCodeBlock';
 
 /** Collect complete exposure declarations during source preparation for layout and serialization. */
-export function updateProjectGroupMemoryExposureDeclarations(block: EditorCodeBlock): void {
-	if (block.childLevel === undefined) return;
+export function updateProjectGroupMemoryExposureDeclarations(block: ProjectGroupCodeBlock): void {
 	block.projectEntryExposures = block.code.flatMap((line, lineNumber) => {
 		const exposure = tryParseProjectEntryExposureLine(line);
 		return exposure ? [{ ...exposure, lineNumber }] : [];
@@ -20,7 +20,7 @@ export function getProjectGroupMemoryExposures(
 	block: EditorCodeBlock,
 	state: Pick<State, 'compiler'>
 ): readonly ResolvedProjectMemoryExposure[] {
-	if (!block.childLevel) return [];
+	if (!isProjectGroupCodeBlock(block)) return [];
 	const byGroupPath = state.compiler.result.projectMemoryExposuresByGroupPath;
 	const accepted = Object.hasOwn(byGroupPath, block.childLevel.path) ? byGroupPath[block.childLevel.path] : undefined;
 	if (!accepted?.length) return [];

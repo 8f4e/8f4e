@@ -2,6 +2,7 @@ import type { EditorCodeBlock, State } from '@8f4e/editor-state-types';
 import { isMemoryDeclarationInstructionName, isReferenceSlotInstruction } from '@8f4e/language-spec';
 import { getCallablePorts } from '../compiler-metadata/getCallablePorts';
 import { getMemoryPortsForCodeBlock } from '../memory/getMemoryPortsForCodeBlock';
+import { isProjectGroupCodeBlock } from '../project/blocks/isProjectGroupCodeBlock';
 
 export const MISPLACED_HIDE_DIRECTIVE_MESSAGE = '@hide must follow all connector declarations';
 
@@ -45,7 +46,7 @@ function getSourceConnectorRows(block: EditorCodeBlock): number[] {
 			}
 		}
 	}
-	if (block.blockType === 'group') {
+	if (isProjectGroupCodeBlock(block)) {
 		for (const exposure of block.projectMemoryExposures) rows.add(exposure.lineNumber);
 		for (const exposure of block.projectEntryExposures) rows.add(exposure.lineNumber);
 	}

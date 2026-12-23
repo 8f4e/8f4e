@@ -34,25 +34,23 @@ function survivingProject(
 function createBlock(source: ProjectSourceBlock, project: ProjectLevel, state: State['project']): EditorCodeBlock {
 	const code = [...source.code];
 	const name = getCodeBlockNameFromSource(code);
-	const block = createEditorCodeBlock({
+	const overrides = {
 		code,
 		name,
 		projectPath: project.path,
 		creationIndex: state.nextCodeBlockCreationIndex++,
 		entry: source.entry,
-	});
-	if (source.childLevel) {
-		const child: ProjectLevel = {
-			path: createChildProjectGroupPath(project.path, name),
-			entries: [...source.childLevel.entries],
-			blocks: [],
-		};
-		child.blocks = source.childLevel.blocks
-			.filter(sourceBlock => !isEnvironmentSource(sourceBlock.code))
-			.map(sourceBlock => createBlock(sourceBlock, child, state));
-		block.childLevel = child;
-	}
-	return block;
+	};
+	if (!source.childLevel) return createEditorCodeBlock(overrides);
+	const child: ProjectLevel = {
+		path: createChildProjectGroupPath(project.path, name),
+		entries: [...source.childLevel.entries],
+		blocks: [],
+	};
+	child.blocks = source.childLevel.blocks
+		.filter(sourceBlock => !isEnvironmentSource(sourceBlock.code))
+		.map(sourceBlock => createBlock(sourceBlock, child, state));
+	return createEditorCodeBlock({ ...overrides, childLevel: child });
 }
 
 function applyUpdates(

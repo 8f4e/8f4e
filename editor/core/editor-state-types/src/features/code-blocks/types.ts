@@ -156,16 +156,21 @@ export interface EditorCodeBlock {
 	projectPath: ProjectGroupPath;
 	/** Child project level owned by a language-level project-group block. */
 	childLevel?: ProjectLevel;
-	/** Current source declarations prepared for a project group, separate from accepted compiler targets. */
-	projectMemoryExposures: readonly ProjectMemoryExposure[];
-	/** Explicit callable output declarations on this group. */
-	projectEntryExposures: readonly ProjectEntryExposure[];
 	/**
 	 * Parsed directive records derived from this block's code lines during the central update pass.
 	 * Covers runtime directives (`; @name`).
 	 * Replaced on source updates. Consumers can cache derived data by the identity of this core-owned list.
 	 */
 	parsedDirectives: readonly ParsedDirectiveRecord[];
+}
+
+/** A code block that owns a child project level and its prepared exposure declarations. */
+export interface ProjectGroupCodeBlock extends EditorCodeBlock {
+	childLevel: ProjectLevel;
+	/** Current source declarations, separate from accepted compiler targets. */
+	projectMemoryExposures: readonly ProjectMemoryExposure[];
+	/** Explicit callable output declarations on this group. */
+	projectEntryExposures: readonly ProjectEntryExposure[];
 }
 
 /** World-space entry regions used for insertion and shared with presentation plugins. */

@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
+import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import { ErrorCode, getProjectGroups } from '@8f4e/language-spec';
 import { expect, it } from 'vitest';
 import initState, {
@@ -7,7 +8,10 @@ import initState, {
 	createEditorCommandApi,
 	getEditorBlockId,
 	serializeToProject,
+	setGridSize,
 } from '~/index';
+import { isProjectGroupCodeBlock } from '../project/blocks/isProjectGroupCodeBlock';
+import { insertCodeBlocks } from '../project/insertCodeBlocks';
 import getCodeBlockMemoryScope from './getCodeBlockMemoryScope';
 import { getProjectGroupMemoryExposures } from './projectGroupMemoryExposures';
 import { resolveMemoryAddress } from './resolveMemoryIdentifier';
@@ -50,7 +54,8 @@ function setup() {
 	const store = initState(events, { callbacks: {} });
 	events.dispatch('loadProject', { project: parseProjectSource(source) });
 	const state = store.getState();
-	const group = () => state.project.rootLevel.blocks.find(block => block.name === 'patch')!;
+	const group = () =>
+		state.project.rootLevel.blocks.filter(isProjectGroupCodeBlock).find(block => block.name === 'patch')!;
 	const serialize = () => serializeToProject(state);
 	return { store, state, events, group, serialize };
 }
@@ -155,6 +160,42 @@ it('serializes initialized exposure lists directly and preserves earlier snapsho
 		expect(firstSerializedGroup.entryExposures).toBe(firstEntryExposures);
 		expect(firstSerializedGroup.exposures[0].targetMemoryName).toBe('first');
 		expect(firstSerializedGroup.entryExposures).toEqual([]);
+	} finally {
+		test.store.dispose();
+	}
+});
+
+it('prepares exposure declarations for inserted and restored groups before publication', () => {
+	const test = setup();
+	try {
+		setGridSize(test.state, test.events, TEST_GRID_SIZE);
+		test.events.dispatch('enterEditMode');
+		const [inserted] = insertCodeBlocks(test.store, {
+			x: 0,
+			y: 0,
+			blocks: [
+				{
+					code: ['group pasted', 'expose output &source:first', 'expose tick entry main', 'groupEnd'],
+					gridCoordinates: { x: 0, y: 0 },
+					childLevel: { entries: [], blocks: [] },
+				},
+			],
+		});
+		if (!inserted) throw new Error('Expected inserted project group');
+		if (!isProjectGroupCodeBlock(inserted)) throw new Error('Expected inserted project group');
+		expect(inserted.projectMemoryExposures.map(exposure => exposure.name)).toEqual(['output']);
+		expect(inserted.projectEntryExposures.map(exposure => exposure.name)).toEqual(['tick']);
+
+		const original = test.store.projectTransactions.capture();
+		applyCodeBlockSourceEdits(test.store, [{ codeBlock: inserted, code: ['group pasted', 'groupEnd'] }]);
+		test.store.projectTransactions.restore(original);
+
+		const restored = test.state.project.rootLevel.blocks
+			.filter(isProjectGroupCodeBlock)
+			.find(block => block.name === 'pasted');
+		if (!restored) throw new Error('Expected restored project group');
+		expect(restored.projectMemoryExposures.map(exposure => exposure.name)).toEqual(['output']);
+		expect(restored.projectEntryExposures.map(exposure => exposure.name)).toEqual(['tick']);
 	} finally {
 		test.store.dispose();
 	}

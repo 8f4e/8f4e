@@ -28,7 +28,7 @@ export function reconstructProject(
 		const blocks = level.blocks.map(block => {
 			const previousBlock = previousBlocks.get(block.creationIndex);
 			const { code } = block;
-			const editorBlock = createEditorCodeBlock({
+			const overrides = {
 				code,
 				name: getCodeBlockNameFromSource(code),
 				projectPath: level.path,
@@ -36,8 +36,11 @@ export function reconstructProject(
 				entry: block.entry,
 				gridX: block.gridX,
 				gridY: block.gridY,
-				childLevel: block.childLevel ? createProjectLevel(block.childLevel, previousBlock?.childLevel) : undefined,
-			});
+			};
+			const childLevel = block.childLevel ? createProjectLevel(block.childLevel, previousBlock?.childLevel) : undefined;
+			const editorBlock = childLevel
+				? createEditorCodeBlock({ ...overrides, childLevel })
+				: createEditorCodeBlock(overrides);
 			if (previousBlock && previousBlock === previousLevel?.selectedBlock) selectedBlock = editorBlock;
 			return editorBlock;
 		});

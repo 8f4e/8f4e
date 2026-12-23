@@ -2,6 +2,7 @@ import type { EditorCodeBlock, State } from '@8f4e/editor-state-types';
 import type { PlannedMemoryDeclaration } from '@8f4e/language-spec';
 import { getCompiledFunctionForCodeBlock } from '../compiler-metadata/getCompiledFunctionForCodeBlock';
 import { getCompiledModuleForCodeBlock } from '../compiler-metadata/getCompiledModuleForCodeBlock';
+import { isProjectGroupCodeBlock } from '../project/blocks/isProjectGroupCodeBlock';
 import { getProjectGroupMemoryExposures } from './projectGroupMemoryExposures';
 
 interface MemoryPort {
@@ -30,7 +31,7 @@ export function getMemoryPortsForCodeBlock(
 		if (exposed || isPointer || !memory.name?.startsWith('_')) outputs.push({ lineNumber, memory });
 	};
 
-	if (block.childLevel) {
+	if (isProjectGroupCodeBlock(block)) {
 		for (const { lineNumber, targetMemory } of getProjectGroupMemoryExposures(block, state)) {
 			addDeclaration(targetMemory, lineNumber, true);
 		}
