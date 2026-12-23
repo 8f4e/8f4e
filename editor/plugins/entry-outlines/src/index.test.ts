@@ -20,6 +20,8 @@ function setup() {
 			draw: draw as unknown as DrawContext,
 			state,
 			viewport,
+			frameTime: 0,
+			prefersReducedMotion: false,
 			blockPositions: { ordered: [], byCodeBlock: new Map() },
 			memoryViews: {} as MemoryViews,
 		});

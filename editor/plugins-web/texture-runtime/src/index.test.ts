@@ -127,6 +127,8 @@ async function setup({
 		layers.draw('afterSprites', {
 			state,
 			viewport: state.viewport,
+			frameTime: 0,
+			prefersReducedMotion: false,
 			blockPositions: { ordered: blocks, byCodeBlock: new Map(blocks.map(block => [block.codeBlock, block])) },
 			memoryViews: {
 				int8: new Int8Array(buffer),

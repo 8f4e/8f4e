@@ -88,7 +88,7 @@ async function setup(text = source, plugins: readonly EditorPlugin[] = [connecto
 		editor.pauseRendering();
 		editor.state.viewport.x = 0;
 		editor.state.viewport.y = 0;
-		editor.renderFrame();
+		editor.renderFrame(1000);
 	};
 	render();
 	return {
@@ -172,7 +172,7 @@ entryEnd`;
 	editor.state.viewport.x = 0;
 	editor.state.viewport.y = 0;
 	editor.resize(1000, 400);
-	editor.renderFrame();
+	editor.renderFrame(1000);
 	await expect(canvas).toMatchScreenshot('default-s-curve-wires');
 });
 
@@ -270,21 +270,16 @@ entryEnd`,
 			presentedReplicaX = blockPositions.byCodeBlock.get(replica)!.x;
 		})
 	);
-	const start = performance.now() + 200;
-	const clock = vi.spyOn(performance, 'now');
+	const start = 10_000;
 	const sprites = vi.spyOn(renderer, 'drawSprite');
-	cleanups.push(() => {
-		clock.mockRestore();
-		sprites.mockRestore();
-	});
+	cleanups.push(() => sprites.mockRestore());
 	const marker = () =>
 		sprites.mock.calls
 			.find(([, , , color, width, height]) => color === PALETTE_INDICES.mutedBase && width === 3 && height === 3)
 			?.slice(0, 2);
 	const frame = (elapsed: number) => {
-		clock.mockReturnValue(start + elapsed);
 		sprites.mockClear();
-		editor.renderFrame();
+		editor.renderFrame(start + elapsed);
 	};
 	frame(0);
 	expect(marker()).toEqual([63, 31]);

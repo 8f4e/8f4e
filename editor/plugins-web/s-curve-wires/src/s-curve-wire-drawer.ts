@@ -1,10 +1,11 @@
 import { createProgram, prepareRenderPass, requireResource, requireUniform } from '@8f4e/web-ui';
-import { sCurveWireFragmentShader, sCurveWireVertexShader } from './s-curve-wire-shaders';
+import { FLOW_SPACING, sCurveWireFragmentShader, sCurveWireVertexShader } from './s-curve-wire-shaders';
 
 const FLOAT_BYTES = Float32Array.BYTES_PER_ELEMENT;
-const INSTANCE_FLOATS = 10;
+const INSTANCE_FLOATS = 11;
 const STRIDE = INSTANCE_FLOATS * FLOAT_BYTES;
 const MAX_SEGMENTS = 64;
+const FLOW_PIXELS_PER_MS = 0.04;
 type WireColor = readonly [number, number, number, number];
 
 interface WireBatch {
@@ -29,6 +30,8 @@ export function createSCurveWireDrawer(gl: WebGL2RenderingContext) {
 		const instanceBuffer = (buffer = requireResource(gl.createBuffer(), 'S-curve wire instance buffer'));
 		const vao = (vertexArray = requireResource(gl.createVertexArray(), 'S-curve wire vertex array'));
 		const pixelToClip = requireUniform(gl, program, 'u_pixelToClip');
+		const flowPhase = requireUniform(gl, program, 'u_flowPhase');
+		const flowColor = requireUniform(gl, program, 'u_flowColor');
 		gl.bindVertexArray(vao);
 		gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
 		gl.enableVertexAttribArray(0);
@@ -47,11 +50,22 @@ export function createSCurveWireDrawer(gl: WebGL2RenderingContext) {
 				for (const batch of batches) if (batch) batch.used = 0;
 				totalUsed = 0;
 			},
-			drawWire(x1: number, y1: number, x2: number, y2: number, color: WireColor, dashed: boolean): void {
+			/** Animate from the first endpoint toward the second with a flowStrength from 0 to 1. */
+			drawWire(
+				x1: number,
+				y1: number,
+				x2: number,
+				y2: number,
+				color: WireColor,
+				dashed: boolean,
+				flowStrength: number
+			): void {
+				let flow = dashed ? 0 : flowStrength;
 				// Canonical endpoints keep the pixel staircase identical when a connection is reversed.
 				if (x1 > x2 || (x1 === x2 && y1 > y2)) {
 					[x1, x2] = [x2, x1];
 					[y1, y2] = [y2, y1];
+					flow = -flow;
 				}
 				const segments = requiredSegments(x2 - x1, Math.abs(y2 - y1));
 				// A power-of-two budget bounds unused vertices without requiring a draw per segment count.
@@ -74,6 +88,7 @@ export function createSCurveWireDrawer(gl: WebGL2RenderingContext) {
 				instances[used++] = y2;
 				instances[used++] = dashed ? 1 : 0;
 				instances[used++] = segments;
+				instances[used++] = flow;
 				instances[used++] = color[0];
 				instances[used++] = color[1];
 				instances[used++] = color[2];
@@ -81,7 +96,7 @@ export function createSCurveWireDrawer(gl: WebGL2RenderingContext) {
 				batch.used = used;
 				totalUsed += INSTANCE_FLOATS;
 			},
-			flush(): void {
+			flush(frameTime: number, highlightColor: WireColor): void {
 				if (totalUsed === 0) return;
 				prepareRenderPass(gl, program, vao);
 				gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
@@ -98,12 +113,14 @@ export function createSCurveWireDrawer(gl: WebGL2RenderingContext) {
 					offset += batch.used * FLOAT_BYTES;
 				}
 				gl.uniform2f(pixelToClip, 2 / gl.drawingBufferWidth, -2 / gl.drawingBufferHeight);
+				gl.uniform1f(flowPhase, (frameTime * FLOW_PIXELS_PER_MS) % FLOW_SPACING);
+				gl.uniform4f(flowColor, highlightColor[0], highlightColor[1], highlightColor[2], highlightColor[3]);
 				offset = 0;
 				for (const batch of batches) {
 					if (!batch?.used) continue;
 					gl.vertexAttribPointer(0, 4, gl.FLOAT, false, STRIDE, offset);
-					gl.vertexAttribPointer(1, 2, gl.FLOAT, false, STRIDE, offset + 4 * FLOAT_BYTES);
-					gl.vertexAttribPointer(2, 4, gl.FLOAT, false, STRIDE, offset + 6 * FLOAT_BYTES);
+					gl.vertexAttribPointer(1, 3, gl.FLOAT, false, STRIDE, offset + 4 * FLOAT_BYTES);
+					gl.vertexAttribPointer(2, 4, gl.FLOAT, false, STRIDE, offset + 7 * FLOAT_BYTES);
 					gl.drawArraysInstanced(gl.TRIANGLES, 0, batch.vertexCount, batch.used / INSTANCE_FLOATS);
 					offset += batch.used * FLOAT_BYTES;
 				}

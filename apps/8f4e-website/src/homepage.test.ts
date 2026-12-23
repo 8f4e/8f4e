@@ -91,7 +91,7 @@ entryEnd`)
 	editor.state.viewport.x = 0;
 	editor.state.viewport.y = 0;
 	editor.resize(640, 320);
-	editor.renderFrame();
+	editor.renderFrame(1000);
 	await expect(view.canvas).toMatchScreenshot('landing-s-curve-wires');
 });
 

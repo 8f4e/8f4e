@@ -49,8 +49,8 @@ export default async function initializeWebUi(
 			resetRenderStats: stats.reset,
 			renderFrame: (frameTime = performance.now()) => {
 				resources.restore();
-				const { viewport, suppressBlockOffsets } = camera.sample(frameTime);
-				frame.draw(frameTime, viewport, suppressBlockOffsets);
+				const { viewport, suppressBlockOffsets, prefersReducedMotion } = camera.sample(frameTime);
+				frame.draw(frameTime, viewport, suppressBlockOffsets, prefersReducedMotion);
 			},
 			destroy: () => {
 				camera.destroy();

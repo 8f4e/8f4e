@@ -12,7 +12,11 @@ The drawer batches one GPU instance per wire by segment budget. Its vertex shade
 along a cubic S-curve with horizontal tangents at both connectors and an inflection at the midpoint. Horizontal and
 vertical connections use one straight segment.
 The fragment shader draws a one-pixel staircase without blending shared join pixels twice. Wires entering or leaving
-the selected block use the highlighted stroke color. Dialogs hide all wires.
+the selected block use the highlighted stroke color. Solid memory wires carry ten-pixel highlights every 80 pixels
+from the target memory declaration toward the pointer or fixed reference at 40 pixels per second. The animation
+indicates the dependency direction and uses the palette highlight color, with greater contrast on selected connections.
+The host's reduced-motion preference disables the moving highlights. Callable wires retain static dashes.
+Dialogs hide all wires.
 
 Palette changes, GPU memory release, and disposal follow the editor's render-layer lifecycle. Run the package's
 `test` target to verify connection tracking and `test:screenshot` to verify rendering.

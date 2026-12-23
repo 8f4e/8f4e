@@ -77,8 +77,8 @@ export interface Editor {
 	editing: EditorEditingHandle;
 	navigation: EditorNavigationHandle;
 	resize: (width: number, height: number) => void;
-	/** Render the current state immediately. */
-	renderFrame: () => void;
+	/** Render the current state immediately, optionally at a supplied high-resolution timestamp in milliseconds. */
+	renderFrame: (frameTime?: number) => void;
 	pauseRendering: () => void;
 	/** Releases reloadable GPU resources and the canvas drawing buffer. */
 	releaseRenderingResources: () => void;
@@ -262,7 +262,7 @@ export default async function init(
 			editing: editing.handle,
 			navigation: editing.navigation,
 			resize,
-			renderFrame: () => renderFrame(),
+			renderFrame,
 			pauseRendering,
 			releaseRenderingResources: () => {
 				pauseRendering();

@@ -183,7 +183,7 @@ entryEnd`),
 	const rendering = editor.state.project;
 	rendering.activeLevel.selectedBlock = rendering.activeLevel.blocks.find(block => block.name === 'amp');
 	editor.resize(704, 352);
-	editor.renderFrame();
+	editor.renderFrame(1000);
 	await expect(canvas).toMatchScreenshot(screenshot);
 });
 

@@ -2,10 +2,10 @@ import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import initEditor, { type EditorPlugin, type EditorPluginContext } from '@8f4e/editor-core';
 import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import { Engine } from 'glugglugglug';
-import { expect, onTestFinished, test } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import { sCurveWiresPlugin } from '../src';
 
-test('highlights the incoming and outgoing wires of the selected block only', async () => {
+test('highlights connected wires on selection and respects reduced motion', async () => {
 	const project = parseProjectSource(`8f4e/v1
 note colors
 ; @config color.stroke rgba(133,133,133,0.5)
@@ -50,6 +50,15 @@ entryEnd`);
 			return () => {};
 		},
 	};
+	let reducedMotion = false;
+	const query = '(prefers-reduced-motion: reduce)';
+	const matchMedia = window.matchMedia.bind(window);
+	const preference = matchMedia(query);
+	Object.defineProperty(preference, 'matches', { get: () => reducedMotion });
+	const media = vi
+		.spyOn(window, 'matchMedia')
+		.mockImplementation(value => (value === query ? preference : matchMedia(value)));
+	onTestFinished(() => media.mockRestore());
 	const renderer = new Engine(canvas);
 	const editor = await initEditor(canvas, {
 		renderer,
@@ -71,7 +80,7 @@ entryEnd`);
 	const { blocks } = editor.state.project.activeLevel;
 	const inputs = ['amplifier', 'mixer', 'speaker'].map(name => blocks.find(block => block.name === name)!);
 	const readInputAlphas = () => {
-		editor.renderFrame();
+		editor.renderFrame(1000);
 		const { hGrid, vGrid } = editor.state.viewport;
 		return inputs.map(block => {
 			// The input is on the third display row, with no connector sprites over the wires.
@@ -93,4 +102,19 @@ entryEnd`);
 	expect(readInputAlphas()).toEqual([255, 255, unselected[2]]);
 	context.store.set('project.activeLevel.selectedBlock', inputs[1]);
 	expect(readInputAlphas()).toEqual([unselected[0], 255, 255]);
+
+	const pixelsAt = (frameTime: number) => {
+		editor.renderFrame(frameTime);
+		const pixels = new Uint8Array(canvas.width * canvas.height * 4);
+		gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+		return pixels;
+	};
+	const moving = pixelsAt(1250);
+	const moved = pixelsAt(1500);
+	expect(moving.some((value, index) => value !== moved[index])).toBe(true);
+
+	reducedMotion = true;
+	const still = pixelsAt(1250);
+	const later = pixelsAt(1500);
+	expect(still.every((value, index) => value === later[index])).toBe(true);
 });

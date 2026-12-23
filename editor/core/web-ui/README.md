@@ -40,7 +40,8 @@ the renderer.
 ### `registerCanvasBackgroundDrawer(drawer)`
 
 Registers viewport-coordinate sprite drawing below code blocks and above before-sprites GPU layers, independently of
-`canvasOverlays`. Callbacks receive `{ draw, state, viewport, memoryViews, blockPositions }` and run in registration order. Registration returns an
+`canvasOverlays`. Callbacks receive `{ draw, state, viewport, memoryViews, blockPositions, frameTime, prefersReducedMotion }`
+and run in registration order. Registration returns an
 unregister function. The entry-outlines plugin draws borders and labels from core entry bounds through this hook. It uses the shared
 `CanvasDrawer` and `CanvasDrawerContext` types.
 
@@ -58,7 +59,7 @@ Registers viewport-coordinate drawing above ordinary canvas overlays and below m
 ### `registerModalOverlay(drawer)`
 
 Registers a viewport-coordinate sprite drawer after menus and ordinary canvas overlays. This stage runs even
-when `featureFlags.canvasOverlays` is false. The callback receives `{ draw, state, viewport, memoryViews, blockPositions }` and registration
+when `featureFlags.canvasOverlays` is false. The callback receives the shared `CanvasDrawerContext` and registration
 returns an unregister function. `@8f4e/editor-plugin-dialogs` owns dialog layout and drawing through this hook;
 web-ui contains no dialog-specific rendering.
 
@@ -69,7 +70,9 @@ resolved palette when rendering resources become available. Its returned layer
 may implement `loadPalette(palette)` and `releaseMemory()` alongside the required `draw(context)` and
 `destroy()` methods. The latter runs on unregistration or renderer disposal.
 
-Each layer draws with `{ state, viewport, memoryViews, blockPositions }`. The `viewport` supplies the current presented camera
+Each layer draws with `{ state, viewport, memoryViews, blockPositions, frameTime, prefersReducedMotion }`. The
+frame timestamp is shared by the GPU and sprite passes and the motion preference reflects the current host setting.
+The `viewport` supplies the current presented camera
 and installed grid dimensions, and block positions are prepared once before either GPU stage or sprite submission. Registrations made
 after initialization receive the current palette. The dotted-background plugin derives dot geometry from the frame's grid;
 layers do not need font-specific notifications.

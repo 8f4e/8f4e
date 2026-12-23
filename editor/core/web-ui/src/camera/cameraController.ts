@@ -10,7 +10,7 @@ export function createCameraController(
 ) {
 	const state = store.getState();
 	const viewport = { ...state.viewport };
-	const frame = { viewport, suppressBlockOffsets: false };
+	const frame = { viewport, suppressBlockOffsets: false, prefersReducedMotion: false };
 	const transition = createCameraTransition(state.viewport);
 	const { onViewportChanged, reset } = transition;
 	let activeLevel = state.project.activeLevel;
@@ -32,7 +32,8 @@ export function createCameraController(
 
 	return {
 		sample(frameTime: number) {
-			const camera = transition.sample(state.viewport, frameTime, prefersReducedMotion());
+			frame.prefersReducedMotion = prefersReducedMotion();
+			const camera = transition.sample(state.viewport, frameTime, frame.prefersReducedMotion);
 			Object.assign(viewport, state.viewport);
 			viewport.x = camera.x;
 			viewport.y = camera.y;

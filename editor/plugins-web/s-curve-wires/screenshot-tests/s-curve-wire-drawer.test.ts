@@ -4,8 +4,9 @@ import { createSCurveWireDrawer } from '../src/s-curve-wire-drawer';
 
 type Point = readonly [number, number];
 type WireColor = readonly [number, number, number, number];
-type Wire = { from: Point; to: Point; color?: WireColor; dashed?: boolean };
+type Wire = { from: Point; to: Point; color?: WireColor; dashed?: boolean; flowStrength?: number };
 const DEFAULT_COLOR: WireColor = [1, 1, 1, 0.5];
+const FLOW_COLOR: WireColor = [0, 1, 0, 1];
 
 describe('pixelated S-curve wire shader', () => {
 	const size = 64;
@@ -22,17 +23,17 @@ describe('pixelated S-curve wire shader', () => {
 		engine.destroy();
 	});
 
-	function renderWires(wires: readonly Wire[]) {
+	function renderWires(wires: readonly Wire[], frameTime = 0) {
 		const gl = engine.gl;
 		const draw = vi.spyOn(gl, 'drawArraysInstanced');
 		const batches: Array<[vertexCount: number, instanceCount: number]> = [];
 		try {
 			engine.renderFrame(() => {
 				drawer.reset();
-				for (const { from, to, color = DEFAULT_COLOR, dashed = false } of wires) {
-					drawer.drawWire(...from, ...to, color, dashed);
+				for (const { from, to, color = DEFAULT_COLOR, dashed = false, flowStrength = 0 } of wires) {
+					drawer.drawWire(...from, ...to, color, dashed, flowStrength);
 				}
-				drawer.flush();
+				drawer.flush(frameTime, FLOW_COLOR);
 			});
 			for (const [mode, first, vertices, instances] of draw.mock.calls) {
 				expect(mode).toBe(gl.TRIANGLES);
@@ -178,6 +179,52 @@ describe('pixelated S-curve wire shader', () => {
 				expect(alphaAt(clipped.pixels, x, y)).toBe(alphaAt(pixels, x + shift, y));
 			}
 		}
+	});
+
+	test.each([
+		{ from: [4, 20], to: [60, 20] },
+		{ from: [60, 20], to: [4, 20] },
+		{ from: [20, 4], to: [20, 60] },
+		{ from: [20, 60], to: [20, 4] },
+	] as const)('advances ten highlighted pixels from $from toward $to at 40 pixels per second', ({ from, to }) => {
+		const wire = { from, to, flowStrength: 1 };
+		for (const frameTime of [0, 250, 500, 2000]) {
+			const { pixels } = renderWires([wire], frameTime);
+			const phase = (frameTime * 0.04) % 80;
+			for (let step = 0; step <= 56; step++) {
+				const x = from[0] + Math.sign(to[0] - from[0]) * step;
+				const y = from[1] + Math.sign(to[1] - from[1]) * step;
+				const offset = ((size - 1 - y) * size + x) * 4;
+				const highlighted = step >= phase && step < phase + 10;
+				expect([...pixels.subarray(offset, offset + 4)]).toEqual(highlighted ? [0, 128, 0, 128] : [128, 128, 128, 128]);
+			}
+		}
+	});
+
+	test('keeps animated curve pixels connected and carries the pulse across segments and viewport clipping', () => {
+		const wire: Wire = { from: [56, 44], to: [8, 12], flowStrength: 1 };
+		const first = renderWires([wire], 250).pixels;
+		const second = renderWires([wire], 500).pixels;
+		expect(first).not.toEqual(second);
+		expectContinuousWire(first, wire.from, wire.to);
+		expectContinuousWire(second, wire.from, wire.to);
+		const shift = 13;
+		const clipped = renderWires(
+			[{ ...wire, from: [wire.from[0] - shift, wire.from[1]], to: [wire.to[0] - shift, wire.to[1]] }],
+			250
+		).pixels;
+		for (let y = 0; y < size; y++) {
+			for (let x = 0; x < size - shift; x++) {
+				const index = ((size - 1 - y) * size + x) * 4;
+				const sourceIndex = index + shift * 4;
+				expect(clipped.subarray(index, index + 4)).toEqual(first.subarray(sourceIndex, sourceIndex + 4));
+			}
+		}
+	});
+
+	test('keeps callable dashes static as the flow phase changes', () => {
+		const wire: Wire = { from: [56, 44], to: [8, 12], dashed: true, flowStrength: 1 };
+		expect(renderWires([wire], 250).pixels).toEqual(renderWires([wire], 500).pixels);
 	});
 
 	test('batches straight and short wires by segment budget regardless of stroke style', () => {

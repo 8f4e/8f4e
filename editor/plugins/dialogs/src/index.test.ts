@@ -28,6 +28,8 @@ function setup(initialDialog?: DialogContent, plugin = createDialogsPlugin()) {
 			draw,
 			state,
 			viewport: state.viewport,
+			frameTime: 0,
+			prefersReducedMotion: false,
 			blockPositions: { ordered: [], byCodeBlock: new Map() },
 			memoryViews,
 		});

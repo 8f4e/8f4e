@@ -14,6 +14,8 @@ const frame = {
 	state,
 	viewport: state.viewport,
 	memoryViews: {} as MemoryViews,
+	frameTime: 0,
+	prefersReducedMotion: false,
 	blockPositions: createFrameBlockPositions().prepare(state.project.activeLevel.blocks, state.viewport),
 };
 const createLayer = () => ({

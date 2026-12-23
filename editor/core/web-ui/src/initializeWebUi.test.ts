@@ -100,18 +100,32 @@ describe('web-ui init', () => {
 		expect(mocks.engine.destroy).toHaveBeenCalledOnce();
 	});
 
-	it('supplies the current presented viewport to a layer before sprite submission', async () => {
+	it('supplies the current presented viewport, frame timestamp and motion preference to a layer', async () => {
 		const store = createStateManager(createMockState({ viewport: { x: -23, y: 12 } }));
 		const renderRegistry = createEditorRenderRegistry();
 		const draw = vi.fn();
 		renderRegistry.registerRenderLayer('beforeSprites', () => ({ draw, destroy: vi.fn() }));
-		const view = await init(store, createMockEventDispatcher(), createMemoryViews(), { loading, renderRegistry });
-		view.renderFrame();
-		expect(draw.mock.lastCall![0].viewport).toMatchObject({ x: -23, y: 12 });
+		let reducedMotion = false;
+		const view = await init(store, createMockEventDispatcher(), createMemoryViews(), {
+			loading,
+			renderRegistry,
+			prefersReducedMotion: () => reducedMotion,
+		});
+		view.renderFrame(1000);
+		expect(draw.mock.lastCall![0]).toMatchObject({
+			viewport: { x: -23, y: 12 },
+			frameTime: 1000,
+			prefersReducedMotion: false,
+		});
 
 		store.set('viewport', { ...store.getState().viewport, x: 44, y: -39 });
-		view.renderFrame();
-		expect(draw.mock.lastCall![0].viewport).toMatchObject({ x: 44, y: -39 });
+		reducedMotion = true;
+		view.renderFrame(1250);
+		expect(draw.mock.lastCall![0]).toMatchObject({
+			viewport: { x: 44, y: -39 },
+			frameTime: 1250,
+			prefersReducedMotion: true,
+		});
 		view.destroy();
 		store.dispose();
 	});
@@ -280,6 +294,8 @@ describe('web-ui init', () => {
 			state,
 			viewport: state.viewport,
 			memoryViews,
+			frameTime: expect.any(Number),
+			prefersReducedMotion: false,
 			blockPositions: expect.anything(),
 		});
 		expect(background).toHaveBeenCalledWith(frame);

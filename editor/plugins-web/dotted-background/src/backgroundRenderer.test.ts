@@ -204,6 +204,8 @@ it('registers an optional before-sprites layer that tracks the presented viewpor
 		state,
 		viewport: { ...state.viewport, x: 9, y: 3 },
 		memoryViews: {} as MemoryViews,
+		frameTime: 0,
+		prefersReducedMotion: false,
 		blockPositions: { ordered: [], byCodeBlock: new Map() },
 	};
 	const renderRegistry = createEditorRenderRegistry();
