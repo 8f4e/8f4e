@@ -12,10 +12,12 @@ The drawer batches one GPU instance per wire by segment budget. Its vertex shade
 along a cubic S-curve with horizontal tangents at both connectors and an inflection at the midpoint. Horizontal and
 vertical connections use one straight segment.
 The fragment shader draws a one-pixel staircase without blending shared join pixels twice. Wires entering or leaving
-the selected block use the highlighted stroke color. Solid memory wires carry ten-pixel highlights every 80 pixels
-from the target memory declaration toward the pointer or fixed reference. The drawer samples its own clock once when
-submitting the wire batches, advancing the phase by one pixel every 16 milliseconds. The animation
-indicates the dependency direction and uses the palette highlight color, with greater contrast on selected connections.
+the selected block use the highlighted stroke color. Each solid memory wire carries one ten-pixel highlight
+from the target memory declaration toward the pointer or fixed reference. The highlight travels the length of the
+wire and exits at the destination before beginning again. The drawer samples its own clock once when submitting the
+wire batches and uses a two-second traversal cycle, keeping the pulse's relative position stable as the wire changes
+length. The animation indicates the dependency direction. The moving pixels use opaque white in dark themes and opaque black in light
+themes for high contrast on every connection.
 The host's reduced-motion preference at UI initialization disables the moving highlights. Callable wires retain static dashes.
 Dialogs hide all wires.
 

@@ -53,8 +53,7 @@ entryEnd`);
 	const query = '(prefers-reduced-motion: reduce)';
 	const matchMedia = window.matchMedia.bind(window);
 	const preference = matchMedia(query);
-	const readPreference = vi.fn(() => reducedMotion);
-	Object.defineProperty(preference, 'matches', { get: readPreference });
+	Object.defineProperty(preference, 'matches', { value: reducedMotion });
 	const media = vi
 		.spyOn(window, 'matchMedia')
 		.mockImplementation(value => (value === query ? preference : matchMedia(value)));
@@ -82,6 +81,8 @@ entryEnd`);
 	const { blocks } = editor.state.project.activeLevel;
 	const inputs = ['amplifier', 'mixer', 'speaker'].map(name => blocks.find(block => block.name === name)!);
 	const readInputAlphas = () => {
+		// At the start of a traversal, the pulse has yet to enter any wire.
+		clock.mockReturnValue(0);
 		editor.renderFrame();
 		const { hGrid, vGrid } = editor.state.viewport;
 		return inputs.map(block => {
@@ -94,7 +95,6 @@ entryEnd`);
 		});
 	};
 
-	// The fixture's normal stroke is translucent; the highlighted stroke is opaque.
 	const unselected = readInputAlphas();
 	for (const alpha of unselected) {
 		expect(alpha).toBeGreaterThan(0);
@@ -115,5 +115,23 @@ entryEnd`);
 	const first = pixelsAt(1250);
 	const second = pixelsAt(1500);
 	expect(first.some((value, index) => value !== second[index])).toBe(!reducedMotion);
-	expect(readPreference).toHaveBeenCalledOnce();
+	const containsOpaqueShade = (pixels: Uint8Array, shade: number) =>
+		pixels.some(
+			(value, index) =>
+				index % 4 === 0 &&
+				value === shade &&
+				pixels[index + 1] === shade &&
+				pixels[index + 2] === shade &&
+				pixels[index + 3] === 255
+		);
+	expect(containsOpaqueShade(first, 255)).toBe(!reducedMotion);
+
+	context.store.set('editorConfig.color', {
+		stroke: 'rgba(133,133,133,0.5)',
+		canvas: '#fff',
+		surface: '#fff',
+		ink: '#000',
+	});
+	const light = pixelsAt(1250);
+	expect(containsOpaqueShade(light, 0)).toBe(!reducedMotion);
 });

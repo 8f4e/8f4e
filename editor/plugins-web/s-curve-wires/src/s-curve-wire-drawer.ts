@@ -1,5 +1,5 @@
 import { createProgram, prepareRenderPass, requireResource, requireUniform } from '@8f4e/web-ui';
-import { FLOW_SPACING, sCurveWireFragmentShader, sCurveWireVertexShader } from './s-curve-wire-shaders';
+import { sCurveWireFragmentShader, sCurveWireVertexShader } from './s-curve-wire-shaders';
 
 const FLOAT_BYTES = Float32Array.BYTES_PER_ELEMENT;
 const INSTANCE_FLOATS = 11;
@@ -29,7 +29,7 @@ export function createSCurveWireDrawer(gl: WebGL2RenderingContext) {
 		const instanceBuffer = (buffer = requireResource(gl.createBuffer(), 'S-curve wire instance buffer'));
 		const vao = (vertexArray = requireResource(gl.createVertexArray(), 'S-curve wire vertex array'));
 		const pixelToClip = requireUniform(gl, program, 'u_pixelToClip');
-		const flowPhase = requireUniform(gl, program, 'u_flowPhase');
+		const flowProgress = requireUniform(gl, program, 'u_flowProgress');
 		const flowColor = requireUniform(gl, program, 'u_flowColor');
 		gl.bindVertexArray(vao);
 		gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
@@ -49,7 +49,7 @@ export function createSCurveWireDrawer(gl: WebGL2RenderingContext) {
 				for (const batch of batches) if (batch) batch.used = 0;
 				totalUsed = 0;
 			},
-			/** Animate from the first endpoint toward the second with a flowStrength from 0 to 1. */
+			/** Optionally animate from the first endpoint toward the second. */
 			drawWire(
 				x1: number,
 				y1: number,
@@ -57,9 +57,9 @@ export function createSCurveWireDrawer(gl: WebGL2RenderingContext) {
 				y2: number,
 				color: WireColor,
 				dashed: boolean,
-				flowStrength: number
+				animateFlow: boolean
 			): void {
-				let flow = dashed ? 0 : flowStrength;
+				let flow = animateFlow && !dashed ? 1 : 0;
 				// Canonical endpoints keep the pixel staircase identical when a connection is reversed.
 				if (x1 > x2 || (x1 === x2 && y1 > y2)) {
 					[x1, x2] = [x2, x1];
@@ -112,8 +112,8 @@ export function createSCurveWireDrawer(gl: WebGL2RenderingContext) {
 					offset += batch.used * FLOAT_BYTES;
 				}
 				gl.uniform2f(pixelToClip, 2 / gl.drawingBufferWidth, -2 / gl.drawingBufferHeight);
-				gl.uniform1f(flowPhase, (performance.now() / 16) % FLOW_SPACING);
-				gl.uniform4f(flowColor, highlightColor[0], highlightColor[1], highlightColor[2], highlightColor[3]);
+				gl.uniform1f(flowProgress, (performance.now() % 2000) / 2000);
+				gl.uniform4f(flowColor, highlightColor[0], highlightColor[1], highlightColor[2], 1);
 				offset = 0;
 				for (const batch of batches) {
 					if (!batch?.used) continue;
