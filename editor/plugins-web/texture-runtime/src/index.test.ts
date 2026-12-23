@@ -114,7 +114,7 @@ async function setup({
 	events.dispatch('loadProject', { project: current.project });
 	const gl = createFakeWebGl();
 	Object.assign(gl, { drawingBufferHeight: 180 });
-	const layers = renderRegistry.attachRenderLayers({ gl, palette: resolvePalette() });
+	const layers = renderRegistry.attachRenderLayers({ gl, palette: resolvePalette(), prefersReducedMotion: false });
 	const block = state.project.activeLevel.blocks.find(block => block.name === 'screen' || block.name === 'visuals')!;
 	const frame = (
 		blocks: readonly FrameBlockPosition[] = state.project.activeLevel.blocks.map(codeBlock => ({
@@ -128,7 +128,6 @@ async function setup({
 			state,
 			viewport: state.viewport,
 			frameTime: 0,
-			prefersReducedMotion: false,
 			blockPositions: { ordered: blocks, byCodeBlock: new Map(blocks.map(block => [block.codeBlock, block])) },
 			memoryViews: {
 				int8: new Int8Array(buffer),

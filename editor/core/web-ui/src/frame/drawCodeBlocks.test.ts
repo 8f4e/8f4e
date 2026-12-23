@@ -50,7 +50,6 @@ describe('drawCodeBlocks', () => {
 			draw,
 			state,
 			frameTime: 0,
-			prefersReducedMotion: false,
 			viewport: state.viewport,
 			memoryViews,
 			blockPositions,
@@ -87,7 +86,6 @@ describe('drawCodeBlocks', () => {
 			draw,
 			state,
 			frameTime: 0,
-			prefersReducedMotion: false,
 			viewport,
 			memoryViews: createMemoryViews(),
 			blockPositions,
@@ -123,10 +121,7 @@ describe('drawCodeBlocks', () => {
 		renderRegistry.registerCodeBlockDrawer(visible);
 		renderRegistry.registerOffscreenCodeBlockDrawer(offscreen);
 
-		drawCodeBlocks(
-			{ draw, state, frameTime: 0, prefersReducedMotion: false, viewport, memoryViews, blockPositions },
-			renderRegistry
-		);
+		drawCodeBlocks({ draw, state, frameTime: 0, viewport, memoryViews, blockPositions }, renderRegistry);
 
 		expect(draw.startGroup).toHaveBeenCalledExactlyOnceWith(5, 15);
 		expect(visible).toHaveBeenCalledExactlyOnceWith({ draw, state, codeBlock: logicalOffscreen, memoryViews });

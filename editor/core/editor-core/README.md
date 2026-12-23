@@ -24,9 +24,9 @@ Core installs no DOM mouse, wheel, touch, or keyboard listeners.
 Hosts can pause rendering without releasing memory through `pauseRendering()`. `releaseRenderingResources()` also
 releases reloadable GPU textures, dynamic buffers, and the canvas drawing buffer. `resumeRendering()` restores the
 resources and applies any canvas resize that happened while they were released.
-`renderFrame(frameTime?)` draws immediately, including while the loop is paused. It defaults to the current
-high-resolution timestamp in milliseconds. Web-ui uses the supplied timestamp for visual camera transitions and
-other drawing animations.
+`renderFrame()` draws immediately, including while the loop is paused. Core supplies a high-resolution timestamp
+to web-ui for visual camera transitions and drawing animations. The camera and GPU layers use the host's reduced-motion
+preference captured when the UI is initialized.
 
 The editor supports view and edit modes. `@8f4e/editor-plugin-selection-animation` supplies the continuously circling
 segment around selected code blocks in both modes.

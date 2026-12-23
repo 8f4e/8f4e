@@ -36,16 +36,11 @@ export function createFrameRenderer(
 	};
 
 	return {
-		draw(
-			frameTime: number,
-			viewport: Readonly<State['viewport']>,
-			suppressBlockOffsets: boolean,
-			prefersReducedMotion: boolean
-		) {
+		draw(frameTime: number, viewport: Readonly<State['viewport']>, suppressBlockOffsets: boolean) {
 			const frameStartedAt = stats.beginFrame();
 			const offsets = renderRegistry.prepareCodeBlockOffsets(state, frameTime, suppressBlockOffsets);
 			const blockPositions = positions.prepare(state.project.activeLevel.blocks, viewport, offsets);
-			frameContext = { state, frameTime, prefersReducedMotion, viewport, memoryViews, blockPositions };
+			frameContext = { state, frameTime, viewport, memoryViews, blockPositions };
 			engine.renderFrame(drawSprites);
 			stats.endFrame(frameStartedAt);
 		},

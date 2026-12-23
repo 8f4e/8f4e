@@ -77,8 +77,8 @@ export interface Editor {
 	editing: EditorEditingHandle;
 	navigation: EditorNavigationHandle;
 	resize: (width: number, height: number) => void;
-	/** Render the current state immediately, optionally at a supplied high-resolution timestamp in milliseconds. */
-	renderFrame: (frameTime?: number) => void;
+	/** Render the current state immediately. */
+	renderFrame: () => void;
 	pauseRendering: () => void;
 	/** Releases reloadable GPU resources and the canvas drawing buffer. */
 	releaseRenderingResources: () => void;
@@ -186,13 +186,13 @@ export default async function init(
 		events.dispatch('loadProject', { project: options.initialProject ?? EMPTY_DEFAULT_PROJECT });
 		await services.dispatchAsync('prepareInitialProject');
 		const browserWindow = canvas.ownerDocument?.defaultView ?? globalThis.window;
-		const reducedMotion = browserWindow?.matchMedia?.('(prefers-reduced-motion: reduce)');
+		const prefersReducedMotion = browserWindow?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 		rendererOwnedByView = true;
 		const view = await initView(store, events, renderer, memoryViews, {
 			loading: store.loading,
 			defaultFont: options.defaultFont,
-			prefersReducedMotion: () => reducedMotion?.matches ?? false,
+			prefersReducedMotion,
 			renderRegistry,
 			onRenderStats: stats => {
 				store.set('info.graphics', toGraphicsInfoRecord(stats));
@@ -262,7 +262,7 @@ export default async function init(
 			editing: editing.handle,
 			navigation: editing.navigation,
 			resize,
-			renderFrame,
+			renderFrame: () => renderFrame(),
 			pauseRendering,
 			releaseRenderingResources: () => {
 				pauseRendering();

@@ -29,7 +29,6 @@ function setup(initialDialog?: DialogContent, plugin = createDialogsPlugin()) {
 			state,
 			viewport: state.viewport,
 			frameTime: 0,
-			prefersReducedMotion: false,
 			blockPositions: { ordered: [], byCodeBlock: new Map() },
 			memoryViews,
 		});

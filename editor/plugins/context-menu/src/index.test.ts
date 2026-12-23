@@ -44,7 +44,6 @@ function setup({
 			state,
 			viewport,
 			frameTime: 0,
-			prefersReducedMotion: false,
 			blockPositions: { ordered: [], byCodeBlock: new Map() },
 			memoryViews,
 		});

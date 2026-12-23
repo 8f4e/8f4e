@@ -6,11 +6,11 @@ import { createCameraTransition } from './cameraTransition';
 export function createCameraController(
 	store: StateManager<State>,
 	events: EventDispatcher,
-	prefersReducedMotion = () => false
+	prefersReducedMotion: boolean
 ) {
 	const state = store.getState();
 	const viewport = { ...state.viewport };
-	const frame = { viewport, suppressBlockOffsets: false, prefersReducedMotion: false };
+	const frame = { viewport, suppressBlockOffsets: false };
 	const transition = createCameraTransition(state.viewport);
 	const { onViewportChanged, reset } = transition;
 	let activeLevel = state.project.activeLevel;
@@ -21,7 +21,7 @@ export function createCameraController(
 		reset();
 	};
 	const guardPointerPress = (event: InternalPointerEvent) => {
-		if (transition.isTransitioning() && !prefersReducedMotion()) event.stopPropagation = true;
+		if (transition.isTransitioning() && !prefersReducedMotion) event.stopPropagation = true;
 	};
 	const inputGate = { capture: true, layer: INPUT_LAYERS.modalOverlay + 1 };
 	events.on('viewportChanged', onViewportChanged);
@@ -32,8 +32,7 @@ export function createCameraController(
 
 	return {
 		sample(frameTime: number) {
-			frame.prefersReducedMotion = prefersReducedMotion();
-			const camera = transition.sample(state.viewport, frameTime, frame.prefersReducedMotion);
+			const camera = transition.sample(state.viewport, frameTime, prefersReducedMotion);
 			Object.assign(viewport, state.viewport);
 			viewport.x = camera.x;
 			viewport.y = camera.y;

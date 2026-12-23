@@ -205,7 +205,6 @@ it('registers an optional before-sprites layer that tracks the presented viewpor
 		viewport: { ...state.viewport, x: 9, y: 3 },
 		memoryViews: {} as MemoryViews,
 		frameTime: 0,
-		prefersReducedMotion: false,
 		blockPositions: { ordered: [], byCodeBlock: new Map() },
 	};
 	const renderRegistry = createEditorRenderRegistry();
@@ -222,6 +221,7 @@ it('registers an optional before-sprites layer that tracks the presented viewpor
 	const layers = renderRegistry.attachRenderLayers({
 		gl: context,
 		palette: resolvePalette({ canvas: '#1a334c' }),
+		prefersReducedMotion: false,
 	});
 	expect(gl.uniform4fv).toHaveBeenCalledWith(
 		{ name: 'u_baseColor' },

@@ -16,7 +16,6 @@ describe('keyboard mode hints', () => {
 			state: test.state,
 			viewport: test.state.viewport,
 			frameTime: 0,
-			prefersReducedMotion: false,
 			blockPositions: { ordered: [], byCodeBlock: new Map() },
 			memoryViews: createTestMemoryViews(),
 		});
@@ -43,7 +42,6 @@ describe('keyboard mode hints', () => {
 			state: test.state,
 			viewport: test.state.viewport,
 			frameTime: 0,
-			prefersReducedMotion: false,
 			blockPositions: { ordered: [], byCodeBlock: new Map() },
 			memoryViews: createTestMemoryViews(),
 		});

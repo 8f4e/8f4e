@@ -50,7 +50,6 @@ function setup(errors: Record<string, CodeError[]> = {}, initializeGrid = true) 
 			state,
 			viewport: state.viewport,
 			frameTime: 0,
-			prefersReducedMotion: false,
 			blockPositions: { ordered: [], byCodeBlock: new Map() },
 			memoryViews: {} as MemoryViews,
 		});

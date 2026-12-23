@@ -43,6 +43,15 @@ afterEach(() => {
 	while (cleanups.length) cleanups.pop()!();
 });
 
+function renderAt(editor: Editor, frameTime: number) {
+	const clock = vi.spyOn(performance, 'now').mockReturnValue(frameTime);
+	try {
+		editor.renderFrame();
+	} finally {
+		clock.mockRestore();
+	}
+}
+
 async function initDefaults(codeBuffer: Uint8Array, memory: WebAssembly.Memory) {
 	const { instance } = await WebAssembly.instantiate(new Uint8Array(codeBuffer), { host: { memory } });
 	(instance.exports.initDefaults as CallableFunction)();
@@ -88,7 +97,7 @@ async function setup(text = source, plugins: readonly EditorPlugin[] = [connecto
 		editor.pauseRendering();
 		editor.state.viewport.x = 0;
 		editor.state.viewport.y = 0;
-		editor.renderFrame(1000);
+		renderAt(editor, 1000);
 	};
 	render();
 	return {
@@ -172,7 +181,7 @@ entryEnd`;
 	editor.state.viewport.x = 0;
 	editor.state.viewport.y = 0;
 	editor.resize(1000, 400);
-	editor.renderFrame(1000);
+	renderAt(editor, 1000);
 	await expect(canvas).toMatchScreenshot('default-s-curve-wires');
 });
 
@@ -279,7 +288,7 @@ entryEnd`,
 			?.slice(0, 2);
 	const frame = (elapsed: number) => {
 		sprites.mockClear();
-		editor.renderFrame(start + elapsed);
+		renderAt(editor, start + elapsed);
 	};
 	frame(0);
 	expect(marker()).toEqual([63, 31]);
