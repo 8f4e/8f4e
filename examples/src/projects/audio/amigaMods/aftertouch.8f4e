@@ -1025,8 +1025,8 @@ module scope1
 float& in &amp1:out
 float[] buffer 64
 ; @plot &buffer 64
-; @hide
 int bufferPointer &buffer
+; @hide
 
 push bufferPointer
 push sizeof(buffer)
@@ -1089,8 +1089,8 @@ module scope2
 float& in &amp2:out
 float[] buffer 64
 ; @plot &buffer 64
-; @hide
 int bufferPointer &buffer
+; @hide
 
 push bufferPointer
 push sizeof(buffer)
@@ -1153,8 +1153,8 @@ module scope3
 float& in &amp3:out
 float[] buffer 64
 ; @plot &buffer 64
-; @hide
 int bufferPointer &buffer
+; @hide
 
 push bufferPointer
 push sizeof(buffer)
@@ -1217,8 +1217,8 @@ module scope4
 float& in &amp4:out
 float[] buffer 64
 ; @plot &buffer 64
-; @hide
 int bufferPointer &buffer
+; @hide
 
 push bufferPointer
 push sizeof(buffer)
