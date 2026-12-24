@@ -3838,5 +3838,20 @@
 			"gzip": 71861,
 			"brotli": 61973
 		}
+	},
+	{
+		"schemaVersion": 1,
+		"recordedAt": "2026-12-24T11:11:00.784Z",
+		"commit": "9c197fa2140f323b8045af0e87420b66ebf0e2b1",
+		"branch": "",
+		"releaseTag": "@8f4e/editor-webapp@7.3.15",
+		"packageName": "@8f4e/editor-webapp",
+		"projectName": "@8f4e/editor-webapp",
+		"version": "7.3.15",
+		"bytes": {
+			"raw": 229229,
+			"gzip": 71862,
+			"brotli": 61887
+		}
 	}
 ]
