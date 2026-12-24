@@ -275,8 +275,8 @@ Thanks to everyone who has contributed to 8f4e.
 </tr>
 <tr>
 <td align="center" valign="top" width="25%">
-<a href="https://github.com/dfjskdfds"><img src="https://github.com/dfjskdfds.png?size=96" width="72" alt="@dfjskdfds"><br><sub><b>Blazze</b></sub></a><br>
-<sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Adfjskdfds">🔀 1</a></sub>
+<a href="https://github.com/blazze-dev"><img src="https://github.com/blazze-dev.png?size=96" width="72" alt="@blazze-dev"><br><sub><b>Blazze</b></sub></a><br>
+<sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Ablazze-dev">🔀 1</a></sub>
 </td>
 <td align="center" valign="top" width="25%">
 <a href="https://github.com/flaviomartil"><img src="https://github.com/flaviomartil.png?size=96" width="72" alt="@flaviomartil"><br><sub><b>Flávio Martil</b></sub></a><br>
