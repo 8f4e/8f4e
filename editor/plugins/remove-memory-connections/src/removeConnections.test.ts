@@ -19,7 +19,6 @@ function prepareSource(code: readonly string[]): {
 		sourcePreparation: {
 			...prepared,
 			directiveLines: [],
-			parsedCallableLineBySourceLine: [],
 			parsedMemoryLineBySourceLine: prepared.instructionLineBySourceLine.map(instructionLineNumber =>
 				instructionLineNumber === undefined ? undefined : parsedMemoryLineByInstructionLine.get(instructionLineNumber)
 			),
