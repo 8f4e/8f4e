@@ -8,7 +8,7 @@ export interface WireInput {
 	y: number;
 	source:
 		| { kind: 'pointer'; allocationUnitAddress: number }
-		| { kind: 'reference'; memory: PlannedMemoryDeclaration }
+		| { kind: 'reference'; memory: PlannedMemoryDeclaration; exposureId?: string }
 		| { kind: 'callable'; callableId: string };
 }
 
@@ -17,6 +17,7 @@ export interface MemoryWireOutput {
 	x: number;
 	y: number;
 	memory: PlannedMemoryDeclaration;
+	exposureId?: string;
 }
 
 export type WireOutput = MemoryWireOutput | { codeBlock: EditorCodeBlock; x: number; y: number; callableId: string };
@@ -47,15 +48,18 @@ export function deriveEndpoints(codeBlock: EditorCodeBlock, state: State): WireE
 	for (const port of callable.outputs)
 		endpoints.outputs.push({ codeBlock, x: outputX, y: lineY(port.lineNumber), callableId: port.callableId });
 	const memoryPorts = getMemoryPortsForCodeBlock(codeBlock, state);
-	for (const { kind, memory, lineNumber } of memoryPorts.inputs) {
+	for (const { kind, memory, lineNumber, exposureId } of memoryPorts.inputs) {
 		endpoints.inputs.push({
 			x: inputX,
 			y: lineY(lineNumber),
-			source: kind === 'pointer' ? { kind, allocationUnitAddress: memory.allocationUnitAddress } : { kind, memory },
+			source:
+				kind === 'pointer'
+					? { kind, allocationUnitAddress: memory.allocationUnitAddress }
+					: { kind, memory, exposureId },
 		});
 	}
-	for (const { memory, lineNumber } of memoryPorts.outputs) {
-		endpoints.outputs.push({ codeBlock, x: outputX, y: lineY(lineNumber), memory });
+	for (const { memory, lineNumber, exposureId } of memoryPorts.outputs) {
+		endpoints.outputs.push({ codeBlock, x: outputX, y: lineY(lineNumber), memory, exposureId });
 	}
 	endpoints.inputs.sort((left, right) => left.y - right.y);
 	return endpoints;

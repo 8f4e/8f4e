@@ -8,6 +8,8 @@ import { getProjectGroupMemoryExposures } from './projectGroupMemoryExposures';
 interface MemoryPort {
 	lineNumber: number;
 	memory: PlannedMemoryDeclaration;
+	/** Group exposure shown by an output row or bound by a fixed reference. */
+	exposureId?: string;
 }
 
 interface MemoryInputPort extends MemoryPort {
@@ -24,16 +26,16 @@ export function getMemoryPortsForCodeBlock(
 	const ports = { inputs, outputs };
 	if (!block.name) return ports;
 
-	const addDeclaration = (memory: PlannedMemoryDeclaration, lineNumber: number, exposed: boolean) => {
+	const addDeclaration = (memory: PlannedMemoryDeclaration, lineNumber: number, exposureId?: string) => {
 		const isPointer = memory.pointerDepth > 0;
 		if (isPointer && memory.numberOfElements === 0) return;
 		if (isPointer) inputs.push({ kind: 'pointer', lineNumber, memory });
-		if (exposed || isPointer || !memory.name?.startsWith('_')) outputs.push({ lineNumber, memory });
+		if (exposureId || isPointer || !memory.name?.startsWith('_')) outputs.push({ lineNumber, memory, exposureId });
 	};
 
 	if (isProjectGroupCodeBlock(block)) {
-		for (const { lineNumber, targetMemory } of getProjectGroupMemoryExposures(block, state)) {
-			addDeclaration(targetMemory, lineNumber, true);
+		for (const { groupPath, name, lineNumber, targetMemory } of getProjectGroupMemoryExposures(block, state)) {
+			addDeclaration(targetMemory, lineNumber, `${groupPath}:${name}`);
 		}
 		return ports;
 	}
@@ -46,11 +48,11 @@ export function getMemoryPortsForCodeBlock(
 	if (!isFunction) {
 		const plannedModule = state.compiler.result.memoryPlan.modules[compiled.id];
 		for (const memory of plannedModule?.declarations ?? []) {
-			addDeclaration(memory, memory.lineNumber, false);
+			addDeclaration(memory, memory.lineNumber);
 		}
 	}
-	for (const { lineNumber, targetMemory } of Object.values(compiled.referenceSlots)) {
-		inputs.push({ kind: 'reference', lineNumber, memory: targetMemory });
+	for (const { lineNumber, targetMemory, targetExposureId } of Object.values(compiled.referenceSlots)) {
+		inputs.push({ kind: 'reference', lineNumber, memory: targetMemory, exposureId: targetExposureId });
 	}
 	return ports;
 }

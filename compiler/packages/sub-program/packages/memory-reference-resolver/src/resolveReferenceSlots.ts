@@ -49,12 +49,17 @@ export function resolveReferenceSlots(
 		if (memory.pointerDepth !== targetType.pointerDepth || baseType !== targetType.baseType) {
 			throw getError(ErrorCode.TYPE_MISMATCH, line, { symbol });
 		}
+		const isExposure =
+			target.scope === 'intermodule' &&
+			'targetMemoryId' in target &&
+			context.memoryAliases.get(target.targetModuleId)?.has(target.targetMemoryId);
 		slots[name.value] = {
 			id: name.value,
 			type: line.instruction,
 			lineNumber: line.lineNumber,
 			targetModuleId: resolved.targetModule.id,
 			targetMemory: memory,
+			...(isExposure ? { targetExposureId: `${target.targetModuleId}:${target.targetMemoryId}` } : {}),
 		};
 	}
 	return slots;
