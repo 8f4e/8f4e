@@ -16,6 +16,7 @@ import { supportsExecutionEntry } from '../entries/supportsExecutionEntry';
 import { updateProjectLevelPath } from '../tree';
 import getCodeBlockNameFromSource from './getCodeBlockNameFromSource';
 import getCodeBlockTypeFromSource from './getCodeBlockTypeFromSource';
+import { isProjectGroupCodeBlock } from './isProjectGroupCodeBlock';
 
 function prepareBlockSource(
 	code: readonly string[],
@@ -65,7 +66,7 @@ export function refreshBlockSourceMetadata(block: EditorCodeBlock, longArguments
 		block.focus.col = col;
 	}
 	block.parsedDirectives = records;
-	updateProjectGroupMemoryExposureDeclarations(block);
+	if (isProjectGroupCodeBlock(block)) updateProjectGroupMemoryExposureDeclarations(block);
 	block.tabStopsByLine = getTabStopsByLine(block.code.length, block.parsedDirectives);
 	const previousName = block.name;
 	block.name = getCodeBlockNameFromSource(block.code);

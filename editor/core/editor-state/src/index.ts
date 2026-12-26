@@ -54,6 +54,7 @@ export {
 export { default as wrapText } from './layout/text-geometry/wrapText';
 export { default as getCodeBlockNameFromSource } from './project/blocks/getCodeBlockNameFromSource';
 export { default as getCodeBlockTypeFromSource } from './project/blocks/getCodeBlockTypeFromSource';
+export { isProjectGroupCodeBlock } from './project/blocks/isProjectGroupCodeBlock';
 export { default as setSkipExecution } from './project/blocks/setSkipExecution';
 export type {
 	EditorEdit,

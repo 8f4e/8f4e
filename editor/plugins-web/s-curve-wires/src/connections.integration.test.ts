@@ -2,7 +2,7 @@ import { parseProjectSource } from '@8f4e/compiler';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
-import { applyCodeBlockSourceEdits, deleteCodeBlocks, setGridSize } from '@8f4e/editor-state';
+import { applyCodeBlockSourceEdits, deleteCodeBlocks, isProjectGroupCodeBlock, setGridSize } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { EditorCodeBlock } from '@8f4e/editor-state-types';
 import { ALLOCATION_UNIT_BYTE_SIZE } from '@8f4e/language-spec';
@@ -532,8 +532,10 @@ entryEnd`);
 		expect(edges[0][3]).not.toBe(edges[1][3]);
 		memoryViews.int32.fill(-1);
 		expect(readConnections()).toEqual(edges);
-		const voice = state.project.activeLevel.blocks.find(block => block.name === 'voice')!;
-		expect(voice.projectEntryExposures?.map(exposure => exposure.name)).toEqual(['first', 'second']);
+		const voice = state.project.activeLevel.blocks
+			.filter(isProjectGroupCodeBlock)
+			.find(block => block.name === 'voice')!;
+		expect(voice.projectEntryExposures.map(exposure => exposure.name)).toEqual(['first', 'second']);
 	});
 
 	it('connects a fixed function binding to the selected overload', async () => {

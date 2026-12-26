@@ -16,6 +16,7 @@ import {
 	setGridSize,
 } from '../../index';
 import { createEditorCodeBlock } from './createEditorCodeBlock';
+import { isProjectGroupCodeBlock } from './isProjectGroupCodeBlock';
 import { refreshBlockSourceMetadata } from './refreshSourceMetadata';
 
 const cleanups: Array<() => void> = [];
@@ -151,11 +152,13 @@ moduleEnd
 entryEnd
 groupEnd
 entryEnd`);
-		const sink = state.project.rootLevel.blocks.find(candidate => candidate.name === 'sink')!;
+		const sink = state.project.rootLevel.blocks
+			.filter(isProjectGroupCodeBlock)
+			.find(candidate => candidate.name === 'sink')!;
 
 		expect(sink.hideAfterSourceLineIndex).toBeUndefined();
-		expect(sink.projectMemoryExposures?.map(exposure => exposure.lineNumber)).toEqual([2]);
-		expect(sink.projectEntryExposures?.map(exposure => exposure.lineNumber)).toEqual([3]);
+		expect(sink.projectMemoryExposures.map(exposure => exposure.lineNumber)).toEqual([2]);
+		expect(sink.projectEntryExposures.map(exposure => exposure.lineNumber)).toEqual([3]);
 	});
 });
 

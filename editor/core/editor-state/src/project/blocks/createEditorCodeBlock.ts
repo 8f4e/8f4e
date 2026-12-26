@@ -1,10 +1,16 @@
-import type { EditorCodeBlock } from '@8f4e/editor-state-types';
+import type { EditorCodeBlock, ProjectGroupCodeBlock, ProjectLevel } from '@8f4e/editor-state-types';
 import { ROOT_PROJECT_GROUP_PATH } from '@8f4e/language-spec';
 import buildDisplayModel from '../../layout/buildDisplayModel';
 import getCodeBlockNameFromSource from './getCodeBlockNameFromSource';
 
 /** Create a block before its source facts and pixel layout have settled. */
-export function createEditorCodeBlock(overrides: Partial<EditorCodeBlock> = {}): EditorCodeBlock {
+export function createEditorCodeBlock(
+	overrides: Partial<EditorCodeBlock> & { childLevel: ProjectLevel }
+): ProjectGroupCodeBlock;
+export function createEditorCodeBlock(overrides?: Partial<EditorCodeBlock>): EditorCodeBlock;
+export function createEditorCodeBlock(
+	overrides: Partial<EditorCodeBlock> = {}
+): EditorCodeBlock | ProjectGroupCodeBlock {
 	const x = overrides.x ?? 0;
 	const y = overrides.y ?? 0;
 	const width = overrides.width ?? 0;
@@ -51,5 +57,13 @@ export function createEditorCodeBlock(overrides: Partial<EditorCodeBlock> = {}):
 		parsedDirectives: [],
 	};
 
-	return { ...defaults, ...overrides };
+	const block = { ...defaults, ...overrides };
+	if (block.childLevel) {
+		return {
+			...block,
+			projectMemoryExposures: [],
+			projectEntryExposures: [],
+		};
+	}
+	return block;
 }

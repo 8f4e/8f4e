@@ -2,6 +2,7 @@ import type { ProjectLevel } from '@8f4e/editor-state-types';
 import type { ProjectBlock, ProjectExecutableBlock, ProjectObjectModel } from '@8f4e/language-spec';
 import { expandLongDirectiveArguments } from '../../directives/longDirectiveArguments';
 import compareCodeBlocksByPosition from '../blocks/compareCodeBlocksByPosition';
+import { isProjectGroupCodeBlock } from '../blocks/isProjectGroupCodeBlock';
 
 /** Publishes a settled level's immutable source. Supply the argument bucket to expand portable source. */
 export default function serializeProjectLevel(
@@ -22,7 +23,7 @@ export default function serializeProjectLevel(
 
 	for (const codeBlock of sortedBlocks) {
 		const code = longArguments ? expandLongDirectiveArguments(codeBlock.code, longArguments) : codeBlock.code;
-		if (codeBlock.childLevel !== undefined) {
+		if (isProjectGroupCodeBlock(codeBlock)) {
 			project.execution.push({
 				...serializeProjectLevel(codeBlock.childLevel, longArguments),
 				type: 'group',
@@ -31,8 +32,8 @@ export default function serializeProjectLevel(
 				entry: codeBlock.entry!,
 
 				code,
-				exposures: codeBlock.projectMemoryExposures ?? [],
-				entryExposures: codeBlock.projectEntryExposures ?? [],
+				exposures: codeBlock.projectMemoryExposures,
+				entryExposures: codeBlock.projectEntryExposures,
 			});
 			continue;
 		}

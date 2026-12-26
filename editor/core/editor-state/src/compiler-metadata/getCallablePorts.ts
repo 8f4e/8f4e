@@ -1,4 +1,5 @@
 import type { EditorCodeBlock, State } from '@8f4e/editor-state-types';
+import { isProjectGroupCodeBlock } from '../project/blocks/isProjectGroupCodeBlock';
 import { getCompiledFunctionForCodeBlock } from './getCompiledFunctionForCodeBlock';
 import { getCompiledModuleForCodeBlock } from './getCompiledModuleForCodeBlock';
 
@@ -12,10 +13,10 @@ export function getCallablePorts(
 	block: EditorCodeBlock,
 	state: State
 ): { inputs: CallablePort[]; outputs: CallablePort[] } {
-	if (block.childLevel) {
+	if (isProjectGroupCodeBlock(block)) {
 		const byGroupPath = state.compiler.result.projectEntryExposuresByGroupPath;
 		const accepted = Object.hasOwn(byGroupPath, block.childLevel.path) ? byGroupPath[block.childLevel.path] : [];
-		const outputs = (block.projectEntryExposures ?? []).flatMap(current => {
+		const outputs = block.projectEntryExposures.flatMap(current => {
 			const exposure = accepted.find(item => item.name === current.name);
 			return exposure
 				? [{ callableId: `entry:${block.childLevel!.path}:${exposure.name}`, lineNumber: current.lineNumber }]

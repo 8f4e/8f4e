@@ -3,6 +3,7 @@ import type {
 	EventDispatcher,
 	GridSize,
 	LayoutGap,
+	ProjectGroupCodeBlock,
 	ProjectLevel,
 	SourceCaret,
 	State,
@@ -66,7 +67,14 @@ function createMockFunction<T extends (...args: unknown[]) => unknown>(): T {
 	return (() => {}) as T;
 }
 
-export function createMockCodeBlock(options: Partial<EditorCodeBlock> & { cursorY?: number } = {}): EditorCodeBlock {
+type MockCodeBlockOptions = Partial<EditorCodeBlock> &
+	Partial<Pick<ProjectGroupCodeBlock, 'projectMemoryExposures' | 'projectEntryExposures'>> & { cursorY?: number };
+
+export function createMockCodeBlock(
+	options: MockCodeBlockOptions & { childLevel: ProjectLevel }
+): ProjectGroupCodeBlock;
+export function createMockCodeBlock(options?: MockCodeBlockOptions): EditorCodeBlock;
+export function createMockCodeBlock(options: MockCodeBlockOptions = {}): EditorCodeBlock | ProjectGroupCodeBlock {
 	const { cursorY, ...overrides } = options;
 
 	const x = overrides.x ?? 0;
@@ -118,7 +126,15 @@ export function createMockCodeBlock(options: Partial<EditorCodeBlock> & { cursor
 		parsedDirectives: [],
 	};
 
-	return { ...defaults, ...overrides };
+	const block = { ...defaults, ...overrides };
+	if (overrides.childLevel) {
+		return {
+			...block,
+			projectMemoryExposures: overrides.projectMemoryExposures ?? [],
+			projectEntryExposures: overrides.projectEntryExposures ?? [],
+		};
+	}
+	return block;
 }
 
 export function createMockViewport(x = 0, y = 0, width = 800, height = 600): Viewport {
