@@ -9980,5 +9980,97 @@
 				}
 			}
 		}
+	},
+	{
+		"commit": "b5b14132f61aff5e5e3b8dd264f8d62633f47ef6",
+		"recordedAt": "2026-12-23T13:14:32.415Z",
+		"coverage": {
+			"documented": 5,
+			"total": 171,
+			"percentage": 2.9,
+			"byKind": {
+				"interface": {
+					"documented": 1,
+					"total": 17,
+					"percentage": 5.9
+				},
+				"property-signature": {
+					"documented": 2,
+					"total": 78,
+					"percentage": 2.6
+				},
+				"function": {
+					"documented": 2,
+					"total": 53,
+					"percentage": 3.8
+				},
+				"variable": {
+					"documented": 0,
+					"total": 4,
+					"percentage": 0
+				},
+				"class-method": {
+					"documented": 0,
+					"total": 7,
+					"percentage": 0
+				},
+				"type": {
+					"documented": 0,
+					"total": 5,
+					"percentage": 0
+				},
+				"method-signature": {
+					"documented": 0,
+					"total": 7,
+					"percentage": 0
+				}
+			}
+		}
+	},
+	{
+		"commit": "9c197fa2140f323b8045af0e87420b66ebf0e2b1",
+		"recordedAt": "2026-12-24T11:10:46.851Z",
+		"coverage": {
+			"documented": 5,
+			"total": 171,
+			"percentage": 2.9,
+			"byKind": {
+				"interface": {
+					"documented": 1,
+					"total": 17,
+					"percentage": 5.9
+				},
+				"property-signature": {
+					"documented": 2,
+					"total": 78,
+					"percentage": 2.6
+				},
+				"function": {
+					"documented": 2,
+					"total": 53,
+					"percentage": 3.8
+				},
+				"variable": {
+					"documented": 0,
+					"total": 4,
+					"percentage": 0
+				},
+				"class-method": {
+					"documented": 0,
+					"total": 7,
+					"percentage": 0
+				},
+				"type": {
+					"documented": 0,
+					"total": 5,
+					"percentage": 0
+				},
+				"method-signature": {
+					"documented": 0,
+					"total": 7,
+					"percentage": 0
+				}
+			}
+		}
 	}
 ]

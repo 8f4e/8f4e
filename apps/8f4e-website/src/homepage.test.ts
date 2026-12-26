@@ -91,7 +91,9 @@ entryEnd`)
 	editor.state.viewport.x = 0;
 	editor.state.viewport.y = 0;
 	editor.resize(640, 320);
+	const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
 	editor.renderFrame();
+	clock.mockRestore();
 	await expect(view.canvas).toMatchScreenshot('landing-s-curve-wires');
 });
 

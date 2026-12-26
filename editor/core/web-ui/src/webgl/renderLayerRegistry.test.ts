@@ -8,6 +8,7 @@ import { createRenderLayerRegistry, type RenderLayerContext } from './renderLaye
 const context: RenderLayerContext = {
 	gl: {} as WebGL2RenderingContext,
 	palette: resolvePalette({}),
+	prefersReducedMotion: true,
 };
 const state = createMockState();
 const frame = {
@@ -77,7 +78,7 @@ describe('render layer lifecycle', () => {
 		binding.destroy();
 	});
 
-	it('delivers the current palette and suspended memory state to late registrations', () => {
+	it('delivers the current palette, initial motion preference and suspended memory state to late registrations', () => {
 		const registry = createRenderLayerRegistry();
 		const first = createLayer();
 		registry.registerRenderLayer('beforeSprites', () => first);
@@ -90,7 +91,7 @@ describe('render layer lifecycle', () => {
 		const factory = vi.fn(() => second);
 		registry.registerRenderLayer('afterSprites', factory);
 		expect(first.loadPalette).toHaveBeenCalledWith(palette);
-		expect(factory).toHaveBeenCalledWith({ gl: context.gl, palette });
+		expect(factory).toHaveBeenCalledWith({ ...context, palette });
 		expect(first.releaseMemory).toHaveBeenCalledOnce();
 		expect(second.releaseMemory).toHaveBeenCalledOnce();
 		binding.draw('beforeSprites', frame);

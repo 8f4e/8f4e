@@ -6,6 +6,8 @@ export type RenderLayerStage = 'beforeSprites' | 'afterSprites';
 export interface RenderLayerContext {
 	gl: WebGL2RenderingContext;
 	palette: ResolvedPalette;
+	/** The host's motion preference at renderer initialization. */
+	prefersReducedMotion: boolean;
 }
 
 /** A canvas-wide pass drawn in its registered stage, in plugin registration order. */

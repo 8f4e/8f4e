@@ -154,6 +154,7 @@ function createNoOpGpu(drawingBufferWidth: number, drawingBufferHeight: number) 
 		enable: noop,
 		blendEquation: noop,
 		blendFunc: noop,
+		uniform1f: noop,
 		uniform2f: noop,
 		uniform4f: noop,
 		uniform4fv: noop,

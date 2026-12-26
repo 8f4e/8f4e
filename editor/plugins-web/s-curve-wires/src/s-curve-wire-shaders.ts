@@ -3,14 +3,17 @@ export const sCurveWireVertexShader = `#version 300 es
 	precision highp int;
 
 	layout(location = 0) in vec4 a_endpoints;
-	layout(location = 1) in vec2 a_dashAndSegments;
+	layout(location = 1) in vec3 a_dashSegmentsAndFlow;
 	layout(location = 2) in vec4 a_color;
 	uniform vec2 u_pixelToClip;
 
 	flat out vec4 v_color;
 	flat out vec4 v_segment;
 	flat out vec2 v_previousStart;
-	flat out vec2 v_dashDistanceAndStep;
+	flat out vec2 v_distanceAndStep;
+	flat out float v_dashed;
+	flat out float v_flow;
+	flat out float v_wireLength;
 	flat out int v_hasPrevious;
 
 	const vec2 CORNERS[6] = vec2[](
@@ -39,7 +42,7 @@ export const sCurveWireVertexShader = `#version 300 es
 	void main() {
 		vec2 from = a_endpoints.xy;
 		vec2 to = a_endpoints.zw;
-		int segments = int(a_dashAndSegments.y);
+		int segments = int(a_dashSegmentsAndFlow.y);
 		int segment = gl_VertexID / 6;
 		if (segment >= segments) {
 			gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
@@ -54,14 +57,26 @@ export const sCurveWireVertexShader = `#version 300 es
 		v_previousStart = segment > 0 ? sampleWire(from, to, float(segment - 1) / float(segments)) : start;
 		v_hasPrevious = segment > 0 ? 1 : 0;
 		v_color = a_color;
-		v_dashDistanceAndStep = vec2(-1.0);
-		if (a_dashAndSegments.x > 0.0) {
+		v_dashed = a_dashSegmentsAndFlow.x;
+		float flow = a_dashSegmentsAndFlow.z;
+		v_flow = flow;
+		v_wireLength = 0.0;
+		v_distanceAndStep = vec2(0.0);
+		if (v_dashed > 0.0 || flow != 0.0) {
 			vec2 wireDelta = to - from;
 			float startDistance = segments == 1 ? 0.0 : wireDistance(wireDelta, startT);
 			float endDistance = segments == 1 ? length(wireDelta) : wireDistance(wireDelta, endT);
 			vec2 span = abs(end - start);
 			float distancePerStep = (endDistance - startDistance) / max(max(span.x, span.y), 1.0);
-			v_dashDistanceAndStep = vec2(startDistance, distancePerStep);
+			if (flow != 0.0) {
+				v_wireLength = segments == 1 ? endDistance : wireDistance(wireDelta, 1.0);
+			}
+			// Measure flow from its logical source, even when endpoints were canonicalized.
+			if (flow < 0.0) {
+				v_distanceAndStep = vec2(v_wireLength - startDistance, -distancePerStep);
+			} else {
+				v_distanceAndStep = vec2(startDistance, distancePerStep);
+			}
 		}
 
 		vec2 delta = end - start;
@@ -92,10 +107,15 @@ export const sCurveWireFragmentShader = `#version 300 es
 	precision highp int;
 
 	uniform vec2 u_pixelToClip;
+	uniform float u_flowProgress;
+	uniform vec4 u_flowColor;
 	flat in vec4 v_color;
 	flat in vec4 v_segment;
 	flat in vec2 v_previousStart;
-	flat in vec2 v_dashDistanceAndStep;
+	flat in vec2 v_distanceAndStep;
+	flat in float v_dashed;
+	flat in float v_flow;
+	flat in float v_wireLength;
 	flat in int v_hasPrevious;
 	out vec4 outColor;
 
@@ -125,12 +145,22 @@ export const sCurveWireFragmentShader = `#version 300 es
 		if (!coversPixel(pixel, v_segment.xy, v_segment.zw)) discard;
 		// Share only the pixels actually covered by the previous segment, even if its major axis differs.
 		if (v_hasPrevious != 0 && coversPixel(pixel, v_previousStart, v_segment.xy)) discard;
-		if (v_dashDistanceAndStep.x >= 0.0) {
+		if (v_dashed > 0.0 || v_flow != 0.0) {
 			vec2 delta = v_segment.zw - v_segment.xy;
 			vec2 offset = pixel - v_segment.xy;
 			float step = abs(delta.x) >= abs(delta.y) ? offset.x : offset.y * sign(delta.y);
-			float distance = v_dashDistanceAndStep.x + step * v_dashDistanceAndStep.y;
-			if (mod(distance, 10.0) >= 6.0) discard;
+			float distance = v_distanceAndStep.x + step * v_distanceAndStep.y;
+			if (v_dashed > 0.0 && mod(distance, 10.0) >= 6.0) discard;
+			if (v_flow != 0.0) {
+				const float pulseLength = 10.0;
+				// Let the complete pulse leave the destination before it enters at the source again.
+				float head = u_flowProgress * (v_wireLength + pulseLength);
+				float alongWire = clamp(distance, 0.0, v_wireLength);
+				if (alongWire >= head - pulseLength && alongWire < head) {
+					outColor = u_flowColor;
+					return;
+				}
+			}
 		}
 		outColor = vec4(v_color.rgb * v_color.a, v_color.a);
 	}

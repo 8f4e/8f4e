@@ -186,13 +186,13 @@ export default async function init(
 		events.dispatch('loadProject', { project: options.initialProject ?? EMPTY_DEFAULT_PROJECT });
 		await services.dispatchAsync('prepareInitialProject');
 		const browserWindow = canvas.ownerDocument?.defaultView ?? globalThis.window;
-		const reducedMotion = browserWindow?.matchMedia?.('(prefers-reduced-motion: reduce)');
+		const prefersReducedMotion = browserWindow?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 		rendererOwnedByView = true;
 		const view = await initView(store, events, renderer, memoryViews, {
 			loading: store.loading,
 			defaultFont: options.defaultFont,
-			prefersReducedMotion: () => reducedMotion?.matches ?? false,
+			prefersReducedMotion,
 			renderRegistry,
 			onRenderStats: stats => {
 				store.set('info.graphics', toGraphicsInfoRecord(stats));

@@ -8,27 +8,29 @@ export const sCurveWiresPlugin: EditorPlugin = {
 	setup: ({ store, events, renderRegistry }) => {
 		const connections = createWireConnections(store, events);
 		try {
-			const unregisterLayer = renderRegistry.registerRenderLayer('afterSprites', ({ gl, palette }) => {
+			const unregisterLayer = renderRegistry.registerRenderLayer('afterSprites', context => {
+				const { gl, prefersReducedMotion } = context;
 				const drawer = createSCurveWireDrawer(gl);
-				let colors = palette.rgba;
+				let palette = context.palette;
 				const drawConnection: WireConnectionVisitor = (inputX, inputY, outputX, outputY, highlighted, callable) => {
 					drawer.drawWire(
-						inputX,
-						inputY,
 						outputX,
 						outputY,
-						highlighted ? colors.strokeStrong : colors.strokeBase,
-						callable
+						inputX,
+						inputY,
+						highlighted ? palette.rgba.strokeStrong : palette.rgba.strokeBase,
+						callable,
+						!prefersReducedMotion
 					);
 				};
 				return {
 					draw: frame => {
 						drawer.reset();
 						if (frame.state.dialogStack.length === 0) connections.visit(frame, drawConnection);
-						drawer.flush();
+						drawer.flush(palette.isDark ? palette.rgba.white : palette.rgba.black);
 					},
 					loadPalette: nextPalette => {
-						colors = nextPalette.rgba;
+						palette = nextPalette;
 					},
 					releaseMemory: drawer.releaseMemory,
 					destroy: drawer.destroy,
