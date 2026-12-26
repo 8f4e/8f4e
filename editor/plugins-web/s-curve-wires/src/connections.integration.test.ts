@@ -197,6 +197,61 @@ entryEnd`);
 		expect(readConnections()).toEqual([]);
 	});
 
+	it('wires fixed references to the bound exposure when aliases share storage', async () => {
+		const { store, state, readConnections, publishCompileResult } = await setup(`8f4e/v1
+function read
+; @pos 2 4
+#impure
+int& value &bank:first
+push *value
+functionEnd int
+entry main
+group bank
+; @pos 50 4
+expose first &source:value
+expose second &source:value
+entry main
+module source
+int value 4
+moduleEnd
+entryEnd
+groupEnd
+module sink
+; @pos 2 14
+int& value &bank:second
+moduleEnd
+entryEnd`);
+		const { blocks } = state.project.activeLevel;
+		const fn = blocks.find(block => block.name === 'read')!;
+		const sink = blocks.find(block => block.name === 'sink')!;
+		const group = blocks.find(block => block.name === 'bank')!;
+		const { hGrid, y } = state.viewport;
+		const firstRow = Math.round(2.5 * hGrid);
+		const secondRow = Math.round(3.5 * hGrid);
+		const outputRow = (block: EditorCodeBlock, inputRow: number) =>
+			readConnections()
+				.filter(connection => connection[1] === block.y + Math.round((inputRow + 0.5) * hGrid) - y)
+				.map(connection => connection[3] - group.y + y);
+		expect(readConnections()).toHaveLength(2);
+		expect(outputRow(fn, 3)).toEqual([firstRow]);
+		expect(outputRow(sink, 2)).toEqual([secondRow]);
+
+		applyCodeBlockSourceEdits(store, [
+			{ codeBlock: fn, code: fn.code.map(line => line.replace('&bank:first', '&bank:second')) },
+			{ codeBlock: sink, code: sink.code.map(line => line.replace('&bank:second', '&bank:first')) },
+		]);
+		const rebound = await compileCurrentProject(state);
+		publishCompileResult(rebound.compiled, rebound.inputRevision);
+		expect(outputRow(fn, 3)).toEqual([secondRow]);
+		expect(outputRow(sink, 2)).toEqual([firstRow]);
+
+		applyCodeBlockSourceEdits(store, [
+			{ codeBlock: group, code: group.code.filter(line => !line.startsWith('expose first ')) },
+		]);
+		expect(outputRow(fn, 3)).toEqual([firstRow]);
+		expect(outputRow(sink, 2)).toEqual([]);
+	});
+
 	it('uses the rendered origins for both endpoints, including offscreen blocks', async () => {
 		const { state, readConnections } = await setup();
 		const sourceBlock = state.project.activeLevel.blocks.find(block => block.name === 'source')!;
