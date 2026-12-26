@@ -204,7 +204,7 @@ Thanks to everyone who has contributed to 8f4e.
 <tr>
 <td align="center" valign="top" width="25%">
 <a href="https://github.com/umar-farouq360"><img src="https://github.com/umar-farouq360.png?size=96" width="72" alt="@umar-farouq360"><br><sub><b>Umar Farouq Ibrahim</b></sub></a><br>
-<sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Aumar-farouq360">🔀 3</a></sub>
+<sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Aumar-farouq360">🔀 4</a></sub>
 </td>
 <td align="center" valign="top" width="25%">
 <a href="https://github.com/theTemple10"><img src="https://github.com/theTemple10.png?size=96" width="72" alt="@theTemple10"><br><sub><b>Victor Akinremi</b></sub></a><br>
