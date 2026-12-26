@@ -41,6 +41,7 @@ functionEnd float`);
 			lineNumber: 3,
 			targetModuleId: 'bank/source',
 			targetMemory: { id: 0, name: 'signal', lineNumber: 1 },
+			targetExposureId: 'bank:output',
 		});
 		expect(slot.targetMemory).toBe(result.memoryPlan.modules['bank/source'].memory.signal);
 		expect(functions[createFunctionId('read', ['float'])].referenceSlots).toEqual({});

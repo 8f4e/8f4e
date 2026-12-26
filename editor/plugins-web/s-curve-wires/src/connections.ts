@@ -23,6 +23,7 @@ interface WireGeometry {
 	endpointsByBlock: WeakMap<EditorCodeBlock, WireEndpoints>;
 	outputsByByteAddress: ReadonlyMap<number, MemoryWireOutput>;
 	outputsByDeclaration: ReadonlyMap<PlannedMemoryDeclaration, MemoryWireOutput>;
+	outputsByExposureId: ReadonlyMap<string, MemoryWireOutput>;
 	outputsByCallableId: ReadonlyMap<string, WireOutput>;
 	entryOutputsByCallableId: ReadonlyMap<string, EntryBounds>;
 }
@@ -33,12 +34,14 @@ export function createWireConnections(store: EditorPluginContext['store'], event
 	const endpointsByBlock = new WeakMap<EditorCodeBlock, WireEndpoints>();
 	const outputsByByteAddress = new Map<number, MemoryWireOutput>();
 	const outputsByDeclaration = new Map<PlannedMemoryDeclaration, MemoryWireOutput>();
+	const outputsByExposureId = new Map<string, MemoryWireOutput>();
 	const outputsByCallableId = new Map<string, WireOutput>();
 	const entryOutputsByCallableId = new Map<string, EntryBounds>();
 	const geometry = {
 		endpointsByBlock,
 		outputsByByteAddress,
 		outputsByDeclaration,
+		outputsByExposureId,
 		outputsByCallableId,
 		entryOutputsByCallableId,
 	};
@@ -48,6 +51,7 @@ export function createWireConnections(store: EditorPluginContext['store'], event
 		for (const block of codeBlocks) endpointsByBlock.set(block, deriveEndpoints(block, state));
 		outputsByByteAddress.clear();
 		outputsByDeclaration.clear();
+		outputsByExposureId.clear();
 		outputsByCallableId.clear();
 		for (const block of level.blocks) {
 			for (const output of endpointsByBlock.get(block)?.outputs ?? []) {
@@ -55,6 +59,7 @@ export function createWireConnections(store: EditorPluginContext['store'], event
 				else {
 					outputsByByteAddress.set(output.memory.byteAddress, output);
 					outputsByDeclaration.set(output.memory, output);
+					if (output.exposureId) outputsByExposureId.set(output.exposureId, output);
 				}
 			}
 		}
@@ -85,6 +90,7 @@ export function createWireConnections(store: EditorPluginContext['store'], event
 			store.unsubscribe('project.entryBounds', refreshEntryOutputs);
 			outputsByByteAddress.clear();
 			outputsByDeclaration.clear();
+			outputsByExposureId.clear();
 			outputsByCallableId.clear();
 			entryOutputsByCallableId.clear();
 		},
@@ -97,6 +103,7 @@ function visitConnections(
 		endpointsByBlock,
 		outputsByByteAddress,
 		outputsByDeclaration,
+		outputsByExposureId,
 		outputsByCallableId,
 		entryOutputsByCallableId,
 	}: WireGeometry,
@@ -116,7 +123,9 @@ function visitConnections(
 				source.kind === 'callable'
 					? outputsByCallableId.get(source.callableId)
 					: source.kind === 'reference'
-						? outputsByDeclaration.get(source.memory)
+						? source.exposureId
+							? outputsByExposureId.get(source.exposureId)
+							: outputsByDeclaration.get(source.memory)
 						: outputsByByteAddress.get(memory[source.allocationUnitAddress]);
 
 			if (!output) {

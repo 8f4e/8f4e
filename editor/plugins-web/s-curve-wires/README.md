@@ -6,7 +6,8 @@ offscreen blocks. The plugin tracks connections independently of connector prese
 Dashed callable wires use compiler identities to connect bindings to function headers, exposed group entry rows, and
 local entry titles.
 Solid memory wires connect fixed reference slots in modules and impure functions to the exact memory declarations
-they bind. Pointer wires follow the address currently stored in memory.
+they bind. A slot bound to a group exposure connects to that exposure's row, even when several exposures share storage.
+Pointer wires follow the address currently stored in memory.
 
 The drawer batches one GPU instance per wire by segment budget. Its vertex shader interpolates between the endpoints
 along a cubic S-curve with horizontal tangents at both connectors and an inflection at the midpoint. Horizontal and

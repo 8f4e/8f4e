@@ -32,6 +32,8 @@ export interface ResolvedReferenceSlot {
 	lineNumber: number;
 	targetModuleId: string;
 	targetMemory: PlannedMemoryDeclaration;
+	/** Bound group exposure as `groupPath:name`; aliases remain distinct even when they share storage. */
+	targetExposureId?: string;
 }
 
 export type ReferenceSlotMap = Readonly<Record<string, ResolvedReferenceSlot>>;
