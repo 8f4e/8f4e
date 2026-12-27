@@ -11,7 +11,7 @@
 		"@8f4e/examples": "*",
 		"@8f4e/language-spec": "*",
 		"@8f4e/stdlib": "*",
-		"@types/node": "24.13.2",
+		"@types/node": "24.19.5",
 		"vitest": "4.1.12"
 	},
 	"nx": {
