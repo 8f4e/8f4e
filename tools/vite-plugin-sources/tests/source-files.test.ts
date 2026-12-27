@@ -19,7 +19,7 @@ function releaseDirectoryScan() {
 // Install before loading Vite/Rollup so their promisified filesystem calls can be gated.
 const statSpies = (['stat', 'lstat'] as const).map(method => {
 	const original = fs[method];
-	return vi.spyOn(fs, method).mockImplementation((...args) => {
+	return vi.spyOn(fs, method).mockImplementation((...args: Parameters<typeof original>) => {
 		const resume = () => Reflect.apply(original, fs, args);
 		if (blockedDirectory !== undefined && resolve(String(args[0])) === blockedDirectory)
 			pendingDirectoryStats.push(resume);
