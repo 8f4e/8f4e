@@ -14,6 +14,7 @@ export function createCodeErrorContribution(store: Pick<StateManager<State>, 'ge
 					const old = previous[index];
 					return (
 						error.codeBlockId === old.codeBlockId &&
+						error.projectPath === old.projectPath &&
 						error.lineNumber === old.lineNumber &&
 						error.message === old.message
 					);

@@ -58,7 +58,7 @@ function setup(errors: Record<string, CodeError[]> = {}, initializeGrid = true) 
 describe('error messages plugin', () => {
 	it('prepares errors reported before the grid is available when layout initializes', () => {
 		const test = setup({}, false);
-		test.store.set('codeErrors.custom', [{ codeBlockId: 7, lineNumber: 2, message: 'Early error' }]);
+		test.store.set('codeErrors.custom', [{ codeBlockId: 7, projectPath: '', lineNumber: 2, message: 'Early error' }]);
 		expect(test.block.gaps.length).toBe(0);
 
 		setGridSize(test.state, test.events, TEST_GRID_SIZE);
@@ -68,7 +68,7 @@ describe('error messages plugin', () => {
 	});
 
 	it('reserves and draws only visible source rows while retaining the raw errors', () => {
-		const errors = [{ codeBlockId: 7, lineNumber: 2, message: 'Hidden error' }];
+		const errors = [{ codeBlockId: 7, projectPath: '', lineNumber: 2, message: 'Hidden error' }];
 		const test = setup({ custom: errors });
 		const original = [...test.block.code];
 		applyCodeBlockSourceEdits(test.store, [
@@ -85,8 +85,8 @@ describe('error messages plugin', () => {
 	});
 
 	it('renders existing errors from independent contributors and stacks messages after other reserved rows', () => {
-		const compiler = [{ codeBlockId: 7, lineNumber: 2, message: 'Compiler error' }];
-		const custom = [{ codeBlockId: 7, lineNumber: 2, message: 'Custom error' }];
+		const compiler = [{ codeBlockId: 7, projectPath: '', lineNumber: 2, message: 'Compiler error' }];
+		const custom = [{ codeBlockId: 7, projectPath: '', lineNumber: 2, message: 'Custom error' }];
 		const test = setup({ compiler, custom });
 		const revision = test.state.projectChange.revision;
 		const compilerRevision = test.state.compilerInputRevision;
@@ -115,7 +115,9 @@ describe('error messages plugin', () => {
 	});
 
 	it('rewraps messages when layout width changes and recalculates positions for the font grid', () => {
-		const test = setup({ custom: [{ codeBlockId: 7, lineNumber: 2, message: 'a long error message '.repeat(12) }] });
+		const test = setup({
+			custom: [{ codeBlockId: 7, projectPath: '', lineNumber: 2, message: 'a long error message '.repeat(12) }],
+		});
 		const rows = test.block.gaps.find(gap => gap.displayRow === 2)!.heightInRows;
 		const width = test.store.layout.createContribution();
 		width.update(test.block, { minGridWidth: 300, gaps: [] });
@@ -129,8 +131,8 @@ describe('error messages plugin', () => {
 	});
 
 	it('refreshes same-height text changes, clears errors, and releases layout and drawing on disposal', () => {
-		const test = setup({ custom: [{ codeBlockId: 7, lineNumber: 2, message: 'First error' }] });
-		test.store.set('codeErrors.custom', [{ codeBlockId: 7, lineNumber: 2, message: 'Changed error' }]);
+		const test = setup({ custom: [{ codeBlockId: 7, projectPath: '', lineNumber: 2, message: 'First error' }] });
+		test.store.set('codeErrors.custom', [{ codeBlockId: 7, projectPath: '', lineNumber: 2, message: 'Changed error' }]);
 		test.render();
 		expect(test.drawGlyphs).toHaveBeenLastCalledWith(0, 64, textToGlyphIds(' Changed error'), expect.any(Number));
 		test.store.set('codeErrors.custom', []);
@@ -138,11 +140,15 @@ describe('error messages plugin', () => {
 		test.drawGlyphs.mockClear();
 		test.render();
 		expect(test.drawGlyphs).not.toHaveBeenCalled();
-		test.store.set('codeErrors.custom', [{ codeBlockId: 7, lineNumber: 2, message: 'Retained error' }]);
+		test.store.set('codeErrors.custom', [
+			{ codeBlockId: 7, projectPath: '', lineNumber: 2, message: 'Retained error' },
+		]);
 		test.dispose();
 		expect(test.state.codeErrors.custom).toHaveLength(1);
 		expect(test.block.gaps.length).toBe(0);
-		test.store.set('codeErrors.custom', [{ codeBlockId: 7, lineNumber: 2, message: 'After disposal' }]);
+		test.store.set('codeErrors.custom', [
+			{ codeBlockId: 7, projectPath: '', lineNumber: 2, message: 'After disposal' },
+		]);
 		test.render();
 		expect(test.drawGlyphs).not.toHaveBeenCalled();
 		expect(test.block.gaps.length).toBe(0);
@@ -170,9 +176,14 @@ entryEnd`),
 		const group = root.find(block => block.name === 'audio')!;
 		const child = group.childLevel!.blocks.find(block => block.name === 'child')!;
 		test.store.set('codeErrors.custom', [
-			{ codeBlockId: rootModule.creationIndex, lineNumber: 0, message: 'Root error' },
-			{ codeBlockId: group.creationIndex, lineNumber: 1, message: 'Group error' },
-			{ codeBlockId: child.creationIndex, lineNumber: 1, message: 'Child error' },
+			{
+				codeBlockId: rootModule.creationIndex,
+				projectPath: rootModule.projectPath,
+				lineNumber: 0,
+				message: 'Root error',
+			},
+			{ codeBlockId: group.creationIndex, projectPath: group.projectPath, lineNumber: 1, message: 'Group error' },
+			{ codeBlockId: child.creationIndex, projectPath: child.projectPath, lineNumber: 1, message: 'Child error' },
 		]);
 		test.render(rootModule);
 		expect(test.drawGlyphs).toHaveBeenLastCalledWith(
@@ -201,7 +212,10 @@ entryEnd`),
 	});
 	it('keeps unlocated and unmappable errors visible and clears them with their contributor', () => {
 		const test = setup({
-			custom: [{ message: 'Worker failed' }, { codeBlockId: 999, lineNumber: 2, message: 'Unmapped source' }],
+			custom: [
+				{ message: 'Worker failed' },
+				{ codeBlockId: 999, projectPath: '', lineNumber: 2, message: 'Unmapped source' },
+			],
 		});
 		test.store.set('viewport.width', 640);
 		test.renderOverlay();

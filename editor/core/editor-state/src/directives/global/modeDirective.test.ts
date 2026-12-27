@@ -34,7 +34,7 @@ describe('@mode directive', () => {
 		const result = collectProjectRuntimeDirectives([block(['note mode', `; @mode ${args}`, 'noteEnd'], 8)], new Map());
 		expect(result.initialMode).toBeUndefined();
 		expect(result.errors).toEqual([
-			{ codeBlockId: 8, lineNumber: 1, message: '@mode requires exactly 1 argument: edit or view' },
+			{ codeBlockId: 8, projectPath: '', lineNumber: 1, message: '@mode requires exactly 1 argument: edit or view' },
 		]);
 	});
 
@@ -48,8 +48,8 @@ describe('@mode directive', () => {
 		);
 		expect(result.initialMode).toBeUndefined();
 		expect(result.errors.filter(error => error.codeBlockId === 12)).toEqual([
-			{ codeBlockId: 12, lineNumber: 1, message: '@mode may be declared only once per project' },
-			{ codeBlockId: 12, lineNumber: 2, message: '@mode may be declared only once per project' },
+			{ codeBlockId: 12, projectPath: '', lineNumber: 1, message: '@mode may be declared only once per project' },
+			{ codeBlockId: 12, projectPath: '', lineNumber: 2, message: '@mode may be declared only once per project' },
 		]);
 	});
 });

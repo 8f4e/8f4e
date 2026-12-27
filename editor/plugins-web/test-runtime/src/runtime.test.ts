@@ -96,6 +96,7 @@ describe('TestRuntime lifecycle', () => {
 		expect(state.codeErrors['test-runtime']).toEqual([
 			{
 				codeBlockId: 7,
+				projectPath: '',
 				lineNumber: 2,
 				message: 'Assertion failed: expected nonzero, received 0',
 			},
@@ -161,11 +162,13 @@ describe('TestRuntime lifecycle', () => {
 		expect(state.codeErrors['test-runtime']).toEqual([
 			{
 				codeBlockId: 7,
+				projectPath: '',
 				lineNumber: 2,
 				message: 'Assertion failed: expected 9, received 10',
 			},
 			{
 				codeBlockId: 7,
+				projectPath: '',
 				lineNumber: 4,
 				message: 'Assertion failed: expected nonzero, received 0',
 			},

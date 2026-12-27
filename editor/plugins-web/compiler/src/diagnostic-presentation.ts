@@ -10,11 +10,17 @@ export function diagnosticToCodeError(diagnostic: CompilerDiagnostic): CodeError
 	const location = diagnostic.location;
 	if (!location || location.kind === 'document' || location.kind === 'project-entry') return { message };
 	if (location.kind === 'block')
-		return { message, codeBlockId: location.projectBlockId, lineNumber: location.lineNumber };
+		return {
+			message,
+			codeBlockId: location.projectBlockId,
+			projectPath: location.projectGroupPath,
+			lineNumber: location.lineNumber,
+		};
 	if (location.kind === 'include')
 		return {
 			message: `${location.includeId} (${location.symbolName}): ${message}`,
 			codeBlockId: location.includeSite.projectBlockId,
+			projectPath: location.projectGroupPath,
 			lineNumber: location.includeSite.lineNumber,
 		};
 	const fileMessage = `${location.includeId}:${location.lineNumber + 1}: ${message}`;
@@ -22,6 +28,7 @@ export function diagnosticToCodeError(diagnostic: CompilerDiagnostic): CodeError
 		? {
 				message: fileMessage,
 				codeBlockId: location.includeSite.projectBlockId,
+				projectPath: location.includeSite.projectGroupPath,
 				lineNumber: location.includeSite.lineNumber,
 			}
 		: { message: fileMessage };

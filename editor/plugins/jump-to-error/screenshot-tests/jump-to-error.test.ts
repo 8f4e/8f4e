@@ -101,7 +101,12 @@ entryEnd`);
 	const { state, context, editor, canvas } = fixture;
 	try {
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'problem')!;
-		const error = { codeBlockId: block.creationIndex, lineNumber: 2, message: 'Fixture error' };
+		const error = {
+			codeBlockId: block.creationIndex,
+			projectPath: block.projectPath,
+			lineNumber: 2,
+			message: 'Fixture error',
+		};
 		context.store.set('codeErrors.fixture', [error]);
 		const revision = editor.editing.getRevision();
 		const compilerRevision = state.compilerInputRevision;
@@ -141,7 +146,12 @@ entryEnd`);
 		const block = group.childLevel!.blocks.find(block => block.name === 'folded')!;
 		context.events.dispatch('openProjectGroup', { codeBlock: group });
 		context.events.dispatch('goToRootProjectGroup');
-		const error = { codeBlockId: block.creationIndex, lineNumber: 3, message: 'Folded fixture error' };
+		const error = {
+			codeBlockId: block.creationIndex,
+			projectPath: block.projectPath,
+			lineNumber: 3,
+			message: 'Folded fixture error',
+		};
 		context.store.set('codeErrors.fixture', [error]);
 		expect(block.displayModel.sourceLineIndexToDisplayRow[error.lineNumber]).toBeUndefined();
 		const revision = editor.editing.getRevision();
@@ -169,7 +179,9 @@ entryEnd`);
 	try {
 		const { state, context } = fixture;
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'target')!;
-		context.store.set('codeErrors.fixture', [{ codeBlockId: block.creationIndex, lineNumber: 2, message: 'Fixture' }]);
+		context.store.set('codeErrors.fixture', [
+			{ codeBlockId: block.creationIndex, projectPath: block.projectPath, lineNumber: 2, message: 'Fixture' },
+		]);
 		const previous = { x: state.viewport.x, y: state.viewport.y };
 		const intercept = (event: InternalPointerEvent) => {
 			event.stopPropagation = true;

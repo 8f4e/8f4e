@@ -85,7 +85,12 @@ describe('project initial mode', () => {
 		const original = store.projectTransactions.capture();
 		applyCodeBlockSourceEdits(store, [{ codeBlock: block, code: ['note mode', '; @mode invalid', 'noteEnd'] }]);
 		expect(state.codeErrors['runtime-directives']).toEqual([
-			{ codeBlockId: block.creationIndex, lineNumber: 1, message: '@mode requires exactly 1 argument: edit or view' },
+			{
+				codeBlockId: block.creationIndex,
+				projectPath: block.projectPath,
+				lineNumber: 1,
+				message: '@mode requires exactly 1 argument: edit or view',
+			},
 		]);
 		expect(state.editorMode).toBe('edit');
 		store.projectTransactions.restore(original);

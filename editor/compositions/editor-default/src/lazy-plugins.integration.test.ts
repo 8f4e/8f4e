@@ -147,6 +147,7 @@ it('loads scope to report unsupported rates when entering a group', async () => 
 		expect(state.codeErrors.scope).toEqual([
 			{
 				codeBlockId: block.creationIndex,
+				projectPath: block.projectPath,
 				lineNumber: 7,
 				message: '@scope: sample rate must not exceed 250 Hz.',
 			},

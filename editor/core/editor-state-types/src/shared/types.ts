@@ -3,6 +3,7 @@
  * These types do not belong to any single feature and are used by multiple subsystems.
  */
 
+import type { ProjectGroupPath } from '@8f4e/language-spec';
 import type { EditorCodeBlock } from '../features/code-blocks/types';
 import type { EditorEventArguments, EditorEventPayload } from './events';
 
@@ -98,6 +99,8 @@ export interface CodeBlockPointerDownEvent {
 export interface CodeError {
 	lineNumber?: number;
 	message: string;
-	/** Creation index of the code block that owns the error. */
+	/** Creation index of the code block that owns the error, unique only within its project level. */
 	codeBlockId?: number;
+	/** Path of the project level that contains the block. Required to locate `codeBlockId`. */
+	projectPath?: ProjectGroupPath;
 }

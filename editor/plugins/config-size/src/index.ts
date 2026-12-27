@@ -24,7 +24,12 @@ export const configSizePlugin: EditorPlugin = {
 				for (const { args, sourceLineIndex } of matchRuntimeDirectives(block.parsedDirectives, [{ name: 'size' }])) {
 					const [path, name] = args;
 					const report = (message: string) =>
-						errors.push({ codeBlockId: block.creationIndex, lineNumber: sourceLineIndex, message });
+						errors.push({
+							codeBlockId: block.creationIndex,
+							projectPath: block.projectPath,
+							lineNumber: sourceLineIndex,
+							message,
+						});
 					if (args.length !== 2 || !isConstantName(name)) {
 						report('@size requires a config path and a constant name.');
 						continue;

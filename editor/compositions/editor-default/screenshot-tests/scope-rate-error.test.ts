@@ -38,6 +38,7 @@ entryEnd`),
 		expect(editor.state.codeErrors.scope).toEqual([
 			{
 				codeBlockId: block().creationIndex,
+				projectPath: block().projectPath,
 				lineNumber: 3,
 				message: '@scope: sample rate must not exceed 250 Hz.',
 			},

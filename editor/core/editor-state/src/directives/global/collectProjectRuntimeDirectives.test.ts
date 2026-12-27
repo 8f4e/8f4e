@@ -56,7 +56,7 @@ describe('project runtime directives', () => {
 				['first', provider('first', true)],
 			])
 		);
-		const location = { groupPath: 'outer', moduleId: 'outer/example', codeBlockId: 17 };
+		const location = { groupPath: 'outer', moduleId: 'outer/example', codeBlockId: 17, projectPath: 'outer' };
 		expect(result.configEntries).toEqual([
 			{
 				...location,
@@ -106,8 +106,8 @@ describe('project runtime directives', () => {
 			])
 		);
 		expect(result.errors).toEqual([
-			{ codeBlockId: 17, lineNumber: 1, message: 'invalid value' },
-			{ codeBlockId: 17, lineNumber: 2, message: 'Unknown directive argument [long:4]' },
+			{ codeBlockId: 17, projectPath: 'outer', lineNumber: 1, message: 'invalid value' },
+			{ codeBlockId: 17, projectPath: 'outer', lineNumber: 2, message: 'Unknown directive argument [long:4]' },
 		]);
 		expect(result.configEntries).toEqual([
 			expect.objectContaining({ providerId: 'good', writable: false, value: 'value' }),

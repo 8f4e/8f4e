@@ -193,6 +193,7 @@ it('scans diagnostics once when config and a widget directive change in one edit
 	expect(test.state.codeErrors['hex-editor']).toEqual([
 		expect.objectContaining({
 			codeBlockId: test.block.creationIndex,
+			projectPath: test.block.projectPath,
 			message: "@hex: unknown config path 'testData.missing'.",
 		}),
 	]);
@@ -432,10 +433,16 @@ it('reports missing and invalid config values and clears diagnostics when correc
 	expect(test.state.codeErrors['hex-editor']).toEqual([
 		{
 			codeBlockId: block.creationIndex,
+			projectPath: block.projectPath,
 			lineNumber: 2,
 			message: "@hex: unknown config path 'testData.other'.",
 		},
-		{ codeBlockId: block.creationIndex, lineNumber: 3, message: "@hex: unknown config path 'testData.missing'." },
+		{
+			codeBlockId: block.creationIndex,
+			projectPath: block.projectPath,
+			lineNumber: 3,
+			message: "@hex: unknown config path 'testData.missing'.",
+		},
 	]);
 	test.store.projectTransactions.setDirectiveArguments([
 		{
@@ -469,7 +476,12 @@ it('requires a binary config value rather than interpreting ordinary strings', (
 	harness.install(createHexEditorPlugin());
 	expect(block.gaps).toEqual([]);
 	expect(state.codeErrors['hex-editor']).toEqual([
-		{ codeBlockId: block.creationIndex, lineNumber: 2, message: "@hex: config 'text' must be binary data." },
+		{
+			codeBlockId: block.creationIndex,
+			projectPath: block.projectPath,
+			lineNumber: 2,
+			message: "@hex: config 'text' must be binary data.",
+		},
 	]);
 });
 

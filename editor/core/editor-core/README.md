@@ -238,7 +238,8 @@ Raw source errors live in `state.codeErrors: Record<string, CodeError[]>`. Each 
 publisher with `createCodeErrorContribution(store, 'my-plugin')` from `@8f4e/editor-state`. Use `update(errors)` to
 replace its ordered list, and `dispose()` to remove its contribution without affecting other owners. Equal diagnostics
 do not notify observers again. `CodeError` carries a zero-based
-source line, a message, and the target block identity, including for group declarations. Compiler and directive errors use
+source line, a message, and the target block's `codeBlockId` and `projectPath`, including for group declarations. Both are
+needed because block IDs can repeat across project levels. Compiler and directive errors use
 `compiler` and `runtime-directives`; test-runtime publishes failed source assertions under `test-runtime`.
 `@8f4e/editor-plugin-error-messages` owns wrapping, reserved rows, colors, and drawing coordinates through the existing
 layout/drawer APIs. Core stores no prepared error widgets and applies only generic row contributions.
@@ -327,7 +328,7 @@ Unregister with the same `events.off` call as other listeners. Dispatch snapshot
 unlayered handlers separately when each phase begins.
 
 Raw diagnostics remain in `state.codeErrors`. `getCodeBlockErrors(state, block)` from `@8f4e/editor-state` matches
-contributor errors to blocks by identity, independently of any presentation or navigation plugin.
+contributor errors to blocks by `projectPath` and `codeBlockId`, independently of any presentation or navigation plugin.
 `findCodeErrorLocation(rootLevel, error)` finds an error's current source block and line, if both exist.
 
 Core dispatches `resolveCodeBlockDragTargets` with `{ codeBlock, altKey, targets: [codeBlock] }` before a drag.

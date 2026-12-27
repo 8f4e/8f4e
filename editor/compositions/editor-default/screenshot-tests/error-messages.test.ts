@@ -36,6 +36,7 @@ entryEnd`;
 		await expect.poll(() => editor.state.info.testRuntime?.status, { timeout: 10000 }).toBe('failed');
 		expect(editor.state.codeErrors['test-runtime'][0]).toMatchObject({
 			codeBlockId: block().creationIndex,
+			projectPath: block().projectPath,
 			lineNumber: 3,
 			message: 'Assertion failed: expected nonzero, received 0',
 		});

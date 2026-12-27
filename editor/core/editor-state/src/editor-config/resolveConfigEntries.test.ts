@@ -19,6 +19,7 @@ function entry(path: string, value: string): ProvidedConfigEntry {
 		groupPath: '',
 		sourceLineIndex: 1,
 		codeBlockId: 0,
+		projectPath: '',
 	};
 }
 
@@ -100,11 +101,12 @@ describe('editor config schema resolution', () => {
 				byGroupPath: {},
 			},
 			errors: [
-				{ lineNumber: 4, message: "unsupported language 'invalid'", codeBlockId: 7 },
+				{ lineNumber: 4, message: "unsupported language 'invalid'", codeBlockId: 7, projectPath: '' },
 				{
 					lineNumber: 9,
 					message: "@config: unknown config path 'languag' Did you mean 'language'?",
 					codeBlockId: 8,
+					projectPath: '',
 				},
 			],
 		});
@@ -162,7 +164,7 @@ describe('editor config schema resolution', () => {
 				},
 				byGroupPath: {},
 			},
-			errors: [{ lineNumber: 1, message: 'invalid count', codeBlockId: 0 }],
+			errors: [{ lineNumber: 1, message: 'invalid count', codeBlockId: 0, projectPath: '' }],
 		});
 		expect(count).toHaveBeenCalledTimes(2);
 		expect(validate.mock.calls.map(([configEntry]) => configEntry)).toEqual([validEntry, invalidEntry]);
@@ -194,7 +196,12 @@ describe('editor config schema resolution', () => {
 			expect(result.config).toEqual({});
 			expect(result.sources.global).toEqual({});
 			expect(result.errors).toEqual([
-				{ lineNumber: 1, codeBlockId: 0, message: "@config: unknown config path 'plugin.nested.option'" },
+				{
+					lineNumber: 1,
+					codeBlockId: 0,
+					projectPath: '',
+					message: "@config: unknown config path 'plugin.nested.option'",
+				},
 			]);
 		}
 	);
