@@ -90,6 +90,7 @@ export function createHexEditorPlugin({ writeMemory }: { writeMemory?: MemoryWri
 					if (result && 'error' in result)
 						errors.push({
 							codeBlockId: codeBlock.creationIndex,
+							projectPath: codeBlock.projectPath,
 							lineNumber: directive.sourceLineIndex,
 							message: result.error,
 						});

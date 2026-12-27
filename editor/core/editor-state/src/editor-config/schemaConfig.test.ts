@@ -70,6 +70,7 @@ function entry(path: string, value: string, moduleId?: string) {
 		groupPath: '',
 		sourceLineIndex: 1,
 		codeBlockId: 0,
+		projectPath: '',
 		providerId: 'test',
 		writable: true,
 		diagnosticLabel: '@config',

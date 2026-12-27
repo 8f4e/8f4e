@@ -25,7 +25,7 @@ describe('assertion errors', () => {
 			{ ...failure, site: { ...site, siteId: 2, projectBlockId: undefined } },
 		];
 		expect(assertionErrors(assertions)).toEqual([
-			{ codeBlockId: 7, lineNumber: 2, message: 'Assertion failed: expected 9, received 10' },
+			{ codeBlockId: 7, projectPath: 'nested', lineNumber: 2, message: 'Assertion failed: expected 9, received 10' },
 		]);
 	});
 });

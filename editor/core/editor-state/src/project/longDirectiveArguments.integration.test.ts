@@ -107,7 +107,12 @@ it('retains loaded values for history, leaves edited arguments inline and clears
 	expect(block('settings').parsedDirectives[0].args).toEqual([first]);
 	update('[long:999]');
 	expect(state.codeErrors['runtime-directives']).toEqual([
-		{ codeBlockId: block('settings').creationIndex, lineNumber: 1, message: 'Unknown directive argument [long:999]' },
+		{
+			codeBlockId: block('settings').creationIndex,
+			projectPath: block('settings').projectPath,
+			lineNumber: 1,
+			message: 'Unknown directive argument [long:999]',
+		},
 	]);
 	expect(serializeToProject(state).notes[0].code[1]).toBe('; @future [long:999]');
 	update(secondLabel);
@@ -218,6 +223,7 @@ it('lets plugins allocate independent references without resolving previously au
 	expect(state.codeErrors['runtime-directives']).toEqual([
 		{
 			codeBlockId: block('audio').childLevel!.blocks[0].creationIndex,
+			projectPath: block('audio').childLevel!.blocks[0].projectPath,
 			lineNumber: 1,
 			message: 'Unknown directive argument [long:2]',
 		},

@@ -8,15 +8,16 @@ Raw errors remain in `state.codeErrors`, keyed by contributor. Each publisher re
 ```ts
 store.set('codeErrors.my-plugin', [{
 	codeBlockId: block.creationIndex,
+	projectPath: block.projectPath,
 	lineNumber: 2,
 	message: 'Describe the problem here',
 }]);
 ```
 
-Use zero-based source lines. Group declarations use the same `codeBlockId` and `lineNumber` as other blocks. An error with only a
-`message` has no source target and remains visible in the canvas error banner. Errors with missing blocks or invalid
-source rows also appear in that banner. Compiler errors use
-the `compiler` key, core directive validation uses `runtime-directives`, and test-runtime publishes failed source
+Use zero-based source lines. Block IDs can repeat across project levels, so `projectPath` names the level that contains
+the block. For a group declaration, that is its parent level. An error with only a `message` has no source target and
+remains visible in the canvas error banner. Errors with missing blocks or invalid source rows also appear in that
+banner. Compiler errors use the `compiler` key, core directive validation uses `runtime-directives`, and test-runtime publishes failed source
 assertions under `test-runtime`. Contributors clear or remove their own lists; display-plugin disposal preserves raw errors.
 
 The plugin owns wrapping, the `Error:` heading, colors, source-to-display mapping, the persistent banner, and prepared pixel coordinates.

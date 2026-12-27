@@ -36,17 +36,19 @@ export function collectProjectRuntimeDirectives(
 				lineNumber: hideValidation.diagnostic.sourceLineIndex,
 				message: hideValidation.diagnostic.message,
 				codeBlockId: block.creationIndex,
+				projectPath: block.projectPath,
 			});
 		}
 		for (const directive of block.parsedDirectives) {
 			const { name, args, sourceLineIndex } = directive;
-			const codeBlockId = block.creationIndex;
+			const { creationIndex: codeBlockId, projectPath } = block;
 			const missingReference = args.find(isLongDirectiveArgumentReference);
 			if (missingReference !== undefined) {
 				blockErrors.push({
 					lineNumber: sourceLineIndex,
 					message: `Unknown directive argument ${missingReference}`,
 					codeBlockId,
+					projectPath,
 				});
 				continue;
 			}
@@ -58,6 +60,7 @@ export function collectProjectRuntimeDirectives(
 						lineNumber: sourceLineIndex,
 						message: '@mode may be declared only once per project',
 						codeBlockId,
+						projectPath,
 					});
 					continue;
 				}
@@ -68,6 +71,7 @@ export function collectProjectRuntimeDirectives(
 						lineNumber: sourceLineIndex,
 						message: '@mode requires exactly 1 argument: edit or view',
 						codeBlockId,
+						projectPath,
 					});
 					continue;
 				}

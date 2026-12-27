@@ -104,8 +104,18 @@ it('shares live bytes between a group alias and a qualified note reference', asy
 	const preview = state.project.activeLevel.blocks.find(block => block.name === 'preview')!;
 	const details = block.childLevel!.blocks.find(block => block.name === 'details')!;
 	expect(state.codeErrors['hex-editor']).toEqual([
-		{ codeBlockId: preview.creationIndex, lineNumber: 1, message: "@hex: unknown memory address '&samples'." },
-		{ codeBlockId: details.creationIndex, lineNumber: 1, message: "@hex: unknown memory address '&samples'." },
+		{
+			codeBlockId: preview.creationIndex,
+			projectPath: preview.projectPath,
+			lineNumber: 1,
+			message: "@hex: unknown memory address '&samples'.",
+		},
+		{
+			codeBlockId: details.creationIndex,
+			projectPath: details.projectPath,
+			lineNumber: 1,
+			message: "@hex: unknown memory address '&samples'.",
+		},
 	]);
 	expect(preview.gaps).toHaveLength(1);
 	renderRegistry.drawCodeBlock({ draw, state, codeBlock: preview, memoryViews });
@@ -142,6 +152,11 @@ it('pauses access during recompilation and rebinds the focused widget to the acc
 	publishCompileResult(replacement.compiled, replacement.inputRevision);
 	expect(block.gaps).toEqual([]);
 	expect(state.codeErrors['hex-editor']).toEqual([
-		{ codeBlockId: block.creationIndex, lineNumber: 3, message: "@hex: unknown memory address '&missing'." },
+		{
+			codeBlockId: block.creationIndex,
+			projectPath: block.projectPath,
+			lineNumber: 3,
+			message: "@hex: unknown memory address '&missing'.",
+		},
 	]);
 });

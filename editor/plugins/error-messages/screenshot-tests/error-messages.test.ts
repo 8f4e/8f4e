@@ -80,11 +80,17 @@ test('draws wrapped contributor messages between source rows and clears their re
 		const block = state.project.activeLevel.blocks.find(block => block.name === 'checks')!;
 		const height = block.height;
 		context.store.set('codeErrors.fixture-one', [
-			{ codeBlockId: block.creationIndex, lineNumber: 3, message: 'Assertion failed: expected 9, received 10' },
+			{
+				codeBlockId: block.creationIndex,
+				projectPath: block.projectPath,
+				lineNumber: 3,
+				message: 'Assertion failed: expected 9, received 10',
+			},
 		]);
 		context.store.set('codeErrors.fixture-two', [
 			{
 				codeBlockId: block.creationIndex,
+				projectPath: block.projectPath,
 				lineNumber: 3,
 				message: 'A second contributor can report an error on the same source line.',
 			},

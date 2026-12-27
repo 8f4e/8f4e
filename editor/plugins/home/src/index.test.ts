@@ -3,9 +3,13 @@ import type { EditorPluginContext } from '@8f4e/editor-core';
 import initState, {
 	applyCodeBlockSourceEdits,
 	centerViewportOnCodeBlock,
+	EMPTY_DEFAULT_PROJECT,
+	findCodeErrorLocation,
+	getCodeBlockErrors,
 	markGridSizePending,
 	setGridSize,
 	updateViewport,
+	walkProjectBlocks,
 } from '@8f4e/editor-state';
 import { TEST_GRID_SIZE } from '@8f4e/editor-state-testing';
 import type { ProjectLevel, ViewportBlockAlignment } from '@8f4e/editor-state-types';
@@ -318,9 +322,24 @@ note second
 ; @home left
 noteEnd`);
 		expect(test.state.codeErrors.home).toEqual([
-			{ codeBlockId: test.block('first').creationIndex, lineNumber: 2, message: duplicateMessage },
-			{ codeBlockId: test.block('first').creationIndex, lineNumber: 3, message: duplicateMessage },
-			{ codeBlockId: test.block('second').creationIndex, lineNumber: 1, message: duplicateMessage },
+			{
+				codeBlockId: test.block('first').creationIndex,
+				projectPath: test.block('first').projectPath,
+				lineNumber: 2,
+				message: duplicateMessage,
+			},
+			{
+				codeBlockId: test.block('first').creationIndex,
+				projectPath: test.block('first').projectPath,
+				lineNumber: 3,
+				message: duplicateMessage,
+			},
+			{
+				codeBlockId: test.block('second').creationIndex,
+				projectPath: test.block('second').projectPath,
+				lineNumber: 1,
+				message: duplicateMessage,
+			},
 		]);
 		expect(test.resolveInitial()).toEqual(test.expectedPosition('first', 'right'));
 	});
@@ -351,8 +370,44 @@ groupEnd
 entryEnd`);
 		const duplicate = test.block('audio').childLevel!.blocks.find(block => block.name === 'duplicate')!;
 		expect(test.state.codeErrors.home).toEqual([
-			{ codeBlockId: duplicate.creationIndex, lineNumber: 1, message: duplicateMessage },
+			{
+				codeBlockId: duplicate.creationIndex,
+				projectPath: duplicate.projectPath,
+				lineNumber: 1,
+				message: duplicateMessage,
+			},
 		]);
+	});
+
+	it('targets the owning group when block IDs repeat across project levels', () => {
+		const test = setup();
+		const note = (name: string) => ({ id: 1, code: [`note ${name}`, '; @home', '; @home', 'noteEnd'] });
+		const group = (id: number, name: string, blockName: string) => ({
+			...EMPTY_DEFAULT_PROJECT,
+			type: 'group' as const,
+			entry: 'main',
+			id,
+			name,
+			entryExposures: [],
+			exposures: [],
+			code: [`group ${name}`, 'groupEnd'],
+			notes: [note(blockName)],
+		});
+		test.events.dispatch('loadProject', {
+			project: {
+				...EMPTY_DEFAULT_PROJECT,
+				notes: [note('root')],
+				execution: [group(2, 'first', 'firstNote'), group(3, 'second', 'secondNote')],
+			},
+		});
+		const { rootLevel } = test.state.project;
+		const blocks = [...walkProjectBlocks(rootLevel)].filter(block => block.blockType === 'note');
+		expect(blocks.map(block => block.creationIndex)).toEqual([1, 1, 1]);
+		const errors = test.state.codeErrors.home;
+		expect(errors.map(error => findCodeErrorLocation(rootLevel, error)?.codeBlock.name)).toEqual(
+			blocks.map(block => block.name)
+		);
+		expect(blocks.map(block => getCodeBlockErrors(test.state, block))).toEqual(errors.map(error => [error]));
 	});
 
 	it('keeps duplicate errors on the same declaration after a block is raised and unrelated source changes', () => {
@@ -372,7 +427,9 @@ noteEnd`);
 		const first = test.block('first');
 		const second = test.block('second');
 		const errors = test.state.codeErrors.home;
-		expect(errors).toEqual([{ codeBlockId: second.creationIndex, lineNumber: 2, message: duplicateMessage }]);
+		expect(errors).toEqual([
+			{ codeBlockId: second.creationIndex, projectPath: second.projectPath, lineNumber: 2, message: duplicateMessage },
+		]);
 		expect(test.resolveInitial()).toEqual(test.expectedPosition('first', 'left'));
 
 		const { viewport } = test.state;
@@ -413,7 +470,7 @@ noteEnd`);
 		expect(test.state.codeErrors.home ?? []).toEqual([]);
 		editSecond(['note second', '; @home', 'noteEnd']);
 		expect(test.state.codeErrors.home).toEqual([
-			{ codeBlockId: second.creationIndex, lineNumber: 1, message: duplicateMessage },
+			{ codeBlockId: second.creationIndex, projectPath: second.projectPath, lineNumber: 1, message: duplicateMessage },
 		]);
 		editSecond(['note second', 'noteEnd']);
 		expect(test.state.codeErrors.home).toEqual([]);

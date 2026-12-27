@@ -26,6 +26,7 @@ it('publishes the first list, then only notifies when ordered diagnostics change
 		[{ ...first[0], message: 'C' }, first[1]],
 		[{ ...first[0], message: 'C', lineNumber: 3 }, first[1]],
 		[{ ...first[0], message: 'C', lineNumber: 3, codeBlockId: 4 }, first[1]],
+		[{ ...first[0], message: 'C', lineNumber: 3, codeBlockId: 4, projectPath: 'audio' }, first[1]],
 		[first[1], { ...first[0], message: 'C', lineNumber: 3, codeBlockId: 4 }],
 		[first[1]],
 		[],
