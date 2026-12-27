@@ -11207,5 +11207,66 @@
 				}
 			}
 		}
+	},
+	{
+		"commit": "b68865de5b73a908bc008cadc4d2b8b0f759f019",
+		"recordedAt": "2026-12-27T09:46:57.933Z",
+		"coverage": {
+			"documented": 56,
+			"total": 177,
+			"percentage": 31.6,
+			"byKind": {
+				"function": {
+					"documented": 17,
+					"total": 26,
+					"percentage": 65.4
+				},
+				"class-method": {
+					"documented": 7,
+					"total": 24,
+					"percentage": 29.2
+				},
+				"type": {
+					"documented": 5,
+					"total": 12,
+					"percentage": 41.7
+				},
+				"property-signature": {
+					"documented": 17,
+					"total": 84,
+					"percentage": 20.2
+				},
+				"interface": {
+					"documented": 9,
+					"total": 18,
+					"percentage": 50
+				},
+				"variable": {
+					"documented": 0,
+					"total": 5,
+					"percentage": 0
+				},
+				"method-signature": {
+					"documented": 0,
+					"total": 1,
+					"percentage": 0
+				},
+				"class": {
+					"documented": 1,
+					"total": 1,
+					"percentage": 100
+				},
+				"class-property": {
+					"documented": 0,
+					"total": 5,
+					"percentage": 0
+				},
+				"constructor": {
+					"documented": 0,
+					"total": 1,
+					"percentage": 0
+				}
+			}
+		}
 	}
 ]
