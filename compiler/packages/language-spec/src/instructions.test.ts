@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { instructionSpecs } from './instructionSpecs';
+import { type InstructionSpec, instructionSpecs } from './instructionSpecs';
 import {
 	compilerBlockInstructionPairs,
 	compilerSourceBlockInstructionPairs,
-	functionPreBodyInstructionNames,
 	hasBinaryMatchingOperands,
 	importedFunctionDeclarationInstructionNames,
-	isFunctionBodyInstructionName,
-	isFunctionPreBodyInstructionName,
 	isImportedFunctionDeclarationInstructionName,
 	isSubProgramInstructionName,
 	knownInstructionNameSet,
@@ -46,19 +43,35 @@ describe('instruction block classification', () => {
 describe('function instruction classification', () => {
 	it('snapshots function classification tables', () => {
 		expect({
-			functionPreBodyInstructionNames,
 			importedFunctionDeclarationInstructionNames,
 			samples: Object.fromEntries(
 				functionInstructionClassificationSamples.map(instruction => [
 					instruction,
 					{
-						isFunctionBody: isFunctionBodyInstructionName(instruction),
-						isFunctionPreBody: isFunctionPreBodyInstructionName(instruction),
 						isImportedFunctionDeclaration: isImportedFunctionDeclarationInstructionName(instruction),
 					},
 				])
 			),
 		}).toMatchSnapshot();
+	});
+});
+
+describe('instruction prologue placement', () => {
+	it('declares which instructions keep a source block prologue open', () => {
+		const prologues = Object.entries(instructionSpecs).flatMap(([instruction, spec]: [string, InstructionSpec]) =>
+			spec.placement?.prologue ? [[instruction, spec.placement.prologue]] : []
+		);
+
+		expect(Object.fromEntries(prologues)).toEqual({
+			'#loopCap': { phase: 'directives', required: true },
+			'#export': { phase: 'directives', required: true },
+			'#import': { phase: 'directives', required: true },
+			'#skipExecution': { phase: 'directives', required: true },
+			'#impure': { phase: 'directives', required: true },
+			param: { phase: 'parameters', required: true },
+			const: { phase: 'parameters' },
+			use: { phase: 'parameters' },
+		});
 	});
 });
 

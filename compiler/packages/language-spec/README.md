@@ -14,6 +14,12 @@ This package is the place for data and types that describe the 8f4e language its
 
 The package is intentionally declarative. Other compiler packages import these facts so they agree on the same language model.
 
+`InstructionPlacement` declares where an instruction may appear, and the tokenizer enforces it. Its `prologue` field
+covers source order: a block moves through `sourceBlockPhases` and never goes back. `prologue.phase` is the latest
+phase that stays open after the instruction, and `required` rejects the instruction once that phase has closed.
+Directives require `directives` and `param` requires `parameters`. `const` and `use` close the directive prologue but
+leave `parameters` open, and may also appear in the body. Any instruction without `prologue` starts the body.
+
 `ProjectObjectModel` contains the shared block collections and entries. Only a `ProjectGroupObjectModel` has its
 own `code` for the group wrapper and declarations; the root project has no standalone source.
 Published projects expose immutable block collections, entry tables, source arrays, and exposure records.

@@ -40,6 +40,12 @@ export type NestedBlockPlacement = 'loop' | 'map' | 'block' | 'if';
 /** Any block kind known to tokenizer placement validation. */
 export type BlockPlacement = SourceBlockPlacement | NestedBlockPlacement;
 
+/** Ordered phases of a source block. Source lines only ever move a block forward through them. */
+export const sourceBlockPhases = ['directives', 'parameters', 'body'] as const;
+
+/** A source block phase in which only part of the instruction set is accepted. */
+export type ProloguePhase = Exclude<(typeof sourceBlockPhases)[number], 'body'>;
+
 /** Declarative placement rules consumed by the tokenizer while parsing source lines. */
 export type InstructionPlacement = {
 	/** Allows the instruction outside any currently open source block. */
@@ -50,6 +56,13 @@ export type InstructionPlacement = {
 	requiredNestedBlock?: NestedBlockPlacement;
 	/** Nested block kinds that reject the instruction while they are open. */
 	disallowedNestedBlocks?: readonly NestedBlockPlacement[];
+	/** Prologue participation. An instruction without it moves the source block to its `body` phase. */
+	prologue?: {
+		/** Latest phase that stays open after the instruction; earlier phases close. */
+		phase: ProloguePhase;
+		/** Rejects the instruction once `phase` has closed. */
+		required?: true;
+	};
 	/** Block lifecycle metadata for instructions that open, close, or branch within blocks. */
 	block?: {
 		/** Block kind represented by this instruction. */
@@ -70,9 +83,8 @@ export type InstructionPlacement = {
 	};
 };
 
-/** Function declaration metadata for instructions allowed before executable body code. */
+/** Function declaration metadata for instructions allowed in imported functions. */
 export interface FunctionDeclarationInstructionSpec {
-	preBody?: boolean;
 	importedFunction?: boolean;
 }
 
@@ -91,10 +103,14 @@ const functionPlacement = { sourceBlocks: ['function'] } as const satisfies Inst
 /** Placement shortcut for instructions shared by module and function bodies. */
 const moduleOrFunctionPlacement = { sourceBlocks: ['module', 'function'] } as const satisfies InstructionPlacement;
 
+/** Prologue rule for compiler directives, which must precede every other line of their block. */
+const directivePrologue = { phase: 'directives', required: true } as const satisfies InstructionPlacement['prologue'];
+
 /** Placement shortcut for constants and imports that may seed source block namespaces. */
 const constantsPlacement = {
 	topLevel: true,
 	sourceBlocks: ['module', 'function', 'constants'],
+	prologue: { phase: 'parameters' },
 } as const satisfies InstructionPlacement;
 
 /** Placement shortcut for instructions that require an active loop block. */
@@ -464,7 +480,6 @@ export const instructionSpecs = {
 			argumentTypes: ['constantIdentifier', 'compileTimeValue'],
 		},
 		placement: constantsPlacement,
-		functionDeclaration: { preBody: true },
 		docs: { shortDescription: 'Declares a compile-time constant.' },
 	},
 	constants: {
@@ -606,7 +621,7 @@ export const instructionSpecs = {
 				sourceBlock: { compilesToModule: false, compilationMode: 'function' },
 			},
 		},
-		functionDeclaration: { preBody: true, importedFunction: true },
+		functionDeclaration: { importedFunction: true },
 		docs: { shortDescription: 'Starts a function block.' },
 	},
 	functionEnd: {
@@ -616,7 +631,7 @@ export const instructionSpecs = {
 			...functionPlacement,
 			block: { kind: 'function', role: 'end' },
 		},
-		functionDeclaration: { preBody: true, importedFunction: true },
+		functionDeclaration: { importedFunction: true },
 		docs: { shortDescription: 'Ends a function and records its return signature.' },
 		stack: stack({ inputs: ['returns...'], outputs: [] }),
 	},
@@ -761,16 +776,15 @@ export const instructionSpecs = {
 	'#loopCap': {
 		codegen: false,
 		sourceArguments: { minArguments: 1, maxArguments: 1, argumentTypes: 'nonNegativeIntegerLiteral' },
-		placement: moduleOrFunctionPlacement,
-		functionDeclaration: { preBody: true, importedFunction: true },
+		placement: { ...moduleOrFunctionPlacement, prologue: directivePrologue },
+		functionDeclaration: { importedFunction: true },
 		docs: { shortDescription: 'Sets the loop iteration cap for loops in the current block.' },
 		stack: stack({ inputs: [], outputs: [] }),
 	},
 	'#export': {
 		codegen: false,
 		sourceArguments: { maxArguments: 1, argumentTypes: 'identifier' },
-		placement: functionPlacement,
-		functionDeclaration: { preBody: true },
+		placement: { ...functionPlacement, prologue: directivePrologue },
 		docs: {
 			shortDescription: 'Exports the current function under the provided name, or the function name if omitted.',
 		},
@@ -783,8 +797,8 @@ export const instructionSpecs = {
 			maxArguments: 1,
 			argumentTypes: 'identifierOrStringLiteral',
 		},
-		placement: functionPlacement,
-		functionDeclaration: { preBody: true, importedFunction: true },
+		placement: { ...functionPlacement, prologue: directivePrologue },
+		functionDeclaration: { importedFunction: true },
 		docs: {
 			shortDescription: 'Declares that the current function is provided by a WebAssembly host import.',
 		},
@@ -793,15 +807,15 @@ export const instructionSpecs = {
 	'#skipExecution': {
 		codegen: false,
 		sourceArguments: noSourceArguments,
-		placement: modulePlacement,
+		placement: { ...modulePlacement, prologue: directivePrologue },
 		docs: { shortDescription: 'Skips the current module during main execution.' },
 		stack: stack({ inputs: [], outputs: [] }),
 	},
 	'#impure': {
 		codegen: false,
 		sourceArguments: noSourceArguments,
-		placement: functionPlacement,
-		functionDeclaration: { preBody: true, importedFunction: true },
+		placement: { ...functionPlacement, prologue: directivePrologue },
+		functionDeclaration: { importedFunction: true },
 		docs: { shortDescription: 'Allows the current function to perform explicit memory IO.' },
 		stack: stack({ inputs: [], outputs: [] }),
 	},
@@ -953,8 +967,8 @@ export const instructionSpecs = {
 			maxArguments: 2,
 			argumentTypes: ['functionTypeIdentifier', 'identifier'],
 		},
-		placement: { sourceBlocks: ['function', 'signature'] },
-		functionDeclaration: { preBody: true, importedFunction: true },
+		placement: { sourceBlocks: ['function', 'signature'], prologue: { phase: 'parameters', required: true } },
+		functionDeclaration: { importedFunction: true },
 		docs: { shortDescription: 'Declares a parameter for the current function.' },
 		stack: stack({ inputs: [], outputs: [] }),
 	},
@@ -1086,7 +1100,6 @@ export const instructionSpecs = {
 		codegen: false,
 		sourceArguments: { minArguments: 1, maxArguments: 1, argumentTypes: 'identifier' },
 		placement: constantsPlacement,
-		functionDeclaration: { preBody: true },
 		docs: { shortDescription: 'Imports declarations from another module or constants block.' },
 	},
 	xor: withDocsAndStack(binaryIntegerSpec, {

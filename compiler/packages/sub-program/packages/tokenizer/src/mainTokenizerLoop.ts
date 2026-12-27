@@ -11,16 +11,17 @@ import type {
 	IfLine,
 	InstructionPlacement,
 	NestedBlockPlacement,
+	ProloguePhase,
 	SourceBlockPlacement,
 } from '@8f4e/language-spec';
 import {
 	blockEndToStartInstruction,
 	blockStartInstructions,
-	compilerSourceBlockInstructionPairs,
 	getInstructionSpec,
 	isCompilerDirectiveLine,
 	isMemoryDeclarationLine,
 	isSemanticInstructionLine,
+	sourceBlockPhases,
 } from '@8f4e/language-spec';
 import { parseLine } from './parseLine';
 import {
@@ -61,16 +62,11 @@ type OtherOpenBlock = {
 /** Any currently open block tracked by the tokenizer's single parsing pass. */
 type OpenBlock = IfOpenBlock | GenericOpenBlock | OtherOpenBlock;
 
-/** Tracks a source block prologue so directives can be restricted to the top of a block. */
-type SourceBlockPrologue = {
-	instruction: (typeof compilerSourceBlockInstructionPairs)[number]['start'];
-	blockDepth: number;
-	isOpen: boolean;
-};
-
 /** Cached placement state maintained by the tokenizer's main loop. */
 type ParserBlockState = {
 	currentSourceBlock?: SourceBlockPlacement;
+	/** Index into `sourceBlockPhases` of the current source block's phase. */
+	phaseIndex: number;
 	loopDepth: number;
 	mapDepth: number;
 	blockDepth: number;
@@ -79,16 +75,6 @@ type ParserBlockState = {
 
 /** Fast membership lookup for block-start instructions. */
 const blockStartInstructionSet = new Set<BlockStartInstruction>(blockStartInstructions);
-
-/** Fast membership lookup for top-level source block start instructions. */
-const sourceBlockStartInstructionSet: ReadonlySet<string> = new Set(
-	compilerSourceBlockInstructionPairs.map(({ start }) => start)
-);
-
-/** Fast membership lookup for top-level source block end instructions. */
-const sourceBlockEndInstructionSet: ReadonlySet<string> = new Set(
-	compilerSourceBlockInstructionPairs.map(({ end }) => end)
-);
 
 /** Narrows an instruction string to block-start instructions known by the language spec. */
 function isBlockStartInstruction(instruction: string): instruction is BlockStartInstruction {
@@ -103,6 +89,7 @@ function isBlockEndInstruction(instruction: string): instruction is BlockEndInst
 /** Creates the tokenizer's cached block-placement state. */
 function createParserBlockState(): ParserBlockState {
 	return {
+		phaseIndex: 0,
 		loopDepth: 0,
 		mapDepth: 0,
 		blockDepth: 0,
@@ -180,13 +167,37 @@ function validatePlacementParent(
 	}
 }
 
-/** Applies language-spec placement rules using tokenizer-maintained block state. */
+/** Returns the prologue phase an instruction requires if that phase is not open in the current source block. */
+function getMissedProloguePhase(
+	placement: InstructionPlacement | undefined,
+	state: ParserBlockState
+): ProloguePhase | undefined {
+	const prologue = placement?.prologue;
+	if (!prologue?.required) {
+		return undefined;
+	}
+
+	const isOpen = state.currentSourceBlock && state.phaseIndex <= sourceBlockPhases.indexOf(prologue.phase);
+	return isOpen ? undefined : prologue.phase;
+}
+
+/** Applies language-spec placement rules to a line and moves the current source block to the line's phase. */
 function validateInstructionPlacement(
 	line: CompilerASTLine,
 	state: ParserBlockState,
 	parentBlockKind: BlockPlacement | undefined
 ): void {
 	const placement = getInstructionPlacement(line);
+	const missedPhase = getMissedProloguePhase(placement, state);
+	// A late directive is reported as such even where its block would reject it anyway.
+	if (missedPhase === 'directives') {
+		throw new LocatedSyntaxIssue(SyntaxErrorCode.COMPILER_DIRECTIVE_MUST_BE_PROLOGUE, undefined, {
+			lineNumber: line.lineNumber,
+			instruction: line.instruction,
+		});
+	}
+
+	state.phaseIndex = Math.max(state.phaseIndex, sourceBlockPhases.indexOf(placement?.prologue?.phase ?? 'body'));
 	if (!placement) {
 		return;
 	}
@@ -214,6 +225,10 @@ function validateInstructionPlacement(
 	}
 
 	validatePlacementParent(line, placement, parentBlockKind);
+
+	if (missedPhase === 'parameters') {
+		throw new LocatedSyntaxIssue(SyntaxErrorCode.PARAM_AFTER_FUNCTION_BODY, undefined, line);
+	}
 }
 
 /** Updates cached block-placement state when a block starts or ends. */
@@ -225,6 +240,7 @@ function updateParserBlockState(state: ParserBlockState, instruction: BlockStart
 
 	if (isSourceBlockPlacement(block.kind)) {
 		state.currentSourceBlock = delta === 1 ? block.kind : undefined;
+		state.phaseIndex = 0;
 		return;
 	}
 
@@ -261,34 +277,21 @@ export function mainTokenizerLoop(code: readonly string[]): MainTokenizerLoopRes
 	let onlySemanticLinesBeforeSourceBlock = true;
 	const blockStack: OpenBlock[] = [];
 	const parserBlockState = createParserBlockState();
-	const sourceBlockPrologueStack: SourceBlockPrologue[] = [];
 	const sourceLines = foldArgumentContinuationLines(code);
 
 	for (const { line, lineNumber } of sourceLines) {
 		let parsedLine = parseLine(line, lineNumber);
 		const astIndex = ast.length;
 		const isFirstASTLine = ast.length === 0;
-		const currentSourceBlockPrologue = sourceBlockPrologueStack[sourceBlockPrologueStack.length - 1];
-		const isInOpenSourceBlockPrologue =
-			currentSourceBlockPrologue?.isOpen && currentSourceBlockPrologue.blockDepth === blockStack.length;
-
-		if (isCompilerDirectiveLine(parsedLine)) {
-			if (!isInOpenSourceBlockPrologue) {
-				throw new LocatedSyntaxIssue(SyntaxErrorCode.COMPILER_DIRECTIVE_MUST_BE_PROLOGUE, undefined, {
-					lineNumber,
-					instruction: parsedLine.instruction,
-				});
-			}
-			parsedLine = { ...parsedLine, isBlockPrologue: true };
-		} else if (isInOpenSourceBlockPrologue) {
-			currentSourceBlockPrologue.isOpen = false;
-		}
 
 		validateInstructionPlacement(
 			parsedLine,
 			parserBlockState,
 			getOpenBlockPlacementKind(blockStack[blockStack.length - 1])
 		);
+		if (isCompilerDirectiveLine(parsedLine)) {
+			parsedLine = { ...parsedLine, isBlockPrologue: true };
+		}
 
 		ast.push(parsedLine);
 		if (!astBuilder) {
@@ -330,14 +333,6 @@ export function mainTokenizerLoop(code: readonly string[]): MainTokenizerLoopRes
 					});
 			}
 			updateParserBlockState(parserBlockState, parsedLine.instruction, 1);
-
-			if (sourceBlockStartInstructionSet.has(parsedLine.instruction)) {
-				sourceBlockPrologueStack.push({
-					instruction: parsedLine.instruction as SourceBlockPrologue['instruction'],
-					blockDepth: blockStack.length,
-					isOpen: true,
-				});
-			}
 			continue;
 		}
 
@@ -400,10 +395,6 @@ export function mainTokenizerLoop(code: readonly string[]): MainTokenizerLoopRes
 			);
 		}
 		updateParserBlockState(parserBlockState, openBlock.instruction, -1);
-
-		if (sourceBlockEndInstructionSet.has(endInstruction)) {
-			sourceBlockPrologueStack.pop();
-		}
 
 		if (endInstruction !== 'ifEnd' && endInstruction !== 'blockEnd') {
 			continue;

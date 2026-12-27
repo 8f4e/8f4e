@@ -22,6 +22,12 @@ describe('function declaration syntax', () => {
 			parameter: 'param int value',
 			instruction: 'param',
 		},
+		{
+			name: 'param inside a nested block',
+			body: 'block',
+			parameter: 'param int value',
+			instruction: 'param',
+		},
 	])('rejects $name', ({ body, parameter, instruction }) => {
 		expect(parseSourceBlock(['function example', body, parameter, 'functionEnd'])).toMatchObject({
 			ok: false,
@@ -131,6 +137,82 @@ describe('function declaration syntax', () => {
 		expect(
 			parseSourceBlock(['function example', 'const VALUE 1', 'param int value', 'push value', 'functionEnd int'])
 		).toMatchObject({ ok: true });
+	});
+
+	it.each(['#export', '#import read'])(
+		'keeps both prologues open across comments and blank lines after %s',
+		directive => {
+			expect(
+				parseSourceBlock([
+					'function example',
+					'; directives',
+					'',
+					directive,
+					'',
+					'; still directives',
+					'#loopCap 4',
+					'',
+					'; parameters',
+					'param int first',
+					'',
+					'; still parameters',
+					'param int second',
+					'functionEnd',
+				])
+			).toMatchObject({
+				ok: true,
+				value: { signature: { parameters: [{ name: 'first' }, { name: 'second' }] } },
+			});
+		}
+	);
+
+	it.each([
+		{ previous: 'param int value', directive: '#export' },
+		{ previous: 'param int value', directive: '#import read' },
+		{ previous: 'const VALUE 1', directive: '#impure' },
+		{ previous: 'local int temporary', directive: '#export' },
+		{ previous: 'push 1', directive: '#loopCap 4' },
+	])('rejects $directive after $previous despite intervening comments and blank lines', ({ previous, directive }) => {
+		expect(
+			parseSourceBlock(['function example', '#impure', previous, '', '; comment', directive, 'functionEnd'])
+		).toMatchObject({
+			ok: false,
+			issue: {
+				code: SyntaxErrorCode.COMPILER_DIRECTIVE_MUST_BE_PROLOGUE,
+				line: { instruction: directive.split(' ')[0], lineNumber: 5 },
+			},
+		});
+	});
+
+	it.each(['local int temporary', 'push 1'])(
+		'rejects a parameter after %s despite intervening comments and blank lines',
+		body => {
+			expect(
+				parseSourceBlock(['function example', '#export', body, '', '; comment', 'param int value', 'functionEnd'])
+			).toMatchObject({
+				ok: false,
+				issue: { code: SyntaxErrorCode.PARAM_AFTER_FUNCTION_BODY, line: { instruction: 'param', lineNumber: 5 } },
+			});
+		}
+	);
+
+	it.each([
+		{ name: 'an early directive', body: ['#export'], code: SyntaxErrorCode.INSTRUCTION_NOT_ALLOWED_IN_BLOCK },
+		{
+			name: 'a late directive',
+			body: ['push 1', '#export'],
+			code: SyntaxErrorCode.COMPILER_DIRECTIVE_MUST_BE_PROLOGUE,
+		},
+		{
+			name: 'a late parameter',
+			body: ['push 1', 'param int value'],
+			code: SyntaxErrorCode.INSTRUCTION_NOT_ALLOWED_IN_BLOCK,
+		},
+	])('reports $name in a module that does not support it', ({ body, code }) => {
+		expect(parseSourceBlock(['module example', ...body, 'moduleEnd'])).toMatchObject({
+			ok: false,
+			issue: { code, line: { lineNumber: body.length } },
+		});
 	});
 
 	it('leaves export-name uniqueness between functions to namespace validation', () => {
