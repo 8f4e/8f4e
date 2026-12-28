@@ -81,7 +81,7 @@ export const localFileLoaderPlugin: EditorPlugin = {
 				reads.set(path, { status: 'failed', message: `@loadLocal: ${String(error)}` });
 				indicator.fail();
 				// A folder can disappear between checking permission and reading a file.
-				refreshCatalogs(alias);
+				syncCatalogs(alias);
 			}
 			registration.refresh();
 		}
@@ -125,10 +125,10 @@ export const localFileLoaderPlugin: EditorPlugin = {
 			picker.refresh();
 		}
 
-		function syncCatalogs() {
+		function syncCatalogs(refreshAlias?: string) {
 			const requested = new Map(picker.getRequests().map(request => [requestKey(request), request]));
 			for (const [key, catalog] of catalogs) {
-				if (requested.has(key)) continue;
+				if (requested.has(key) && catalog.request.alias !== refreshAlias) continue;
 				catalog.controller?.abort();
 				catalogs.delete(key);
 			}
@@ -136,15 +136,6 @@ export const localFileLoaderPlugin: EditorPlugin = {
 				if (!catalogs.has(key)) void loadCatalog(request);
 			}
 			picker.refresh();
-		}
-
-		function refreshCatalogs(alias: string) {
-			for (const [key, catalog] of catalogs) {
-				if (catalog.request.alias !== alias) continue;
-				catalog.controller?.abort();
-				catalogs.delete(key);
-			}
-			syncCatalogs();
 		}
 
 		async function connectDirectory(alias: string) {
@@ -165,7 +156,7 @@ export const localFileLoaderPlugin: EditorPlugin = {
 				if (key.startsWith(`${alias}/`)) removeRead(key, read);
 			}
 			syncReads();
-			refreshCatalogs(alias);
+			syncCatalogs(alias);
 			registration.refresh();
 		}
 
@@ -204,15 +195,16 @@ export const localFileLoaderPlugin: EditorPlugin = {
 			for (const [path, read] of reads) removeRead(path, read);
 		}
 
+		const onLevelNavigated = () => syncCatalogs();
 		events.on('projectWillReplace', clearProject);
 		events.on('projectDirectivesChanged', syncDirectives);
-		events.on('projectLevelNavigated', syncCatalogs);
+		events.on('projectLevelNavigated', onLevelNavigated);
 		syncReads();
 		syncCatalogs();
 		return () => {
 			events.off('projectWillReplace', clearProject);
 			events.off('projectDirectivesChanged', syncDirectives);
-			events.off('projectLevelNavigated', syncCatalogs);
+			events.off('projectLevelNavigated', onLevelNavigated);
 			picker.dispose();
 			clearProject();
 			registration.dispose();
