@@ -43,9 +43,11 @@ function sizeofId(targetMemoryId: string): ArgumentIdentifier {
 	return {
 		type: ArgumentType.IDENTIFIER,
 		value: `sizeof(${targetMemoryId})`,
-		referenceKind: 'element-word-size',
+		referenceKind: 'metadata-query',
+		query: 'sizeof',
 		scope: 'local',
 		targetMemoryId,
+		dereferenceDepth: 0,
 	};
 }
 

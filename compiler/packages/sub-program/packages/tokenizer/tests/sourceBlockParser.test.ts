@@ -85,6 +85,18 @@ describe('parseSourceBlock', () => {
 		expect(result.issue.line.lineNumber).toBe(lineNumber);
 	});
 
+	describe.each(['count', 'sizeof', 'max', 'min'])('%s metadata queries', query => {
+		it.each([`${query}()`, `${query}(*)`, `2*${query}()`, `2*${query}(*)`])(
+			'locates the missing target in %s',
+			source => {
+				expect(parseSourceBlock(['module example', `push ${source}`, 'moduleEnd'])).toMatchObject({
+					ok: false,
+					issue: { code: SyntaxErrorCode.INVALID_IDENTIFIER, line: { lineNumber: 1, instruction: 'push' } },
+				});
+			}
+		);
+	});
+
 	it('requires a located failure for complete source parsers but not individual syntax helpers', () => {
 		type BlockFailure = Extract<SourceBlockParseResult, { ok: false }>;
 		type HelperFailure = Extract<SyntaxResult<string>, { ok: false }>;

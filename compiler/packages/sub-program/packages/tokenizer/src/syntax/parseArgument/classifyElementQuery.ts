@@ -1,24 +1,17 @@
-import { type ArgumentIdentifier, ArgumentType, type ElementQueryKind } from '@8f4e/language-spec';
+import { ArgumentType, type ElementQueryKind, type MetadataQueryIdentifier } from '@8f4e/language-spec';
 import { SyntaxErrorCode, SyntaxIssue } from '../syntaxError';
 
-function getElementQueryKind(name: string): ElementQueryKind | undefined {
-	switch (name) {
-		case 'count':
-		case 'max':
-		case 'min':
-			return name;
-		case 'sizeof':
-			return 'word-size';
-	}
+function isElementQueryKind(name: string): name is ElementQueryKind {
+	return name === 'count' || name === 'sizeof' || name === 'max' || name === 'min';
 }
 
 /** Classifies local, intermodular, and pointee metadata queries. */
-export function classifyElementQuery(value: string): ArgumentIdentifier | null {
+export function classifyElementQuery(value: string): MetadataQueryIdentifier | null {
 	if (!value.endsWith(')')) return null;
 	const open = value.indexOf('(');
 	if (open === -1) return null;
-	const kind = getElementQueryKind(value.slice(0, open));
-	if (!kind) return null;
+	const query = value.slice(0, open);
+	if (!isElementQueryKind(query)) return null;
 
 	const targetMemoryId = value.slice(open + 1, -1);
 	if (targetMemoryId.trim().length === 0) {
@@ -30,9 +23,11 @@ export function classifyElementQuery(value: string): ArgumentIdentifier | null {
 		return {
 			type: ArgumentType.IDENTIFIER,
 			value,
-			referenceKind: `intermodular-element-${kind}`,
+			referenceKind: 'metadata-query',
+			query,
 			scope: 'intermodule',
 			...intermodule,
+			dereferenceDepth: 0,
 		};
 	}
 
@@ -40,19 +35,22 @@ export function classifyElementQuery(value: string): ArgumentIdentifier | null {
 		return {
 			type: ArgumentType.IDENTIFIER,
 			value,
-			referenceKind: `pointee-element-${kind}`,
+			referenceKind: 'metadata-query',
+			query,
 			scope: 'local',
 			targetMemoryId: getPointeeQueryTarget(value, targetMemoryId),
-			isPointee: true,
+			dereferenceDepth: 1,
 		};
 	}
 
 	return {
 		type: ArgumentType.IDENTIFIER,
 		value,
-		referenceKind: `element-${kind}`,
+		referenceKind: 'metadata-query',
+		query,
 		scope: 'local',
 		targetMemoryId,
+		dereferenceDepth: 0,
 	};
 }
 

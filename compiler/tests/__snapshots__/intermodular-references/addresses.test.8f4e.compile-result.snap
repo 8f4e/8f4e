@@ -108,8 +108,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-count",
+              "dereferenceDepth": 1,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "bufferStart",
               "type": "identifier",
@@ -131,8 +132,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-count",
+              "dereferenceDepth": 1,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "indexedStart",
               "type": "identifier",
@@ -144,8 +146,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-count",
+              "dereferenceDepth": 1,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "bufferStart",
               "type": "identifier",
@@ -157,8 +160,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-count",
+              "dereferenceDepth": 1,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "indexedOffset",
               "type": "identifier",

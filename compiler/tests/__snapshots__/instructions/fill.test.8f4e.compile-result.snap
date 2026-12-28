@@ -1334,7 +1334,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-word-size",
+              "dereferenceDepth": 0,
+              "query": "sizeof",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "first",
               "type": "identifier",

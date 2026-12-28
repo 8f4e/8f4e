@@ -309,7 +309,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-word-size",
+              "dereferenceDepth": 0,
+              "query": "sizeof",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "pointers",
               "type": "identifier",
@@ -331,7 +333,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-word-size",
+              "dereferenceDepth": 0,
+              "query": "sizeof",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "pointerPointers",
               "type": "identifier",

@@ -90,7 +90,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "empty",
               "type": "identifier",
@@ -112,7 +114,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "single",
               "type": "identifier",
@@ -134,7 +138,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "multiple",
               "type": "identifier",
@@ -401,7 +407,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "floats",
               "type": "identifier",
@@ -423,7 +431,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "integers",
               "type": "identifier",
@@ -445,7 +455,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "signedBytes",
               "type": "identifier",
@@ -467,7 +479,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "bytes",
               "type": "identifier",
@@ -489,7 +503,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "shorts",
               "type": "identifier",
@@ -511,7 +527,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "unsignedShorts",
               "type": "identifier",
@@ -533,7 +551,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "words",
               "type": "identifier",
@@ -555,7 +575,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "floatPointers",
               "type": "identifier",
@@ -577,7 +599,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "floatPointerPointers",
               "type": "identifier",
@@ -599,7 +623,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "intPointers",
               "type": "identifier",
@@ -621,7 +647,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "intPointerPointers",
               "type": "identifier",
@@ -643,7 +671,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "doubles",
               "type": "identifier",
@@ -665,7 +695,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "doublePointers",
               "type": "identifier",
@@ -687,7 +719,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "doublePointerPointers",
               "type": "identifier",
@@ -954,7 +988,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "floats",
               "type": "identifier",
@@ -976,7 +1012,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "integers",
               "type": "identifier",
@@ -998,7 +1036,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "signedBytes",
               "type": "identifier",
@@ -1020,7 +1060,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "bytes",
               "type": "identifier",
@@ -1042,7 +1084,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "shorts",
               "type": "identifier",
@@ -1064,7 +1108,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "unsignedShorts",
               "type": "identifier",
@@ -1086,7 +1132,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "words",
               "type": "identifier",
@@ -1108,7 +1156,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "floatPointers",
               "type": "identifier",
@@ -1130,7 +1180,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "floatPointerPointers",
               "type": "identifier",
@@ -1152,7 +1204,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "intPointers",
               "type": "identifier",
@@ -1174,7 +1228,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "intPointerPointers",
               "type": "identifier",
@@ -1196,7 +1252,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "doubles",
               "type": "identifier",
@@ -1218,7 +1276,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "doublePointers",
               "type": "identifier",
@@ -1240,7 +1300,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "doublePointerPointers",
               "type": "identifier",
@@ -1507,7 +1569,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "floats",
               "type": "identifier",
@@ -1529,7 +1593,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "integers",
               "type": "identifier",
@@ -1551,7 +1617,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "signedBytes",
               "type": "identifier",
@@ -1573,7 +1641,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "bytes",
               "type": "identifier",
@@ -1595,7 +1665,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "shorts",
               "type": "identifier",
@@ -1617,7 +1689,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "unsignedShorts",
               "type": "identifier",
@@ -1639,7 +1713,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "words",
               "type": "identifier",
@@ -1661,7 +1737,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "floatPointers",
               "type": "identifier",
@@ -1683,7 +1761,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "floatPointerPointers",
               "type": "identifier",
@@ -1705,7 +1785,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "intPointers",
               "type": "identifier",
@@ -1727,7 +1809,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "intPointerPointers",
               "type": "identifier",
@@ -1749,7 +1833,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "doubles",
               "type": "identifier",
@@ -1771,7 +1857,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "doublePointers",
               "type": "identifier",
@@ -1793,7 +1881,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "doublePointerPointers",
               "type": "identifier",

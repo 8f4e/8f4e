@@ -51,7 +51,7 @@ function isSplitByteCandidate(arg: Argument): boolean {
 	if (isNonEmptyStringLiteral(arg)) return true;
 	if (arg.type !== ArgumentType.IDENTIFIER) return false;
 	// Only plain and constant-style identifiers are valid split-byte participants.
-	// All other reference kinds (memory-reference, element-count, intermodular-*, etc.) are excluded.
+	// All other reference kinds (memory-reference, metadata-query, intermodular-*, etc.) are excluded.
 	return arg.referenceKind === 'plain' || arg.referenceKind === 'constant';
 }
 

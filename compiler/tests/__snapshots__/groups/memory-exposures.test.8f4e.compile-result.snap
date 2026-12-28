@@ -127,8 +127,9 @@
           "arguments": [
             {
               "left": {
-                "isPointee": true,
-                "referenceKind": "pointee-element-count",
+                "dereferenceDepth": 1,
+                "query": "count",
+                "referenceKind": "metadata-query",
                 "scope": "local",
                 "targetMemoryId": "groupedValue",
                 "type": "identifier",
@@ -136,8 +137,9 @@
               },
               "operator": "+",
               "right": {
-                "isPointee": true,
-                "referenceKind": "pointee-element-word-size",
+                "dereferenceDepth": 1,
+                "query": "sizeof",
+                "referenceKind": "metadata-query",
                 "scope": "local",
                 "targetMemoryId": "groupedValue",
                 "type": "identifier",

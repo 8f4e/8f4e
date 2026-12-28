@@ -50,8 +50,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-min",
+              "dereferenceDepth": 1,
+              "query": "min",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "parameter",
               "type": "identifier",
@@ -73,8 +74,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-max",
+              "dereferenceDepth": 1,
+              "query": "max",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "parameter",
               "type": "identifier",
@@ -96,8 +98,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-min",
+              "dereferenceDepth": 1,
+              "query": "min",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "localPointerPointer",
               "type": "identifier",
@@ -119,8 +122,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-max",
+              "dereferenceDepth": 1,
+              "query": "max",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "localPointerPointer",
               "type": "identifier",
@@ -180,8 +184,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-min",
+              "dereferenceDepth": 1,
+              "query": "min",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "localPointer",
               "type": "identifier",
@@ -204,8 +209,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-max",
+              "dereferenceDepth": 1,
+              "query": "max",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "localPointer",
               "type": "identifier",
@@ -266,8 +272,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-min",
+              "dereferenceDepth": 1,
+              "query": "min",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "parameter",
               "type": "identifier",
@@ -290,8 +297,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-max",
+              "dereferenceDepth": 1,
+              "query": "max",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "parameter",
               "type": "identifier",
@@ -516,7 +524,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-min",
+              "dereferenceDepth": 0,
+              "query": "min",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "value",
               "type": "identifier",
@@ -539,7 +549,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-max",
+              "dereferenceDepth": 0,
+              "query": "max",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "value",
               "type": "identifier",
@@ -562,7 +574,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-min",
+              "dereferenceDepth": 0,
+              "query": "min",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "doubles",
               "type": "identifier",
@@ -585,7 +599,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-max",
+              "dereferenceDepth": 0,
+              "query": "max",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "doubles",
               "type": "identifier",
@@ -608,8 +624,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-min",
+              "dereferenceDepth": 1,
+              "query": "min",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "boundRef",
               "type": "identifier",
@@ -632,8 +649,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-max",
+              "dereferenceDepth": 1,
+              "query": "max",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "boundRef",
               "type": "identifier",
@@ -656,8 +674,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-min",
+              "dereferenceDepth": 1,
+              "query": "min",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "arrayRef",
               "type": "identifier",
@@ -680,8 +699,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-max",
+              "dereferenceDepth": 1,
+              "query": "max",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "arrayRef",
               "type": "identifier",
@@ -704,8 +724,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-min",
+              "dereferenceDepth": 1,
+              "query": "min",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "pointer",
               "type": "identifier",
@@ -728,8 +749,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-max",
+              "dereferenceDepth": 1,
+              "query": "max",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "pointer",
               "type": "identifier",
@@ -753,7 +775,9 @@
           "arguments": [
             {
               "left": {
-                "referenceKind": "element-min",
+                "dereferenceDepth": 0,
+                "query": "min",
+                "referenceKind": "metadata-query",
                 "scope": "local",
                 "targetMemoryId": "value",
                 "type": "identifier",
@@ -785,7 +809,9 @@
           "arguments": [
             {
               "left": {
-                "referenceKind": "element-max",
+                "dereferenceDepth": 0,
+                "query": "max",
+                "referenceKind": "metadata-query",
                 "scope": "local",
                 "targetMemoryId": "value",
                 "type": "identifier",
@@ -816,7 +842,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-min",
+              "dereferenceDepth": 0,
+              "query": "min",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "single",
               "type": "identifier",
@@ -838,7 +866,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-max",
+              "dereferenceDepth": 0,
+              "query": "max",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "single",
               "type": "identifier",
@@ -860,7 +890,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-min",
+              "dereferenceDepth": 0,
+              "query": "min",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "integer",
               "type": "identifier",
@@ -882,7 +914,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-max",
+              "dereferenceDepth": 0,
+              "query": "max",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "integer",
               "type": "identifier",
@@ -904,7 +938,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-min",
+              "dereferenceDepth": 0,
+              "query": "min",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "pointer",
               "type": "identifier",
@@ -926,7 +962,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-max",
+              "dereferenceDepth": 0,
+              "query": "max",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "pointer",
               "type": "identifier",
@@ -948,8 +986,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-min",
+              "dereferenceDepth": 1,
+              "query": "min",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "pointerPointer",
               "type": "identifier",
@@ -971,8 +1010,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-max",
+              "dereferenceDepth": 1,
+              "query": "max",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "pointerPointer",
               "type": "identifier",

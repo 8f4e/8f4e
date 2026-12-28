@@ -5,8 +5,8 @@ export const ArgumentType = {
 	COMPILE_TIME_EXPRESSION: 'compile_time_expression',
 } as const;
 
-/** The operation suffix of a metadata query reference kind. */
-export type ElementQueryKind = 'count' | 'word-size' | 'max' | 'min';
+/** The operation requested by a metadata query. */
+export type ElementQueryKind = 'count' | 'sizeof' | 'max' | 'min';
 
 /**
  * The syntactic class of an identifier-shaped argument.
@@ -20,7 +20,7 @@ export type ReferenceKind =
 	| 'end-address'
 	| 'intermodular-reference'
 	| 'intermodular-module-nth-reference'
-	| `${'' | 'pointee-' | 'intermodular-'}element-${ElementQueryKind}`;
+	| 'metadata-query';
 
 export type ArgumentLiteral = {
 	readonly type: typeof ArgumentType.LITERAL;
@@ -47,18 +47,19 @@ type MemoryReferenceIdentifier = IdentifierBase<'memory-reference', 'local'> & {
 	readonly targetMemoryId: string;
 };
 
-type MetadataQueryIdentifier = {
-	[Kind in ElementQueryKind]:
-		| (IdentifierBase<`element-${Kind}`, 'local'> & { readonly targetMemoryId: string })
-		| (IdentifierBase<`pointee-element-${Kind}`, 'local'> & {
-				readonly targetMemoryId: string;
-				readonly isPointee: true;
-		  })
-		| (IdentifierBase<`intermodular-element-${Kind}`, 'intermodule'> & {
-				readonly targetModuleId: string;
-				readonly targetMemoryId: string;
-		  });
-}[ElementQueryKind];
+/** A `count`, `sizeof`, `max`, or `min` query. The requested dereference depth is distinct from declared pointer depth. */
+export type MetadataQueryIdentifier =
+	| (IdentifierBase<'metadata-query', 'local'> & {
+			readonly query: ElementQueryKind;
+			readonly targetMemoryId: string;
+			readonly dereferenceDepth: 0 | 1;
+	  })
+	| (IdentifierBase<'metadata-query', 'intermodule'> & {
+			readonly query: ElementQueryKind;
+			readonly targetModuleId: string;
+			readonly targetMemoryId: string;
+			readonly dereferenceDepth: 0;
+	  });
 
 /** An explicit exclusive-end query, independent of start-address reference syntax. */
 export type EndAddressIdentifier =

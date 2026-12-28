@@ -475,7 +475,9 @@ exports[`parseSourceBlock integration > tokenizes source blocks into validated A
       {
         "arguments": [
           {
-            "referenceKind": "element-count",
+            "dereferenceDepth": 0,
+            "query": "count",
+            "referenceKind": "metadata-query",
             "scope": "local",
             "targetMemoryId": "buffer",
             "type": "identifier",
@@ -514,8 +516,9 @@ exports[`parseSourceBlock integration > tokenizes source blocks into validated A
       {
         "arguments": [
           {
-            "isPointee": true,
-            "referenceKind": "pointee-element-word-size",
+            "dereferenceDepth": 1,
+            "query": "sizeof",
+            "referenceKind": "metadata-query",
             "scope": "local",
             "targetMemoryId": "samples",
             "type": "identifier",

@@ -46,10 +46,12 @@ describe('resolveMemoryDefaults integration', () => {
 				{
 					type: 'identifier',
 					value: 'count(audio:samples)',
-					referenceKind: 'intermodular-element-count',
+					referenceKind: 'metadata-query',
+					query: 'count',
 					scope: 'intermodule',
 					targetModuleId: 'audio',
 					targetMemoryId: 'samples',
+					dereferenceDepth: 0,
 				},
 			],
 		} as const;

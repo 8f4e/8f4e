@@ -109,33 +109,40 @@ describe('classifyIdentifier – check ordering regression', () => {
 			{
 				type: ArgumentType.IDENTIFIER,
 				value: 'count(source:buffer)',
-				referenceKind: 'intermodular-element-count',
+				referenceKind: 'metadata-query',
+				query: 'count',
 				scope: 'intermodule',
 				targetModuleId: 'source',
 				targetMemoryId: 'buffer',
+				dereferenceDepth: 0,
 			},
 			{
 				type: ArgumentType.IDENTIFIER,
 				value: 'sizeof(*source:buffer)',
-				referenceKind: 'intermodular-element-word-size',
+				referenceKind: 'metadata-query',
+				query: 'sizeof',
 				scope: 'intermodule',
 				targetModuleId: '*source',
 				targetMemoryId: 'buffer',
+				dereferenceDepth: 0,
 			},
 			{
 				type: ArgumentType.IDENTIFIER,
 				value: 'sizeof(*source:path:buffer)',
-				referenceKind: 'pointee-element-word-size',
+				referenceKind: 'metadata-query',
+				query: 'sizeof',
 				scope: 'local',
 				targetMemoryId: 'source:path:buffer',
-				isPointee: true,
+				dereferenceDepth: 1,
 			},
 			{
 				type: ArgumentType.IDENTIFIER,
 				value: 'count(source:path:buffer)',
-				referenceKind: 'element-count',
+				referenceKind: 'metadata-query',
+				query: 'count',
 				scope: 'local',
 				targetMemoryId: 'source:path:buffer',
+				dereferenceDepth: 0,
 			},
 			{
 				type: ArgumentType.IDENTIFIER,
@@ -164,62 +171,74 @@ describe('classifyIdentifier – check ordering regression', () => {
 			{
 				type: ArgumentType.IDENTIFIER,
 				value: 'count(*buffer)',
-				referenceKind: 'pointee-element-count',
+				referenceKind: 'metadata-query',
+				query: 'count',
 				scope: 'local',
 				targetMemoryId: 'buffer',
-				isPointee: true,
+				dereferenceDepth: 1,
 			},
 			{
 				type: ArgumentType.IDENTIFIER,
 				value: 'sizeof(*buffer)',
-				referenceKind: 'pointee-element-word-size',
+				referenceKind: 'metadata-query',
+				query: 'sizeof',
 				scope: 'local',
 				targetMemoryId: 'buffer',
-				isPointee: true,
+				dereferenceDepth: 1,
 			},
 			{
 				type: ArgumentType.IDENTIFIER,
 				value: 'max(*buffer)',
-				referenceKind: 'pointee-element-max',
+				referenceKind: 'metadata-query',
+				query: 'max',
 				scope: 'local',
 				targetMemoryId: 'buffer',
-				isPointee: true,
+				dereferenceDepth: 1,
 			},
 			{
 				type: ArgumentType.IDENTIFIER,
 				value: 'min(*buffer)',
-				referenceKind: 'pointee-element-min',
+				referenceKind: 'metadata-query',
+				query: 'min',
 				scope: 'local',
 				targetMemoryId: 'buffer',
-				isPointee: true,
+				dereferenceDepth: 1,
 			},
 			{
 				type: ArgumentType.IDENTIFIER,
 				value: 'count(buffer)',
-				referenceKind: 'element-count',
+				referenceKind: 'metadata-query',
+				query: 'count',
 				scope: 'local',
 				targetMemoryId: 'buffer',
+				dereferenceDepth: 0,
 			},
 			{
 				type: ArgumentType.IDENTIFIER,
 				value: 'sizeof(buffer)',
-				referenceKind: 'element-word-size',
+				referenceKind: 'metadata-query',
+				query: 'sizeof',
 				scope: 'local',
 				targetMemoryId: 'buffer',
+				dereferenceDepth: 0,
 			},
 			{
 				type: ArgumentType.IDENTIFIER,
 				value: 'max(buffer)',
-				referenceKind: 'element-max',
+				referenceKind: 'metadata-query',
+				query: 'max',
 				scope: 'local',
 				targetMemoryId: 'buffer',
+				dereferenceDepth: 0,
 			},
 			{
 				type: ArgumentType.IDENTIFIER,
 				value: 'min(buffer)',
-				referenceKind: 'element-min',
+				referenceKind: 'metadata-query',
+				query: 'min',
 				scope: 'local',
 				targetMemoryId: 'buffer',
+				dereferenceDepth: 0,
 			},
 			{
 				type: ArgumentType.IDENTIFIER,
@@ -236,15 +255,20 @@ describe('classifyIdentifier – check ordering regression', () => {
 		]);
 	});
 
-	it.each(['max', 'min'] as const)('classifies qualified %s queries', kind => {
-		const value = `${kind}(mod:buffer)`;
-		expect(classifyIdentifier(value)).toEqual({
-			type: ArgumentType.IDENTIFIER,
-			value,
-			referenceKind: `intermodular-element-${kind}`,
-			scope: 'intermodule',
-			targetModuleId: 'mod',
-			targetMemoryId: 'buffer',
+	describe.each(['count', 'sizeof', 'max', 'min'] as const)('%s metadata queries', query => {
+		it.each([
+			['buffer', { scope: 'local', targetMemoryId: 'buffer', dereferenceDepth: 0 }],
+			['*buffer', { scope: 'local', targetMemoryId: 'buffer', dereferenceDepth: 1 }],
+			['mod:buffer', { scope: 'intermodule', targetModuleId: 'mod', targetMemoryId: 'buffer', dereferenceDepth: 0 }],
+		] as const)('classifies %s as a structured target', (target, expected) => {
+			const value = `${query}(${target})`;
+			expect(classifyIdentifier(value)).toEqual({
+				type: ArgumentType.IDENTIFIER,
+				value,
+				referenceKind: 'metadata-query',
+				query,
+				...expected,
+			});
 		});
 	});
 
@@ -518,9 +542,11 @@ describe('parseArgument', () => {
 			right: {
 				type: ArgumentType.IDENTIFIER,
 				value: 'sizeof(name)',
-				referenceKind: 'element-word-size',
+				referenceKind: 'metadata-query',
+				query: 'sizeof',
 				scope: 'local',
 				targetMemoryId: 'name',
+				dereferenceDepth: 0,
 			},
 		});
 		expect(parseArgument('2*SIZE')).toEqual({
@@ -557,9 +583,11 @@ describe('parseArgument', () => {
 			right: {
 				type: ArgumentType.IDENTIFIER,
 				value: 'sizeof(name)',
-				referenceKind: 'element-word-size',
+				referenceKind: 'metadata-query',
+				query: 'sizeof',
 				scope: 'local',
 				targetMemoryId: 'name',
+				dereferenceDepth: 0,
 			},
 		});
 	});
@@ -587,9 +615,11 @@ describe('parseArgument', () => {
 			left: {
 				type: ArgumentType.IDENTIFIER,
 				value: 'sizeof(buffer)',
-				referenceKind: 'element-word-size',
+				referenceKind: 'metadata-query',
+				query: 'sizeof',
 				scope: 'local',
 				targetMemoryId: 'buffer',
+				dereferenceDepth: 0,
 			},
 			rounding: 'ceil',
 		});
@@ -610,10 +640,12 @@ describe('parseArgument', () => {
 			right: {
 				type: ArgumentType.IDENTIFIER,
 				value: 'sizeof(source:buffer)',
-				referenceKind: 'intermodular-element-word-size',
+				referenceKind: 'metadata-query',
+				query: 'sizeof',
 				scope: 'intermodule',
 				targetModuleId: 'source',
 				targetMemoryId: 'buffer',
+				dereferenceDepth: 0,
 			},
 		});
 	});
@@ -828,9 +860,11 @@ describe('parseArgument', () => {
 				left: {
 					type: ArgumentType.IDENTIFIER,
 					value: 'sizeof(samples)',
-					referenceKind: 'element-word-size',
+					referenceKind: 'metadata-query',
+					query: 'sizeof',
 					scope: 'local',
 					targetMemoryId: 'samples',
+					dereferenceDepth: 0,
 				},
 				operator: '^',
 				right: { type: ArgumentType.LITERAL, value: 2, isInteger: true },

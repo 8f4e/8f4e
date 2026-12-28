@@ -181,8 +181,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-count",
+              "dereferenceDepth": 1,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "emptyPointer",
               "type": "identifier",
@@ -204,8 +205,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-count",
+              "dereferenceDepth": 1,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "singlePointer",
               "type": "identifier",
@@ -227,8 +229,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-count",
+              "dereferenceDepth": 1,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "multiplePointer",
               "type": "identifier",
@@ -250,8 +253,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-count",
+              "dereferenceDepth": 1,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "tailPointer",
               "type": "identifier",
@@ -273,8 +277,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-count",
+              "dereferenceDepth": 1,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "indirect",
               "type": "identifier",
@@ -355,8 +360,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-count",
+              "dereferenceDepth": 1,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "scalarPointer",
               "type": "identifier",
@@ -378,8 +384,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-count",
+              "dereferenceDepth": 1,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "arrayPointer",
               "type": "identifier",
@@ -491,8 +498,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-count",
+              "dereferenceDepth": 1,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "pointer",
               "type": "identifier",
@@ -537,8 +545,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-count",
+              "dereferenceDepth": 1,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "widePointer",
               "type": "identifier",

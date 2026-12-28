@@ -1523,7 +1523,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-word-size",
+              "dereferenceDepth": 0,
+              "query": "sizeof",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "values",
               "type": "identifier",
@@ -1559,7 +1561,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "values",
               "type": "identifier",

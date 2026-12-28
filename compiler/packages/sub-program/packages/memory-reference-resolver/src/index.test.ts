@@ -3,6 +3,7 @@ import {
 	type CompilerDiagnosticLine,
 	isArrayMemoryDeclarationInstructionName,
 	type MemoryDeclarationLine,
+	type MetadataQueryIdentifier,
 	type ValidatedModuleAST,
 } from '@8f4e/language-spec';
 import type { MemoryLayoutPlan, PlannedMemoryDeclaration, PlannedMemoryModule } from '@8f4e/memory-planner';
@@ -1055,22 +1056,15 @@ describe('metadata query compatibility', () => {
 	});
 
 	it('resolves one canonical target independently of the query kind', () => {
-		expect(resolveMetadataTarget({ scope: 'local', targetMemoryId: 'samples', dereferenceDepth: 0 }, context)).toEqual({
+		expect(resolveMetadataTarget(metadataQuery('count(samples)'), context)).toEqual({
 			kind: 'memory',
 			memory: samples,
 		});
-		expect(
-			resolveMetadataTarget(
-				{ scope: 'intermodule', targetModuleId: 'audio', targetMemoryId: 'exported', dereferenceDepth: 0 },
-				context
-			)
-		).toEqual({
+		expect(resolveMetadataTarget(metadataQuery('count(audio:exported)'), context)).toEqual({
 			kind: 'memory',
 			memory: samples,
 		});
-		expect(
-			resolveMetadataTarget({ scope: 'local', targetMemoryId: 'missing', dereferenceDepth: 0 }, context)
-		).toBeUndefined();
+		expect(resolveMetadataTarget(metadataQuery('count(missing)'), context)).toBeUndefined();
 	});
 
 	it('collects pointer facts once in memory-before-local order', () => {
@@ -1080,15 +1074,11 @@ describe('metadata query compatibility', () => {
 			pointerMetadata: { main: { [pointer.id]: { pointeeElementCount: 1 } } },
 			locals: { ptr: local, localOnly: local },
 		});
-		expect(
-			resolveMetadataTarget({ scope: 'local', targetMemoryId: 'ptr', dereferenceDepth: 1 }, pointerContext)
-		).toEqual({
+		expect(resolveMetadataTarget(metadataQuery('count(*ptr)'), pointerContext)).toEqual({
 			kind: 'pointer',
 			pointers: [{ ...pointer, pointeeElementCount: 1 }, local],
 		});
-		expect(
-			resolveMetadataTarget({ scope: 'local', targetMemoryId: 'localOnly', dereferenceDepth: 1 }, pointerContext)
-		).toEqual({
+		expect(resolveMetadataTarget(metadataQuery('count(*localOnly)'), pointerContext)).toEqual({
 			kind: 'pointer',
 			pointers: [local],
 		});
@@ -1228,6 +1218,12 @@ describe('metadata query compatibility', () => {
 		}
 	});
 });
+
+function metadataQuery(value: string): MetadataQueryIdentifier {
+	const identifier = syntaxValue(classifyIdentifier(value));
+	if (identifier.referenceKind !== 'metadata-query') throw new Error(`Expected a metadata query: ${value}`);
+	return identifier;
+}
 
 function syntaxValue<T>(result: SyntaxResult<T>): T {
 	if (!result.ok) throw new Error(result.issue.message);

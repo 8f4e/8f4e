@@ -155,7 +155,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-word-size",
+              "dereferenceDepth": 0,
+              "query": "sizeof",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "dest",
               "type": "identifier",
@@ -211,7 +213,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-word-size",
+              "dereferenceDepth": 0,
+              "query": "sizeof",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "dest",
               "type": "identifier",
@@ -267,7 +271,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-word-size",
+              "dereferenceDepth": 0,
+              "query": "sizeof",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "dest",
               "type": "identifier",
@@ -323,7 +329,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-word-size",
+              "dereferenceDepth": 0,
+              "query": "sizeof",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "dest",
               "type": "identifier",
@@ -379,7 +387,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-word-size",
+              "dereferenceDepth": 0,
+              "query": "sizeof",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "dest",
               "type": "identifier",
@@ -540,7 +550,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-word-size",
+              "dereferenceDepth": 0,
+              "query": "sizeof",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "buf",
               "type": "identifier",

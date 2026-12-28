@@ -94,8 +94,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-word-size",
+              "dereferenceDepth": 1,
+              "query": "sizeof",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "buffer",
               "type": "identifier",
@@ -148,8 +149,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-word-size",
+              "dereferenceDepth": 1,
+              "query": "sizeof",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "buffer",
               "type": "identifier",
@@ -378,7 +380,9 @@
           "arguments": [
             {
               "left": {
-                "referenceKind": "element-word-size",
+                "dereferenceDepth": 0,
+                "query": "sizeof",
+                "referenceKind": "metadata-query",
                 "scope": "local",
                 "targetMemoryId": "buffer",
                 "type": "identifier",
@@ -453,7 +457,9 @@
           "arguments": [
             {
               "left": {
-                "referenceKind": "element-word-size",
+                "dereferenceDepth": 0,
+                "query": "sizeof",
+                "referenceKind": "metadata-query",
                 "scope": "local",
                 "targetMemoryId": "buffer",
                 "type": "identifier",
@@ -528,7 +534,9 @@
           "arguments": [
             {
               "left": {
-                "referenceKind": "element-word-size",
+                "dereferenceDepth": 0,
+                "query": "sizeof",
+                "referenceKind": "metadata-query",
                 "scope": "local",
                 "targetMemoryId": "buffer",
                 "type": "identifier",
@@ -603,7 +611,9 @@
           "arguments": [
             {
               "left": {
-                "referenceKind": "element-word-size",
+                "dereferenceDepth": 0,
+                "query": "sizeof",
+                "referenceKind": "metadata-query",
                 "scope": "local",
                 "targetMemoryId": "buffer",
                 "type": "identifier",
@@ -675,7 +685,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-word-size",
+              "dereferenceDepth": 0,
+              "query": "sizeof",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "buffer",
               "type": "identifier",

@@ -8,8 +8,9 @@ const syntax = parseSourceBlock(sourceLines);
 
 The tokenizer owns source-to-AST parsing and syntax-level validation that can be decided from tokens, block placement, or argument shape alone. It also exports focused syntax helpers for argument parsing, memory-reference token classification, and instruction argument validation.
 
-Memory metadata queries (`count`, `sizeof`, `min`, and `max`) use one argument parser for local targets, targets
-in other modules, and local pointees.
+Memory metadata queries (`count`, `sizeof`, `min`, and `max`) use one argument parser and share the
+`metadata-query` reference kind. Each node carries the operation in `query`, the target scope and identifiers,
+and a `dereferenceDepth` of `1` for local pointees or `0` otherwise.
 
 `parseInstructionTokens(line, lineNumber)` returns a `SyntaxResult<string[]>` for source-editing tools.
 It preserves quoted strings and escape sequences and stops at an unquoted comment delimiter. It does not validate
