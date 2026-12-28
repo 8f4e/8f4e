@@ -19,8 +19,9 @@ native tap handling.
 
 ## Viewport navigation
 
-Dragging, wheel scrolling, and touch panning leave the viewport at its last pixel position. They do not snap to
-the text grid when the gesture ends. Block placement still uses the grid.
+Dragging, wheel scrolling, and touch panning move the viewport by pixels. The view stays where you leave it when
+the gesture ends. Changing fonts or resizing the canvas keeps the same point on the text grid at the center of
+the screen.
 
 Directional block navigation, jumping to a block, and going home commit the destination immediately in editor-state.
 Web-ui responds to the navigation-tagged `viewportChanged` event by gliding the whole scene to that destination over

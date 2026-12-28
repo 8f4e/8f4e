@@ -11,7 +11,7 @@ test('piano plugin draws both octaves and runtime pressed notes', async ({ onTes
 	canvas.style.background = '#000';
 	document.body.append(canvas);
 	onTestFinished(() => canvas.remove());
-	const { store, events, compiled, renderRegistry, memoryViews } = await setupCompiledBlockTest(
+	const { state, store, events, compiled, renderRegistry, memoryViews } = await setupCompiledBlockTest(
 		`8f4e/v1
 entry main
 module audio
@@ -24,7 +24,7 @@ moduleEnd
 entryEnd`,
 		{ blockName: 'audio', plugin: createPianoPlugin({ writeMemory: () => {} }) }
 	);
-	events.dispatch('resize', { canvasWidth: canvas.width, canvasHeight: canvas.height });
+	Object.assign(state.viewport, { width: canvas.width, height: canvas.height, x: 0, y: 0 });
 	const memory = compiled.memoryPlan.modules.audio.memory;
 	[48, 49, 52, 60, 61, 64].forEach((note, index) => {
 		memoryViews.int32[memory.notes.allocationUnitAddress + index] = note;

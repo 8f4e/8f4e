@@ -95,7 +95,7 @@ describe('projectGroupNavigation', () => {
 		const revision = state.projectChange.revision;
 
 		dispatch('openProjectGroup', { codeBlock: group });
-		Object.assign(state.viewport, { x: -320, y: 160 });
+		updateViewport(state, -320, 160, events);
 		dispatch('goToParentProjectGroup');
 
 		expect(state.viewport).toMatchObject({ x: 64, y: -96 });
@@ -106,7 +106,7 @@ describe('projectGroupNavigation', () => {
 			y: -96,
 		});
 
-		Object.assign(state.viewport, { x: 128, y: 192 });
+		updateViewport(state, 128, 192, events);
 		dispatch('openProjectGroup', { codeBlock: group });
 		expect(state.viewport).toMatchObject({ x: -320, y: 160 });
 		dispatch('goToParentProjectGroup');
@@ -123,14 +123,14 @@ describe('projectGroupNavigation', () => {
 			name: 'Audio',
 			childLevel: { entries: [], path: '', blocks: [nestedGroup] },
 		});
-		const { state, dispatch } = setupNavigation([group]);
+		const { state, events, dispatch } = setupNavigation([group]);
 
 		state.project.activeLevel.selectedBlock = group;
 		dispatch('openProjectGroup', { codeBlock: group });
-		Object.assign(state.viewport, { x: 128, y: 256 });
+		updateViewport(state, 128, 256, events);
 		state.project.activeLevel.selectedBlock = nestedGroup;
 		dispatch('openProjectGroup', { codeBlock: nestedGroup });
-		Object.assign(state.viewport, { x: 512, y: -640 });
+		updateViewport(state, 512, -640, events);
 		dispatch('goToRootProjectGroup');
 		expect(state.viewport).toMatchObject({ x: 64, y: -96 });
 		expect(state.project.activeLevel.selectedBlock).toBe(group);

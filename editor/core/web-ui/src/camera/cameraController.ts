@@ -1,4 +1,10 @@
-import { type EventDispatcher, INPUT_LAYERS, type InternalPointerEvent, type State } from '@8f4e/editor-state-types';
+import {
+	type EventDispatcher,
+	INPUT_LAYERS,
+	type InternalPointerEvent,
+	type State,
+	type Viewport,
+} from '@8f4e/editor-state-types';
 import type { StateManager } from '@8f4e/state-manager';
 import { createCameraTransition } from './cameraTransition';
 
@@ -9,7 +15,7 @@ export function createCameraController(
 	prefersReducedMotion: boolean
 ) {
 	const state = store.getState();
-	const viewport = { ...state.viewport };
+	const viewport: Viewport = { x: 0, y: 0, width: 0, height: 0, vGrid: 0, hGrid: 0 };
 	const frame = { viewport, suppressBlockOffsets: false };
 	const transition = createCameraTransition(state.viewport);
 	const { onViewportChanged, reset } = transition;
@@ -33,7 +39,10 @@ export function createCameraController(
 	return {
 		sample(frameTime: number) {
 			const camera = transition.sample(state.viewport, frameTime, prefersReducedMotion);
-			Object.assign(viewport, state.viewport);
+			viewport.width = state.viewport.width;
+			viewport.height = state.viewport.height;
+			viewport.vGrid = state.viewport.vGrid;
+			viewport.hGrid = state.viewport.hGrid;
 			viewport.x = camera.x;
 			viewport.y = camera.y;
 			frame.suppressBlockOffsets = camera.suppressBlockOffsets;

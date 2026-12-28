@@ -183,6 +183,7 @@ entryEnd`),
 	const rendering = editor.state.project;
 	rendering.activeLevel.selectedBlock = rendering.activeLevel.blocks.find(block => block.name === 'amp');
 	editor.resize(704, 352);
+	Object.assign(editor.state.viewport, { x: 0, y: 0 });
 	const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
 	editor.renderFrame();
 	clock.mockRestore();
@@ -222,6 +223,7 @@ test('steps through fonts with browser zoom shortcuts and shows credits without 
 	const sources = editor.state.project.rootLevel.blocks.map(block => [...block.code]);
 	const revision = editor.editing.getRevision();
 	const sourceFont = editor.state.editorConfig.font;
+	const { centerColumn, centerRow } = editor.state.viewport;
 	const key = (key: string) => {
 		const event = new KeyboardEvent('keydown', { key, ctrlKey: true, cancelable: true, bubbles: true });
 		canvas.dispatchEvent(event);
@@ -236,11 +238,12 @@ test('steps through fonts with browser zoom shortcuts and shows credits without 
 		expect(key(shortcut).defaultPrevented).toBe(true);
 		expect(editor.state.appearance.fontOverride).toBe(font);
 		await expect.poll(() => editor.state.gridSizeReady).toBe(true);
-		expect(editor.state.viewport).toMatchObject({ vGrid: width, hGrid: height });
+		expect(editor.state.viewport).toMatchObject({ vGrid: width, hGrid: height, centerColumn, centerRow });
 		expect(editor.state.editorConfig.font).toBe(sourceFont);
 	}
 	// Remove transient loading rows and refresh overlay layout for a stable canvas snapshot.
 	editor.state.loadingIndicators = [];
+	Object.assign(editor.state.viewport, { x: 0, y: 0 });
 	editor.resize(640, 400);
 	await expect(canvas).toMatchScreenshot('gallery-font-credits');
 	expect(editor.state.project.rootLevel.blocks.map(block => block.code)).toEqual(sources);

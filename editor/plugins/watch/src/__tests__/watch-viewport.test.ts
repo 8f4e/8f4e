@@ -20,8 +20,7 @@ test('watch plugin renders its directive', async () => {
 		'; @watch end(buffer)',
 		'moduleEnd',
 	]);
-	test.state.viewport.width = width;
-	test.state.viewport.height = height;
+	Object.assign(test.state.viewport, { width, height, x: 0, y: 0 });
 
 	const renderer = await initView(test.store, test.events, ascii, test.memoryViews, {
 		loading: test.store.loading,
@@ -55,8 +54,7 @@ test('dereferenced watch follows runtime pointer changes without selection', asy
 		],
 		{ mode: 'view' }
 	);
-	test.state.viewport.width = width;
-	test.state.viewport.height = height;
+	Object.assign(test.state.viewport, { width, height, x: 0, y: 0 });
 	const renderer = await initView(test.store, test.events, ascii, test.memoryViews, {
 		loading: test.store.loading,
 		renderRegistry: test.renderRegistry,

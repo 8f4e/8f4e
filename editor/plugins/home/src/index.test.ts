@@ -242,10 +242,10 @@ describe('home navigation while waiting for grid dimensions', () => {
 		expect(test.state.project.activeLevel.selectedBlock).toBeUndefined();
 		expect(resolveInitial).toHaveBeenCalledOnce();
 
-		const homePosition = test.position();
+		const { centerColumn, centerRow } = test.state.viewport;
 		test.gridPending();
 		test.gridReady(TEST_GRID_SIZE);
-		expect(test.position()).toEqual(homePosition);
+		expect(test.state.viewport).toMatchObject({ centerColumn, centerRow });
 		expect(test.position()).not.toEqual(test.expectedPosition('target', 'top'));
 		expect(resolveInitial).toHaveBeenCalledOnce();
 	});
@@ -292,10 +292,10 @@ noteEnd`);
 		expect(test.state.project.activeLevel.selectedBlock).toBe(target);
 		expect(target.displayModel.lines.map(line => line.text)).toEqual(target.code);
 		expect(test.position()).toEqual(test.expectedPosition('target', 'bottom'));
-		const homePosition = test.position();
+		const { centerColumn, centerRow } = test.state.viewport;
 
 		test.gridReady();
-		expect(test.position()).toEqual(homePosition);
+		expect(test.state.viewport).toMatchObject({ centerColumn, centerRow });
 		expect(test.position()).not.toEqual(test.expectedPosition('target', 'bottom'));
 	});
 

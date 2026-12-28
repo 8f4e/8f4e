@@ -2,14 +2,10 @@
  * Types for viewport feature - manages camera position and coordinate system conversions.
  */
 
-import type { GridCoordinates } from '../../shared/types';
-
-/**
- * Project-level viewport using grid coordinates.
- * Used in Project for persistent storage - converted to pixel coordinates at runtime.
- */
+/** The grid point at the center of a project level, including fractional cells. */
 export interface ProjectViewport {
-	gridCoordinates: GridCoordinates;
+	centerColumn: number;
+	centerRow: number;
 }
 
 /** Character-cell dimensions in pixels. Supplied grid sizes must be positive. */
@@ -18,12 +14,16 @@ export interface GridSize {
 	hGrid: number;
 }
 
+/** Pixel bounds used by drawing and hit testing. */
 export interface Viewport extends GridSize {
 	width: number;
 	height: number;
 	x: number;
 	y: number;
 }
+
+/** The logical camera derives its pixel origin from the center and current dimensions. */
+export type EditorViewport = Viewport & ProjectViewport;
 
 /** Signed pixel deltas to add to the logical viewport position. */
 export interface ViewportScrollEvent {

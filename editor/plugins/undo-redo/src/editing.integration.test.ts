@@ -575,7 +575,7 @@ describe('undo and redo of public source edits through plugin events', () => {
 			const originalLevel = owner(original.creationIndex).childLevel!;
 			expect(originalLevel.selectedBlock).toBe(originalLevel.blocks[0]);
 			expect(originalLevel.blocks[0].name).toBe('sample');
-			expect(originalLevel.viewport).toMatchObject({ x: 64, y: 96 });
+			expect(originalLevel.viewport).toMatchObject({ centerColumn: 8, centerRow: 6 });
 		};
 		events.dispatch('undo');
 		expectRestoredCopy('sample');

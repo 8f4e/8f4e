@@ -300,12 +300,13 @@ describe('web-ui init', () => {
 		view.renderFrame();
 
 		const [frame, registry] = mocks.drawCodeBlocks.mock.calls.at(-1)!;
+		const { x, y, width, height, vGrid, hGrid } = state.viewport;
 		expect(registry).toBe(renderRegistry);
 		expect(frame.state).toBe(state);
 		expect(frame).toEqual({
 			draw: expect.anything(),
 			state,
-			viewport: state.viewport,
+			viewport: { x, y, width, height, vGrid, hGrid },
 			memoryViews,
 			blockPositions: expect.anything(),
 		});

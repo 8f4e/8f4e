@@ -18,8 +18,7 @@ test('stack plugin renders its directive', async () => {
 		'drop ; @stack',
 		'moduleEnd',
 	]);
-	test.state.viewport.width = width;
-	test.state.viewport.height = height;
+	Object.assign(test.state.viewport, { width, height, x: 0, y: 0 });
 
 	const renderer = await initView(test.store, test.events, ascii, test.memoryViews, {
 		loading: test.store.loading,

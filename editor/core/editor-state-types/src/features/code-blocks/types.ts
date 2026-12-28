@@ -12,7 +12,7 @@ import type {
 	ProjectMemoryExposure,
 	SourceTokenLocation,
 } from '@8f4e/language-spec';
-import type { Position } from '../../shared/types';
+import type { ProjectViewport } from '../viewport/types';
 import type { CodeBlockDisplayModel } from './buildDisplayModel';
 import type { GapFocusHandle, LayoutGap } from './layout';
 
@@ -188,7 +188,7 @@ export interface ProjectLevel {
 	entries: readonly ProjectEntryName[];
 	path: ProjectGroupPath;
 	blocks: EditorCodeBlock[];
-	viewport?: Position;
+	viewport?: ProjectViewport;
 	/** Selection for this level, retained while another level is visible. */
 	selectedBlock?: EditorCodeBlock;
 }

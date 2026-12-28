@@ -1,4 +1,4 @@
-import type { State } from '@8f4e/editor-state-types';
+import type { State, Viewport } from '@8f4e/editor-state-types';
 import type { MemoryViews } from '../memoryViews';
 import type { FrameBlockPositions } from './blockPositions';
 
@@ -6,7 +6,7 @@ import type { FrameBlockPositions } from './blockPositions';
 export interface FrameContext {
 	state: State;
 	/** The presented camera and installed grid dimensions for this frame. Do not retain across frames. */
-	viewport: Readonly<State['viewport']>;
+	viewport: Readonly<Viewport>;
 	memoryViews: MemoryViews;
 	blockPositions: FrameBlockPositions;
 }

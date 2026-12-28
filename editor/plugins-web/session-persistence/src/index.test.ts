@@ -384,7 +384,7 @@ describe('session persistence plugin', () => {
 		Object.assign(test.state.viewport, { x: 256, y: -128 });
 		test.store.set('project.activeLevel.selectedBlock', group);
 		test.events.dispatch('openProjectGroup', { codeBlock: group });
-		expect(test.state.project.rootLevel.viewport).toEqual({ x: 256, y: -128 });
+		expect(test.state.project.rootLevel.viewport).toEqual({ centerColumn: 32, centerRow: -8 });
 		expect(test.state.project.rootLevel.selectedBlock).toBe(group);
 		expect(test.storage.setItem).not.toHaveBeenCalled();
 		test.store.set('projectChange', {

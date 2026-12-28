@@ -40,8 +40,7 @@ test.each(pages)('font color rendering page $page', async ({ page, tokens }) => 
 		negative: '#ef718a',
 	};
 	state.editorConfig.color = colors;
-	state.viewport.width = canvas.width;
-	state.viewport.height = canvas.height;
+	Object.assign(state.viewport, { width: canvas.width, height: canvas.height, x: 0, y: 0 });
 	const codeBlocks = new Map<number, Array<Array<SpriteCell | null>>>();
 	const renderRegistry = createEditorRenderRegistry();
 	const palette = resolvePalette(colors);

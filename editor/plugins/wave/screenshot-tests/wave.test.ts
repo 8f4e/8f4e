@@ -24,8 +24,7 @@ async function drawWaveFixture(
 		['module audio', '; @pos 4 3', ...source.split('\n'), 'moduleEnd'],
 		{ blockName: 'audio', plugin: wavePlugin }
 	);
-	state.viewport.width = canvas.width;
-	state.viewport.height = canvas.height;
+	Object.assign(state.viewport, { width: canvas.width, height: canvas.height, x: 0, y: 0 });
 	store.set('editorConfig.color', colors);
 	initialize(memoryViews, compiled.memoryPlan.modules.audio.memory);
 

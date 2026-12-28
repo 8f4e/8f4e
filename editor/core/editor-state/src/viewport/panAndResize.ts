@@ -25,8 +25,8 @@ export default function registerViewportHandlers(store: StateManager<State>, eve
 		pan(deltaX, deltaY);
 	}
 
-	function onResize(event: ResizeEvent) {
-		resize(state, event.canvasWidth, event.canvasHeight);
+	function onResize({ canvasWidth, canvasHeight }: ResizeEvent) {
+		resize(state, canvasWidth, canvasHeight, events);
 	}
 
 	events.on('pointermove', onPointerMove);

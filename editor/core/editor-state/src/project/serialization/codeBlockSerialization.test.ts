@@ -82,7 +82,7 @@ describe('serializeCodeBlocks', () => {
 			childLevel: { entries: ['main', 'foo', 'bar'], path: '', blocks: [nestedGroup] },
 		});
 
-		group.childLevel!.viewport = { x: 256, y: -128 };
+		group.childLevel!.viewport = { centerColumn: 32, centerRow: -8 };
 		const result = serializeCodeBlocks([group], group, new Map());
 
 		expect(result).toEqual([

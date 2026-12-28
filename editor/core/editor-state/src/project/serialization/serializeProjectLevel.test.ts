@@ -53,12 +53,12 @@ entryEnd`)
 			path: 'worker',
 			entries: ['foo', 'bar'],
 			blocks: [],
-			viewport: { x: 32, y: 64 },
+			viewport: { centerColumn: 4, centerRow: 4 },
 		};
 		const level: ProjectLevel = {
 			path: '',
 			entries: ['main', 'rootEmpty'],
-			viewport: { x: 128, y: 256 },
+			viewport: { centerColumn: 16, centerRow: 16 },
 			blocks: [
 				createMockCodeBlock({ name: 'worker', entry: 'main', code: ['group worker', 'groupEnd'], childLevel: child }),
 			],

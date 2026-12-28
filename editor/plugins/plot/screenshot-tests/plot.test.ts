@@ -22,8 +22,7 @@ test('plot plugin renders its directive', async () => {
 		],
 		{ blockName: 'audio', plugin: plotPlugin }
 	);
-	test.state.viewport.width = canvas.width;
-	test.state.viewport.height = canvas.height;
+	Object.assign(test.state.viewport, { width: canvas.width, height: canvas.height, x: 0, y: 0 });
 	const memory = test.compiled.memoryPlan.modules.audio.memory.samples;
 	for (let index = 0; index < 64; index++)
 		test.memoryViews.float32[memory.allocationUnitAddress + index] = Math.sin((index * Math.PI) / 16);

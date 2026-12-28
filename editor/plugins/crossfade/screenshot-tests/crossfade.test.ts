@@ -24,8 +24,7 @@ test('crossfade plugin renders its directive', async () => {
 		'; @crossfade &rightL &rightR',
 		'moduleEnd',
 	]);
-	test.state.viewport.width = canvas.width;
-	test.state.viewport.height = canvas.height;
+	Object.assign(test.state.viewport, { width: canvas.width, height: canvas.height, x: 0, y: 0 });
 
 	const renderer = await initView(test.store, test.events, new Engine(canvas), test.memoryViews, {
 		loading: test.store.loading,

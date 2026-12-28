@@ -1,4 +1,5 @@
 import type { FeatureFlagsConfig, ProjectChange, ProjectLevel } from '@8f4e/editor-state-types';
+import { createViewport } from '@8f4e/editor-state-viewport';
 import { createProjectId } from './project/createProjectId';
 
 export default function createDefaultEditorState(featureFlags: FeatureFlagsConfig = {}) {
@@ -57,13 +58,13 @@ export default function createDefaultEditorState(featureFlags: FeatureFlagsConfi
 		assertionResults: [],
 		dialogStack: [],
 		gridSizeReady: false,
-		viewport: {
+		viewport: createViewport({
 			x: 0,
 			y: 0,
 			width: 0,
 			height: 0,
 			vGrid: 0,
 			hGrid: 0,
-		},
+		}),
 	};
 }

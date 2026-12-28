@@ -438,6 +438,7 @@ describe('elastic viewport plugin', () => {
 		expect(offset?.(small)).toEqual({ x: 17, y: 0 });
 
 		state.viewport.vGrid *= 2;
+		small.x *= 2;
 		settle(small);
 		expect(frame(32)).toBeUndefined();
 		pan(40);
