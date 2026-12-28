@@ -7,9 +7,18 @@ import type {
 } from '@8f4e/editor-state-types';
 import { DEFAULT_FONT, FONT_NAMES, type Font } from '@8f4e/sprite-generator';
 
+// Only the catalog's canonical names participate in keyboard font cycling.
+const fontSettings = new Map<string, Font>([
+	...FONT_NAMES.map((font): [string, Font] => [font, font]),
+	['tiny', 'x11miscfixed6x10'],
+	['small', 'pixelcode6x12'],
+	['medium', 'ibmvga8x16'],
+	['large', 'terminus12x24bold'],
+]);
+
 const fontSchemaContribution: EditorConfigSchemaContribution = {
 	root: 'font',
-	schema: { type: 'string', enum: FONT_NAMES },
+	schema: { type: 'string', enum: [...fontSettings.keys()] },
 };
 
 const colorSchemaContribution: EditorConfigSchemaContribution = {
@@ -40,7 +49,9 @@ export function getAppearanceFont(
 	state: Pick<State, 'appearance' | 'editorConfig'>,
 	defaultFont: Font = DEFAULT_FONT
 ): Font {
-	return ((state.appearance.fontOverride ?? state.editorConfig.font) as Font | undefined) ?? defaultFont;
+	const name = state.appearance.fontOverride ?? state.editorConfig.font;
+	if (typeof name !== 'string') return defaultFont;
+	return fontSettings.get(name) ?? defaultFont;
 }
 
 export function getConfiguredPalette(config: EditorConfig) {

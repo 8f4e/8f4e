@@ -138,8 +138,8 @@ editor compositions before loading the project.
 
 Supported paths:
 
-- `font` - editor font used for rendering code blocks and UI text. Font changes refresh block layouts without
-  recentering the viewport.
+- `font` - editor font used for rendering code blocks and UI text. Font changes refresh block layouts and
+  preserve the grid point at the center of the viewport.
 - `audioRuntime.<field>` / `workerRuntime.<field>` / `testRuntime.<field>` - independently enabled execution runtimes.
 - `compiler.functionInlining.enabled` / `compiler.functionInlining.maxExpansionOperations` /
   `compiler.functionInlining.maxCallerGrowth` -
@@ -189,7 +189,17 @@ precedence. Configuration uses spatial order across block types, even though the
 Use distinct grid positions for intentional overrides: creation indices are rebuilt when importing `.8f4e` text, so
 exact-position ties between different block types can resolve differently after saving and reopening.
 
-Supported `font` values:
+Choose a size alias such as `; @config font small` or specify an exact font name. Each alias selects the same
+font on every device.
+
+| Alias | Font name |
+| --- | --- |
+| `tiny` | `x11miscfixed6x10` |
+| `small` | `pixelcode6x12` |
+| `medium` | `ibmvga8x16` |
+| `large` | `terminus12x24bold` |
+
+Supported font names:
 
 - `ibmvga8x16`
 - `terminus8x16`

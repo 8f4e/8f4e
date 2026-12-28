@@ -681,6 +681,7 @@ note
 ; @config audioRuntime.audioOutBufferLAddress audiooutL:buffer
 ; @config audioRuntime.audioOutBufferRAddress audiooutR:buffer
 ; @config export.fileName lowerIntentions
+; @config font small
 
 noteEnd
 

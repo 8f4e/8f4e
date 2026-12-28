@@ -10,7 +10,7 @@ afterEach(() => {
 	while (cleanups.length) cleanups.pop()!();
 });
 
-export function project(font = FONT_NAMES[0]) {
+export function project(font: string = FONT_NAMES[0]) {
 	return {
 		...EMPTY_DEFAULT_PROJECT,
 		notes: [{ id: 0, code: ['note settings', `; @config font ${font}`, 'noteEnd'] }],

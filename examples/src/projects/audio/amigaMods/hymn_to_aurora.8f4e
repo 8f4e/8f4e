@@ -428,6 +428,7 @@ note
 ; @config audioRuntime.audioOutBufferLAddress audiooutL:buffer
 ; @config audioRuntime.audioOutBufferRAddress audiooutR:buffer
 ; @config export.fileName hymn_to_aurora
+; @config font small
 
 noteEnd
 

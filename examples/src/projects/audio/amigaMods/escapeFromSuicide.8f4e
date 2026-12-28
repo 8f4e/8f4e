@@ -872,6 +872,7 @@ note
 ; @config audioRuntime.audioOutBufferLAddress audiooutL:buffer
 ; @config audioRuntime.audioOutBufferRAddress audiooutR:buffer
 ; @config export.fileName escapeFromSuicide
+; @config font small
 
 noteEnd
 
