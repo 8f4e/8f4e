@@ -12,6 +12,7 @@ import { type LocalRequest, requestKey, resolveLocalSource } from './resolveLoca
 
 type Read =
 	| { status: 'pending'; controller: AbortController; indicator: LoadingIndicatorHandle }
+	| { status: 'waiting' }
 	| { status: 'done'; bytes: Uint8Array }
 	| { status: 'failed'; message: string };
 
@@ -40,9 +41,9 @@ export const localFileLoaderPlugin: EditorPlugin = {
 						errors.push({ sourceLineIndex, message: source.error });
 						continue;
 					}
-					if (!source.selectedPath) continue;
-					const read = reads.get(source.selectedPath);
+					const read = source.selectedPath ? reads.get(source.selectedPath) : undefined;
 					if (read?.status === 'done') entries.push({ path: args[0], value: read.bytes, sourceLineIndex });
+					else entries.push({ path: args[0], pending: true, sourceLineIndex });
 					if (read?.status === 'failed') errors.push({ sourceLineIndex, message: read.message });
 				}
 				return { entries, errors };
@@ -74,6 +75,12 @@ export const localFileLoaderPlugin: EditorPlugin = {
 			try {
 				const bytes = await getFolders().read(path, controller.signal);
 				if (controller.signal.aborted) return;
+				if (bytes === undefined) {
+					reads.set(path, { status: 'waiting' });
+					indicator.cancel();
+					syncCatalogs(alias);
+					return;
+				}
 				reads.set(path, { status: 'done', bytes });
 				indicator.done();
 			} catch (error) {

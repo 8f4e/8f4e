@@ -16,6 +16,8 @@ a binding copies the affected data. Memory recreation, project replacement, and 
 allocations reapply every configured binding after the accepted compilation. Ordinary recompilations and runtime
 writes to existing memory do not cause another copy. Removed, absent or invalid values do not clear memory.
 Missing or invalid config values and destinations absent from the accepted memory layout are reported on the directive.
+A pending binary source waits without a diagnostic or memory write. When bytes arrive, the binder
+copies them into the current allocation and reapplies the binding if compilation changes the layout.
 
 The plugin does not own config schemas, data editing, or a memory allocation policy. The default and gallery editor
 compositions lazy-load it when `@bind` appears anywhere in the project. Custom hosts supply a live getter:

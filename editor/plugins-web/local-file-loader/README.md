@@ -20,6 +20,11 @@ move up within the linked folder. Navigation leaves source untouched. Selecting 
 mode writes its relative path in one undoable edit and keeps `browse`. Direct loads show a single
 connection action while access is needed. Both modes allow connecting and reconnecting.
 
+The provider marks the destination pending until a file is selected, the folder is accessible and
+the bytes are available. An empty file supplies a resolved zero-length array. Waiting for folder
+access leaves the connection action visible. A file read failure keeps the destination pending
+and reports the error at the directive.
+
 The default editor lazy-loads the plugin for `@loadLocal` anywhere in the project. Custom hosts
 can install it directly. It reads the project identity from core and works independently of the
 session persistence plugin.
@@ -37,9 +42,9 @@ Project source contains only references.
 If a file read fails, the loader refreshes the affected folder listings so the picker can offer
 **Connect** for a missing folder or **Reconnect** for expired permission.
 
-References to the same file share a read and a loading indicator. The provider reports file errors
-at the directive. Replacing a project, removing the last reference or disposing the plugin cancels
-pending work and releases the corresponding bytes. Browser operations that finish later are ignored.
+References to the same file share a read and a loading indicator. Replacing a project, removing the
+last reference or disposing the plugin cancels pending work and releases the corresponding bytes.
+Browser operations that finish later are ignored.
 
 Run the package's Nx `build`, `test`, `typecheck` and `lint` targets. The default editor's
 `test:screenshot` target covers the picker, session restoration and mixed local and remote loads.

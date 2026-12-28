@@ -1,5 +1,6 @@
 import { compileProject, parseProjectSource } from '@8f4e/compiler';
 import initEditor, { type Editor, type EditorPluginContext } from '@8f4e/editor-core';
+import { mountDefaultEditor } from '@8f4e/editor-default';
 import { binConfigPlugin } from '@8f4e/editor-plugin-bin-config';
 import { codeBlockBackgroundPlugin } from '@8f4e/editor-plugin-code-block-background';
 import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
@@ -13,6 +14,91 @@ import { createAsciiCanvasRenderer, readAsciiViewport } from '@8f4e/web-ui-testi
 import { Engine } from 'glugglugglug';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
+
+test('runs the worker with an empty buffer while a sample loads, then reads the bound bytes', async () => {
+	const canvas = document.createElement('canvas');
+	canvas.width = 640;
+	canvas.height = 384;
+	document.body.appendChild(canvas);
+	const url = 'https://example.com/pending.pcm';
+	const source = `8f4e/v1
+note config
+; @config recompileDebounceDelay 0
+; @config workerRuntime.enabled true
+; @loadUrl bin.sound ${url}
+; @size bin.sound SOUND_SIZE
+; @bind bin.sound &player:buffer
+noteEnd
+entry main
+module player
+use env
+int[] buffer SOUND_SIZE/4
+int observed
+int ticks
+push ticks
+add 1
+store &ticks
+push &buffer
+load
+store &observed
+moduleEnd
+entryEnd`;
+	const fetch = globalThis.fetch;
+	let finish!: (response: Response) => void;
+	const pending = new Promise<Response>(resolve => {
+		finish = resolve;
+	});
+	vi.stubGlobal('fetch', (input: RequestInfo | URL, options?: RequestInit) =>
+		input === url ? pending : fetch(input, options)
+	);
+	vi.stubGlobal('caches', undefined);
+	const storageNamespace = 'pending-url-asset';
+	let editor: Awaited<ReturnType<typeof mountDefaultEditor>> | undefined;
+	try {
+		editor = await mountDefaultEditor(canvas, {
+			initialProjectUrl: `data:text/plain,${encodeURIComponent(source)}`,
+			storage: sessionStorage,
+			storageNamespace,
+		});
+		const { state } = editor;
+		const env = () => state.project.rootLevel.blocks.find(block => block.name === 'env')?.code;
+		await expect
+			.poll(() => state.loadingIndicators.find(item => item.id === 'plugin:worker-runtime')?.status)
+			.toBe('done');
+		await expect.poll(env).toContain('const SOUND_SIZE 0');
+		expect(state.codeErrors['config-size']).toEqual([]);
+		expect(state.codeErrors['config-to-memory-binder']).toEqual([]);
+		await expect
+			.poll(
+				() => {
+					const ticks = state.compiler.result.memoryPlan.modules.player?.memory.ticks;
+					return ticks && state.callbacks.getWordFromMemory?.(ticks.allocationUnitAddress);
+				},
+				{ timeout: 10000 }
+			)
+			.toBeGreaterThan(0);
+		expect(state.compiler.result.memoryPlan.modules.player.memory.buffer.numberOfElements).toBe(0);
+
+		finish(new Response(Uint8Array.of(42, 0, 0, 0)));
+		await expect.poll(env).toContain('const SOUND_SIZE 4');
+		await expect
+			.poll(
+				() => {
+					const observed = state.compiler.result.memoryPlan.modules.player?.memory.observed;
+					return observed && state.callbacks.getWordFromMemory?.(observed.allocationUnitAddress);
+				},
+				{ timeout: 10000 }
+			)
+			.toBe(42);
+		expect(state.compiler.result.inputRevision).toBe(state.compilerInputRevision);
+		expect(state.codeErrors.compiler).toEqual([]);
+	} finally {
+		editor?.dispose();
+		sessionStorage.removeItem(`project_${storageNamespace}`);
+		canvas.remove();
+		vi.unstubAllGlobals();
+	}
+});
 
 test('contributes a loading indicator, loads bytes, and publishes size constants', async () => {
 	const canvas = document.createElement('canvas');
@@ -81,6 +167,9 @@ entryEnd`);
 		editor.pauseRendering();
 		editor.renderFrame();
 		memory = new Uint8Array(65536);
+		expect(editor.state.project.rootLevel.blocks.find(block => block.name === 'env')?.code).toContain(
+			'const ASSET_SOUND_SIZE 0'
+		);
 		store.set('compiler.result', {
 			...compiled,
 			inputRevision: editor.state.compilerInputRevision,
@@ -90,11 +179,11 @@ entryEnd`);
 		await vi.waitFor(() =>
 			expect(editor!.state.loadingIndicators.filter(indicator => indicator.status === 'loading')).toEqual([])
 		);
-		const target = compiled.memoryPlan.modules.player.memory.buffer;
-		expect([...memory.slice(target.byteAddress, target.byteAddress + 6)]).toEqual([1, 2, 3, 4, 5, 6]);
 		expect(editor.state.project.rootLevel.blocks.find(block => block.name === 'env')?.code).toContain(
 			'const ASSET_SOUND_SIZE 6'
 		);
+		const target = compiled.memoryPlan.modules.player.memory.buffer;
+		expect([...memory.slice(target.byteAddress, target.byteAddress + 6)]).toEqual([1, 2, 3, 4, 5, 6]);
 		editor.renderFrame();
 		await expect(readAsciiViewport(canvas)).toMatchFileSnapshot('./__snapshots__/url-assets-loaded.viewport.snap');
 	} finally {

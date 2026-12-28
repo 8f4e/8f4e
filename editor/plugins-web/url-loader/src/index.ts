@@ -57,12 +57,15 @@ export const urlLoaderPlugin: EditorPlugin = {
 				const errors: EditorConfigProviderDiagnostic[] = [];
 				for (const { args, sourceLineIndex } of matchRuntimeDirectives(directives, [{ name: 'loadUrl' }])) {
 					const { url, error } = resolveLoadSource(args, baseUrls.get(groupPath));
-					if (error !== undefined) errors.push({ sourceLineIndex, message: error });
-					if (url === undefined) continue;
+					if (error !== undefined) {
+						errors.push({ sourceLineIndex, message: error });
+						continue;
+					}
 					const [path] = args;
-					const download = downloads.get(url);
+					const download = url === undefined ? undefined : downloads.get(url);
 					if (download?.status === 'done') entries.push({ path, value: download.bytes, sourceLineIndex });
-					else if (download?.status === 'failed') errors.push({ sourceLineIndex, message: download.message });
+					else entries.push({ path, pending: true, sourceLineIndex });
+					if (download?.status === 'failed') errors.push({ sourceLineIndex, message: download.message });
 				}
 				return { entries, errors };
 			},

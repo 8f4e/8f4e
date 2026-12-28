@@ -91,6 +91,7 @@ it('provides read-only config with the original URL in serialized source and no 
 	const test = setup(note(`; @loadUrl data.kick ${URL}`));
 	const revision = test.state.compilerInputRevision;
 	expect(resolveConfigValue(test.state, '', 'data.kick')).toBeUndefined();
+	expect(resolveConfigSource(test.state, '', 'data.kick')).toMatchObject({ providerId: 'url-loader', pending: true });
 	expect(test.state.loadingIndicators).toContainEqual(
 		expect.objectContaining({ id: `load:${URL}`, message: 'Loading data.kick...', status: 'loading' })
 	);
@@ -98,6 +99,7 @@ it('provides read-only config with the original URL in serialized source and no 
 	network.finish(URL, new Uint8Array([0, 1, 255]));
 	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(0, 1, 255)));
 	expect(resolveConfigSource(test.state, '', 'data.kick')).toMatchObject({ providerId: 'url-loader', writable: false });
+	expect(resolveConfigSource(test.state, '', 'data.kick')?.pending).toBeFalsy();
 	expect(test.store.setConfigValue('', 'data.kick', Uint8Array.of(0, 0, 0))).toBe(false);
 	expect(test.state.compilerInputRevision).toBe(revision);
 	expect(test.state.loadingIndicators).toContainEqual(expect.objectContaining({ id: `load:${URL}`, status: 'done' }));
@@ -106,6 +108,16 @@ it('provides read-only config with the original URL in serialized source and no 
 		`; @loadUrl data.kick ${URL}`,
 		'noteEnd',
 	]);
+});
+
+it('distinguishes a downloaded empty file from a pending declaration', async () => {
+	const network = deferredFetch();
+	const test = setup(note(`; @loadUrl data.kick ${URL}`));
+	expect(resolveConfigSource(test.state, '', 'data.kick')?.pending).toBe(true);
+	await network.wait(URL);
+	network.finish(URL, new Uint8Array());
+	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(new Uint8Array()));
+	expect(resolveConfigSource(test.state, '', 'data.kick')?.pending).toBeFalsy();
 });
 
 it('shares one catalog and loads just the file selected by the URL', async () => {
@@ -125,6 +137,7 @@ it('shares one catalog and loads just the file selected by the URL', async () =>
 	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(7, 9)));
 	expect(network.fetch).toHaveBeenCalledTimes(2);
 	expect(resolveConfigValue(test.state, '', 'data.snare')).toBeUndefined();
+	expect(resolveConfigSource(test.state, '', 'data.snare')?.pending).toBe(true);
 	expect(serializeToProject(test.state).notes.find(block => block.code[0] === 'note assets')?.code).toEqual([
 		'note assets',
 		`; @loadUrl data.kick ${selectedUrl} browse`,
@@ -369,6 +382,7 @@ it('loads a saved file and reads the catalog in its own folder', async () => {
 	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(42)));
 	expect(network.fetch.mock.calls.map(([url]) => url).sort()).toEqual([index, file].sort());
 	expect(resolveConfigValue(test.state, '', 'data.other')).toBeUndefined();
+	expect(resolveConfigSource(test.state, '', 'data.other')).toBeUndefined();
 	expect(test.state.codeErrors['runtime-directives']).toContainEqual(
 		expect.objectContaining({ lineNumber: 3, message: expect.stringContaining('[browse]') })
 	);
@@ -439,7 +453,8 @@ it('uses the normal source precedence with inline config, including a URL behind
 	const network = deferredFetch();
 	const longUrl = `${URL}?version=${'1'.repeat(100)}`;
 	const test = setup(note('; @config data.kick AQ==', `; @loadUrl data.kick ${longUrl}`));
-	expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(1));
+	expect(resolveConfigValue(test.state, '', 'data.kick')).toBeUndefined();
+	expect(resolveConfigSource(test.state, '', 'data.kick')?.pending).toBe(true);
 	await network.wait(longUrl);
 	network.finish(longUrl, new Uint8Array([2]));
 	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(2)));
@@ -468,6 +483,8 @@ it('reports failed or malformed loads without supplying a value', async () => {
 		])
 	);
 	expect(resolveConfigValue(test.state, '', 'data.missing')).toBeUndefined();
+	expect(resolveConfigSource(test.state, '', 'data.missing')?.pending).toBe(true);
+	expect(resolveConfigSource(test.state, '', 'data.incomplete')).toBeUndefined();
 	expect(network.fetch).toHaveBeenCalledOnce();
 });
 

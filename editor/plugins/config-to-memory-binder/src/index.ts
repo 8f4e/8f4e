@@ -4,7 +4,7 @@ import {
 	getDirectiveGroupPath,
 	isMemoryTarget,
 	matchRuntimeDirectives,
-	resolveConfigValue,
+	resolveConfigSource,
 	walkProjectBlocks,
 } from '@8f4e/editor-state';
 import { getCodeBlockMemoryScope, type MemoryScope, resolveMemoryTarget } from '@8f4e/editor-state/memory';
@@ -127,11 +127,19 @@ export function createConfigToMemoryBinderPlugin({
 						const target = { scope, memoryId };
 						const id = targetKey(target);
 						const key = JSON.stringify([id, groupPath, path]);
-						const value = resolveConfigValue(state, groupPath, path);
+						const source = resolveConfigSource(state, groupPath, path);
+						const value = source?.value;
 						const data = value instanceof Uint8Array ? value : undefined;
-						if (value === undefined) sourceErrors.push(error(`@bind: unknown config path '${path}'.`));
-						else if (!data) sourceErrors.push(error(`@bind: config '${path}' must be binary data.`));
-						else targetErrors.push({ target, error: error(`@bind: memory target '${address}' not found.`) });
+						if (data) targetErrors.push({ target, error: error(`@bind: memory target '${address}' not found.`) });
+						else if (!source?.pending) {
+							sourceErrors.push(
+								error(
+									value === undefined
+										? `@bind: unknown config path '${path}'.`
+										: `@bind: config '${path}' must be binary data.`
+								)
+							);
+						}
 						if (next.has(key)) continue;
 						const previous = bindings.get(key);
 						const binding = { ...target, targetKey: id, data };

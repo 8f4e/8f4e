@@ -182,9 +182,13 @@ entryEnd`,
 			{ [assetUrl]: fetchAsset }
 		);
 		await vi.waitFor(() => expect(fetchAsset).toHaveBeenCalledOnce());
-		await vi.waitFor(() => expect(editor.state.codeErrors.compiler.length).toBeGreaterThan(0), {
-			timeout: 10000,
-		});
+		await vi.waitFor(
+			() => expect(editor.state.compiler.result.memoryPlan.modules[moduleId]?.memory.buffer.numberOfElements).toBe(0),
+			{ timeout: 10000 }
+		);
+		expect(editor.state.codeErrors.compiler).toEqual([]);
+		expect(editor.state.codeErrors['config-size']).toEqual([]);
+		expect(editor.state.codeErrors['config-to-memory-binder']).toEqual([]);
 		expect(editor.state.loadingIndicators).toContainEqual(
 			expect.objectContaining({ id: `load:${assetUrl}`, message: `Loading ${label}...`, status: 'loading' })
 		);

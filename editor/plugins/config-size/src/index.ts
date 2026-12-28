@@ -3,7 +3,7 @@ import {
 	createCodeErrorContribution,
 	getDirectiveGroupPath,
 	matchRuntimeDirectives,
-	resolveConfigValue,
+	resolveConfigSource,
 	walkProjectBlocks,
 } from '@8f4e/editor-state';
 import type { ProjectGroupPath } from '@8f4e/language-spec';
@@ -34,8 +34,10 @@ export const configSizePlugin: EditorPlugin = {
 						report('@size requires a config path and a constant name.');
 						continue;
 					}
-					const value = resolveConfigValue(state, groupPath, path);
-					if (!(value instanceof Uint8Array)) {
+					const source = resolveConfigSource(state, groupPath, path);
+					const value = source?.value;
+					const size = source?.pending ? 0 : value instanceof Uint8Array ? value.byteLength : undefined;
+					if (size === undefined) {
 						report(
 							value === undefined
 								? `@size: unknown config path '${path}'.`
@@ -43,7 +45,7 @@ export const configSizePlugin: EditorPlugin = {
 						);
 						continue;
 					}
-					(contributions[groupPath] ??= ['; Config byte sizes']).push(`const ${name} ${value.byteLength}`);
+					(contributions[groupPath] ??= ['; Config byte sizes']).push(`const ${name} ${size}`);
 				}
 			}
 			if (JSON.stringify(state.envConstantContributions.configSize ?? {}) !== JSON.stringify(contributions)) {

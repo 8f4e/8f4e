@@ -178,12 +178,13 @@ export function createLocalFolders(projectId: string) {
 			}
 		},
 
+		/** A missing folder connection waits for a user gesture. File errors still reject. */
 		async read(path: string, signal: AbortSignal) {
 			const active = AbortSignal.any([signal, lifetime.signal]);
 			const [alias, ...names] = decodePath(path);
 			const fileName = names.pop()!;
 			const result = await connection(alias, active);
-			if (result.status !== 'connected') throw new Error(`Read access required for ${alias}`);
+			if (result.status !== 'connected') return undefined;
 			try {
 				const folder = await directory(result.root, names, active);
 				const handle = await folder.getFileHandle(fileName);
@@ -194,7 +195,11 @@ export function createLocalFolders(projectId: string) {
 				active.throwIfAborted();
 				return new Uint8Array(bytes);
 			} catch (error) {
-				if (await rootMissing(alias, result.root, error, active)) throw new Error(`Folder unavailable for ${alias}`);
+				if (await rootMissing(alias, result.root, error, active)) return undefined;
+				if (error instanceof DOMException && error.name === 'NotAllowedError') {
+					// Permission may have changed between the initial check and the file operation.
+					if ((await connection(alias, active)).status !== 'connected') return undefined;
+				}
 				if (isMissing(error)) throw new Error(`Local file not found: ${path}`);
 				throw error;
 			}
