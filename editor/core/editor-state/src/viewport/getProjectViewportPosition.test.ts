@@ -4,14 +4,6 @@ import { createMockEventDispatcherWithVitest } from '~/__tests__/helpers/mockEve
 import getProjectViewportPosition from './getProjectViewportPosition';
 
 describe('project viewport placement', () => {
-	it('prefers a remembered origin over contributed first-visit placement', () => {
-		const events = createMockEventDispatcherWithVitest();
-		expect(getProjectViewportPosition({ entries: [], path: '', blocks: [], viewport: { x: 0, y: 0 } }, events)).toEqual(
-			{ x: 0, y: 0 }
-		);
-		expect(events.dispatch).not.toHaveBeenCalled();
-	});
-
 	it('uses a contributed position on a first visit', () => {
 		const events = createMockEventDispatcherWithVitest();
 		const project = { entries: [], path: 'Audio', blocks: [] };

@@ -36,7 +36,7 @@ import type {
 	MenuStackEntry,
 } from './features/menu/types';
 import type { Compiler } from './features/program-compiler/types';
-import type { ProjectViewport, Viewport, ViewportScrollEvent } from './features/viewport/types';
+import type { EditorViewport, ProjectViewport, ViewportScrollEvent } from './features/viewport/types';
 import type {
 	CodeBlockPointerDownEvent,
 	CodeError,
@@ -202,7 +202,7 @@ export interface State {
 	dialogStack: DialogContent[];
 	/** Whether the requested grid dimensions are installed and layout is settled. The previous grid remains usable while pending. */
 	gridSizeReady: boolean;
-	viewport: Viewport;
+	viewport: EditorViewport;
 }
 
 export type * from './features/code-blocks/buildDisplayModel';
@@ -218,6 +218,7 @@ export type * from './features/menu/types';
 export type * from './features/program-compiler/types';
 export type * from './features/viewport/blockAlignment';
 export type * from './features/viewport/types';
+export { createViewport } from './features/viewport/types';
 export type * from './shared/events';
 export { INPUT_LAYERS } from './shared/inputLayers';
 export type * from './shared/types';

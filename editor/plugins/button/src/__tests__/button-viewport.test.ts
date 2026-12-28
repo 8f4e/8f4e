@@ -20,7 +20,7 @@ moduleEnd
 entryEnd`,
 		{ blockName: 'controls', plugin: createButtonPlugin({ writeMemory: () => {} }) }
 	);
-	events.dispatch('resize', { canvasWidth: width, canvasHeight: height });
+	Object.assign(state.viewport, { width, height, x: 0, y: 0 });
 	block.gridX = 4;
 	block.gridY = 2;
 	block.x = 32;

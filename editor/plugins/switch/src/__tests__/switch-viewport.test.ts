@@ -25,7 +25,7 @@ entryEnd`,
 		}
 	);
 	const { store, events, renderRegistry, memoryViews } = fixture;
-	events.dispatch('resize', { canvasWidth: width, canvasHeight: height });
+	Object.assign(fixture.state.viewport, { width, height, x: 0, y: 0 });
 	const colors = {
 		canvas: '#000',
 		surface: '#111',

@@ -21,35 +21,39 @@ export default function updateViewport(
 ): boolean {
 	// An explicit navigation takes ownership of the view even if its target is the current position.
 	if (source !== undefined) cancelPendingProjectViewport(state);
-	const previousX = state.viewport.x;
-	const previousY = state.viewport.y;
+	const { viewport } = state;
+	const { x: previousX, y: previousY } = viewport;
 	const nextX = Math.round(x);
 	const nextY = Math.round(y);
 
-	state.viewport.x = nextX;
-	state.viewport.y = nextY;
+	// A pan along one axis must retain the other axis's subpixel center.
+	if (nextX !== previousX) viewport.x = nextX;
+	if (nextY !== previousY) viewport.y = nextY;
+	return notifyViewportChanged(state, events, previousX, previousY, source);
+}
 
-	const changed = state.viewport.x !== previousX || state.viewport.y !== previousY;
-
-	if (changed) {
-		const event: EditorLifecycleEvents['viewportChanged'] = {
-			previousX,
-			previousY,
-			x: state.viewport.x,
-			y: state.viewport.y,
-		};
-		if (source !== undefined) event.source = source;
-		events.dispatch('viewportChanged', event);
-	}
-
-	return changed;
+/** Publish the pixel displacement after a camera or geometry change. */
+export function notifyViewportChanged(
+	state: State,
+	events: EventDispatcher,
+	previousX: number,
+	previousY: number,
+	source?: EditorLifecycleEvents['viewportChanged']['source']
+): boolean {
+	const { x, y } = state.viewport;
+	if (x === previousX && y === previousY) return false;
+	const event: EditorLifecycleEvents['viewportChanged'] = { previousX, previousY, x, y };
+	if (source !== undefined) event.source = source;
+	events.dispatch('viewportChanged', event);
+	return true;
 }
 
 /** Save a departing viewport without remembering a deferred first visit's placeholder. */
 export function rememberCurrentProjectViewport(state: State): void {
 	const { activeLevel } = state.project;
 	if (pendingProjectViewport.get(state) !== activeLevel) {
-		activeLevel.viewport = { x: state.viewport.x, y: state.viewport.y };
+		const { centerColumn, centerRow } = state.viewport;
+		activeLevel.viewport = { centerColumn, centerRow };
 	}
 }
 
@@ -57,7 +61,13 @@ export function rememberCurrentProjectViewport(state: State): void {
 export function placeCurrentProjectViewport(state: State, events: EventDispatcher): void {
 	const project = state.project.activeLevel;
 	cancelPendingProjectViewport(state);
-	if (!project.viewport && !state.gridSizeReady) {
+	if (project.viewport) {
+		const { x, y } = state.viewport;
+		Object.assign(state.viewport, project.viewport);
+		notifyViewportChanged(state, events, x, y);
+		return;
+	}
+	if (!state.gridSizeReady) {
 		pendingProjectViewport.set(state, project);
 		updateViewport(state, 0, 0, events);
 		return;

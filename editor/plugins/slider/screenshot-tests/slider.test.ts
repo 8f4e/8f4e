@@ -12,7 +12,7 @@ test('slider plugin draws minimum middle and maximum values', async ({ onTestFin
 	canvas.style.background = '#000';
 	document.body.append(canvas);
 	onTestFinished(() => canvas.remove());
-	const { store, events, renderRegistry, memoryViews, block } = await setupCompiledBlockTest(
+	const { state, store, events, renderRegistry, memoryViews, block } = await setupCompiledBlockTest(
 		`8f4e/v1
 entry main
 module audio
@@ -30,7 +30,7 @@ entryEnd`,
 			plugin: ({ memory }) => createSliderPlugin({ getMemory: () => memory, writeMemory: () => {} }),
 		}
 	);
-	events.dispatch('resize', { canvasWidth: canvas.width, canvasHeight: canvas.height });
+	Object.assign(state.viewport, { width: canvas.width, height: canvas.height, x: 0, y: 0 });
 
 	const renderer = await initView(store, events, new Engine(canvas), memoryViews, {
 		loading: store.loading,

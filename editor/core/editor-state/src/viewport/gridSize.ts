@@ -1,5 +1,5 @@
 import type { EventDispatcher, GridSize, State } from '@8f4e/editor-state-types';
-import { resolvePendingProjectViewport } from './updateViewport';
+import { notifyViewportChanged, resolvePendingProjectViewport } from './updateViewport';
 
 /** A grid change is pending; continue using the previously installed dimensions until it resolves. */
 export function markGridSizePending(state: State): void {
@@ -15,11 +15,20 @@ export function settleGridSize(state: State, events: EventDispatcher): void {
 
 /** Install positive grid dimensions and synchronously settle layout and pending initial placement. */
 export function setGridSize(state: State, events: EventDispatcher, { vGrid, hGrid }: GridSize): void {
-	if (state.viewport.vGrid !== vGrid || state.viewport.hGrid !== hGrid) {
+	const { viewport } = state;
+	if (viewport.vGrid !== vGrid || viewport.hGrid !== hGrid) {
 		markGridSizePending(state);
-		state.viewport.vGrid = vGrid;
-		state.viewport.hGrid = hGrid;
+		const { x, y } = viewport;
+		const firstGrid = viewport.vGrid === 0;
+		viewport.vGrid = vGrid;
+		viewport.hGrid = hGrid;
+		// Before the first grid, explicit navigation can only specify a pixel origin.
+		if (firstGrid) {
+			viewport.x = x;
+			viewport.y = y;
+		}
 		events.dispatch('gridSizeChanged');
+		notifyViewportChanged(state, events, x, y);
 	}
 	settleGridSize(state, events);
 }

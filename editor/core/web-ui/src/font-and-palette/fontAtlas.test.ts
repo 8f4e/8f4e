@@ -120,6 +120,7 @@ describe('font atlas replacements', () => {
 		expect(loadFontAtlas.mock.calls).toEqual([['terminus8x16'], ['x11miscfixed6x10']]);
 		expect(test.events.dispatch.mock.calls).toEqual([
 			['gridSizeChanged'],
+			['viewportChanged', { previousX: 0, previousY: 0, x: -128, y: -144 }],
 			['fontChanged', { font: 'x11miscfixed6x10' }],
 		]);
 	});
@@ -193,6 +194,7 @@ describe('font atlas replacements', () => {
 		expect(test.state.gridSizeReady).toBe(true);
 		expect(test.events.dispatch.mock.calls).toEqual([
 			['gridSizeChanged'],
+			['viewportChanged', { previousX: 0, previousY: 0, x: -128, y: -144 }],
 			['fontChanged', { font: 'x11miscfixed6x10' }],
 		]);
 	});

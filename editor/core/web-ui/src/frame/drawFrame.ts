@@ -36,7 +36,7 @@ export function createFrameRenderer(
 	};
 
 	return {
-		draw(frameTime: number, viewport: Readonly<State['viewport']>, suppressBlockOffsets: boolean) {
+		draw(frameTime: number, viewport: FrameContext['viewport'], suppressBlockOffsets: boolean) {
 			const frameStartedAt = stats.beginFrame();
 			const offsets = renderRegistry.prepareCodeBlockOffsets(state, frameTime, suppressBlockOffsets);
 			const blockPositions = positions.prepare(state.project.activeLevel.blocks, viewport, offsets);

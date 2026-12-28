@@ -47,11 +47,11 @@ describe('project tree', () => {
 
 	it('updates nested paths after a group rename while retaining its remembered view', () => {
 		const { audio, child } = fixture();
-		child.viewport = { x: 64, y: 96 };
+		child.viewport = { centerColumn: 8, centerRow: 6 };
 		updateProjectLevelPath(audio, 'Synth');
 		expect(audio.path).toBe('Synth');
 		expect(child.path).toBe('Synth/Voices');
 		expect(child.blocks[0].projectPath).toBe('Synth/Voices');
-		expect(child.viewport).toEqual({ x: 64, y: 96 });
+		expect(child.viewport).toEqual({ centerColumn: 8, centerRow: 6 });
 	});
 });

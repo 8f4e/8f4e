@@ -1,13 +1,14 @@
-import type {
-	EditorCodeBlock,
-	EventDispatcher,
-	GridSize,
-	LayoutGap,
-	ProjectGroupCodeBlock,
-	ProjectLevel,
-	SourceCaret,
-	State,
-	Viewport,
+import {
+	createViewport,
+	type EditorCodeBlock,
+	type EditorViewport,
+	type EventDispatcher,
+	type GridSize,
+	type LayoutGap,
+	type ProjectGroupCodeBlock,
+	type ProjectLevel,
+	type SourceCaret,
+	type State,
 } from '@8f4e/editor-state-types';
 import {
 	ArgumentType,
@@ -137,14 +138,14 @@ export function createMockCodeBlock(options: MockCodeBlockOptions = {}): EditorC
 	return block;
 }
 
-export function createMockViewport(x = 0, y = 0, width = 800, height = 600): Viewport {
-	return {
+export function createMockViewport(x = 0, y = 0, width = 800, height = 600): EditorViewport {
+	return createViewport({
 		x,
 		y,
 		width,
 		height,
 		...TEST_GRID_SIZE,
-	};
+	});
 }
 
 /** Creates representative source for hand-built memory layout fixtures. */
@@ -185,7 +186,7 @@ export function createMockEventDispatcher(): EventDispatcher {
 }
 
 export function createMockState(overrides: StateOverrides = {}): State {
-	const { project: projectOverrides, ...stateOverrides } = overrides;
+	const { project: projectOverrides, viewport, ...stateOverrides } = overrides;
 	let rootLevel: ProjectLevel;
 	let activeLevel: ProjectLevel;
 	if (projectOverrides?.rootLevel && projectOverrides.activeLevel) {
@@ -254,16 +255,19 @@ export function createMockState(overrides: StateOverrides = {}): State {
 		assertionResults: [],
 		dialogStack: [],
 		gridSizeReady: true,
-		viewport: {
+		viewport: createViewport({
 			x: 0,
 			y: 0,
 			width: 1024,
 			height: 768,
 			...TEST_GRID_SIZE,
-		},
+			...viewport,
+		}),
 	};
 
 	const state = mergeDeep<State>(defaults, { ...stateOverrides, project: projectStateOverrides });
+	if (viewport?.centerColumn !== undefined) state.viewport.centerColumn = viewport.centerColumn;
+	if (viewport?.centerRow !== undefined) state.viewport.centerRow = viewport.centerRow;
 	const initialize = (level: ProjectLevel, path: string): void => {
 		level.path = path;
 		for (const block of level.blocks) {

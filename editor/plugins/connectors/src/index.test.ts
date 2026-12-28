@@ -49,11 +49,10 @@ async function setup(text = source) {
 
 describe('connectors plugin', () => {
 	it('renders connector sprites without registering a GPU wire pass', async () => {
-		const { store, events, renderRegistry, memoryViews, registerRenderLayer } = await setup();
+		const { state, store, events, renderRegistry, memoryViews, registerRenderLayer } = await setup();
 		const width = 800;
 		const height = 320;
-		store.set('viewport.width', width);
-		store.set('viewport.height', height);
+		Object.assign(state.viewport, { width, height, x: 0, y: 0 });
 		const ascii = new AsciiRenderer(width, height);
 		const view = await initWebUi(store, events, ascii, memoryViews, { renderRegistry, loading: store.loading });
 		cleanups.push(view.destroy);

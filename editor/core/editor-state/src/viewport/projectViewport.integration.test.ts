@@ -90,7 +90,30 @@ it('resolves first-visit placement after source and layout settle, before the gr
 	markGridSizePending(state);
 	setGridSize(state, events, TEST_GRID_SIZE);
 	expect(resolver).toHaveBeenCalledOnce();
-	expect(test.position()).toEqual({ x: 60, y: 240 });
+	expect(test.position()).toEqual({ x: 80, y: 320 });
+});
+
+it('keeps the fractional center through repeated font changes and canvas resizing', () => {
+	const test = setup();
+	const { state, events } = test;
+	events.dispatch('resize', { canvasWidth: 800, canvasHeight: 600 });
+	setGridSize(state, events, TEST_GRID_SIZE);
+	test.load('note sample\n; @pos 10 20\nnoteEnd');
+	markGridSizePending(state);
+	updateViewport(state, 5, -13, events, 'pan');
+	const center = { centerColumn: 50.625, centerRow: 17.9375 };
+	expect(state.viewport).toMatchObject(center);
+
+	setGridSize(state, events, { vGrid: 4, hGrid: 6 });
+	expect(test.position()).toEqual({ x: -197, y: -192 });
+	events.dispatch('resize', { canvasWidth: 640, canvasHeight: 480 });
+	expect(test.position()).toEqual({ x: -117, y: -132 });
+	setGridSize(state, events, { vGrid: 6, hGrid: 10 });
+	expect(test.position()).toEqual({ x: -16, y: -61 });
+	events.dispatch('resize', { canvasWidth: 800, canvasHeight: 600 });
+	setGridSize(state, events, TEST_GRID_SIZE);
+	expect(state.viewport).toMatchObject(center);
+	expect(test.position()).toEqual({ x: 5, y: -13 });
 });
 
 it('only resolves the current project, using source edits made while placement was pending', () => {
@@ -200,6 +223,18 @@ it.each([
 	expect(test.position()).toEqual({ x, y });
 });
 
+it('preserves a pan in grid units when a new project is waiting for its font', () => {
+	const test = setup();
+	const { state, events } = test;
+	setGridSize(state, events, TEST_GRID_SIZE);
+	markGridSizePending(state);
+	test.load('note sample\n; @pos 10 20\nnoteEnd');
+	updateViewport(state, 32, -16, events, 'pan');
+	setGridSize(state, events, { vGrid: 6, hGrid: 12 });
+	expect(test.resolver).not.toHaveBeenCalled();
+	expect(test.position()).toEqual({ x: 24, y: -12 });
+});
+
 it('restores a remembered parent and resolves a group upon reentry if its first visit was interrupted', () => {
 	const test = setup();
 	const { state, events } = test;
@@ -215,15 +250,34 @@ it('restores a remembered parent and resolves a group upon reentry if its first 
 	expect(test.position()).toEqual({ x: 32, y: -16 });
 	setGridSize(state, events, { vGrid: 6, hGrid: 12 });
 	expect(test.resolver).toHaveBeenCalledOnce();
-	expect(test.position()).toEqual({ x: 32, y: -16 });
+	expect(test.position()).toEqual({ x: 24, y: -12 });
 
 	events.dispatch('openProjectGroup', { codeBlock: group });
 	expect(test.resolver).toHaveBeenCalledTimes(2);
 	expect(test.position()).toEqual({ x: 180, y: 480 });
 	events.dispatch('goToRootProjectGroup');
-	expect(test.position()).toEqual({ x: 32, y: -16 });
+	expect(test.position()).toEqual({ x: 24, y: -12 });
 	events.dispatch('openProjectGroup', { codeBlock: group });
 	expect(test.position()).toEqual({ x: 180, y: 480 });
+	expect(test.resolver).toHaveBeenCalledTimes(2);
+});
+
+it('restores a parent center after changing fonts and resizing inside a group', () => {
+	const test = setup();
+	const { state, events } = test;
+	events.dispatch('resize', { canvasWidth: 800, canvasHeight: 600 });
+	setGridSize(state, events, TEST_GRID_SIZE);
+	test.load(groupProject);
+	updateViewport(state, 5, -13, events, 'pan');
+	const group = test.block('audio');
+	events.dispatch('openProjectGroup', { codeBlock: group });
+	setGridSize(state, events, { vGrid: 4, hGrid: 6 });
+	events.dispatch('resize', { canvasWidth: 640, canvasHeight: 480 });
+	events.dispatch('goToParentProjectGroup');
+	expect(test.position()).toEqual({ x: -117, y: -132 });
+	events.dispatch('resize', { canvasWidth: 800, canvasHeight: 600 });
+	setGridSize(state, events, TEST_GRID_SIZE);
+	expect(test.position()).toEqual({ x: 5, y: -13 });
 	expect(test.resolver).toHaveBeenCalledTimes(2);
 });
 
