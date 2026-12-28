@@ -27,7 +27,7 @@ describe('diagnostic presentation', () => {
 				instruction: 'expose',
 				location: { kind: 'block', projectBlockId: 12, projectGroupPath: 'outer', lineNumber: 4 },
 			})
-		).toEqual({ message: 'Undeclared exposure target', codeBlockId: 12, lineNumber: 4 });
+		).toEqual({ message: 'Undeclared exposure target', codeBlockId: 12, projectPath: 'outer', lineNumber: 4 });
 	});
 	it('targets the include declaration for file-level validation failures', () => {
 		expect(
@@ -45,6 +45,7 @@ describe('diagnostic presentation', () => {
 			})
 		).toEqual({
 			codeBlockId: 23,
+			projectPath: 'audio',
 			lineNumber: 2,
 			message: 'std/test:8: Too many arguments for #export.',
 		});
@@ -78,7 +79,7 @@ describe('diagnostic presentation', () => {
 					includeSite: { projectBlockId: 23, lineNumber: 2 },
 				},
 			})
-		).toEqual({ codeBlockId: 23, lineNumber: 2, message: 'std/test (helper): Unknown value' });
+		).toEqual({ codeBlockId: 23, projectPath: 'audio', lineNumber: 2, message: 'std/test (helper): Unknown value' });
 	});
 	it('keeps unexpected failures visible without inventing a source target', () => {
 		expect(diagnosticToCodeError({ kind: 'internal', message: 'Worker failed', stage: 'compilation' })).toEqual({

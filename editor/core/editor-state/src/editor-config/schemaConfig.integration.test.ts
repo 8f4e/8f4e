@@ -2,7 +2,13 @@ import { EventEmitter } from 'node:events';
 import { parseProjectSource } from '@8f4e/project-preparser';
 import { expect, it } from 'vitest';
 import initState from '~/__tests__/helpers/configState';
-import { resolveConfigSource, resolveConfigValue, resolveSchemaConfigRoot } from '~/index';
+import {
+	applyCodeBlockSourceEdits,
+	findCodeErrorLocation,
+	resolveConfigSource,
+	resolveConfigValue,
+	resolveSchemaConfigRoot,
+} from '~/index';
 
 it('reads authored dotted schema roots with the same path semantics as resolution', () => {
 	const preview = {
@@ -124,6 +130,40 @@ entryEnd`),
 		expect(resolveConfigValue(state, '', 'settings')).toBeUndefined();
 		expect(state.editorConfigSources.byGroupPath.patch).toBeUndefined();
 		expect(resolveConfigSource(state, 'patch', 'settings.value')).toBeUndefined();
+	} finally {
+		store.dispose();
+	}
+});
+
+it('locates config errors on group declarations and nested blocks after the group is renamed', () => {
+	const emitter = new EventEmitter();
+	const events = { on: emitter.on.bind(emitter), off: emitter.off.bind(emitter), dispatch: emitter.emit.bind(emitter) };
+	const store = initState(events, { callbacks: {} });
+	try {
+		store.projectTransactions.load(
+			parseProjectSource(`8f4e/v1
+entry main
+group audio
+; @config missing 1
+entry main
+module voice
+; @config missing 2
+moduleEnd
+entryEnd
+groupEnd
+entryEnd`)
+		);
+		const { project, codeErrors } = store.getState();
+		const group = project.rootLevel.blocks.find(block => block.name === 'audio')!;
+		const locatedBlocks = () =>
+			codeErrors['runtime-directives'].map(error => findCodeErrorLocation(project.rootLevel, error)?.codeBlock);
+		const blocks = [group, group.childLevel!.blocks[0]];
+		expect(locatedBlocks()).toEqual(blocks);
+		applyCodeBlockSourceEdits(store, [
+			{ codeBlock: group, code: group.code.map(line => line.replace('group audio', 'group synth')) },
+		]);
+		expect(blocks[1].projectPath).toBe('synth');
+		expect(locatedBlocks()).toEqual(blocks);
 	} finally {
 		store.dispose();
 	}

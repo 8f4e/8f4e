@@ -37,6 +37,7 @@ entryEnd`)
 		expect(state.codeErrors['runtime-directives']).toContainEqual(
 			expect.objectContaining({
 				codeBlockId: block.creationIndex,
+				projectPath: block.projectPath,
 				message: '@hide must follow all connector declarations',
 			})
 		);
@@ -51,6 +52,7 @@ entryEnd`)
 		expect(state.codeErrors['runtime-directives']).not.toContainEqual(
 			expect.objectContaining({
 				codeBlockId: block.creationIndex,
+				projectPath: block.projectPath,
 				message: '@hide must follow all connector declarations',
 			})
 		);

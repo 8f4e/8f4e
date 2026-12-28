@@ -40,6 +40,7 @@ entryEnd`);
 	expect(state.codeErrors['runtime-directives']).toEqual([
 		{
 			codeBlockId: source.creationIndex,
+			projectPath: source.projectPath,
 			lineNumber: 1,
 			message: '@hide must follow all connector declarations',
 		},

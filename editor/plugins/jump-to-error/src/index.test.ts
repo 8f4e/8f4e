@@ -68,7 +68,9 @@ function setup() {
 		return event;
 	};
 	const addError = () =>
-		store.set('codeErrors.custom', [{ codeBlockId: block.creationIndex, lineNumber: 2, message: 'Error message' }]);
+		store.set('codeErrors.custom', [
+			{ codeBlockId: block.creationIndex, projectPath: block.projectPath, lineNumber: 2, message: 'Error message' },
+		]);
 	return { store, state, block, events, render, drawFill, drawGlyphs, press, addError, dispose };
 }
 
@@ -131,7 +133,7 @@ it('ignores outside presses, non-primary presses, and stale errors', () => {
 	test.addError();
 	expect(test.press({ x: 0, y: 0 }).stopPropagation).toBe(false);
 	expect(test.press({ buttons: 2 }).stopPropagation).toBe(false);
-	test.store.set('codeErrors.custom', [{ codeBlockId: 999, lineNumber: 2, message: 'Stale' }]);
+	test.store.set('codeErrors.custom', [{ codeBlockId: 999, projectPath: '', lineNumber: 2, message: 'Stale' }]);
 	expect(test.press().stopPropagation).toBe(false);
 	test.render();
 	expect(test.drawGlyphs).not.toHaveBeenCalled();
@@ -166,11 +168,15 @@ entryEnd`),
 	expect(copy.childLevel!.path).toBe(audio.childLevel!.path);
 	const nested = audio.childLevel!.blocks.find(block => block.name === 'nested')!;
 	const child = nested.childLevel!.blocks[0];
-	test.store.set('codeErrors.custom', [{ codeBlockId: child.creationIndex, lineNumber: 1, message: 'Child error' }]);
+	test.store.set('codeErrors.custom', [
+		{ codeBlockId: child.creationIndex, projectPath: child.projectPath, lineNumber: 1, message: 'Child error' },
+	]);
 	test.press();
 	expect(test.state.project.activeLevel).toBe(nested.childLevel);
 	expect(test.state.project.activeLevel.selectedBlock).toBe(child);
-	test.store.set('codeErrors.custom', [{ codeBlockId: copy.creationIndex, lineNumber: 0, message: 'Group error' }]);
+	test.store.set('codeErrors.custom', [
+		{ codeBlockId: copy.creationIndex, projectPath: copy.projectPath, lineNumber: 0, message: 'Group error' },
+	]);
 	test.press();
 	expect(test.state.project.activeLevel).toBe(root);
 	expect(test.state.project.activeLevel.selectedBlock).toBe(copy);
@@ -200,9 +206,19 @@ it.each(['hidden', 'dialog', 'menu'])('leaves %s overlay input alone', blocked =
 
 it('keeps contributor/list order while skipping stale locations and refreshing cleared contributions', () => {
 	const test = setup();
-	const first = { codeBlockId: test.block.creationIndex, lineNumber: 2, message: 'First' };
-	const second = { codeBlockId: test.block.creationIndex, lineNumber: 1, message: 'Second' };
-	test.store.set('codeErrors.first', [{ codeBlockId: 999, lineNumber: 0, message: 'Stale' }, first]);
+	const first = {
+		codeBlockId: test.block.creationIndex,
+		projectPath: test.block.projectPath,
+		lineNumber: 2,
+		message: 'First',
+	};
+	const second = {
+		codeBlockId: test.block.creationIndex,
+		projectPath: test.block.projectPath,
+		lineNumber: 1,
+		message: 'Second',
+	};
+	test.store.set('codeErrors.first', [{ codeBlockId: 999, projectPath: '', lineNumber: 0, message: 'Stale' }, first]);
 	test.store.set('codeErrors.second', [second]);
 	test.press();
 	expect(test.state.viewport.y).toBe(test.block.y + (first.lineNumber + 0.5) * test.state.viewport.hGrid - 192);

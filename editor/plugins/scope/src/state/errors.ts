@@ -13,6 +13,7 @@ export function registerScopeErrors(store: EditorPluginContext['store']): () => 
 			for (const diagnostic of readScopeDirectives(block.parsedDirectives).diagnostics) {
 				errors.push({
 					codeBlockId: block.creationIndex,
+					projectPath: block.projectPath,
 					...diagnostic,
 				});
 			}

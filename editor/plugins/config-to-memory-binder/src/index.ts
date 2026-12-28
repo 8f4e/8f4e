@@ -115,6 +115,7 @@ export function createConfigToMemoryBinderPlugin({
 						const [path, address] = directive.args;
 						const error = (message: string): CodeError => ({
 							codeBlockId: block.creationIndex,
+							projectPath: block.projectPath,
 							lineNumber: directive.sourceLineIndex,
 							message,
 						});

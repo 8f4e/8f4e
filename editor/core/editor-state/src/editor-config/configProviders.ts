@@ -8,11 +8,15 @@ import type {
 	SetEditorConfigValue,
 	State,
 } from '@8f4e/editor-state-types';
-import { createProjectModuleId } from '@8f4e/language-spec';
+import { createProjectModuleId, type ProjectGroupPath } from '@8f4e/language-spec';
 import { walkProjectBlocks } from '../project/tree';
 import { resolveConfigSource } from './resolveConfigSource';
 
-export type ProvidedConfigEntry = EditorConfigEntry & Pick<EditorConfigSource, 'providerId' | 'writable'>;
+export type ProvidedConfigEntry = EditorConfigEntry &
+	Pick<EditorConfigSource, 'providerId' | 'writable'> & {
+		/** Level containing the block. A group declaration's `groupPath` is the group itself, not its parent. */
+		projectPath: ProjectGroupPath;
+	};
 
 export function collectProviderEntries(
 	source: EditorConfigProviderSource,
@@ -33,11 +37,17 @@ export function collectProviderEntries(
 				diagnosticLabel: provider.diagnosticLabel,
 				groupPath,
 				codeBlockId: block.creationIndex,
+				projectPath: block.projectPath,
 				...(moduleId ? { moduleId } : {}),
 			});
 		}
 		for (const { sourceLineIndex, message } of result.errors ?? []) {
-			errors.push({ codeBlockId: block.creationIndex, lineNumber: sourceLineIndex, message });
+			errors.push({
+				codeBlockId: block.creationIndex,
+				projectPath: block.projectPath,
+				lineNumber: sourceLineIndex,
+				message,
+			});
 		}
 	}
 	// Providers share the same spatial/line-order precedence as ordinary source edits.

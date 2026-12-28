@@ -185,6 +185,7 @@ describe('compilation scheduling and publication', () => {
 			{
 				lineNumber: 3,
 				codeBlockId: 0,
+				projectPath: '',
 				message: 'Too many arguments for if.',
 			},
 		]);
@@ -208,6 +209,7 @@ describe('compilation scheduling and publication', () => {
 			{
 				lineNumber: 1,
 				codeBlockId: 17,
+				projectPath: '',
 				message: 'Passed constant namespace env is undefined in the parent project scope.',
 			},
 		]);

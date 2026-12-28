@@ -43,6 +43,7 @@ function findDuplicateHomeErrors(rootLevel: ProjectLevel): CodeError[] {
 				if (seenHome) {
 					errors.push({
 						codeBlockId: block.creationIndex,
+						projectPath: block.projectPath,
 						lineNumber: directive.sourceLineIndex,
 						message: 'Duplicate @home directive in this project level.',
 					});

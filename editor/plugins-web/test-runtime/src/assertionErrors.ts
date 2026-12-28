@@ -10,6 +10,7 @@ export default function assertionErrors(assertions: TestAssertionResult[]): Code
 		return [
 			{
 				codeBlockId: site.projectBlockId,
+				projectPath: site.projectGroupPath,
 				lineNumber: site.lineNumber,
 				message: `Assertion failed: ${formatAssertionExpectation(assertion)}`,
 			},

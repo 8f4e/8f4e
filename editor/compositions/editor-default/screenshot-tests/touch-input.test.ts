@@ -105,7 +105,12 @@ test('coarse-pointer composition combines one-finger panning with mouse-compatib
 		await expect.poll(() => state.project.activeLevel.selectedBlock?.name).toBe('target');
 		// Check source-line navigation and input layers through the real touch adapter.
 		context.store.set('codeErrors.fixture', [
-			{ codeBlockId: block.creationIndex, lineNumber: 2, message: 'Touch fixture error' },
+			{
+				codeBlockId: block.creationIndex,
+				projectPath: block.projectPath,
+				lineNumber: 2,
+				message: 'Touch fixture error',
+			},
 		]);
 		await tap(620, 344);
 		const errorRow = block.displayModel.sourceLineIndexToDisplayRow[2]!;

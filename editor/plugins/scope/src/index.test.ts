@@ -264,6 +264,7 @@ describe('scope plugin', () => {
 		expect(test.state.codeErrors.scope).toEqual([
 			{
 				codeBlockId: test.block.creationIndex,
+				projectPath: test.block.projectPath,
 				lineNumber: 2,
 				message: '@scope: sample rate must not exceed 250 Hz.',
 			},
@@ -310,6 +311,7 @@ describe('scope plugin', () => {
 		expect(test.state.codeErrors.scope).toEqual([
 			{
 				codeBlockId: voice.creationIndex,
+				projectPath: voice.projectPath,
 				lineNumber: 2,
 				message: '@scope: sample rate must not exceed 250 Hz.',
 			},

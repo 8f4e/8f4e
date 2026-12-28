@@ -78,7 +78,12 @@ export function createEditorConfigResolver() {
 			const contribution = contributions.find(({ root }) => isUnderConfigRoot(entry.path, root));
 			const resolved = resolveEntry(entry, contribution);
 			if ('message' in resolved) {
-				errors.push({ lineNumber: entry.sourceLineIndex, message: resolved.message, codeBlockId: entry.codeBlockId });
+				errors.push({
+					lineNumber: entry.sourceLineIndex,
+					message: resolved.message,
+					codeBlockId: entry.codeBlockId,
+					projectPath: entry.projectPath,
+				});
 				continue;
 			}
 			const key = contribution?.scope === 'group' ? entry.groupPath : undefined;
