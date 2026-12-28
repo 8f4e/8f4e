@@ -1,7 +1,7 @@
 import type { State } from '@8f4e/editor-state-types';
 import type { ProjectGroupPath } from '@8f4e/language-spec';
 
-/** Read the effective value and its provider metadata, including whether it can be written. */
+/** Read the effective provider metadata, including pending binary values and write access. */
 export function resolveConfigSource(
 	state: Pick<State, 'editorConfigSources'>,
 	groupPath: ProjectGroupPath,

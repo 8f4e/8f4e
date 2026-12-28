@@ -8,7 +8,8 @@ import { resolveConfigSource } from './resolveConfigSource';
 import { resolveConfigValue } from './resolveConfigValue';
 
 function setup() {
-	const store = initializeEditorState(createFifoEventDispatcher(), { callbacks: {} });
+	const events = createFifoEventDispatcher();
+	const store = initializeEditorState(events, { callbacks: {} });
 	onTestFinished(store.dispose);
 	store.registerConfigSchemas({
 		data: { root: 'data', scope: 'group', schema: { type: 'object', additionalProperties: { type: 'string' } } },
@@ -16,7 +17,7 @@ function setup() {
 	});
 	const state = store.getState();
 	const load = (code: string) => store.projectTransactions.load(parseProjectSource(`8f4e/v1\n${code}`));
-	return { store, state, load };
+	return { store, state, load, events };
 }
 
 /** A fixture with deliberately different argument order from the authored config plugin. */
@@ -181,6 +182,82 @@ it('retains native values by reference, publishes replacements and leaves serial
 	expect(state.projectChange.revision).toBe(projectRevision);
 	store.unsubscribe('editorConfigSources', changed);
 	provider.dispose();
+});
+
+it('preserves pending binary provenance and source precedence until the provider supplies bytes', () => {
+	const { store, state, load, events } = setup();
+	store.registerConfigSchemas({
+		assets: { root: 'assets', scope: 'group', schema: { type: 'object', additionalProperties: { type: 'binary' } } },
+	});
+	registerLocalProvider(store);
+	let bytes: Uint8Array | undefined;
+	const provider = store.registerConfigProvider('external', {
+		diagnosticLabel: '@external',
+		collect: ({ directives }) => ({
+			entries: directives
+				.filter(record => record.name === 'external')
+				.map(record => ({
+					path: record.args[0],
+					sourceLineIndex: record.sourceLineIndex,
+					...(bytes ? { value: bytes } : { pending: true as const }),
+				})),
+		}),
+	});
+	load(`note root
+; @local AQ== assets.kick
+; @external assets.kick
+noteEnd
+entry main
+group child
+; @external assets.kick
+; @local Ag== assets.kick
+groupEnd
+entryEnd`);
+	expect(resolveConfigSource(state, '', 'assets.kick')).toMatchObject({
+		providerId: 'external',
+		pending: true,
+		writable: false,
+		sourceLineIndex: 2,
+	});
+	expect(resolveConfigValue(state, '', 'assets.kick')).toBeUndefined();
+	expect(resolveConfigValue(state, 'child', 'assets.kick')).toEqual(Uint8Array.of(2));
+	expect(state.codeErrors['runtime-directives']).toEqual([]);
+	const changed = vi.fn();
+	events.on('projectDirectivesChanged', changed);
+	provider.refresh();
+	expect(changed).not.toHaveBeenCalled();
+	bytes = new Uint8Array(0);
+	provider.refresh();
+	expect(changed).toHaveBeenCalledWith({ configChanged: true, sourceChanged: false });
+	expect(resolveConfigValue(state, '', 'assets.kick')).toBe(bytes);
+	expect(resolveConfigSource(state, '', 'assets.kick')?.pending).toBeUndefined();
+	provider.dispose();
+	expect(resolveConfigValue(state, '', 'assets.kick')).toEqual(Uint8Array.of(1));
+});
+
+it('accepts pending binary alternatives but rejects unknown or nonbinary config paths', () => {
+	const { store, state, load } = setup();
+	store.registerConfigSchemas({
+		asset: { root: 'asset', schema: { anyOf: [{ type: 'number' }, { type: 'binary' }] } },
+	});
+	store.registerConfigProvider('external', {
+		diagnosticLabel: '@external',
+		collect: ({ directives }) => ({
+			entries: directives.map(record => ({
+				path: record.args[0],
+				sourceLineIndex: record.sourceLineIndex,
+				pending: true,
+			})),
+		}),
+	});
+	load('note files\n; @external asset\n; @external global\n; @external missing\nnoteEnd');
+	expect(state.editorConfig).toEqual({});
+	expect(resolveConfigSource(state, '', 'asset')?.pending).toBe(true);
+	expect(resolveConfigSource(state, '', 'global')).toBeUndefined();
+	expect(state.codeErrors['runtime-directives'].map(error => error.message)).toEqual([
+		'@external global: invalid binary value',
+		"@external: unknown config path 'missing'",
+	]);
 });
 
 it('decodes shared authored binary strings once and retains their identity across config resolutions', () => {

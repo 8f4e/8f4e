@@ -492,6 +492,8 @@ An unqualified target names a declaration in the module or an alias on the group
 Group-local config resolves in the owning group. Copies are limited to the destination's allocation. A value change
 updates its bindings. Memory recreation, project replacement, or a changed memory layout reapplies the bindings.
 Ordinary recompilations and runtime memory writes do not trigger another copy.
+While a declared binary value is pending, the binding leaves memory untouched. When the bytes
+arrive, it copies them into the current allocation and reapplies them if the layout changes.
 
 ### `@crossfade`
 
@@ -736,8 +738,10 @@ independently of its source or any memory destination.
 ; @size bin.kick KICK_SIZE
 ```
 
-The constant appears in the owning group’s generated `env` block when the value is available, and changes only
-when its decoded size changes. Use `use env` in the consuming module. To import the parent environment under
+The constant appears in the owning group’s generated `env` block. A pending binary declaration contributes
+zero until its bytes arrive. An unknown path or a non-binary value produces a diagnostic. The editor can
+compile and run with a zero size while the file loads. The constant changes only when its decoded size
+changes. Use `use env` in the consuming module. To import the parent environment under
 a separate name, use `pass env outerEnv` on the group and `use outerEnv` in the consuming block.
 
 For an externally loaded sample, the directives can be combined without coupling their implementations:

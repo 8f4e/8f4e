@@ -78,6 +78,7 @@ export function createHexEditorPlugin({ writeMemory }: { writeMemory?: MemoryWri
 				};
 			}
 			const config = resolveConfigSource(state, getDirectiveGroupPath(codeBlock), target);
+			if (config?.pending) return undefined;
 			if (!config) return { error: `@hex: unknown config path '${target}'.` };
 			if (!(config.value instanceof Uint8Array)) return { error: `@hex: config '${target}' must be binary data.` };
 			return { source: { kind: 'config', writable: config.writable, bytes: config.value }, columns, rows };

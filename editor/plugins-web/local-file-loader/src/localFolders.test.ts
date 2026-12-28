@@ -78,7 +78,7 @@ it('checks restored permissions without reading or prompting until the user reco
 	root.queryPermission.mockResolvedValue('prompt');
 	const restored = createLocalFolders('project');
 	expect(await restored.list('drums/', signal)).toEqual({ status: 'reconnect' });
-	await expect(restored.read('drums/kick', signal)).rejects.toThrow('Read access required');
+	expect(await restored.read('drums/kick', signal)).toBeUndefined();
 	expect(root.entries).not.toHaveBeenCalled();
 	expect(root.requestPermission).not.toHaveBeenCalled();
 	root.requestPermission.mockResolvedValueOnce('denied');
@@ -87,6 +87,19 @@ it('checks restored permissions without reading or prompting until the user reco
 	expect(root.requestPermission).toHaveBeenCalledWith({ mode: 'read' });
 	await reconnecting;
 	expect(pick).toHaveBeenCalledTimes(1);
+});
+
+it('waits for renewed permission if access is revoked during a read', async () => {
+	const { root, child } = installPicker();
+	const folders = createLocalFolders('project');
+	await folders.connect('drums');
+	const denied = new DOMException('Denied', 'NotAllowedError');
+	child.getFileHandle.mockRejectedValue(denied);
+	await expect(folders.read('drums/kit/kick', signal)).rejects.toBe(denied);
+	root.queryPermission.mockResolvedValueOnce('granted').mockResolvedValue('prompt');
+	expect(await folders.read('drums/kit/kick', signal)).toBeUndefined();
+	expect(await folders.status('drums', signal)).toBe('reconnect');
+	expect(root.requestPermission).not.toHaveBeenCalled();
 });
 
 it('keeps a valid root for a missing file and offers a replacement for a stale root', async () => {
@@ -99,7 +112,7 @@ it('keeps a valid root for a missing file and offers a replacement for a stale r
 	root.entries.mockImplementation(async function* () {
 		yield await Promise.reject(missing);
 	});
-	await expect(folders.read('drums/kit/kick', signal)).rejects.toThrow('Folder unavailable');
+	expect(await folders.read('drums/kit/kick', signal)).toBeUndefined();
 	expect(await folders.status('drums', signal)).toBe('connect');
 	await folders.connect('drums');
 	expect(pick).toHaveBeenCalledTimes(2);

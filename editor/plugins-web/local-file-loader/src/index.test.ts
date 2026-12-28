@@ -1,6 +1,6 @@
 import { parseProjectSource } from '@8f4e/compiler';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
-import { claimGapFocus, resolveConfigValue, serializeToProject } from '@8f4e/editor-state';
+import { claimGapFocus, resolveConfigSource, resolveConfigValue, serializeToProject } from '@8f4e/editor-state';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { localFileLoaderPlugin } from './index';
 import { createLocalFolders } from './localFolders';
@@ -24,10 +24,9 @@ function setup(directive: string, initialAccess: 'connect' | 'connected' = 'conn
 	const connect = vi.fn(async () => {
 		approved.add(state.project.id);
 	});
-	const read = vi.fn(async (_path: string, _signal: AbortSignal) => {
-		if (!approved.has(state.project.id)) throw new Error('Read access required');
-		return bytes;
-	});
+	const read = vi.fn<ReturnType<typeof createLocalFolders>['read']>(async () =>
+		approved.has(state.project.id) ? bytes : undefined
+	);
 	const list = vi.fn<ReturnType<typeof createLocalFolders>['list']>(async path => {
 		if (!approved.has(state.project.id)) return { status: 'connect' };
 		return { status: 'done', files: path === 'drums/' ? ['drums/kit/'] : [`${path}Kick%20%25.pcm`] };
@@ -85,16 +84,25 @@ it('connects a direct load in view mode without listing files or editing source,
 	const test = setup('; @loadLocal bin.kick drums/kick.pcm', 'connect');
 	test.store.set('editorMode', 'view');
 	await test.rows(1);
+	expect(resolveConfigSource(test.state, '', 'bin.kick')).toMatchObject({
+		providerId: 'local-file-loader',
+		pending: true,
+	});
+	expect(test.value()).toBeUndefined();
+	expect(test.state.codeErrors['runtime-directives']).toEqual([]);
+	expect(test.state.loadingIndicators.some(indicator => indicator.status === 'failed')).toBe(false);
 	const revision = test.state.projectChange;
 	test.select('Enter');
 	expect(test.connect).toHaveBeenCalledWith('drums');
 	await vi.waitFor(() => expect(test.value()).toEqual(test.bytes));
+	expect(resolveConfigSource(test.state, '', 'bin.kick')?.pending).toBeFalsy();
 	await test.rows(0);
 	expect(test.list).not.toHaveBeenCalled();
 	expect(test.state.projectChange).toBe(revision);
 	test.replace();
 	await test.rows(1);
 	expect(test.value()).toBeUndefined();
+	expect(resolveConfigSource(test.state, '', 'bin.kick')?.pending).toBe(true);
 	expect(createLocalFolders).toHaveBeenLastCalledWith(test.state.project.id);
 	expect(test.connect).toHaveBeenCalledOnce();
 });
@@ -102,6 +110,8 @@ it('connects a direct load in view mode without listing files or editing source,
 it('navigates with the keyboard, changes only the picked path and restores it on undo', async () => {
 	const test = setup('; @loadLocal bin.kick drums/ browse');
 	await test.rows(2);
+	expect(resolveConfigSource(test.state, '', 'bin.kick')?.pending).toBe(true);
+	expect(test.read).not.toHaveBeenCalled();
 	const original = test.store.projectTransactions.capture();
 	const revision = test.state.projectChange;
 	test.select('Enter');
@@ -123,6 +133,21 @@ it('navigates with the keyboard, changes only the picked path and restores it on
 	test.store.projectTransactions.restore(original);
 	await test.rows(2);
 	expect(test.value()).toBeUndefined();
+	expect(resolveConfigSource(test.state, '', 'bin.kick')?.pending).toBe(true);
+});
+
+it('keeps a failed file pending and reports the read error at its directive', async () => {
+	const test = setup('; @loadLocal bin.kick drums/kick.pcm', 'connect');
+	await test.rows(1);
+	test.read.mockRejectedValueOnce(new Error('Local file not found: drums/kick.pcm'));
+	test.select('Enter');
+	await vi.waitFor(() =>
+		expect(test.state.codeErrors['runtime-directives']).toContainEqual(
+			expect.objectContaining({ lineNumber: 1, message: expect.stringContaining('Local file not found') })
+		)
+	);
+	expect(resolveConfigSource(test.state, '', 'bin.kick')?.pending).toBe(true);
+	expect(test.value()).toBeUndefined();
 });
 
 it.each(['connect', 'reconnect'] as const)(
@@ -138,11 +163,13 @@ it.each(['connect', 'reconnect'] as const)(
 		await test.rows(4);
 		test.select('ArrowDown', 'Enter');
 		await vi.waitFor(() => expect(test.value()).toEqual(test.bytes));
-		test.read.mockRejectedValueOnce(new Error('Folder unavailable'));
+		test.read.mockResolvedValueOnce(undefined);
 		test.list.mockResolvedValueOnce({ status });
 		test.select('ArrowDown', 'Enter');
 		await test.rows(1);
 		expect(test.value()).toBeUndefined();
+		expect(resolveConfigSource(test.state, '', 'bin.kick')?.pending).toBe(true);
+		expect(test.state.codeErrors['runtime-directives']).toEqual([]);
 		expect(test.read).toHaveBeenLastCalledWith('drums/kit/second', expect.any(AbortSignal));
 		test.select('Enter');
 		expect(test.connect).toHaveBeenLastCalledWith('drums');
@@ -165,7 +192,7 @@ it('refreshes direct and browsing controls only for the alias of a failed read',
 	await test.rows(3);
 	test.status.mockClear().mockResolvedValueOnce('reconnect');
 	test.list.mockClear().mockResolvedValueOnce({ status: 'reconnect' });
-	test.read.mockRejectedValueOnce(new Error('Read access required'));
+	test.read.mockResolvedValueOnce(undefined);
 	test.select('ArrowDown', 'Enter');
 	await vi.waitFor(() => expect(test.block().gaps.map(gap => gap.heightInRows)).toEqual([1, 1, 2]));
 	expect(test.status.mock.calls.map(([alias]) => alias)).toEqual(['drums']);
@@ -190,7 +217,7 @@ it('discards a pending directory listing when reading another file in the same f
 	const pending = test.list.mock.calls.at(-1)![1];
 	test.list.mockResolvedValue({ status: 'reconnect' });
 	// A second load can invalidate a pending listing before the directory iterator returns.
-	test.read.mockRejectedValueOnce(new Error('Read access required'));
+	test.read.mockResolvedValueOnce(undefined);
 	test.store.projectTransactions.setDirectiveArguments([
 		{
 			codeBlock: test.block(),

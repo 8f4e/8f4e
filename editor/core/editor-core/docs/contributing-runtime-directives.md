@@ -242,6 +242,12 @@ method makes its values editable; a provider without one is read-only. The regis
 data that changes independently of source, while `dispose` removes the provider. Neither the core nor a config
 consumer needs to understand a provider's directive syntax or persistence rules.
 
+For a declared binary value awaiting bytes, return `{ path, sourceLineIndex, pending: true }` in
+the provider's entries. A pending declaration follows normal scope and precedence rules.
+`resolveConfigSource` reports `pending: true` and `writable: false`, while `resolveConfigValue` returns
+`undefined`. When the bytes arrive, return the value and call `refresh()`. An empty byte array is a
+resolved value with length zero.
+
 For global schemas, `resolveSchemaConfigRoot(contribution, state.editorConfig, state)` merges defaults and resolves
 fields with `format: 'memory-address'` to compiled word addresses. Group-scoped leaves retain their normalized values
 for consumers to interpret in the owning scope. When a config directive

@@ -59,7 +59,7 @@ export function createEditorConfigResolver() {
 		const resolveEntry = (
 			entry: ProvidedConfigEntry,
 			contribution: EditorConfigSchemaContribution | undefined
-		): SchemaConfigValueResolution => {
+		): SchemaConfigValueResolution | { pending: true } => {
 			if (!contribution) {
 				allPaths ??= getKnownPaths(contributions);
 				return unknownPath(entry, allPaths);
@@ -68,6 +68,14 @@ export function createEditorConfigResolver() {
 			const { root, schema } = contribution;
 			const entrySchema = getSchemaForConfigPath(root, schema, entry.path);
 			if (entrySchema) {
+				if (entry.pending) {
+					const binary =
+						entrySchema.type === 'binary' ||
+						(entrySchema.type === undefined && entrySchema.anyOf.some(option => option.type === 'binary'));
+					return binary
+						? { pending: true }
+						: { message: `${entry.diagnosticLabel} ${entry.path}: invalid binary value` };
+				}
 				const message = contribution.validateValue?.(entry, entrySchema);
 				return message ? { message } : resolveSchemaConfigValue(entry, entrySchema, decodeBinary);
 			}
@@ -90,15 +98,18 @@ export function createEditorConfigResolver() {
 			const scope = scopes.get(key) ?? new Map<string, EditorConfigSource>();
 			scope.set(entry.path, {
 				providerId: entry.providerId,
-				writable: entry.writable,
 				codeBlockId: entry.codeBlockId,
 				sourceLineIndex: entry.sourceLineIndex,
-				value: resolved.value,
+				...('pending' in resolved
+					? { pending: true, writable: false }
+					: { writable: entry.writable, value: resolved.value }),
 			});
 			scopes.set(key, scope);
 		}
 		const config: EditorConfig = {};
-		for (const [path, { value }] of global) setEditorConfigPath(config, path, value);
+		for (const [path, source] of global) {
+			if (!source.pending) setEditorConfigPath(config, path, source.value);
+		}
 		const groups = [...scopes].filter(([path]) => path !== undefined);
 		for (const value of binaryCache.keys()) {
 			if (!activeBinaryValues.has(value)) binaryCache.delete(value);

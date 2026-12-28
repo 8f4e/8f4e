@@ -52,10 +52,13 @@ parent's base. Absolute load URLs are independent of it; root-relative paths use
 URL resolution handles relative path segments.
 
 The destination path must be accepted by an installed binary config schema. Normal config scope and
-source precedence apply. Multiple declarations may share a resolved URL; they issue one download, and
+source precedence apply. A valid declaration marks its destination pending while awaiting file selection
+or download. A failed download keeps the destination pending and reports the error at the directive.
+An empty file supplies a resolved zero-length array.
+
+Multiple declarations may share a resolved URL; they issue one download, and
 unreferenced downloads are released. In-flight downloads are cancelled when no longer needed or
 when the plugin is disposed. Editing the configured base changes only loads whose resolved URLs change.
-Failures are reported at the declaring directive.
 
 The browser's existing `8f4e-url-assets` CacheStorage cache is used when available. The plugin
 contributes loading indicators but doesn't interact with compiler metadata or memory. Downloaded

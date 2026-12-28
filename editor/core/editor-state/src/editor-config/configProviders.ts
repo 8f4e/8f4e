@@ -2,6 +2,7 @@ import type {
 	CodeError,
 	EditorConfigEntry,
 	EditorConfigProvider,
+	EditorConfigProviderEntry,
 	EditorConfigProviderSource,
 	EditorConfigSource,
 	RegisterEditorConfigProvider,
@@ -12,7 +13,8 @@ import { createProjectModuleId, type ProjectGroupPath } from '@8f4e/language-spe
 import { walkProjectBlocks } from '../project/tree';
 import { resolveConfigSource } from './resolveConfigSource';
 
-export type ProvidedConfigEntry = EditorConfigEntry &
+export type ProvidedConfigEntry = Omit<EditorConfigEntry, 'value'> &
+	EditorConfigProviderEntry &
 	Pick<EditorConfigSource, 'providerId' | 'writable'> & {
 		/** Level containing the block. A group declaration's `groupPath` is the group itself, not its parent. */
 		projectPath: ProjectGroupPath;

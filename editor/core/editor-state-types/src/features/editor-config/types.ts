@@ -32,14 +32,15 @@ export interface EditorConfig {
 	[key: string]: EditorConfigValue | undefined;
 }
 
-/** The provider and source location supplying an effective, resolved config value. */
-export interface EditorConfigSource {
+/** The effective provider and source location, including binary references awaiting their bytes. */
+export type EditorConfigSource = {
 	providerId: string;
-	writable: boolean;
 	codeBlockId: number;
 	sourceLineIndex: number;
-	value: EditorConfigLeafValue;
-}
+} & (
+	| { writable: boolean; value: EditorConfigLeafValue; pending?: never }
+	| { writable: false; pending: true; value?: never }
+);
 
 export interface EditorConfigSources {
 	global: Record<string, EditorConfigSource>;
@@ -77,8 +78,9 @@ export interface EditorConfigEntry {
 	moduleId?: string;
 }
 
-/** A value supplied by a provider for one of the source block's directives. */
-export type EditorConfigProviderEntry = Pick<EditorConfigEntry, 'path' | 'value' | 'sourceLineIndex'>;
+/** A pending binary declaration participates in normal source precedence without supplying placeholder bytes. */
+export type EditorConfigProviderEntry = Pick<EditorConfigEntry, 'path' | 'sourceLineIndex'> &
+	({ value: EditorConfigEntry['value']; pending?: never } | { pending: true; value?: never });
 
 /** A provider diagnostic within the source block being collected. */
 export interface EditorConfigProviderDiagnostic {

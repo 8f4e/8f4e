@@ -63,6 +63,36 @@ it('scans once when a source edit changes the size directive and its config, set
 	expect(walk).toHaveBeenCalledOnce();
 });
 
+it('contributes zero for a pending binary path until the provider supplies bytes', () => {
+	const test = setup(`note assets
+; @size data.kick KICK_SIZE
+; @size data.typo TYPO_SIZE
+noteEnd`);
+	let bytes: Uint8Array | undefined;
+	const provider = test.store.registerConfigProvider('test-provider', {
+		diagnosticLabel: 'test',
+		collect: ({ block }) => ({
+			entries:
+				block.name === 'assets'
+					? [{ path: 'data.kick', sourceLineIndex: 1, ...(bytes ? { value: bytes } : { pending: true as const }) }]
+					: [],
+		}),
+	});
+	expect(test.sizes()).toEqual(['; Config byte sizes', 'const KICK_SIZE 0']);
+	expect(test.state.codeErrors['config-size'].map(error => error.message)).toEqual([
+		"@size: unknown config path 'data.typo'.",
+	]);
+	const revision = test.state.compilerInputRevision;
+	bytes = new Uint8Array(0);
+	provider.refresh();
+	expect(test.state.compilerInputRevision).toBe(revision);
+	bytes = Uint8Array.of(1, 2, 3);
+	provider.refresh();
+	expect(test.sizes()).toEqual(['; Config byte sizes', 'const KICK_SIZE 3']);
+	expect(test.state.compilerInputRevision).toBe(revision + 1);
+	provider.dispose();
+});
+
 it.each([false, true])(
 	'responds to another provider and avoids recompiling for unchanged lengths (binary: %s)',
 	binary => {

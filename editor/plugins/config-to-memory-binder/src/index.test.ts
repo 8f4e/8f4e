@@ -278,6 +278,48 @@ it('binds native bytes directly and recopies only on replacement or memory layou
 	provider.dispose();
 });
 
+it.each([false, true])('binds bytes when a pending source resolves (size changes: %s)', async dynamicSize => {
+	const source = SOURCE.replace('; @config data.primary AQIDBAUG', '; @native data.primary').replace(
+		'module player\nint8[] buffer 4',
+		dynamicSize ? 'module player\nuse env\nint8[] buffer SIZE' : 'module player\nint8[] buffer 4'
+	);
+	const test = await setup({ source, compile: false });
+	let bytes: Uint8Array | undefined;
+	const provider = test.store.registerConfigProvider('native', {
+		diagnosticLabel: '@native',
+		collect: ({ block }) => ({
+			entries:
+				block.name === 'config'
+					? [{ path: 'data.primary', sourceLineIndex: 1, ...(bytes ? { value: bytes } : { pending: true as const }) }]
+					: [],
+		}),
+	});
+	// Model an independent contribution that changes the layout after the provider supplies bytes.
+	const updateSize = () => {
+		test.store.set('envConstantContributions.size', { '': [`const SIZE ${bytes?.byteLength ?? 0}`] });
+	};
+	if (dynamicSize) {
+		test.events.on('projectDirectivesChanged', updateSize);
+		updateSize();
+	}
+	await test.publish();
+	expect(test.state.codeErrors['config-to-memory-binder']).toEqual([]);
+	expect(test.read('player')).toEqual(dynamicSize ? [] : [0, 0, 0, 0]);
+	test.getMemoryBytes.mockClear();
+	bytes = Uint8Array.of(5, 6, 7, 8);
+	provider.refresh();
+	if (dynamicSize) {
+		expect(test.read('player')).toEqual([]);
+		await test.publish();
+	} else {
+		expect(test.getMemoryBytes).toHaveBeenCalledOnce();
+	}
+	expect(test.read('player')).toEqual([5, 6, 7, 8]);
+	expect(test.state.codeErrors['config-to-memory-binder']).toEqual([]);
+	test.events.off('projectDirectivesChanged', updateSize);
+	provider.dispose();
+});
+
 it('works when config schemas register later, skips invalid values and stops writing on disposal', async () => {
 	const test = await setup({ schema: false });
 	expect(test.read('player')).toEqual([0, 0, 0, 0]);
