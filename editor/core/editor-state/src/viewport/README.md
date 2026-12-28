@@ -48,7 +48,8 @@ Source positions use grid units. Drawing and hit testing use pixel coordinates.
 - `updateViewport(state, x, y, events, source?)` converts a pixel origin to a grid center and emits `viewportChanged`
   when the pixel origin changes. The optional source distinguishes manual panning (`pan`) from navigation to a block
   or home (`navigation`). Either takes precedence over a pending first visit.
-- `resize(state, width, height)` updates the canvas dimensions.
+- `resize(state, width, height, events)` updates the canvas dimensions and emits `viewportChanged` when the pixel
+  origin changes.
 - The viewport effect handles unconsumed `pointermove` and `viewportscroll` input, as well as `resize` events.
   Wheel scrolling adds the signed `deltaX` and `deltaY` to the viewport position, independently of block dragging.
   Pressed pointer movement pans in the opposite direction. Manual panning leaves the viewport at its final pixel

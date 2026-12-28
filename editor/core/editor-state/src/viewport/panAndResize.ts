@@ -1,7 +1,7 @@
 import type { EventDispatcher, InternalPointerEvent, State, ViewportScrollEvent } from '@8f4e/editor-state-types';
 import type { StateManager } from '@8f4e/state-manager';
 import resize from './resize';
-import updateViewport, { notifyViewportChanged } from './updateViewport';
+import updateViewport from './updateViewport';
 
 interface ResizeEvent {
 	canvasWidth: number;
@@ -25,10 +25,8 @@ export default function registerViewportHandlers(store: StateManager<State>, eve
 		pan(deltaX, deltaY);
 	}
 
-	function onResize(event: ResizeEvent) {
-		const { x, y } = state.viewport;
-		resize(state, event.canvasWidth, event.canvasHeight);
-		notifyViewportChanged(state, events, x, y);
+	function onResize({ canvasWidth, canvasHeight }: ResizeEvent) {
+		resize(state, canvasWidth, canvasHeight, events);
 	}
 
 	events.on('pointermove', onPointerMove);
