@@ -53,6 +53,8 @@ export interface GenerateProjectPreviewOptions {
 	startAtMs?: number;
 	/** Maximum time to wait for the editor to load and render the project. */
 	timeoutMs?: number;
+	/** Editor loading indicators that must finish before framing the preview. */
+	waitForIndicators?: readonly string[];
 }
 
 interface PreviewCodeBlock {
@@ -188,6 +190,7 @@ export async function generateProjectPreview({
 	size = DEFAULT_PREVIEW_SIZE,
 	startAtMs,
 	timeoutMs = 15_000,
+	waitForIndicators = [],
 }: GenerateProjectPreviewOptions): Promise<void> {
 	if (format !== 'icon') {
 		throw new Error(`Unsupported preview format: ${format as string}`);
@@ -252,6 +255,17 @@ export async function generateProjectPreview({
 		} catch {
 			const suffix = pageErrors.length > 0 ? ` Browser error: ${pageErrors.at(-1)}` : '';
 			throw new Error(`Project failed to load in the editor.${suffix}`);
+		}
+
+		if (waitForIndicators.length > 0) {
+			await page.waitForFunction(
+				ids => {
+					const indicators = (globalThis as unknown as PreviewWindow).state?.loadingIndicators;
+					return ids.every(id => indicators?.some(indicator => indicator.id === id && indicator.status === 'done'));
+				},
+				waitForIndicators,
+				{ timeout: timeoutMs }
+			);
 		}
 
 		const canvas = page.locator('#glcanvas');

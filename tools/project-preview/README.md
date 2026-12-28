@@ -57,4 +57,7 @@ Regenerate all committed example and compiler-test gallery icons manually with:
 npm --prefix tools/project-preview run generate-gallery-previews
 ```
 
-The package also exports `generateProjectPreview` for programmatic use.
+The package also exports `generateProjectPreview` for programmatic use. For previews that depend on a lazy plugin or
+runtime, pass `waitForIndicators` with the loading indicator IDs to wait for before framing the image. For example,
+`waitForIndicators: ['plugin:piano', 'compiler']` waits for the piano controls and compiled program. The wait uses
+`timeoutMs` and works independently of audio startup.

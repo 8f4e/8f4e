@@ -4,9 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-import { chromium } from 'playwright';
 import sharp from 'sharp';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { generateProjectPreview } from '../src/index';
 
 const execFileAsync = promisify(execFile);
@@ -111,43 +110,15 @@ describe('8f4e-preview', () => {
 	}, 30_000);
 
 	it('frames a heavy block at the exact offset even with elastic panning loaded', async () => {
-		const launch = chromium.launch.bind(chromium);
-		const launchSpy = vi.spyOn(chromium, 'launch').mockImplementationOnce(async options => {
-			const browser = await launch(options);
-			const newPage = browser.newPage.bind(browser);
-			vi.spyOn(browser, 'newPage').mockImplementationOnce(async options => {
-				const page = await newPage(options);
-				const goto = page.goto.bind(page);
-				vi.spyOn(page, 'goto').mockImplementationOnce(async (url, options) => {
-					const response = await goto(url, options);
-					// Exercise the real renderer after the optional spring has started, regardless of load timing.
-					await page.waitForFunction(() => {
-						const { state } = window as unknown as {
-							state?: { loadingIndicators: { id: string; status: string }[] };
-						};
-						return state?.loadingIndicators.some(
-							indicator => indicator.id === 'plugin:elastic-viewport' && indicator.status === 'done'
-						);
-					});
-					await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
-					return response;
-				});
-				return page;
-			});
-			return browser;
-		});
 		const position = { x: 24, y: 32 };
-		try {
-			await generateProjectPreview({
-				format: 'icon',
-				inputPath: wideHomeFixturePath,
-				outputPath: largeGifOutputPath,
-				size: 256,
-				position,
-			});
-		} finally {
-			launchSpy.mockRestore();
-		}
+		await generateProjectPreview({
+			format: 'icon',
+			inputPath: wideHomeFixturePath,
+			outputPath: largeGifOutputPath,
+			size: 256,
+			position,
+			waitForIndicators: ['plugin:elastic-viewport'],
+		});
 
 		const { data, info } = await sharp(largeGifOutputPath).removeAlpha().raw().toBuffer({ resolveWithObject: true });
 		const topLeft = { x: info.width, y: info.height };

@@ -13,61 +13,67 @@ const exampleProjectRoot = fileURLToPath(import.meta.resolve('@8f4e/examples/pro
 const compilerTestPreviewSource = fileURLToPath(
 	import.meta.resolve('@8f4e/compiler/test-fixtures/argument-continuation.test.8f4e')
 );
-const featuredProjectIds = [
-	'dx7-algorithm-5-eight-voices',
-	'reverb',
-	'hymn-to-aurora',
-	'lower-intentions',
-	'digit-classifier',
-	'random-generators',
-	'audio-buffer',
-	'audio-loopback-with-delay',
-	'variable-speed-player',
-	'risen',
-	'overlay-texture',
-	'aftertouch',
-];
-const featuredProjects = featuredProjectIds.map(id => {
-	const project = exampleProjects.find(candidate => candidate.id === id);
-	if (!project) {
-		throw new Error(`Featured project not found: ${id}`);
-	}
-	return project;
-});
-const animatedFeaturedProjectIds = new Set([
-	'reverb',
-	'hymn-to-aurora',
-	'lower-intentions',
-	'risen',
-	'audio-buffer',
-	'aftertouch',
-]);
-const featuredAnimationOptions = {
+const audioAnimation = {
 	captureIntervalMs: 1000,
 	frameCount: 4,
 	framesPerSecond: 2,
 	startAtMs: 5000,
 };
-const featuredProjectPositions = new Map([
-	['lower-intentions', { x: 3790, y: 16 }],
-	['digit-classifier', { x: 16, y: 16 }],
-	['risen', { x: 16, y: 16 }],
-	['aftertouch', { x: 16, y: 16 }],
-]);
+const textureAnimation = {
+	captureIntervalMs: 350,
+	frameCount: 4,
+	framesPerSecond: 3,
+	waitForIndicators: ['texture-runtime'],
+};
+const featuredProjects = [
+	{ id: 'dx7-algorithm-5-eight-voices' },
+	{ id: 'reverb', ...audioAnimation },
+	{ id: 'hymn-to-aurora', ...audioAnimation },
+	{ id: 'grids-patterns', position: { x: -8, y: -288 }, waitForIndicators: ['plugin:slider', 'compiler'] },
+	{
+		id: 'digit-classifier',
+		position: { x: -1176, y: -192 },
+		waitForIndicators: ['compiler', 'plugin:connectors', 'plugin:s-curve-wires'],
+	},
+	{ id: 'game-of-life', position: { x: -32, y: -320 }, ...textureAnimation },
+	{ id: 'polyrhythm', position: { x: -8, y: -76 }, waitForIndicators: ['plugin:slider', 'compiler'] },
+	{
+		id: 'mandelbrot-smooth-zoom',
+		position: { x: -160, y: -384 },
+		waitForIndicators: ['plugin:texture-runtime', 'worker-runtime'],
+	},
+	{
+		id: 'formant-synth',
+		position: { x: -16, y: -152 },
+		startAtMs: 1500,
+		frameCount: 4,
+		framesPerSecond: 3,
+		captureIntervalMs: 450,
+	},
+	{
+		id: 'mega-drive-vgm-player',
+		position: { x: -2976, y: 104 },
+		waitForIndicators: ['compiler', 'plugin:connectors'],
+	},
+	{ id: 'overlay-texture', position: { x: 328, y: -256 }, ...textureAnimation },
+	{ id: 'self-playing-piano', position: { x: -16, y: 8 }, waitForIndicators: ['plugin:piano', 'compiler'] },
+];
 
 const jobs = [
 	...[...exampleProjects, ...unlistedProjects].map(project => ({
 		inputPath: path.join(exampleProjectRoot, project.path),
 		outputPath: path.join(previewRoot, 'examples', project.path.replace(/\.8f4e$/, '.gif')),
 	})),
-	...featuredProjects.map(project => ({
-		inputPath: path.join(exampleProjectRoot, project.path),
-		outputPath: path.join(previewRoot, 'featured', `${project.id}.gif`),
-		position: featuredProjectPositions.get(project.id),
-		...(project.path.startsWith('audio/') ? { startAtMs: 1500 } : {}),
-		...(animatedFeaturedProjectIds.has(project.id) ? featuredAnimationOptions : {}),
-		size: 256,
-	})),
+	...featuredProjects.map(({ id, ...options }) => {
+		const project = exampleProjects.find(candidate => candidate.id === id);
+		if (!project) throw new Error(`Featured project not found: ${id}`);
+		return {
+			inputPath: path.join(exampleProjectRoot, project.path),
+			outputPath: path.join(previewRoot, 'featured', `${id}.gif`),
+			size: 256,
+			...options,
+		};
+	}),
 	{
 		inputPath: compilerTestPreviewSource,
 		outputPath: path.join(previewRoot, 'compiler-test.gif'),
