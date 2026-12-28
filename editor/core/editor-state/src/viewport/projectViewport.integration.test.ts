@@ -116,6 +116,25 @@ it('keeps the fractional center through repeated font changes and canvas resizin
 	expect(test.position()).toEqual({ x: 5, y: -13 });
 });
 
+it('keeps the vertical center when panning horizontally after a font change', () => {
+	const test = setup();
+	const { state, events } = test;
+	events.dispatch('resize', { canvasWidth: 800, canvasHeight: 600 });
+	setGridSize(state, events, TEST_GRID_SIZE);
+	test.load('note sample\n; @pos 10 20\nnoteEnd');
+	markGridSizePending(state);
+	updateViewport(state, 5, -13, events, 'pan');
+
+	setGridSize(state, events, { vGrid: 4, hGrid: 6 });
+	expect(test.position()).toEqual({ x: -197, y: -192 });
+	events.dispatch('viewportscroll', { deltaX: 4, deltaY: 0, stopPropagation: false });
+	expect(test.position()).toEqual({ x: -193, y: -192 });
+	expect(state.viewport.centerRow).toBe(17.9375);
+
+	setGridSize(state, events, TEST_GRID_SIZE);
+	expect(test.position()).toEqual({ x: 14, y: -13 });
+});
+
 it('only resolves the current project, using source edits made while placement was pending', () => {
 	const test = setup();
 	test.load('note replaced\n; @pos 1 2\nnoteEnd');

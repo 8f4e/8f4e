@@ -1,4 +1,5 @@
 import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
+import { setTestViewportSizeAtOrigin } from '@8f4e/editor-state-testing';
 import initView from '@8f4e/web-ui';
 import { AsciiRenderer } from '@8f4e/web-ui-testing';
 import { expect, test } from 'vitest';
@@ -25,7 +26,7 @@ entryEnd`,
 		}
 	);
 	const { store, events, renderRegistry, memoryViews } = fixture;
-	Object.assign(fixture.state.viewport, { width, height, x: 0, y: 0 });
+	setTestViewportSizeAtOrigin(fixture.state.viewport, width, height);
 	const colors = {
 		canvas: '#000',
 		surface: '#111',

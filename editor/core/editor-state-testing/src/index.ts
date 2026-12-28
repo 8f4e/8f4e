@@ -148,6 +148,14 @@ export function createMockViewport(x = 0, y = 0, width = 800, height = 600): Edi
 	});
 }
 
+/** Resets a viewport to a pixel size at the origin without replacing it or changing its grid size. */
+export function setTestViewportSizeAtOrigin(viewport: EditorViewport, width: number, height: number): void {
+	viewport.width = width;
+	viewport.height = height;
+	viewport.x = 0;
+	viewport.y = 0;
+}
+
 /** Creates representative source for hand-built memory layout fixtures. */
 export function createMockMemoryDeclarationSource(
 	instruction: MemoryDeclarationInstruction,

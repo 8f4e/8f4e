@@ -1,3 +1,4 @@
+import { setTestViewportSizeAtOrigin } from '@8f4e/editor-state-testing';
 import initView from '@8f4e/web-ui';
 import { Engine } from 'glugglugglug';
 import { expect, test } from 'vitest';
@@ -24,7 +25,7 @@ test('crossfade plugin renders its directive', async () => {
 		'; @crossfade &rightL &rightR',
 		'moduleEnd',
 	]);
-	Object.assign(test.state.viewport, { width: canvas.width, height: canvas.height, x: 0, y: 0 });
+	setTestViewportSizeAtOrigin(test.state.viewport, canvas.width, canvas.height);
 
 	const renderer = await initView(test.store, test.events, new Engine(canvas), test.memoryViews, {
 		loading: test.store.loading,

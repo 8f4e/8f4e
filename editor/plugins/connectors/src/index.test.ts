@@ -4,6 +4,7 @@ import { compileCurrentProject } from '@8f4e/editor-plugin-testing/compile';
 import { createDrawContextMock } from '@8f4e/editor-plugin-testing/drawing';
 import { compileTestProgram } from '@8f4e/editor-plugin-testing/program';
 import { applyCodeBlockSourceEdits } from '@8f4e/editor-state';
+import { setTestViewportSizeAtOrigin } from '@8f4e/editor-state-testing';
 import type { EditorCodeBlock } from '@8f4e/editor-state-types';
 import initWebUi from '@8f4e/web-ui';
 import { AsciiRenderer } from '@8f4e/web-ui-testing';
@@ -52,7 +53,7 @@ describe('connectors plugin', () => {
 		const { state, store, events, renderRegistry, memoryViews, registerRenderLayer } = await setup();
 		const width = 800;
 		const height = 320;
-		Object.assign(state.viewport, { width, height, x: 0, y: 0 });
+		setTestViewportSizeAtOrigin(state.viewport, width, height);
 		const ascii = new AsciiRenderer(width, height);
 		const view = await initWebUi(store, events, ascii, memoryViews, { renderRegistry, loading: store.loading });
 		cleanups.push(view.destroy);

@@ -1,4 +1,5 @@
 import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
+import { setTestViewportSizeAtOrigin } from '@8f4e/editor-state-testing';
 import initView from '@8f4e/web-ui';
 import { Engine } from 'glugglugglug';
 import { expect, test } from 'vitest';
@@ -24,7 +25,7 @@ moduleEnd
 entryEnd`,
 		{ blockName: 'audio', plugin: createPianoPlugin({ writeMemory: () => {} }) }
 	);
-	Object.assign(state.viewport, { width: canvas.width, height: canvas.height, x: 0, y: 0 });
+	setTestViewportSizeAtOrigin(state.viewport, canvas.width, canvas.height);
 	const memory = compiled.memoryPlan.modules.audio.memory;
 	[48, 49, 52, 60, 61, 64].forEach((note, index) => {
 		memoryViews.int32[memory.notes.allocationUnitAddress + index] = note;
