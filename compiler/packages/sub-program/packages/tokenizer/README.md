@@ -46,7 +46,8 @@ Syntax errors belong to `src/syntax/syntaxError.ts`; semantic errors belong to l
 Instruction placement comes from `InstructionPlacement` in `@8f4e/language-spec`. The main loop tracks the phase of the
 current source block (`directives`, then `parameters`, then `body`) and moves it forward from each line's `prologue`
 metadata. Lines without that metadata start the body. Comments and blank lines never reach this check, so they do not
-close a prologue.
+close a prologue. Placement in the current block is validated first; prologue violations are reported only when the
+instruction is allowed in that block.
 
 Function declaration checks run while the function AST builder consumes parsed lines. The builder validates
 declarations against the import/export metadata, and collects typed parameters and return types into the AST's

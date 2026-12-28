@@ -294,7 +294,7 @@ describe('parseSourceBlock line parsing', () => {
 	it('rejects directives before any module or function prologue', () => {
 		expect(parseSourceBlock(['#skipExecution'])).toMatchObject({
 			ok: false,
-			issue: { code: SyntaxErrorCode.COMPILER_DIRECTIVE_MUST_BE_PROLOGUE },
+			issue: { code: SyntaxErrorCode.INSTRUCTION_NOT_ALLOWED_IN_BLOCK },
 		});
 	});
 

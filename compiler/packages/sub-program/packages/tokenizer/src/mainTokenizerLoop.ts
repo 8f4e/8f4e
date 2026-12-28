@@ -189,14 +189,6 @@ function validateInstructionPlacement(
 ): void {
 	const placement = getInstructionPlacement(line);
 	const missedPhase = getMissedProloguePhase(placement, state);
-	// A late directive is reported as such even where its block would reject it anyway.
-	if (missedPhase === 'directives') {
-		throw new LocatedSyntaxIssue(SyntaxErrorCode.COMPILER_DIRECTIVE_MUST_BE_PROLOGUE, undefined, {
-			lineNumber: line.lineNumber,
-			instruction: line.instruction,
-		});
-	}
-
 	state.phaseIndex = Math.max(state.phaseIndex, sourceBlockPhases.indexOf(placement?.prologue?.phase ?? 'body'));
 	if (!placement) {
 		return;
@@ -226,8 +218,14 @@ function validateInstructionPlacement(
 
 	validatePlacementParent(line, placement, parentBlockKind);
 
-	if (missedPhase === 'parameters') {
-		throw new LocatedSyntaxIssue(SyntaxErrorCode.PARAM_AFTER_FUNCTION_BODY, undefined, line);
+	switch (missedPhase) {
+		case 'directives':
+			throw new LocatedSyntaxIssue(SyntaxErrorCode.COMPILER_DIRECTIVE_MUST_BE_PROLOGUE, undefined, {
+				lineNumber: line.lineNumber,
+				instruction: line.instruction,
+			});
+		case 'parameters':
+			throw new LocatedSyntaxIssue(SyntaxErrorCode.PARAM_AFTER_FUNCTION_BODY, undefined, line);
 	}
 }
 

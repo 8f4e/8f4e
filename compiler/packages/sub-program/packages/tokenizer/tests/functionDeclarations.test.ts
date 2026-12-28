@@ -197,21 +197,24 @@ describe('function declaration syntax', () => {
 	);
 
 	it.each([
-		{ name: 'an early directive', body: ['#export'], code: SyntaxErrorCode.INSTRUCTION_NOT_ALLOWED_IN_BLOCK },
-		{
-			name: 'a late directive',
-			body: ['push 1', '#export'],
-			code: SyntaxErrorCode.COMPILER_DIRECTIVE_MUST_BE_PROLOGUE,
-		},
-		{
-			name: 'a late parameter',
-			body: ['push 1', 'param int value'],
-			code: SyntaxErrorCode.INSTRUCTION_NOT_ALLOWED_IN_BLOCK,
-		},
-	])('reports $name in a module that does not support it', ({ body, code }) => {
+		{ name: 'an early directive', body: ['#export'] },
+		{ name: 'a late directive', body: ['push 1', '#export'] },
+		{ name: 'an early parameter', body: ['param int value'] },
+		{ name: 'a late parameter', body: ['push 1', 'param int value'] },
+	])('reports $name in a module that does not support it', ({ body }) => {
 		expect(parseSourceBlock(['module example', ...body, 'moduleEnd'])).toMatchObject({
 			ok: false,
-			issue: { code, line: { lineNumber: body.length } },
+			issue: { code: SyntaxErrorCode.INSTRUCTION_NOT_ALLOWED_IN_BLOCK, line: { lineNumber: body.length } },
+		});
+	});
+
+	it.each(['#loopCap 4', '#skipExecution'])('rejects a late %s in a module that supports it', directive => {
+		expect(parseSourceBlock(['module example', 'push 1', directive, 'moduleEnd'])).toMatchObject({
+			ok: false,
+			issue: {
+				code: SyntaxErrorCode.COMPILER_DIRECTIVE_MUST_BE_PROLOGUE,
+				line: { instruction: directive.split(' ')[0], lineNumber: 2 },
+			},
 		});
 	});
 
