@@ -11,28 +11,27 @@ import type {
 import { INPUT_LAYERS } from '@8f4e/editor-state-types';
 import { type GlyphIds, textToGlyphIds } from '@8f4e/web-ui';
 import { pickerRowLabel } from './pickerLabel';
-import { decodePath } from './resolveLocalPath';
+import { decodePath, type LocalRequest, requestKey } from './resolveLocalPath';
 
-export interface DirectoryLoadPickerEntry {
+export interface LocalLoadPickerEntry {
 	directive: ParsedDirectiveRecord;
-	directoryPath: string;
+	request: LocalRequest;
 	selectedPath?: string;
-	browse: boolean;
 }
 
 export type LoadPickerCatalog =
 	| { status: 'pending' }
 	| { status: 'failed'; message?: string }
-	| { status: 'connect' | 'reconnect' }
+	| { status: 'connect' | 'reconnect' | 'connected' }
 	| { status: 'done'; files: readonly string[] };
 
 interface PickerOptions {
-	readDirectoryLoads: (block: EditorCodeBlock) => readonly DirectoryLoadPickerEntry[];
-	readCatalog: (directoryPath: string) => LoadPickerCatalog | undefined;
-	retryCatalog: (directoryPath: string) => void;
-	connectDirectory: (directoryPath: string) => void;
+	readLoads: (block: EditorCodeBlock) => readonly LocalLoadPickerEntry[];
+	readCatalog: (request: LocalRequest) => LoadPickerCatalog | undefined;
+	retryCatalog: (request: LocalRequest) => void;
+	connectDirectory: (alias: string) => void;
 	onDirectoryChange: () => void;
-	selectFile: (block: EditorCodeBlock, entry: DirectoryLoadPickerEntry, path: string) => void;
+	selectFile: (block: EditorCodeBlock, entry: LocalLoadPickerEntry, path: string) => void;
 }
 
 const MAX_FILE_ROWS = 5;
@@ -53,9 +52,9 @@ interface PickerScrollbar {
 }
 
 interface Picker {
-	entry: DirectoryLoadPickerEntry;
+	entry: LocalLoadPickerEntry;
 	focusTarget: symbol;
-	directoryPath: string;
+	request: LocalRequest;
 	parentPath?: string;
 	catalog?: LoadPickerCatalog;
 	files: readonly string[];
@@ -93,40 +92,44 @@ function parentDirectory(path: string): string | undefined {
 }
 
 function pickerTitle(picker: Picker, columns: number): GlyphIds {
-	const { catalog, directoryPath } = picker;
+	const { catalog, request } = picker;
 	if (!catalog || catalog.status === 'pending') return LOADING;
 	if (catalog.status === 'failed') return displayLabel(catalog.message ?? 'File list failed. Click to retry', columns);
-	const segments = decodePath(directoryPath);
-	if (catalog.status === 'connect') return displayLabel(`Connect ${segments[0]}`, columns);
-	if (catalog.status === 'reconnect') return displayLabel(`Reconnect ${segments[0]}`, columns);
-	return displayLabel(`${segments.join('/')}/`, columns);
+	if (catalog.status === 'connect') return displayLabel(`Connect ${request.alias}`, columns);
+	if (catalog.status === 'reconnect') return displayLabel(`Reconnect ${request.alias}`, columns);
+	const label = request.kind === 'directory' ? `${decodePath(request.path).join('/')}/` : request.alias;
+	return displayLabel(label, columns);
 }
 
 /** Install local folder actions and the optional @loadLocal browser beneath the source line. */
 export function installLoadPicker(
 	{ store, events, layout, renderRegistry }: EditorPluginContext,
-	{ readDirectoryLoads, readCatalog, retryCatalog, connectDirectory, selectFile, onDirectoryChange }: PickerOptions
+	{ readLoads, readCatalog, retryCatalog, connectDirectory, selectFile, onDirectoryChange }: PickerOptions
 ) {
 	const state = store.getState();
 	const contribution = layout.createContribution();
 	let pickers = new WeakMap<EditorCodeBlock, Picker[]>();
 	const canSelect = (block: EditorCodeBlock) => state.editorMode === 'edit' && !block.readOnly;
-	const getPicker = (block: EditorCodeBlock, entry: DirectoryLoadPickerEntry): Picker => {
+	const getPicker = (block: EditorCodeBlock, entry: LocalLoadPickerEntry): Picker => {
 		const previous = pickers
 			.get(block)
 			?.find(
 				picker =>
 					picker.entry.directive.sourceLineIndex === entry.directive.sourceLineIndex &&
 					picker.entry.directive.args[0] === entry.directive.args[0] &&
-					picker.entry.browse === entry.browse
+					picker.entry.request.kind === entry.request.kind
 			);
-		if (previous?.entry.directoryPath === entry.directoryPath && previous.entry.selectedPath === entry.selectedPath) {
+		if (
+			previous &&
+			requestKey(previous.entry.request) === requestKey(entry.request) &&
+			previous.entry.selectedPath === entry.selectedPath
+		) {
 			return previous;
 		}
 		// An edit or undo restores the authored folder while keeping keyboard focus on the directive.
 		return {
 			entry,
-			directoryPath: entry.directoryPath,
+			request: entry.request,
 			files: [],
 			focusTarget: previous?.focusTarget ?? Symbol('local-file-picker'),
 			firstRow: 0,
@@ -134,28 +137,28 @@ export function installLoadPicker(
 		};
 	};
 
-	const getRequestedPaths = (): readonly string[] =>
-		state.project.activeLevel.blocks.flatMap(block =>
-			readDirectoryLoads(block).map(entry => getPicker(block, entry).directoryPath)
-		);
+	const getRequests = (): readonly LocalRequest[] =>
+		state.project.activeLevel.blocks.flatMap(block => readLoads(block).map(entry => getPicker(block, entry).request));
 
 	const prepareRequests = (block: EditorCodeBlock) => {
 		const entries: Picker[] = [];
-		for (const entry of readDirectoryLoads(block)) {
+		for (const entry of readLoads(block)) {
 			const picker = getPicker(block, entry);
-			const catalog = readCatalog(picker.directoryPath);
-			if (!entry.browse && (!catalog || catalog.status === 'pending' || catalog.status === 'done')) continue;
+			const { request } = picker;
+			const catalog = readCatalog(request);
+			if (request.kind === 'permission' && (!catalog || catalog.status === 'pending' || catalog.status === 'connected'))
+				continue;
 
 			picker.entry = entry;
 			if (picker.catalog !== catalog) {
 				picker.catalog = catalog;
-				const showParent = entry.browse && (catalog?.status === 'done' || catalog?.status === 'failed');
-				picker.parentPath = showParent ? parentDirectory(picker.directoryPath) : undefined;
+				const showParent = request.kind === 'directory' && (catalog?.status === 'done' || catalog?.status === 'failed');
+				picker.parentPath = showParent ? parentDirectory(request.path) : undefined;
 				const files = catalog?.status === 'done' ? catalog.files : [];
 				picker.files = picker.parentPath ? [picker.parentPath, ...files] : files;
 				const selectedIndex = picker.files.indexOf(entry.selectedPath ?? '');
 				picker.unlistedSelection =
-					catalog?.status === 'done' && selectedIndex === -1 && picker.directoryPath === entry.directoryPath
+					catalog?.status === 'done' && selectedIndex === -1 && requestKey(request) === requestKey(entry.request)
 						? entry.selectedPath
 						: undefined;
 				picker.cursor = Math.max(0, selectedIndex);
@@ -288,14 +291,14 @@ export function installLoadPicker(
 
 	const activate = (block: EditorCodeBlock, picker: Picker, path?: string) => {
 		if (path?.endsWith('/')) {
-			picker.directoryPath = path;
+			picker.request = { kind: 'directory', alias: picker.request.alias, path };
 			onDirectoryChange();
 		} else if (path) {
 			if (canSelect(block)) selectFile(block, picker.entry, path);
 		} else if (picker.catalog?.status === 'connect' || picker.catalog?.status === 'reconnect') {
-			connectDirectory(picker.directoryPath);
+			connectDirectory(picker.request.alias);
 		} else if (picker.catalog?.status === 'failed') {
-			retryCatalog(picker.directoryPath);
+			retryCatalog(picker.request);
 		}
 	};
 	const onKey = (event: FocusedGapKeyDownEvent) => {
@@ -443,7 +446,7 @@ export function installLoadPicker(
 	store.subscribe('contextMenu.open', reset);
 	return {
 		refresh,
-		getRequestedPaths,
+		getRequests,
 		dispose: () => {
 			events.off('codeBlockPointerDown', onPointerDown);
 			events.off('pointermove', onPointerMove);

@@ -6,20 +6,16 @@ import type {
 	EditorConfigProviderEntry,
 	EditorLifecycleEvents,
 } from '@8f4e/editor-state-types';
-import { type DirectoryLoadPickerEntry, installLoadPicker, type LoadPickerCatalog } from './loadPicker';
+import { installLoadPicker, type LoadPickerCatalog, type LocalLoadPickerEntry } from './loadPicker';
 import { createLocalFolders } from './localFolders';
-import { resolveLocalSource } from './resolveLocalPath';
+import { type LocalRequest, requestKey, resolveLocalSource } from './resolveLocalPath';
 
 type Read =
 	| { status: 'pending'; controller: AbortController; indicator: LoadingIndicatorHandle }
 	| { status: 'done'; bytes: Uint8Array }
 	| { status: 'failed'; message: string };
 
-type Catalog = LoadPickerCatalog & { controller?: AbortController };
-
-function aliasOf(path: string) {
-	return path.split('/', 1)[0];
-}
+type Catalog = LoadPickerCatalog & { request: LocalRequest; controller?: AbortController };
 
 /** Provide raw bytes and local folder controls for the current editor project. */
 export const localFileLoaderPlugin: EditorPlugin = {
@@ -53,14 +49,12 @@ export const localFileLoaderPlugin: EditorPlugin = {
 			},
 		});
 
-		function readDirectoryLoads(block: EditorCodeBlock): DirectoryLoadPickerEntry[] {
-			const entries: DirectoryLoadPickerEntry[] = [];
+		function readLoads(block: EditorCodeBlock): LocalLoadPickerEntry[] {
+			const entries: LocalLoadPickerEntry[] = [];
 			for (const directive of matchRuntimeDirectives(block.parsedDirectives, [{ name: 'loadLocal' }])) {
 				const source = resolveLocalSource(directive.args);
 				if ('error' in source) continue;
-				// Direct loads need only the alias permission, without enumerating the directory.
-				const directoryPath = source.browse ? source.directoryPath : aliasOf(source.directoryPath);
-				entries.push({ directive, ...source, directoryPath });
+				entries.push({ directive, ...source });
 			}
 			return entries;
 		}
@@ -73,7 +67,7 @@ export const localFileLoaderPlugin: EditorPlugin = {
 			reads.delete(path);
 		}
 
-		async function readFile(path: string, message: string) {
+		async function readFile(path: string, alias: string, message: string) {
 			const controller = new AbortController();
 			const indicator = loading.add({ id: `local:${path}`, message });
 			reads.set(path, { status: 'pending', controller, indicator });
@@ -87,78 +81,78 @@ export const localFileLoaderPlugin: EditorPlugin = {
 				reads.set(path, { status: 'failed', message: `@loadLocal: ${String(error)}` });
 				indicator.fail();
 				// A folder can disappear between checking permission and reading a file.
-				refreshCatalogs(aliasOf(path));
+				refreshCatalogs(alias);
 			}
 			registration.refresh();
 		}
 
 		function syncReads() {
-			const requested = new Map<string, string>();
+			const requested = new Map<string, { alias: string; message: string }>();
 			for (const block of walkProjectBlocks(state.project.rootLevel)) {
 				const group = getDirectiveGroupPath(block);
-				for (const { selectedPath, directive } of readDirectoryLoads(block)) {
+				for (const { selectedPath, directive, request } of readLoads(block)) {
 					if (selectedPath && !requested.has(selectedPath)) {
-						requested.set(selectedPath, `Loading ${group ? `${group}/` : ''}${directive.args[0]}...`);
+						requested.set(selectedPath, {
+							alias: request.alias,
+							message: `Loading ${group ? `${group}/` : ''}${directive.args[0]}...`,
+						});
 					}
 				}
 			}
 			for (const [path, read] of reads) {
 				if (!requested.has(path)) removeRead(path, read);
 			}
-			for (const [path, message] of requested) {
-				if (!reads.has(path)) void readFile(path, message);
+			for (const [path, { alias, message }] of requested) {
+				if (!reads.has(path)) void readFile(path, alias, message);
 			}
 		}
 
-		async function loadCatalog(path: string) {
+		async function loadCatalog(request: LocalRequest) {
+			const key = requestKey(request);
 			const controller = new AbortController();
-			catalogs.set(path, { status: 'pending', controller });
+			catalogs.set(key, { request, status: 'pending', controller });
 			try {
-				let catalog: LoadPickerCatalog;
-				if (path.endsWith('/')) {
-					catalog = await getFolders().list(path, controller.signal);
-				} else {
-					const status = await getFolders().status(path, controller.signal);
-					catalog = status === 'connected' ? { status: 'done', files: [] } : { status };
-				}
+				const catalog =
+					request.kind === 'permission'
+						? { status: await getFolders().status(request.alias, controller.signal) }
+						: await getFolders().list(request.path, controller.signal);
 				if (controller.signal.aborted) return;
-				catalogs.set(path, catalog);
+				catalogs.set(key, { request, ...catalog });
 			} catch (error) {
 				if (controller.signal.aborted) return;
-				catalogs.set(path, { status: 'failed', message: String(error) });
+				catalogs.set(key, { request, status: 'failed', message: String(error) });
 			}
 			picker.refresh();
 		}
 
 		function syncCatalogs() {
-			const requested = new Set(picker.getRequestedPaths());
-			for (const [path, catalog] of catalogs) {
-				if (requested.has(path)) continue;
+			const requested = new Map(picker.getRequests().map(request => [requestKey(request), request]));
+			for (const [key, catalog] of catalogs) {
+				if (requested.has(key)) continue;
 				catalog.controller?.abort();
-				catalogs.delete(path);
+				catalogs.delete(key);
 			}
-			for (const path of requested) {
-				if (!catalogs.has(path)) void loadCatalog(path);
+			for (const [key, request] of requested) {
+				if (!catalogs.has(key)) void loadCatalog(request);
 			}
 			picker.refresh();
 		}
 
 		function refreshCatalogs(alias: string) {
 			for (const [key, catalog] of catalogs) {
-				if (aliasOf(key) !== alias) continue;
+				if (catalog.request.alias !== alias) continue;
 				catalog.controller?.abort();
 				catalogs.delete(key);
 			}
 			syncCatalogs();
 		}
 
-		async function connectDirectory(path: string) {
-			const alias = aliasOf(path);
+		async function connectDirectory(alias: string) {
 			if (connecting.has(alias)) return;
 			connecting.add(alias);
 			const current = getFolders();
 			try {
-				await current.connect(path);
+				await current.connect(alias);
 			} catch (error) {
 				if (current !== folders) return;
 				if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -168,7 +162,7 @@ export const localFileLoaderPlugin: EditorPlugin = {
 			}
 			if (current !== folders) return;
 			for (const [key, read] of reads) {
-				if (aliasOf(key) === alias) removeRead(key, read);
+				if (key.startsWith(`${alias}/`)) removeRead(key, read);
 			}
 			syncReads();
 			refreshCatalogs(alias);
@@ -176,10 +170,10 @@ export const localFileLoaderPlugin: EditorPlugin = {
 		}
 
 		const picker = installLoadPicker(context, {
-			readDirectoryLoads,
-			readCatalog: path => catalogs.get(path),
-			retryCatalog: path => {
-				void loadCatalog(path);
+			readLoads,
+			readCatalog: request => catalogs.get(requestKey(request)),
+			retryCatalog: request => {
+				void loadCatalog(request);
 				picker.refresh();
 			},
 			connectDirectory,

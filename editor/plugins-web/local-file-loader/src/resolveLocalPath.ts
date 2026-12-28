@@ -10,7 +10,13 @@ export function decodePath(path: string): string[] {
 	return segments;
 }
 
-type LocalSource = { error: string } | { directoryPath: string; selectedPath?: string; browse: boolean };
+export type LocalRequest = { kind: 'permission'; alias: string } | { kind: 'directory'; alias: string; path: string };
+
+export function requestKey(request: LocalRequest): string {
+	return request.kind === 'permission' ? `permission:${request.alias}` : `directory:${request.path}`;
+}
+
+type LocalSource = { error: string } | { request: LocalRequest; selectedPath?: string };
 
 /** A directory is a picker starting point. Only a file reference supplies bytes. */
 export function resolveLocalSource(args: readonly string[]): LocalSource {
@@ -21,10 +27,16 @@ export function resolveLocalSource(args: readonly string[]): LocalSource {
 	}
 	try {
 		const segments = decodePath(path);
+		const alias = segments[0];
 		const reference = segments.map(encodeURIComponent).join('/');
-		if (path.endsWith('/') && browse) return { directoryPath: reference + '/', browse };
+		if (path.endsWith('/') && browse) {
+			return { request: { kind: 'directory', alias, path: reference + '/' } };
+		}
 		if (!path.endsWith('/') && segments.length > 1) {
-			return { directoryPath: reference.slice(0, reference.lastIndexOf('/') + 1), selectedPath: reference, browse };
+			const request: LocalRequest = browse
+				? { kind: 'directory', alias, path: reference.slice(0, reference.lastIndexOf('/') + 1) }
+				: { kind: 'permission', alias };
+			return { request, selectedPath: reference };
 		}
 	} catch {
 		// Invalid escapes and invalid segments share the same source diagnostic.

@@ -54,8 +54,8 @@ afterEach(() => vi.unstubAllGlobals());
 it('restores a project and alias only, listing all file types and decoding names once', async () => {
 	const { root, child, pick } = installPicker();
 	const current = createLocalFolders('project-a');
-	expect(await current.status('drums/kick', signal)).toBe('connect');
-	await current.connect('drums/');
+	expect(await current.status('drums', signal)).toBe('connect');
+	await current.connect('drums');
 	expect(pick).toHaveBeenCalledWith({ mode: 'read' });
 	current.dispose();
 
@@ -67,14 +67,14 @@ it('restores a project and alias only, listing all file types and decoding names
 	expect(await restored.read('drums/kit%20%25/Kick%2520.pcm', signal)).toEqual(new Uint8Array([0, 255, 7]));
 	expect(root.getDirectoryHandle).toHaveBeenCalledWith('kit %');
 	expect(child.getFileHandle).toHaveBeenCalledWith('Kick%20.pcm');
-	expect(await restored.status('other/kick', signal)).toBe('connect');
-	expect(await createLocalFolders('project-b').status('drums/kick', signal)).toBe('connect');
+	expect(await restored.status('other', signal)).toBe('connect');
+	expect(await createLocalFolders('project-b').status('drums', signal)).toBe('connect');
 	expect(pick).toHaveBeenCalledTimes(1);
 });
 
 it('checks restored permissions without reading or prompting until the user reconnects', async () => {
 	const { root, pick } = installPicker();
-	await createLocalFolders('project').connect('drums/');
+	await createLocalFolders('project').connect('drums');
 	root.queryPermission.mockResolvedValue('prompt');
 	const restored = createLocalFolders('project');
 	expect(await restored.list('drums/', signal)).toEqual({ status: 'reconnect' });
@@ -82,8 +82,8 @@ it('checks restored permissions without reading or prompting until the user reco
 	expect(root.entries).not.toHaveBeenCalled();
 	expect(root.requestPermission).not.toHaveBeenCalled();
 	root.requestPermission.mockResolvedValueOnce('denied');
-	await expect(restored.connect('drums/')).rejects.toThrow('Read access denied');
-	const reconnecting = restored.connect('drums/');
+	await expect(restored.connect('drums')).rejects.toThrow('Read access denied');
+	const reconnecting = restored.connect('drums');
 	expect(root.requestPermission).toHaveBeenCalledWith({ mode: 'read' });
 	await reconnecting;
 	expect(pick).toHaveBeenCalledTimes(1);
@@ -92,45 +92,45 @@ it('checks restored permissions without reading or prompting until the user reco
 it('keeps a valid root for a missing file and offers a replacement for a stale root', async () => {
 	const { root, child, pick } = installPicker();
 	const folders = createLocalFolders('project');
-	await folders.connect('drums/');
+	await folders.connect('drums');
 	child.getFileHandle.mockRejectedValue(missing);
 	await expect(folders.read('drums/kit/kick', signal)).rejects.toThrow('Local file not found');
-	expect(await folders.status('drums/kit/kick', signal)).toBe('connected');
+	expect(await folders.status('drums', signal)).toBe('connected');
 	root.entries.mockImplementation(async function* () {
 		yield await Promise.reject(missing);
 	});
 	await expect(folders.read('drums/kit/kick', signal)).rejects.toThrow('Folder unavailable');
-	expect(await folders.status('drums/kit/kick', signal)).toBe('connect');
-	await folders.connect('drums/');
+	expect(await folders.status('drums', signal)).toBe('connect');
+	await folders.connect('drums');
 	expect(pick).toHaveBeenCalledTimes(2);
 });
 
 it('discards a folder selected after project disposal', async () => {
 	installPicker();
 	const folders = createLocalFolders('project');
-	const pending = folders.connect('drums/');
+	const pending = folders.connect('drums');
 	folders.dispose();
 	await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
-	expect(await createLocalFolders('project').status('drums/', signal)).toBe('connect');
+	expect(await createLocalFolders('project').status('drums', signal)).toBe('connect');
 });
 
 it('allows a new selection after a saved handle disappears during reconnection', async () => {
 	const { root, pick } = installPicker();
 	const folders = createLocalFolders('project');
-	await folders.connect('drums/');
+	await folders.connect('drums');
 	root.queryPermission.mockResolvedValue('prompt');
-	expect(await folders.status('drums/', signal)).toBe('reconnect');
+	expect(await folders.status('drums', signal)).toBe('reconnect');
 	root.requestPermission.mockRejectedValueOnce(missing);
-	await expect(folders.connect('drums/')).rejects.toBe(missing);
-	expect(await folders.status('drums/', signal)).toBe('connect');
-	await folders.connect('drums/');
+	await expect(folders.connect('drums')).rejects.toBe(missing);
+	expect(await folders.status('drums', signal)).toBe('connect');
+	await folders.connect('drums');
 	expect(pick).toHaveBeenCalledTimes(2);
 });
 
 it('discards a file read superseded while a handle is pending', async () => {
 	const { child } = installPicker();
 	const folders = createLocalFolders('project');
-	await folders.connect('drums/');
+	await folders.connect('drums');
 	const controller = new AbortController();
 	const getFile = vi.fn(async () => new Blob());
 	child.getFileHandle.mockImplementationOnce(async () => {

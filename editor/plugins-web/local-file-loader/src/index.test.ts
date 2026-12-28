@@ -8,7 +8,7 @@ import { resolveLocalSource } from './resolveLocalPath';
 
 vi.mock('./localFolders', () => ({ createLocalFolders: vi.fn() }));
 
-function setup(directive: string, requiresConnection = false) {
+function setup(directive: string, initialAccess: 'connect' | 'connected' = 'connected') {
 	const harness = createPluginTestHarness();
 	onTestFinished(harness.dispose);
 	const { events, store, state } = harness;
@@ -28,22 +28,25 @@ function setup(directive: string, requiresConnection = false) {
 		if (!approved.has(state.project.id)) throw new Error('Read access required');
 		return bytes;
 	});
-	const list = vi.fn<ReturnType<typeof createLocalFolders>['list']>(async path => ({
-		status: 'done' as const,
-		files: path === 'drums/' ? ['drums/kit/'] : ['drums/kit/Kick%20%25.pcm'],
-	}));
-	if (requiresConnection) list.mockResolvedValueOnce({ status: 'connect' });
-	vi.mocked(createLocalFolders).mockImplementation(id => ({
+	const list = vi.fn<ReturnType<typeof createLocalFolders>['list']>(async path => {
+		if (!approved.has(state.project.id)) return { status: 'connect' };
+		return { status: 'done', files: path === 'drums/' ? ['drums/kit/'] : [`${path}Kick%20%25.pcm`] };
+	});
+	const status = vi.fn<ReturnType<typeof createLocalFolders>['status']>(async () =>
+		approved.has(state.project.id) ? 'connected' : 'connect'
+	);
+	vi.mocked(createLocalFolders).mockImplementation(() => ({
 		connect,
 		read,
 		list,
-		status: async () => (approved.has(id) ? 'connected' : 'connect'),
+		status,
 		dispose: vi.fn(),
 	}));
 	harness.install(localFileLoaderPlugin);
 	const project = parseProjectSource(`8f4e/v1\nnote assets\n${directive}\nnoteEnd`);
-	const load = () => events.dispatch('loadProject', { project });
-	load();
+	const load = (projectId?: string) => events.dispatch('loadProject', { project, projectId });
+	if (initialAccess === 'connected') approved.add('restored');
+	load('restored');
 	const block = () => state.project.activeLevel.blocks.find(block => block.name === 'assets')!;
 	const rows = (count: number) => vi.waitFor(() => expect(block().gaps[0]?.heightInRows ?? 0).toBe(count));
 	const select = (...keys: string[]) => {
@@ -68,9 +71,9 @@ function setup(directive: string, requiresConnection = false) {
 		block,
 		rows,
 		select,
-		approved,
 		read,
 		list,
+		status,
 		connect,
 		bytes,
 		value: () => resolveConfigValue(state, '', 'bin.kick'),
@@ -79,7 +82,7 @@ function setup(directive: string, requiresConnection = false) {
 }
 
 it('connects a direct load in view mode without listing files or editing source, then isolates the next project', async () => {
-	const test = setup('; @loadLocal bin.kick drums/kick.pcm');
+	const test = setup('; @loadLocal bin.kick drums/kick.pcm', 'connect');
 	test.store.set('editorMode', 'view');
 	await test.rows(1);
 	const revision = test.state.projectChange;
@@ -98,7 +101,6 @@ it('connects a direct load in view mode without listing files or editing source,
 
 it('navigates with the keyboard, changes only the picked path and restores it on undo', async () => {
 	const test = setup('; @loadLocal bin.kick drums/ browse');
-	test.approved.add(test.state.project.id);
 	await test.rows(2);
 	const original = test.store.projectTransactions.capture();
 	const revision = test.state.projectChange;
@@ -126,7 +128,7 @@ it('navigates with the keyboard, changes only the picked path and restores it on
 it.each(['connect', 'reconnect'] as const)(
 	'offers %s after a folder becomes unavailable during browsing',
 	async status => {
-		const test = setup('; @loadLocal bin.kick drums/ browse', true);
+		const test = setup('; @loadLocal bin.kick drums/ browse', 'connect');
 		await test.rows(1);
 		test.select('Enter');
 		await test.rows(2);
@@ -143,14 +145,38 @@ it.each(['connect', 'reconnect'] as const)(
 		expect(test.value()).toBeUndefined();
 		expect(test.read).toHaveBeenLastCalledWith('drums/kit/second', expect.any(AbortSignal));
 		test.select('Enter');
-		expect(test.connect).toHaveBeenLastCalledWith('drums/kit/');
+		expect(test.connect).toHaveBeenLastCalledWith('drums');
 		await vi.waitFor(() => expect(test.value()).toEqual(test.bytes));
 	}
 );
 
+it('refreshes direct and browsing controls only for the alias of a failed read', async () => {
+	const test = setup(
+		[
+			'; @loadLocal bin.snare drums/snare',
+			'; @loadLocal bin.kick drums/ browse',
+			'; @loadLocal bin.loop loops/loop',
+			'; @loadLocal bin.samples loops/ browse',
+		].join('\n')
+	);
+	await vi.waitFor(() => expect(test.block().gaps.map(gap => gap.heightInRows)).toEqual([2, 2]));
+	test.store.set('editorMode', 'edit');
+	test.select('Enter');
+	await test.rows(3);
+	test.status.mockClear().mockResolvedValueOnce('reconnect');
+	test.list.mockClear().mockResolvedValueOnce({ status: 'reconnect' });
+	test.read.mockRejectedValueOnce(new Error('Read access required'));
+	test.select('ArrowDown', 'Enter');
+	await vi.waitFor(() => expect(test.block().gaps.map(gap => gap.heightInRows)).toEqual([1, 1, 2]));
+	expect(test.status.mock.calls.map(([alias]) => alias)).toEqual(['drums']);
+	expect(test.list.mock.calls.map(([path]) => path)).toEqual(['drums/kit/']);
+	test.select('Enter');
+	expect(test.connect).toHaveBeenLastCalledWith('drums');
+	await vi.waitFor(() => expect(test.value()).toEqual(test.bytes));
+});
+
 it('discards a pending directory listing when reading another file in the same folder fails', async () => {
 	const test = setup('; @loadLocal bin.kick drums/ browse');
-	test.approved.add(test.state.project.id);
 	await test.rows(2);
 	test.store.set('editorMode', 'edit');
 	let finish!: () => void;
@@ -177,11 +203,11 @@ it('discards a pending directory listing when reading another file in the same f
 	finish();
 	await test.rows(1);
 	test.select('Enter');
-	expect(test.connect).toHaveBeenCalledWith('drums/kit/');
+	expect(test.connect).toHaveBeenCalledWith('drums');
 });
 
 it('discards a late read when a replacement project uses the same path', async () => {
-	const test = setup('; @loadLocal bin.kick drums/kick.pcm');
+	const test = setup('; @loadLocal bin.kick drums/kick.pcm', 'connect');
 	await test.rows(1);
 	let finish!: (value: typeof test.bytes) => void;
 	test.read.mockImplementationOnce(
@@ -203,7 +229,6 @@ it('discards a late read when a replacement project uses the same path', async (
 it('restores a long saved path when undoing a new file selection', async () => {
 	const directive = `; @loadLocal bin.kick drums/kit/${'x'.repeat(70)}.pcm browse`;
 	const test = setup(directive);
-	test.approved.add(test.state.project.id);
 	await test.rows(4);
 	const original = test.store.projectTransactions.capture();
 	test.store.set('editorMode', 'edit');

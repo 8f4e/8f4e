@@ -126,15 +126,13 @@ export function createLocalFolders(projectId: string) {
 	}
 
 	return {
-		async status(path: string, signal: AbortSignal) {
-			const [alias] = decodePath(path);
+		async status(alias: string, signal: AbortSignal) {
 			return (await connection(alias, AbortSignal.any([signal, lifetime.signal]))).status;
 		},
 
 		/** Call directly from the user gesture that opens the picker or renews access. */
-		async connect(path: string) {
+		async connect(alias: string) {
 			lifetime.signal.throwIfAborted();
-			const [alias] = decodePath(path);
 			const root = reconnect.get(alias);
 			if (root) {
 				const handle = handles.get(alias)!;
