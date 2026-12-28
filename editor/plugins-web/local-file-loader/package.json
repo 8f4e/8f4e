@@ -1,6 +1,6 @@
 {
   "name": "@8f4e/editor-plugin-local-file-loader",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Local file access and config value provider for the 8f4e editor",
   "type": "module",
