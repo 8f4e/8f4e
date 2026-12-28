@@ -88,7 +88,7 @@ function deferredFetch() {
 
 it('provides read-only config with the original URL in serialized source and no compiler invalidation', async () => {
 	const network = deferredFetch();
-	const test = setup(note(`; @load data.kick ${URL}`));
+	const test = setup(note(`; @loadUrl data.kick ${URL}`));
 	const revision = test.state.compilerInputRevision;
 	expect(resolveConfigValue(test.state, '', 'data.kick')).toBeUndefined();
 	expect(test.state.loadingIndicators).toContainEqual(
@@ -103,14 +103,14 @@ it('provides read-only config with the original URL in serialized source and no 
 	expect(test.state.loadingIndicators).toContainEqual(expect.objectContaining({ id: `load:${URL}`, status: 'done' }));
 	expect(serializeToProject(test.state).notes.find(block => block.code[0] === 'note assets')?.code).toEqual([
 		'note assets',
-		`; @load data.kick ${URL}`,
+		`; @loadUrl data.kick ${URL}`,
 		'noteEnd',
 	]);
 });
 
 it('shares one catalog and loads just the file selected by the URL', async () => {
 	const network = deferredFetch();
-	const test = setup(note(`; @load data.kick ${DIRECTORY} browse`, `; @load data.snare ${DIRECTORY} browse`));
+	const test = setup(note(`; @loadUrl data.kick ${DIRECTORY} browse`, `; @loadUrl data.snare ${DIRECTORY} browse`));
 	await network.wait(CATALOG);
 	expect(network.fetch).toHaveBeenCalledOnce();
 	expect(resolveConfigValue(test.state, '', 'data.kick')).toBeUndefined();
@@ -127,15 +127,15 @@ it('shares one catalog and loads just the file selected by the URL', async () =>
 	expect(resolveConfigValue(test.state, '', 'data.snare')).toBeUndefined();
 	expect(serializeToProject(test.state).notes.find(block => block.code[0] === 'note assets')?.code).toEqual([
 		'note assets',
-		`; @load data.kick ${selectedUrl} browse`,
-		`; @load data.snare ${DIRECTORY} browse`,
+		`; @loadUrl data.kick ${selectedUrl} browse`,
+		`; @loadUrl data.snare ${DIRECTORY} browse`,
 		'noteEnd',
 	]);
 });
 
 it('scrolls one file per scrollbar button press and stops at both ends', async () => {
 	const network = deferredFetch();
-	const { events, state, store, renderRegistry } = setup(note(`; @load data.kick ${DIRECTORY} browse`));
+	const { events, state, store, renderRegistry } = setup(note(`; @loadUrl data.kick ${DIRECTORY} browse`));
 	const files = Array.from({ length: 8 }, (_, index) => `file-${index}.pcm`);
 	await network.wait(CATALOG);
 	network.pending.get(CATALOG)!.resolve(uriList(...files.map(file => DIRECTORY + file)));
@@ -197,7 +197,7 @@ it.each([
 	const network = deferredFetch();
 	const folder = `${DIRECTORY}drums/`;
 	const index = `${folder}index.uri`;
-	const test = setup(note(`; @config load.baseUrl ${DIRECTORY}`, '; @load data.kick drums/ browse'));
+	const test = setup(note(`; @config loadUrl.baseUrl ${DIRECTORY}`, '; @loadUrl data.kick drums/ browse'));
 	await network.wait(index);
 	network.pending.get(index)!.resolve(uriList(`${folder}kick.pcm`, selectedUrl));
 	const block = test.state.project.activeLevel.blocks.find(block => block.name === 'assets')!;
@@ -208,7 +208,7 @@ it.each([
 	network.finish(selectedUrl, Uint8Array.of(8, 6));
 	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(8, 6)));
 	expect(serializeToProject(test.state).notes.find(block => block.code[0] === 'note assets')?.code).toContain(
-		`; @load data.kick ${reference} browse`
+		`; @loadUrl data.kick ${reference} browse`
 	);
 });
 
@@ -230,7 +230,7 @@ it.each([
 ])('saves $name after picking from an absolute browse URL', async ({ base, folder, selectedUrl, reference }) => {
 	const network = deferredFetch();
 	const index = `${folder}index.uri`;
-	const test = setup(note(`; @config load.baseUrl ${base}`, `; @load data.kick ${folder} browse`));
+	const test = setup(note(`; @config loadUrl.baseUrl ${base}`, `; @loadUrl data.kick ${folder} browse`));
 	await network.wait(index);
 	network.pending.get(index)!.resolve(uriList(selectedUrl));
 	const block = test.state.project.activeLevel.blocks.find(block => block.name === 'assets')!;
@@ -241,14 +241,14 @@ it.each([
 	network.finish(selectedUrl, Uint8Array.of(9, 3));
 	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(9, 3)));
 	expect(serializeToProject(test.state).notes.find(block => block.code[0] === 'note assets')?.code).toContain(
-		`; @load data.kick ${reference} browse`
+		`; @loadUrl data.kick ${reference} browse`
 	);
 });
 
 it('normalizes the current file once without repeated revisions, history or downloads', async () => {
 	const network = deferredFetch();
 	const selectedUrl = `${DIRECTORY}kick.pcm`;
-	const test = setup(note(`; @config load.baseUrl ${DIRECTORY}`, `; @load data.kick ${selectedUrl} browse`));
+	const test = setup(note(`; @config loadUrl.baseUrl ${DIRECTORY}`, `; @loadUrl data.kick ${selectedUrl} browse`));
 	await Promise.all([network.wait(CATALOG), network.wait(selectedUrl)]);
 	network.pending.get(CATALOG)!.resolve(uriList(selectedUrl));
 	network.finish(selectedUrl, Uint8Array.of(7, 9));
@@ -260,7 +260,7 @@ it('normalizes the current file once without repeated revisions, history or down
 
 	chooseFile(test);
 	const source = serializeToProject(test.state).notes.find(block => block.code[0] === 'note assets')!.code;
-	expect(source).toContain('; @load data.kick kick.pcm browse');
+	expect(source).toContain('; @loadUrl data.kick kick.pcm browse');
 	expect(test.state.projectChange).toMatchObject({ kind: 'edit', history: 'checkpoint' });
 	expect(network.fetch).toHaveBeenCalledTimes(2);
 	const revision = test.state.compilerInputRevision;
@@ -278,7 +278,7 @@ it('uses cached bytes when a file is selected from a URI list', async () => {
 	const selectedUrl = `${DIRECTORY}kick.pcm`;
 	const match = vi.fn().mockResolvedValue(new Response(Uint8Array.of(4, 2)));
 	vi.stubGlobal('caches', { open: vi.fn().mockResolvedValue({ match, put: vi.fn() }) });
-	const test = setup(note(`; @load data.kick ${DIRECTORY} browse`));
+	const test = setup(note(`; @loadUrl data.kick ${DIRECTORY} browse`));
 	await network.wait(CATALOG);
 	network.pending.get(CATALOG)!.resolve(uriList(selectedUrl));
 	const block = test.state.project.activeLevel.blocks.find(block => block.name === 'assets')!;
@@ -294,10 +294,10 @@ it('switches catalog requests when entering and leaving a project group', async 
 	const network = deferredFetch();
 	const nestedCatalog = 'https://example.com/nested/index.uri';
 	const test = setup(
-		`${note(`; @load data.root ${DIRECTORY} browse`)}
+		`${note(`; @loadUrl data.root ${DIRECTORY} browse`)}
 entry main
 group nested
-${note('; @config load.baseUrl https://example.com/nested/', '; @load data.child ./ browse')}
+${note('; @config loadUrl.baseUrl https://example.com/nested/', '; @loadUrl data.child ./ browse')}
 groupEnd
 entryEnd`
 	);
@@ -326,7 +326,7 @@ it('requests only settled catalog URLs when a replacement changes the relative b
 	const network = deferredFetch();
 	const previous = 'https://editor.example/editor/before/drums/index.uri';
 	const replacement = 'https://editor.example/editor/after/drums/index.uri';
-	const project = (base: string) => note(`; @config load.baseUrl ${base}`, '; @load data.kick drums/ browse');
+	const project = (base: string) => note(`; @config loadUrl.baseUrl ${base}`, '; @loadUrl data.kick drums/ browse');
 	const test = setup(project('./before/'));
 	await network.wait(previous);
 
@@ -341,7 +341,7 @@ it('requests only settled catalog URLs when a replacement changes the relative b
 
 it('opens a catalog only when the browse flag is present', async () => {
 	const network = deferredFetch();
-	const test = setup(note(`; @load data.root ${DIRECTORY}`, `; @load data.picker ${DIRECTORY} browse`));
+	const test = setup(note(`; @loadUrl data.root ${DIRECTORY}`, `; @loadUrl data.picker ${DIRECTORY} browse`));
 	await network.wait(DIRECTORY);
 	await network.wait(CATALOG);
 	network.finish(DIRECTORY, Uint8Array.of(42));
@@ -357,9 +357,9 @@ it('loads a saved file and reads the catalog in its own folder', async () => {
 	const index = `${folder}index.uri`;
 	const test = setup(
 		note(
-			`; @config load.baseUrl ${DIRECTORY}`,
-			'; @load data.kick drums/kick.pcm browse',
-			`; @load data.other ${file} list`
+			`; @config loadUrl.baseUrl ${DIRECTORY}`,
+			'; @loadUrl data.kick drums/kick.pcm browse',
+			`; @loadUrl data.other ${file} list`
 		)
 	);
 	await network.wait(index);
@@ -377,10 +377,10 @@ it('loads a saved file and reads the catalog in its own folder', async () => {
 it('shares a download across config paths and unopened project groups, with late schema registration', async () => {
 	const network = deferredFetch();
 	const test = setup(
-		`${note(`; @load data.kick ${URL}`, `; @load data.other ${URL}`)}
+		`${note(`; @loadUrl data.kick ${URL}`, `; @loadUrl data.other ${URL}`)}
 entry main
 group nested
-; @load data.kick ${URL}
+; @loadUrl data.kick ${URL}
 groupEnd
 entryEnd`,
 		false
@@ -401,9 +401,9 @@ entryEnd`,
 
 it('cancels URLs no longer in use and ignores their late responses', async () => {
 	const network = deferredFetch();
-	const test = setup(note(`; @load data.kick ${URL}`));
+	const test = setup(note(`; @loadUrl data.kick ${URL}`));
 	await network.wait(URL);
-	test.edit(`; @load data.kick ${OTHER}`);
+	test.edit(`; @loadUrl data.kick ${OTHER}`);
 	await network.wait(OTHER);
 	expect(network.pending.get(URL)?.signal.aborted).toBe(true);
 	network.finish(URL, new Uint8Array([1]));
@@ -414,7 +414,7 @@ it('cancels URLs no longer in use and ignores their late responses', async () =>
 	);
 	test.edit();
 	expect(resolveConfigValue(test.state, '', 'data.kick')).toBeUndefined();
-	test.edit(`; @load data.kick ${OTHER}`);
+	test.edit(`; @loadUrl data.kick ${OTHER}`);
 	await vi.waitFor(() => expect(network.fetch).toHaveBeenCalledTimes(3));
 	test.uninstall();
 	expect(network.pending.get(OTHER)?.signal.aborted).toBe(true);
@@ -422,12 +422,12 @@ it('cancels URLs no longer in use and ignores their late responses', async () =>
 
 it('reuses completed downloads while they are referenced, including project replacement', async () => {
 	const network = deferredFetch();
-	const test = setup(note(`; @load data.kick ${URL}`));
+	const test = setup(note(`; @loadUrl data.kick ${URL}`));
 	await network.wait(URL);
 	network.finish(URL, new Uint8Array([7]));
 	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(7)));
 	const loaded = resolveConfigValue(test.state, '', 'data.kick');
-	test.load(note(`; @load data.snare ${URL}`));
+	test.load(note(`; @loadUrl data.snare ${URL}`));
 	expect(resolveConfigValue(test.state, '', 'data.kick')).toBeUndefined();
 	expect(resolveConfigValue(test.state, '', 'data.snare')).toBe(loaded);
 	expect(network.fetch).toHaveBeenCalledOnce();
@@ -438,12 +438,12 @@ it('reuses completed downloads while they are referenced, including project repl
 it('uses the normal source precedence with inline config, including a URL behind a long argument reference', async () => {
 	const network = deferredFetch();
 	const longUrl = `${URL}?version=${'1'.repeat(100)}`;
-	const test = setup(note('; @config data.kick AQ==', `; @load data.kick ${longUrl}`));
+	const test = setup(note('; @config data.kick AQ==', `; @loadUrl data.kick ${longUrl}`));
 	expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(1));
 	await network.wait(longUrl);
 	network.finish(longUrl, new Uint8Array([2]));
 	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(2)));
-	test.edit(`; @load data.kick ${longUrl}`, '; @config data.kick Aw==');
+	test.edit(`; @loadUrl data.kick ${longUrl}`, '; @config data.kick Aw==');
 	expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(3));
 	expect(resolveConfigSource(test.state, '', 'data.kick')).toMatchObject({
 		providerId: 'config-directive',
@@ -454,7 +454,7 @@ it('uses the normal source precedence with inline config, including a URL behind
 
 it('reports failed or malformed loads without supplying a value', async () => {
 	const network = deferredFetch();
-	const test = setup(note('; @load data.incomplete', `; @load data.missing ${URL}`));
+	const test = setup(note('; @loadUrl data.incomplete', `; @loadUrl data.missing ${URL}`));
 	await network.wait(URL);
 	network.pending.get(URL)!.resolve(new Response(null, { status: 404 }));
 	await vi.waitFor(() =>
@@ -473,7 +473,9 @@ it('reports failed or malformed loads without supplying a value', async () => {
 
 it('ignores unresolved long references and leaves their diagnostic to core', async () => {
 	const network = deferredFetch();
-	const test = setup(note('; @load data.missing [long:91]', `; @load [long:92] ${OTHER}`, `; @load data.kick ${URL}`));
+	const test = setup(
+		note('; @loadUrl data.missing [long:91]', `; @loadUrl [long:92] ${OTHER}`, `; @loadUrl data.kick ${URL}`)
+	);
 	await network.wait(URL);
 	expect(network.fetch).toHaveBeenCalledOnce();
 	expect(test.state.codeErrors['runtime-directives'].map(error => error.message)).toEqual([
@@ -491,7 +493,9 @@ it('uses resolved URLs for request sharing, cache lookup and source serializatio
 	vi.stubGlobal('caches', { open: vi.fn().mockResolvedValue({ match, put }) });
 	const base = 'https://example.com/samples';
 	const url = `${base}/kick.pcm`;
-	const test = setup(note(`; @config load.baseUrl ${base}`, '; @load data.kick kick.pcm', `; @load data.other ${url}`));
+	const test = setup(
+		note(`; @config loadUrl.baseUrl ${base}`, '; @loadUrl data.kick kick.pcm', `; @loadUrl data.other ${url}`)
+	);
 	await network.wait(url);
 	expect(network.fetch).toHaveBeenCalledOnce();
 	expect(match).toHaveBeenCalledExactlyOnceWith(url);
@@ -500,7 +504,7 @@ it('uses resolved URLs for request sharing, cache lookup and source serializatio
 	expect(resolveConfigValue(test.state, '', 'data.other')).toBe(resolveConfigValue(test.state, '', 'data.kick'));
 	expect(put).toHaveBeenCalledWith(url, expect.any(Response));
 	expect(serializeToProject(test.state).notes.find(block => block.code[0] === 'note assets')?.code).toContain(
-		'; @load data.kick kick.pcm'
+		'; @loadUrl data.kick kick.pcm'
 	);
 	expect(test.state.codeErrors['runtime-directives']).toEqual([]);
 });
@@ -511,14 +515,14 @@ it('resolves group-local bases independently and uses the browser page when a gr
 	const child = 'https://assets.example/child/kick.pcm';
 	const page = 'https://editor.example/editor/kick.pcm';
 	const test = setup(
-		`${note('; @config load.baseUrl https://assets.example/root/', '; @load data.kick kick.pcm')}
+		`${note('; @config loadUrl.baseUrl https://assets.example/root/', '; @loadUrl data.kick kick.pcm')}
 entry main
 group nested
-; @config load.baseUrl https://assets.example/child
-; @load data.kick kick.pcm
+; @config loadUrl.baseUrl https://assets.example/child
+; @loadUrl data.kick kick.pcm
 groupEnd
 group sibling
-; @load data.kick kick.pcm
+; @loadUrl data.kick kick.pcm
 groupEnd
 entryEnd`
 	);
@@ -541,9 +545,9 @@ it('updates relative loads when the base changes, cancels stale requests and ret
 	const absolute = 'https://other.example/other.pcm';
 	const test = setup(
 		note(
-			'; @config load.baseUrl https://assets.example/old',
-			'; @load data.kick kick.pcm',
-			`; @load data.other ${absolute}`
+			'; @config loadUrl.baseUrl https://assets.example/old',
+			'; @loadUrl data.kick kick.pcm',
+			`; @loadUrl data.other ${absolute}`
 		)
 	);
 	await Promise.all([network.wait(first), network.wait(absolute)]);
@@ -553,9 +557,9 @@ it('updates relative loads when the base changes, cancels stale requests and ret
 	const walk = vi.spyOn(editorState, 'walkProjectBlocks');
 	onTestFinished(() => walk.mockRestore());
 	test.edit(
-		'; @config load.baseUrl https://assets.example/new',
-		'; @load data.kick kick.pcm',
-		`; @load data.other ${absolute}`
+		'; @config loadUrl.baseUrl https://assets.example/new',
+		'; @loadUrl data.kick kick.pcm',
+		`; @loadUrl data.other ${absolute}`
 	);
 	expect(walk).toHaveBeenCalledOnce();
 	await network.wait(second);
@@ -565,9 +569,9 @@ it('updates relative loads when the base changes, cancels stale requests and ret
 	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(2)));
 	const loaded = resolveConfigValue(test.state, '', 'data.kick');
 	test.edit(
-		'; @config load.baseUrl https://assets.example/new/',
-		'; @load data.kick ./kick.pcm',
-		`; @load data.other ${absolute}`
+		'; @config loadUrl.baseUrl https://assets.example/new/',
+		'; @loadUrl data.kick ./kick.pcm',
+		`; @loadUrl data.other ${absolute}`
 	);
 	expect(resolveConfigValue(test.state, '', 'data.kick')).toBe(loaded);
 	expect(resolveConfigValue(test.state, '', 'data.other')).toBe(retained);
@@ -578,19 +582,19 @@ it('refreshes completed values when a base is removed and reports unresolvable r
 	const network = deferredFetch();
 	const first = 'https://assets.example/kick.pcm';
 	const page = 'https://editor.example/editor/kick.pcm';
-	const test = setup(note('; @config load.baseUrl https://assets.example/', '; @load data.kick kick.pcm'));
+	const test = setup(note('; @config loadUrl.baseUrl https://assets.example/', '; @loadUrl data.kick kick.pcm'));
 	await network.wait(first);
 	network.finish(first, Uint8Array.of(1));
 	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(1)));
-	test.edit('; @load data.kick kick.pcm');
+	test.edit('; @loadUrl data.kick kick.pcm');
 	expect(resolveConfigValue(test.state, '', 'data.kick')).toBeUndefined();
 	await network.wait(page);
 	network.finish(page, Uint8Array.of(2));
 	await vi.waitFor(() => expect(resolveConfigValue(test.state, '', 'data.kick')).toEqual(Uint8Array.of(2)));
-	test.edit('; @config load.baseUrl http://[', '; @load data.kick kick.pcm');
+	test.edit('; @config loadUrl.baseUrl http://[', '; @loadUrl data.kick kick.pcm');
 	expect(resolveConfigValue(test.state, '', 'data.kick')).toBeUndefined();
 	expect(test.state.codeErrors['runtime-directives'].map(error => error.message)).toContain(
-		"@load: cannot resolve URL 'kick.pcm'"
+		"@loadUrl: cannot resolve URL 'kick.pcm'"
 	);
 	expect(network.fetch).toHaveBeenCalledTimes(2);
 });

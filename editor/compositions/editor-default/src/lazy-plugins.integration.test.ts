@@ -201,7 +201,7 @@ it.each([false, true])(
 		vi.stubGlobal('fetch', fetch);
 		vi.stubGlobal('caches', undefined);
 		const { state, entries, inner } = restoreSession(
-			'load bin.sound https://example.com/lazy.pcm\n; @size bin.sound ASSET_SOUND_SIZE\n; @bind bin.sound &audio:points',
+			'loadUrl bin.sound https://example.com/lazy.pcm\n; @size bin.sound ASSET_SOUND_SIZE\n; @bind bin.sound &audio:points',
 			nested
 		);
 		const revision = state.compilerInputRevision;
@@ -223,12 +223,25 @@ it.each([false, true])(
 	}
 );
 
+it('activates only the local file loader and binary schema for a local reference in an unopened group', async () => {
+	const { state, entries } = restoreSession('loadLocal bin.kick drums/kick.pcm', true);
+	await vi.waitFor(() =>
+		expect(state.loadingIndicators).toContainEqual(
+			expect.objectContaining({ id: 'plugin:local-file-loader', status: 'done' })
+		)
+	);
+	expect(entries.filter(entry => entry.load.mock.calls.length).map(entry => entry.id)).toEqual([
+		'bin-config',
+		'local-file-loader',
+	]);
+});
+
 it('registers URL loader configuration in an unopened group even before it contains a load', async () => {
 	const fetch = vi.fn();
 	vi.stubGlobal('fetch', fetch);
-	const { state, entries } = restoreSession('config load.baseUrl https://example.com/samples', true);
+	const { state, entries } = restoreSession('config loadUrl.baseUrl https://example.com/samples', true);
 	await vi.waitFor(() =>
-		expect(resolveConfigValue(state, 'outer/inner', 'load.baseUrl')).toBe('https://example.com/samples')
+		expect(resolveConfigValue(state, 'outer/inner', 'loadUrl.baseUrl')).toBe('https://example.com/samples')
 	);
 	expect(state.codeErrors['runtime-directives']).toEqual([]);
 	expect(entries.filter(entry => entry.load.mock.calls.length).map(entry => entry.id)).toEqual(['url-loader']);

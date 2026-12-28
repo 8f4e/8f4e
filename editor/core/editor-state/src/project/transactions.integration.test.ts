@@ -140,19 +140,24 @@ entryEnd`);
 			});
 			load();
 			const previousRoot = state.project.rootLevel;
+			const previousId = state.project.id;
 			const previousProjectChange = state.projectChange;
 			const previousCompilerRevision = state.compilerInputRevision;
 			const order: string[] = [];
 			const willReplace = vi.fn(() => {
 				order.push('willReplace');
 				expect(state.project.rootLevel).toBe(previousRoot);
+				expect(state.project.id).toBe(previousId);
 				expect(state.editorConfig.test).toBe(10);
 				expect(block('env').code).toContain('const TEST 10');
 				expect(state.compilerInputRevision).toBe(previousCompilerRevision);
 				expect(state.projectChange).toBe(previousProjectChange);
 			});
 			events.on('projectWillReplace', willReplace);
-			store.subscribe('project.rootLevel', () => order.push('rootLevel'));
+			store.subscribe('project.rootLevel', () => {
+				expect(state.project.id).not.toBe(previousId);
+				order.push('rootLevel');
+			});
 			store.subscribe('editorConfig.test', () => order.push('config'));
 			store.subscribe('compilerInputRevision', () => order.push('compilerRevision'));
 			store.subscribe('projectChange', () => {
@@ -217,15 +222,18 @@ entryEnd`);
 
 	it('announces every explicit replacement but not edits or history restoration', () => {
 		const source = '8f4e/v1\nnote settings\n; @config test 10\nnoteEnd';
-		const { store, events, load, block } = setup(source);
+		const { store, state, events, load, block } = setup(source);
 		const willReplace = vi.fn();
 		events.on('projectWillReplace', willReplace);
 		load();
 		expect(willReplace).toHaveBeenCalledTimes(1);
+		const firstId = state.project.id;
 		load();
 		expect(willReplace).toHaveBeenCalledTimes(2);
+		expect(state.project.id).not.toBe(firstId);
 		store.projectTransactions.load(parseProjectSource(source));
 		expect(willReplace).toHaveBeenCalledTimes(3);
+		const id = state.project.id;
 
 		const original = store.projectTransactions.capture();
 		store.projectTransactions.apply(
@@ -233,8 +241,11 @@ entryEnd`);
 			{ history: 'checkpoint' }
 		);
 		const edited = store.projectTransactions.capture();
+		expect(state.project.id).toBe(id);
 		store.projectTransactions.restore(original);
+		expect(state.project.id).toBe(id);
 		store.projectTransactions.restore(edited);
+		expect(state.project.id).toBe(id);
 		expect(willReplace).toHaveBeenCalledTimes(3);
 	});
 

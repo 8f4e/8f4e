@@ -45,6 +45,34 @@ afterEach(() => {
 });
 
 describe('session persistence plugin', () => {
+	it('restores a local identity only with the autosaved session and rotates it on project replacement', () => {
+		const storage = createStorage();
+		const first = setup(storage);
+		first.boot();
+		first.events.dispatch('loadProject', { project });
+		const id = first.state.project.id;
+		first.store.projectTransactions.restore(first.store.projectTransactions.capture());
+		expect(first.state.project.id).toBe(id);
+		expect(serializeToProject(first.state)).not.toHaveProperty('sessionProjectId');
+		first.disposePlugin();
+
+		const restored = setup(storage);
+		restored.boot();
+		expect(restored.state.project.id).toBe(id);
+		restored.events.dispatch('loadProject', { project });
+		expect(restored.state.project.id).not.toBe(id);
+		restored.disposePlugin();
+
+		const fromUrl = setup(storage, false);
+		fromUrl.boot();
+		fromUrl.events.dispatch('loadProject', { project });
+		expect(fromUrl.state.project.id).not.toBe(restored.state.project.id);
+		fromUrl.disposePlugin();
+		const reloaded = setup(storage);
+		reloaded.boot();
+		expect(reloaded.state.project.id).toBe(fromUrl.state.project.id);
+	});
+
 	it.each([{}, { code: [] }])('restores on init before starting autosaves with stored fields %j', legacyFields => {
 		const storage = createStorage();
 		storage.setItem('session', JSON.stringify({ ...project, ...legacyFields }));

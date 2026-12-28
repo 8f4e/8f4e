@@ -153,8 +153,8 @@ test.each([false, true])(
 	'recompiles with URL asset size constants after a lazy fetch completes (nested=%s)',
 	async nested => {
 		const assetUrl = `https://example.com/lazy-sized-${nested ? 'group' : 'root'}.pcm`;
-		const config = `; @config load.baseUrl https://example.com
-; @load bin.sound ${new URL(assetUrl).pathname.slice(1)}
+		const config = `; @config loadUrl.baseUrl https://example.com
+; @loadUrl bin.sound ${new URL(assetUrl).pathname.slice(1)}
 ; @size bin.sound ASSET_SOUND_SIZE
 ; @bind bin.sound &player:buffer
 ; @hex bin.sound`;
@@ -253,7 +253,7 @@ entryEnd`,
 				blockId: getEditorBlockId(config),
 				code: [
 					...config.code.slice(0, -1),
-					`; @load bin.sound ${assetUrl}`,
+					`; @loadUrl bin.sound ${assetUrl}`,
 					'; @bind bin.sound &player:buffer',
 					'noteEnd',
 				],

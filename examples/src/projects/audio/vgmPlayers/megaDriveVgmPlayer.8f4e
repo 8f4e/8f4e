@@ -67,8 +67,8 @@ module vgmData
 use env
 int8u[] bytes VGM_SIZE
 
-; @config load.baseUrl https://static.8f4e.com
-; @load bin.vgm assets/vgm/love-dream.vgm browse
+; @config loadUrl.baseUrl https://static.8f4e.com
+; @loadUrl bin.vgm assets/vgm/love-dream.vgm browse
 ; @size bin.vgm VGM_SIZE
 ; @bind bin.vgm &bytes
 ; @hex bin.vgm 8 8

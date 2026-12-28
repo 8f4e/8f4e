@@ -18,19 +18,19 @@ export default function resolveLoadUrl(url: string, baseUrl?: string): string | 
 	}
 }
 
-/** Resolve the download and optional picker from an @load directive. */
+/** Resolve the download and optional picker from an @loadUrl directive. */
 export function resolveLoadSource(args: readonly string[], baseUrl?: string): LoadSource {
 	const [, rawUrl, option] = args;
 	if (args.length < 2 || args.length > 3 || (option !== undefined && option !== 'browse')) {
-		return { error: '@load requires <path> <url> [browse]' };
+		return { error: '@loadUrl requires <path> <url> [browse]' };
 	}
 	const url = resolveLoadUrl(rawUrl, baseUrl);
-	if (url === undefined) return { error: `@load: cannot resolve URL '${rawUrl}'` };
+	if (url === undefined) return { error: `@loadUrl: cannot resolve URL '${rawUrl}'` };
 	if (option === undefined) return { url };
 
 	const parsed = new URL(url);
 	if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-		return { error: '@load: browse requires an HTTP or HTTPS URL' };
+		return { error: '@loadUrl: browse requires an HTTP or HTTPS URL' };
 	}
 
 	const directory = new URL('.', parsed);

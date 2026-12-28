@@ -4,16 +4,16 @@
 The loader never encodes downloaded data as base64.
 
 ```
-; @config load.baseUrl https://example.com/samples/
-; @load bin.kick kick.pcm
-; @load bin.snare snare.pcm
+; @config loadUrl.baseUrl https://example.com/samples/
+; @loadUrl bin.kick kick.pcm
+; @loadUrl bin.snare snare.pcm
 ```
 
 Add `browse` after an HTTP or HTTPS URL to show an inline file picker. A file URL loads the file and
 lists its containing directory. A directory URL ending in `/` starts the picker with no file selected.
 
 ```txt
-; @load bin.kick https://example.com/samples/ browse
+; @loadUrl bin.kick https://example.com/samples/ browse
 ```
 
 The picker reads `index.uri` from the directory as a
@@ -33,19 +33,19 @@ with a scrollbar at the right edge of the block when the list overflows. Click t
 to scroll one file at a time.
 
 In edit mode, selecting a file replaces the URL in project source and keeps `browse`. If the file is under
-the configured `load.baseUrl`, the loader writes its path relative to that base, even when the previous
-`@load` URL was absolute. Otherwise, it preserves the authored URL form when that still resolves to the
+the configured `loadUrl.baseUrl`, the loader writes its path relative to that base, even when the previous
+`@loadUrl` URL was absolute. Otherwise, it preserves the authored URL form when that still resolves to the
 selected file. It downloads the selected file and uses the `index.uri` of its containing directory.
 The file loads even if its directory listing is unavailable.
 
 ```txt
-; @config load.baseUrl https://example.com/samples/
-; @load bin.kick drums/kick.pcm browse
+; @config loadUrl.baseUrl https://example.com/samples/
+; @loadUrl bin.kick drums/kick.pcm browse
 ```
 
 When publishing on a different origin, enable CORS on the listing and the files.
 
-The loader registers the optional, group-scoped `load.baseUrl` configuration path. The base is a directory
+The loader registers the optional, group-scoped `loadUrl.baseUrl` configuration path. The base is a directory
 whether or not its path ends in a slash. A relative base is resolved against the browser page's base URL.
 Without a configured base, relative loads use the browser page directly. Nested groups do not inherit a
 parent's base. Absolute load URLs are independent of it; root-relative paths use its origin, and standard

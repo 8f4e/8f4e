@@ -29,6 +29,7 @@ import {
 import { applyEditPlan } from './applyEditPlan';
 import { createEditorCodeBlock } from './blocks/createEditorCodeBlock';
 import { refreshBlockSourceMetadata } from './blocks/refreshSourceMetadata';
+import { createProjectId } from './createProjectId';
 import { prepareEditPlan } from './editPlan';
 import {
 	generateEnvironmentSource,
@@ -45,7 +46,7 @@ const generatedChange = { kind: 'generated' } as const satisfies ProjectChangeDe
 
 /** Internal mutation service; replacing the project remains a core lifecycle operation. */
 export interface ProjectTransactionService extends ProjectTransactions {
-	load(project: ProjectObjectModel): void;
+	load(project: ProjectObjectModel, projectId?: string): void;
 }
 
 /**
@@ -264,13 +265,16 @@ export function createProjectTransactionService(
 		return apply({ updates }, options, longArgumentUpdates).changed;
 	};
 
-	const install = (snapshot: EditorProjectSnapshot, replacementArguments?: LongDirectiveArguments): void => {
-		const kind = replacementArguments === undefined ? 'restore' : 'replace';
+	const install = (
+		snapshot: EditorProjectSnapshot,
+		replacement?: { id: string; arguments: LongDirectiveArguments }
+	): void => {
+		const kind = replacement === undefined ? 'restore' : 'replace';
 		finishMutation(
 			mutation => {
-				if (replacementArguments !== undefined) {
+				if (replacement) {
 					events.dispatch('projectWillReplace');
-					longArguments = replacementArguments;
+					longArguments = replacement.arguments;
 					projectState.longDirectiveArguments = longArguments.values;
 				}
 				const sameProject = kind !== 'replace';
@@ -287,6 +291,7 @@ export function createProjectTransactionService(
 				projectLoaded = true;
 				membership.reset(rootLevel);
 				coordinator.clearPending();
+				if (replacement) store.set('project.id', replacement.id);
 				store.set('project.rootLevel', rootLevel);
 				store.set('project.activeLevel', activeLevel);
 				configPending = true;
@@ -299,9 +304,9 @@ export function createProjectTransactionService(
 			{ kind }
 		);
 	};
-	const load = (project: ProjectObjectModel): void => {
+	const load = (project: ProjectObjectModel, projectId = createProjectId()): void => {
 		const { snapshot, longDirectiveArguments } = snapshotFromProjectModel(project);
-		install(snapshot, longDirectiveArguments);
+		install(snapshot, { id: projectId, arguments: longDirectiveArguments });
 	};
 	const capture = () => captureProjectSnapshot(projectState);
 	const restore = (snapshot: EditorProjectSnapshot): void => install(snapshot);

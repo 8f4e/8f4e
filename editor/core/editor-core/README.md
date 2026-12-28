@@ -438,8 +438,9 @@ change without affecting history; authored changes in the same transaction still
 Plugins use `projectTransactions.setDirectiveArguments(edits)` to update existing runtime directive arguments in a
 single transaction. The service keeps values of up to 64 characters inline, compacts longer arguments, and updates
 existing references in place. Reference-only updates publish a `longArgument` change without
-recording the old value in history or invalidating compilation. Inline edits follow ordinary source history and
-compilation invalidation.
+recording the old value in history or invalidating compilation. Set `replaceReference: true` on an edit to
+replace its source token and preserve the old value for undo. Token replacements follow ordinary source history
+and compilation invalidation.
 
 The service prepares source metadata, settles configuration and
 synchronous generated source, refreshes available layout, and publishes the final change. Only actual changes to
@@ -489,6 +490,11 @@ configuration, including when reopening identical content. Plugins can subscribe
 resources or invalidate project-owned state. Ordinary edits and undo/redo do not emit it. The subsequent
 `state.projectChange` publication with kind `replace` remains the settled notification; compiler-dependent consumers
 can then wait for the next accepted compiler result.
+
+Core assigns an opaque `state.project.id` to each project. The outgoing ID is still current during
+`projectWillReplace`. Core publishes the incoming ID before the new root and directive notifications.
+Edits, undo and redo retain the ID. Session restoration can supply the saved ID with
+`loadProject({ project, projectId })`. The ID stays outside source, compilation and history snapshots.
 
 New Project and Open From Disk belong to the project-new and project-files plugins, respectively. Core has no
 file callbacks or file-association flags; undo/redo

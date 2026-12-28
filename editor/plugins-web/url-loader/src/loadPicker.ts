@@ -83,7 +83,7 @@ function displayLabel(label: string, columns: number): GlyphIds {
 	return textToGlyphIds(label.length <= columns ? label : `${label.slice(0, columns - 3)}...`);
 }
 
-/** Install the directory form of @load as a scrollable control beneath its source line. */
+/** Install the directory form of @loadUrl as a scrollable control beneath its source line. */
 export function installLoadPicker(
 	{ store, events, layout, renderRegistry }: EditorPluginContext,
 	{ readDirectoryLoads, readCatalog, retryCatalog, selectFile }: PickerOptions

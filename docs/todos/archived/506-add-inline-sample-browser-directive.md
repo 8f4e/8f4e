@@ -16,7 +16,7 @@ The inline `@load … browse` picker supersedes the proposed `@browser` directiv
 `index.uri` list of absolute file URLs. After a selection, it displays the list from the selected file's
 directory. Choosing a file updates the existing `@load` URL in project source as an undoable edit and loads
 the selected asset. The saved URL persists when the project is reopened. See the
-[runtime directive reference](../../../editor/core/editor-core/docs/runtime-directives.md#load),
+[runtime directive reference](../../../editor/core/editor-core/docs/runtime-directives.md#loadurl),
 [PR #1721](https://github.com/8f4e/8f4e/pull/1721), and [PR #1753](https://github.com/8f4e/8f4e/pull/1753).
 
 ## Problem Description

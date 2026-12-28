@@ -100,5 +100,5 @@ group's source or layout being refreshed in the active view.
 ## Notes & Limitations
 
 - Compiled data is excluded from history snapshots to save memory
-- Downloaded `@load` config values are transient: exported projects retain the URL declaration, not the payload.
+- Exported projects retain `@loadUrl` and `@loadLocal` references. Loaded bytes and local folder handles stay outside project source.
   Binary values embedded with `@config` remain in the serialized source.

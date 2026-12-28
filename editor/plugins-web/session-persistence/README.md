@@ -11,9 +11,13 @@ createSessionPersistencePlugin({
 })
 ```
 
-Storage needs only `getItem` and `setItem`. The stored value is the compiler-owned `ProjectObjectModel`, serialized
-with JSON. The plugin uses the public `serializeToProject` helper to save the entire root project, including nested
-groups, even when the editor is displaying a child slice.
+Storage needs only `getItem` and `setItem`. The plugin saves the compiler-owned `ProjectObjectModel` as JSON with
+an additional `sessionProjectId` field. It uses the public `serializeToProject` helper to save the entire root
+project, including nested groups, even when the editor is displaying a child slice.
+
+The plugin saves core's `state.project.id` for local associations such as connected folders.
+On restoration it passes the saved ID separately from project source in the `loadProject` event.
+Core assigns a fresh ID when opening a project without saved session metadata.
 
 On the source-only `prepareInitialProject` event, the plugin reads and restores the saved project through `loadProject`,
 then installs its autosave subscriptions and saves the resulting project once. Setup performs no storage I/O. Missing storage

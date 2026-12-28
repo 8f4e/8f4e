@@ -75,7 +75,7 @@ it('starts without storage and waits for core initialization before resolving th
 		.mocked(createLazyPluginLoaderPlugin)
 		.mock.calls.at(-1)![0]
 		.find(entry => entry.id === 'bin-config')!;
-	for (const name of ['config', 'load']) {
+	for (const name of ['config', 'loadUrl']) {
 		expect(bin.matches([{ name, args: ['bin.sound', 'value'], sourceLineIndex: 0, isTrailing: false }])).toBe(true);
 	}
 	expect(bin.matches([{ name: 'other', args: ['bin.sound', 'value'], sourceLineIndex: 0, isTrailing: false }])).toBe(

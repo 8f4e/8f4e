@@ -40,6 +40,8 @@ export interface DirectiveArgumentEdit {
 	codeBlock: EditorCodeBlock;
 	directive: ParsedDirectiveRecord;
 	argumentIndex: number;
+	/** Replace the source token so undo can restore its previous reference and value. */
+	replaceReference?: boolean;
 	/** Replacement token; omit to remove an existing argument. An index at the end appends an argument. */
 	value?: string;
 }
@@ -47,7 +49,7 @@ export interface DirectiveArgumentEdit {
 /** Synchronous project mutation and settlement. Callers own edit-mode policy; the compiler validates the source. */
 export interface ProjectTransactions {
 	apply(plan: ProjectEditPlan, options?: ProjectEditOptions): ProjectEditResult;
-	/** Edit directive arguments in one transaction. Long values are compacted and existing references are updated in place outside history. */
+	/** Edit directive arguments in one transaction. By default existing references update in place outside history. */
 	setDirectiveArguments(edits: readonly DirectiveArgumentEdit[], options?: ProjectEditOptions): boolean;
 	/** Capture immutable authored source and retained draft facts, sharing the editor's owned source arrays. */
 	capture(): EditorProjectSnapshot;

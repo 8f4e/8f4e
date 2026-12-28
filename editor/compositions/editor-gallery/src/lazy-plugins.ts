@@ -1,7 +1,7 @@
 import { hasDirective, hasDirectivePath, type LazyEditorPlugin } from '@8f4e/editor-plugin-lazy-loader';
 import type { MemoryWriter } from '@8f4e/editor-state-types';
 
-const configProviderDirectives = ['config', 'load'] as const;
+const configProviderDirectives = ['config', 'loadUrl'] as const;
 
 export function createLazyPluginRegistry({
 	inputTarget,
@@ -148,7 +148,7 @@ export function createLazyPluginRegistry({
 			id: 'url-loader',
 			scope: 'project',
 			matches: directives =>
-				hasDirective(directives, 'load') || hasDirectivePath(directives, configProviderDirectives, 'load'),
+				hasDirective(directives, 'loadUrl') || hasDirectivePath(directives, configProviderDirectives, 'loadUrl'),
 			load: () => import('@8f4e/editor-plugin-url-loader').then(module => module.urlLoaderPlugin),
 		},
 		{

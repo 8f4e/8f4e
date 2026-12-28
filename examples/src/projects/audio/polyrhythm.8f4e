@@ -37,7 +37,7 @@ note audioConfig
 ; @config audioRuntime.sampleRate 48000
 ; @config audioRuntime.audioOutBufferLAddress audiooutL:buffer
 ; @config audioRuntime.audioOutBufferRAddress audiooutR:buffer
-; @load bin.snare https://static.8f4e.com/assets/samples/808-snare-48khz-s16le.pcm
+; @loadUrl bin.snare https://static.8f4e.com/assets/samples/808-snare-48khz-s16le.pcm
 ; @size bin.snare ASSET_SNARE_SIZE
 ; @bind bin.snare &snareA:buffer
 ; @bind bin.snare &snareB:buffer

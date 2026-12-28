@@ -221,6 +221,7 @@ export function createMockState(overrides: StateOverrides = {}): State {
 		},
 		callbacks: {},
 		project: {
+			id: 'test-project',
 			rootLevel,
 			longDirectiveArguments: new Map<string, string>(),
 			activeLevel,
