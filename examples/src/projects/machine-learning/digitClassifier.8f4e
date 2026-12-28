@@ -18,6 +18,7 @@ constantsEnd
 note
 ; @pos -438 18
 ; @config export.fileName digitClassifierFloat32
+; @config font small
 noteEnd
 
 note colors
