@@ -4,6 +4,18 @@ import { describe, expect, it, vi } from 'vitest';
 import { project, setup } from './__tests__/setup';
 
 describe('font preview', () => {
+	it('starts from the font selected by an alias and preserves the authored directive', () => {
+		const test = setup();
+		test.events.dispatch('loadProject', { project: project('small') });
+		const source = serializeToProject(test.state);
+		expect(test.font()).toBe('pixelcode6x12');
+		test.key('+', { ctrlKey: true });
+		expect(test.font()).toBe(FONT_NAMES[FONT_NAMES.indexOf('pixelcode6x12') + 1]);
+		expect(serializeToProject(test.state)).toEqual(source);
+		test.disposePlugin();
+		expect(test.font()).toBe('pixelcode6x12');
+	});
+
 	it.each(['view', 'edit'] as const)('steps through fonts and stops at both ends in %s mode', mode => {
 		const test = setup();
 		test.store.set('editorMode', mode);

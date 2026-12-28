@@ -51,6 +51,19 @@ describe('web-ui configuration', () => {
 	it.each(FONT_NAMES)('accepts the supported font %s from project source', font => {
 		const state = load(`font ${font}`);
 		expect(state.editorConfig.font).toBe(font);
+		expect(getAppearanceFont(state)).toBe(font);
+		expect(state.codeErrors['runtime-directives']).toEqual([]);
+	});
+
+	it.each([
+		['tiny', 'x11miscfixed6x10'],
+		['small', 'pixelcode6x12'],
+		['medium', 'ibmvga8x16'],
+		['large', 'terminus12x24bold'],
+	])('resolves %s to %s while retaining the authored alias', (alias, font) => {
+		const state = load(`font ${alias}`);
+		expect(state.editorConfig.font).toBe(alias);
+		expect(getAppearanceFont(state, 'spleen16x32')).toBe(font);
 		expect(state.codeErrors['runtime-directives']).toEqual([]);
 	});
 
@@ -92,7 +105,7 @@ describe('web-ui configuration', () => {
 		expect(state.codeErrors['runtime-directives']).toEqual([]);
 		const codeBlock = state.project.rootLevel.blocks.find(block => block.name === 'settings')!;
 		applyCodeBlockSourceEdits(store, [
-			{ codeBlock, code: ['note settings', '; @config font tiny', '; @config color.primary ???', 'noteEnd'] },
+			{ codeBlock, code: ['note settings', '; @config font huge', '; @config color.primary ???', 'noteEnd'] },
 		]);
 		expect(state.editorConfig).toEqual({});
 		expect(state.codeErrors['runtime-directives'].map(error => error.lineNumber)).toEqual([1, 2]);

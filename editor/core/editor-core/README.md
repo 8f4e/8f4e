@@ -563,11 +563,12 @@ to `ibmvga8x16` in core. Pass any sprite-generator font name, such as `pixelcode
 and after a directive is removed or a project is replaced. This preference does not enter project configuration,
 history, or serialized source. Browser compositions choose their device-specific defaults before initializing core.
 
-Select the editor font with a global runtime directive. Web-ui owns supported fonts, defaults, atlas loading, and
+Select the editor font with a global runtime directive using a [size alias or exact font name](docs/runtime-directives.md#config).
+Web-ui owns supported fonts, defaults, atlas loading, and
 configuration subscriptions. State uses the resulting grid dimensions for layout and hit testing:
 
 ```txt
-; @config font ibmvga8x16
+; @config font medium
 ```
 
 The supported catalog is `FONT_NAMES` from `@8f4e/sprite-generator`, ordered by pixel-cell area. In the default and gallery
