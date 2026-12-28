@@ -1,15 +1,15 @@
-import {
-	createViewport,
-	type EditorCodeBlock,
-	type EditorViewport,
-	type EventDispatcher,
-	type GridSize,
-	type LayoutGap,
-	type ProjectGroupCodeBlock,
-	type ProjectLevel,
-	type SourceCaret,
-	type State,
+import type {
+	EditorCodeBlock,
+	EditorViewport,
+	EventDispatcher,
+	GridSize,
+	LayoutGap,
+	ProjectGroupCodeBlock,
+	ProjectLevel,
+	SourceCaret,
+	State,
 } from '@8f4e/editor-state-types';
+import { createViewport } from '@8f4e/editor-state-viewport';
 import {
 	ArgumentType,
 	isArrayMemoryDeclarationInstructionName,

@@ -1,9 +1,5 @@
-import {
-	createViewport,
-	type FeatureFlagsConfig,
-	type ProjectChange,
-	type ProjectLevel,
-} from '@8f4e/editor-state-types';
+import type { FeatureFlagsConfig, ProjectChange, ProjectLevel } from '@8f4e/editor-state-types';
+import { createViewport } from '@8f4e/editor-state-viewport';
 import { createProjectId } from './project/createProjectId';
 
 export default function createDefaultEditorState(featureFlags: FeatureFlagsConfig = {}) {

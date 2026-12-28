@@ -1,0 +1,29 @@
+{
+  "name": "@8f4e/editor-state-viewport",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Logical viewport geometry shared by editor state and its test fixtures",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "license": "MIT",
+  "dependencies": {
+    "@8f4e/editor-state-types": "*"
+  },
+  "nx": {
+    "projectType": "library",
+    "targets": {
+      "build": { "command": "rm -rf dist && tsc" },
+      "typecheck": { "command": "tsc --noEmit" },
+      "lint": {}
+    },
+    "tags": ["type:library", "scope:editor"]
+  }
+}

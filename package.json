@@ -50,6 +50,7 @@
     "compiler/packages/*",
     "compiler/packages/*/packages/*",
     "editor/core/*",
+    "editor/core/editor-state/packages/*",
     "editor/compositions/*",
     "editor/plugins/*",
     "editor/plugins/*/packages/*",

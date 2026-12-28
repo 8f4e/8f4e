@@ -71,6 +71,7 @@ drawing belong to `@8f4e/editor-plugin-offscreen-block-arrows`, which uses the p
 
 ## References
 
+- Shared viewport construction and pixel conversion: [editor-state-viewport](../../packages/viewport/src/index.ts)
 - Position updates: `updateViewport.ts`
 - Dimensions: `resize.ts`
 - Input effects: `panAndResize.ts`

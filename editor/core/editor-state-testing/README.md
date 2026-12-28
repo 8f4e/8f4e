@@ -2,7 +2,8 @@
 
 This package provides framework-agnostic test helpers for packages that consume editor-state data structures.
 
-It intentionally does not depend on `@8f4e/editor-state`, so tests in downstream packages can create state-shaped mocks without creating a release dependency on the editor-state implementation package.
+The fixtures share the viewport factory from `@8f4e/editor-state-viewport` with production state. This keeps
+the fixtures independent of the full `@8f4e/editor-state` package, which uses them in its own tests.
 
 ## Shared state fixtures
 
