@@ -27,7 +27,7 @@ constants env
 constantsEnd
 note config
 ; @pos 4 40
-; @load bin.sound https://example.com/sample.pcm
+; @loadUrl bin.sound https://example.com/sample.pcm
 ; @size bin.sound ASSET_SOUND_SIZE
 ; @bind bin.sound &player:buffer
 noteEnd
@@ -114,8 +114,8 @@ test('scrolls the directory picker at the block edge and saves the selected file
 note config
 ; @pos 4 2
 ; @mode edit
-; @load bin.direct ${directUrl}
-; @load bin.sample ${directory} browse
+; @loadUrl bin.direct ${directUrl}
+; @loadUrl bin.sample ${directory} browse
 noteEnd
 entry main
 entryEnd`);
@@ -179,7 +179,7 @@ entryEnd`);
 		await clickBottomFile();
 		await expect.poll(() => resolveConfigValue(state, '', 'bin.sample')).toEqual(Uint8Array.of(2, 255));
 		expect(serializeToProject(state).notes.find(note => note.code[0] === 'note config')?.code).toContain(
-			`; @load bin.sample ${selectedUrl} browse`
+			`; @loadUrl bin.sample ${selectedUrl} browse`
 		);
 		expect(block.gaps).toMatchObject([{ sourceLineIndex: 4, heightInRows: 6 }]);
 		editor.renderFrame();

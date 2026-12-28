@@ -62,6 +62,7 @@
     "@8f4e/editor-plugin-keyboard-mode-switching": "*",
     "@8f4e/editor-plugin-keyboard-navigation": "*",
     "@8f4e/editor-plugin-lazy-loader": "*",
+    "@8f4e/editor-plugin-local-file-loader": "*",
     "@8f4e/editor-plugin-loading-indicators": "*",
     "@8f4e/editor-plugin-log-block-info": "*",
     "@8f4e/editor-plugin-meter": "*",

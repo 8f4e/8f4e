@@ -41,7 +41,6 @@ cancelled proposals in `docs/todos/archived/`.
 | 521 | Benchmark Wasm IR simplifications | 🟡 | TBD | 2026-11-10 | Establish a fresh baseline on the current DX7 project, then compare local fusion, literal propagation and integer folding, dead local writes, and conditional branch simplification. |
 | 522 | Add composable Wasm IR passes | 🟡 | TBD | 2026-11-11 | Let usage sites lazily load ordered IR passes and separate inlining from subsequent pruning through read-only reachability analysis. |
 | 523 | Investigate sharing source across projects | 🟡 | TBD | 2026-11-18 | Explore how projects can share user-owned functions and group templates across the CLI and editor. |
-| 524 | Add an independent local file loader | 🟡 | TBD | 2026-12-28 | Browse linked folders with `@loadLocal` and rename the existing URL directive to `@loadUrl`. |
 
 ### 🟢 Low Priority
 
@@ -53,6 +52,7 @@ cancelled proposals in `docs/todos/archived/`.
 
 | ID | Title | Completed | Notes |
 | ---- | ----- | --------- | ----- |
+| 524 | Add an independent local file loader | 2026-12-28 | Added `@loadLocal` with project-scoped folder access and renamed the remote loader directive to `@loadUrl`. |
 | 506 | Add an inline sample browser directive | 2026-12-12 | Superseded by `@load … browse`. The inline picker reads `index.uri` and records file selections as undoable source edits. [PR #1721](https://github.com/8f4e/8f4e/pull/1721), [PR #1753](https://github.com/8f4e/8f4e/pull/1753) |
 | 453 | Add signatures, fixed callable bindings, and exposed group entries | 2026-12-09 | Named signatures, fixed `fn&` bindings, and explicit group entry exposures shipped with direct calls. Runtime-selected callables remain deferred under [issue #947](https://github.com/8f4e/8f4e/issues/947). |
 | 515 | Share editor plugin test setup | 2026-11-30 | Reused real headless editor services, compiled memory, and drawing fixtures across plugin suites while keeping feature-specific behavior local. |

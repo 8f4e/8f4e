@@ -438,8 +438,9 @@ change without affecting history; authored changes in the same transaction still
 Plugins use `projectTransactions.setDirectiveArguments(edits)` to update existing runtime directive arguments in a
 single transaction. The service keeps values of up to 64 characters inline, compacts longer arguments, and updates
 existing references in place. Reference-only updates publish a `longArgument` change without
-recording the old value in history or invalidating compilation. Inline edits follow ordinary source history and
-compilation invalidation.
+recording the old value in history or invalidating compilation. Set `replaceReference: true` on an edit to
+replace its source token and preserve the old value for undo. Token replacements follow ordinary source history
+and compilation invalidation.
 
 The service prepares source metadata, settles configuration and
 synchronous generated source, refreshes available layout, and publishes the final change. Only actual changes to

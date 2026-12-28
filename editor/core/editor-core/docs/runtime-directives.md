@@ -148,8 +148,8 @@ Supported paths:
 - `compiler.memoryGuards.enabled` - [Memory access guards](../../../plugins-web/compiler/README.md#wasm-optimization).
 - `color.<path>` - editor base palette color. See [Color Paths](./color-paths.md) for the full list of color paths.
 - `export.fileName` - base file name used by editor export actions.
-- `bin.<id>` - group-local binary data, embedded as base64 in source or supplied as native bytes by `@load`.
-- `load.baseUrl` - optional group-local base directory for relative URLs in `@load`.
+- `bin.<id>` - group-local binary data, embedded as base64 in source or supplied as native bytes by `@loadUrl` or `@loadLocal`.
+- `loadUrl.baseUrl` - optional group-local base directory for relative URLs in `@loadUrl`.
 - `keyboard.keyCodeMemory` / `keyboard.keyPressedMemory` - memory ids for browser keyboard state.
 - `midi.inputs.<id>.port` / `midi.inputs.<id>.callback` - browser MIDI input bindings.
 - `textureRuntime.enabled` / `textureRuntime.entry` - opt-in execution once per editor frame, independent of texture display.
@@ -645,22 +645,22 @@ int\tbar
 moduleEnd
 ```
 
-### `@load`
+### `@loadUrl`
 
 `@8f4e/editor-plugin-url-loader`, included by the default and gallery editors, downloads a URL and provides its
 contents as a read-only native byte array. The destination path must be accepted by an installed binary config schema.
 
 ```txt
-; @load <configPath> <url> [browse]
-; @load bin.kick https://example.com/samples/drums/kick.pcm
+; @loadUrl <configPath> <url> [browse]
+; @loadUrl bin.kick https://example.com/samples/drums/kick.pcm
 ```
 
 Several loads can share a directory declared with the loader's configuration schema:
 
 ```txt
-; @config load.baseUrl https://example.com/samples
-; @load bin.kick drums/kick.pcm
-; @load bin.snare drums/snare.pcm
+; @config loadUrl.baseUrl https://example.com/samples
+; @loadUrl bin.kick drums/kick.pcm
+; @loadUrl bin.snare drums/snare.pcm
 ```
 
 The base directory is local to the root or group that declares it; nested groups do not inherit it.
@@ -674,7 +674,7 @@ Add `browse` after an HTTP or HTTPS URL to show an inline file picker. A file UR
 and lists its containing directory. A directory URL ending in `/` starts with no file selected.
 
 ```txt
-; @load bin.kick https://example.com/samples/ browse
+; @loadUrl bin.kick https://example.com/samples/ browse
 ```
 
 Serve an `index.uri` file in the directory as `text/uri-list` with one absolute HTTP or HTTPS file URL per line.
@@ -693,10 +693,10 @@ on a different origin from the editor.
 
 In edit mode, choosing a file updates the URL in project source as an undoable edit and keeps `browse`. The
 editor loads the selected file and uses the `index.uri` from its containing directory. If the file is under
-the configured `load.baseUrl`, the editor writes the URL relative to that base.
+the configured `loadUrl.baseUrl`, the editor writes the URL relative to that base.
 
 ```txt
-; @load bin.kick https://example.com/samples/drums/kick.pcm browse
+; @loadUrl bin.kick https://example.com/samples/drums/kick.pcm browse
 ```
 
 The loader downloads each active file URL, sharing requests and CacheStorage lookups by the resolved URL.
@@ -704,6 +704,27 @@ Changing the base updates relative loads and cancels requests no longer referenc
 The downloaded data is not embedded in serialized
 project source. Normal config scope and precedence apply; a `@hex` widget can view the value but not edit it.
 No memory binding or size constant is created implicitly.
+
+### `@loadLocal`
+
+The default editor's [local file loader](../../../plugins-web/local-file-loader/README.md) supplies
+raw file bytes to a binary config path. The first path segment names a folder you connect for the
+current project. The rest of the path is relative to that folder.
+
+```txt
+; @loadLocal <configPath> <alias/path> [browse]
+; @loadLocal bin.kick drums/kicks/Kick%2001.pcm
+; @loadLocal bin.snare drums/ browse
+```
+
+Choose **Connect drums** to select a folder with read access. Reloading the same editor session
+restores the connection. Choose **Reconnect drums** if the browser asks for permission again.
+Opening another project requires its own connection.
+
+With `browse`, a trailing slash opens a folder without selecting a file. A file path opens its
+containing folder and loads the file. The picker lists subfolders and all files. Use `..` to move
+up to the linked root. In edit mode, choosing a file updates the path as an undoable edit.
+The editor displays the original filenames and saves spaces as `%20` and percent signs as `%25`.
 
 ### `@size`
 
@@ -722,7 +743,7 @@ a separate name, use `pass env outerEnv` on the group and `use outerEnv` in the 
 For an externally loaded sample, the directives can be combined without coupling their implementations:
 
 ```txt
-; @load bin.kick https://example.com/kick.pcm
+; @loadUrl bin.kick https://example.com/kick.pcm
 ; @size bin.kick KICK_SIZE
 ; @bind bin.kick &player:buffer
 ```

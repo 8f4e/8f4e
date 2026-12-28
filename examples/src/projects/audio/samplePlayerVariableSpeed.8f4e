@@ -28,7 +28,7 @@ constantsEnd
 
 note
 ; @pos -107 -70
-; @load bin.amen https://static.8f4e.com/assets/amen-170bpm-8s.pcm
+; @loadUrl bin.amen https://static.8f4e.com/assets/amen-170bpm-8s.pcm
 ; @size bin.amen ASSET_AMEN_SIZE
 
 noteEnd

@@ -7,6 +7,7 @@ import { createLazyPluginRegistry } from './lazy-plugins';
 export function createDeferredEditorPlugin(
 	options: Parameters<typeof createDefaultEditorPlugins>[0] & {
 		prefersReducedMotion: () => boolean;
+		getProjectId: () => string;
 	}
 ): EditorPlugin {
 	const { canvas, includeKeyboardModeSwitching = true } = options;
@@ -290,6 +291,7 @@ export function createDeferredEditorPlugin(
 				),
 		},
 		...createLazyPluginRegistry({
+			getProjectId: options.getProjectId,
 			inputTarget: canvas,
 			prefersReducedMotion: options.prefersReducedMotion,
 			navigator: browserWindow.navigator,

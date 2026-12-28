@@ -16,7 +16,7 @@ function groupByDirective(edits: readonly DirectiveArgumentEdit[]) {
 	return byBlock;
 }
 
-/** Resolve edits to one directive, retaining existing reference tokens in the source. */
+/** Resolve edits to one directive, retaining existing reference tokens unless explicitly replaced. */
 function editDirective(
 	directive: ParsedDirectiveRecord,
 	edits: Map<number, DirectiveArgumentEdit>,
@@ -37,7 +37,7 @@ function editDirective(
 		const { value } = edit;
 		if (value === undefined) {
 			sourceChanged ||= previous !== undefined;
-		} else if (reference !== undefined) {
+		} else if (reference !== undefined && !edit.replaceReference) {
 			longArgumentUpdates.set(reference, value);
 			args.push(reference);
 		} else {

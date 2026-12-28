@@ -4,11 +4,20 @@ priority: Medium
 effort: TBD
 created: 2026-12-28
 issue: null
-status: Open
-completed: null
+status: Completed
+completed: 2026-12-28
 ---
 
 # TODO: Add an independent local file loader
+
+## Resolution
+
+The default editor loads `@loadLocal` and `@loadUrl` independently. Local folder handles are scoped
+to the saved session and alias. The local picker lists every file and supports subdirectories and
+`..`. The URL picker keeps its flat manifest. The editor uses `loadUrl.baseUrl` for relative URLs.
+
+The browser suite uses real directory handles and IndexedDB with a simulated directory picker.
+Permission renewal and denial are covered by unit tests with mocked permission responses.
 
 ## Problem Description
 
@@ -94,29 +103,29 @@ and `@bind` can use either source.
 
 ## Success Criteria
 
-- [ ] Each loader works alone. A mixed project activates both and supplies the expected bytes to
+- [x] Each loader works alone. A mixed project activates both and supplies the expected bytes to
   `@size` and `@bind`. The old directive and setting are gone.
-- [ ] The URL picker still reads a flat manifest. The local picker lists nested folders and files
+- [x] The URL picker still reads a flat manifest. The local picker lists nested folders and files
   of every type, including extensionless files and `index.uri`, without fetching a manifest.
-- [ ] Pointer and keyboard navigation leave project source and undo history untouched. Selecting a
+- [x] Pointer and keyboard navigation leave project source and undo history untouched. Selecting a
   file updates the reference once, and undo restores the previous selection.
-- [ ] In Chrome, reloading an approved session restores its files. Expired permission can be renewed
+- [x] In Chromium, reloading an approved session restores its files. Expired permission can be renewed
   without choosing the folder again. Another project using the same alias requires its own connection.
-- [ ] Open a project through `?projectUrl=` with an alias already linked in the previous project.
+- [x] Open a project through `?projectUrl=` with an alias already linked in the previous project.
   Verify that no local reads occur before approval, including after an autosave and reload.
-- [ ] In view mode, connect and reconnect a direct load without changing source. In edit mode, select
+- [x] In view mode, connect and reconnect a direct load without changing source. In edit mode, select
   a file with spaces and a literal `%` in its path and verify that reopening loads the same bytes.
-- [ ] Run Nx build, test, typecheck and lint for both plugins and verify lazy activation and picker
+- [x] Run Nx build, test, typecheck and lint for both plugins and verify lazy activation and picker
   behavior in the default editor.
 
 ## Affected Components
 
-- [URL loader](../../editor/plugins-web/url-loader/README.md) and the new local file loader.
-- [Default editor](../../editor/compositions/editor-default/src/lazy-plugins.ts) and
-  [gallery editor](../../editor/compositions/editor-gallery/src/lazy-plugins.ts) for lazy activation.
-- [Session persistence](../../editor/plugins-web/session-persistence/README.md) for restoring the
+- [URL loader](../../../editor/plugins-web/url-loader/README.md) and [local file loader](../../../editor/plugins-web/local-file-loader/README.md).
+- [Default editor](../../../editor/compositions/editor-default/src/lazy-plugins.ts) and
+  [gallery editor](../../../editor/compositions/editor-gallery/src/lazy-plugins.ts) for lazy activation.
+- [Session persistence](../../../editor/plugins-web/session-persistence/README.md) for restoring the
   local project identifier alongside the autosaved project.
-- [Runtime directives](../../editor/core/editor-core/docs/runtime-directives.md#load), examples
+- [Runtime directives](../../../editor/core/editor-core/docs/runtime-directives.md#loadlocal), examples
   and editor integration tests for the renamed URL syntax and local references.
 
 ## Risks & Considerations
@@ -127,13 +136,8 @@ escape the linked root, including encoded path separators and parent segments.
 
 ## Related Items and References
 
-- [Previous inline sample browser proposal](archived/506-add-inline-sample-browser-directive.md)
-- [Web app project URL handling](../../apps/editor-webapp/src/main.ts)
-- [Directive argument parsing](../../editor/core/editor-state/src/directives/parseDirectiveLineRecord.ts)
+- [Previous inline sample browser proposal](506-add-inline-sample-browser-directive.md)
+- [Web app project URL handling](../../../apps/editor-webapp/src/main.ts)
+- [Directive argument parsing](../../../editor/core/editor-state/src/directives/parseDirectiveLineRecord.ts)
 - [Browser directory picker](https://developer.mozilla.org/en-US/docs/Web/API/Window/showDirectoryPicker)
 - [Chrome file and folder permissions](https://developer.chrome.com/blog/persistent-permissions-for-the-file-system-access-api)
-
-## Archive Instructions
-
-On completion, set the status and completion date, move this file to `docs/todos/archived/` and
-move its entry to the completed section of [the index](_index.md).

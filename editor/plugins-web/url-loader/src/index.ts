@@ -23,15 +23,15 @@ type Download =
 
 type Catalog = LoadPickerCatalog & { controller?: AbortController };
 
-/** Provides read-only binary config values and directory pickers for @load. */
+/** Provides read-only binary config values and directory pickers for @loadUrl. */
 export const urlLoaderPlugin: EditorPlugin = {
 	id: 'url-loader',
 	setup: context => {
 		const { store, events, loading } = context;
 		const state = store.getState();
 		const unregisterSchema = store.registerConfigSchemas({
-			load: {
-				root: 'load',
+			loadUrl: {
+				root: 'loadUrl',
 				scope: 'group',
 				schema: {
 					type: 'object',
@@ -43,7 +43,7 @@ export const urlLoaderPlugin: EditorPlugin = {
 		function readBaseUrls() {
 			const urls = new Map<string, string>();
 			for (const groupPath of Object.keys(state.editorConfigSources.byGroupPath)) {
-				const value = resolveConfigValue(state, groupPath, 'load.baseUrl');
+				const value = resolveConfigValue(state, groupPath, 'loadUrl.baseUrl');
 				if (typeof value === 'string') urls.set(groupPath, value);
 			}
 			return urls;
@@ -51,11 +51,11 @@ export const urlLoaderPlugin: EditorPlugin = {
 		let baseUrls = readBaseUrls();
 		const downloads = new Map<string, Download>();
 		const registration = store.registerConfigProvider('url-loader', {
-			diagnosticLabel: '@load',
+			diagnosticLabel: '@loadUrl',
 			collect: ({ groupPath, directives }) => {
 				const entries: EditorConfigProviderEntry[] = [];
 				const errors: EditorConfigProviderDiagnostic[] = [];
-				for (const { args, sourceLineIndex } of matchRuntimeDirectives(directives, [{ name: 'load' }])) {
+				for (const { args, sourceLineIndex } of matchRuntimeDirectives(directives, [{ name: 'loadUrl' }])) {
 					const { url, error } = resolveLoadSource(args, baseUrls.get(groupPath));
 					if (error !== undefined) errors.push({ sourceLineIndex, message: error });
 					if (url === undefined) continue;
@@ -79,7 +79,7 @@ export const urlLoaderPlugin: EditorPlugin = {
 				indicator.done();
 			} catch (error) {
 				if (controller.signal.aborted) return;
-				downloads.set(url, { status: 'failed', message: `@load: ${String(error)}` });
+				downloads.set(url, { status: 'failed', message: `@loadUrl: ${String(error)}` });
 				indicator.fail();
 			}
 			registration.refresh();
@@ -97,7 +97,7 @@ export const urlLoaderPlugin: EditorPlugin = {
 			const requested = new Map<string, string>();
 			for (const block of walkProjectBlocks(state.project.rootLevel)) {
 				const groupPath = getDirectiveGroupPath(block);
-				for (const { args } of matchRuntimeDirectives(block.parsedDirectives, [{ name: 'load' }])) {
+				for (const { args } of matchRuntimeDirectives(block.parsedDirectives, [{ name: 'loadUrl' }])) {
 					const { url } = resolveLoadSource(args, baseUrls.get(groupPath));
 					const [path] = args;
 					if (url !== undefined && !requested.has(url))
@@ -117,7 +117,7 @@ export const urlLoaderPlugin: EditorPlugin = {
 		function readDirectoryLoads(block: EditorCodeBlock): DirectoryLoadPickerEntry[] {
 			const entries: DirectoryLoadPickerEntry[] = [];
 			const baseUrl = baseUrls.get(getDirectiveGroupPath(block));
-			for (const directive of matchRuntimeDirectives(block.parsedDirectives, [{ name: 'load' }])) {
+			for (const directive of matchRuntimeDirectives(block.parsedDirectives, [{ name: 'loadUrl' }])) {
 				const { directoryUrl, url: selectedUrl } = resolveLoadSource(directive.args, baseUrl);
 				if (directoryUrl !== undefined) entries.push({ directive, directoryUrl, selectedUrl });
 			}

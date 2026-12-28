@@ -162,8 +162,8 @@ Plot, scope, wave, meter, bars, watch, stack, switch, button, piano, slider, hex
 `@8f4e/editor-plugin-lazy-loader`. The per-editor registry in `src/lazy-plugins.ts` matches cached parsed directives
 and dynamically imports their implementations. Wave matches `@wave`, `@wave2`, and `@wave4`;
 watch matches `@watch` and `@w`, and stack matches `@stack` and `@s`.
-The registry chooses `@config` and `@load` as config-producing signals for schema-owning plugins, before their schemas
-are registered. The URL loader activates for `@load` or `@config load.*` and the config size
+The registry chooses `@config`, `@loadUrl` and `@loadLocal` as config-producing signals for schema-owning plugins, before their schemas
+are registered. The URL loader activates for `@loadUrl` or `@config loadUrl.*` and the config size
 plugin activates for `@size`. The registry supplies the canvas's navigator and live compiler getters to MIDI,
 and the compiler's live memory writer to control factories after importing them.
 The loader scans automatically after project changes, including typing, paste, undo/redo, URL and session loads.
@@ -176,6 +176,8 @@ The `plugins` option replaces the default feature set: pass `[]` to omit feature
 Each editor installs and disposes its own plugin effects. See the [plugin contract](../../core/editor-core/README.md#plugins).
 
 `@8f4e/editor-plugin-url-loader` owns the group-local base URL schema, fetching, caching, loading-indicator lifecycle, and its read-only config provider.
+The independent [local file loader](../../plugins-web/local-file-loader/README.md) activates for `@loadLocal`.
+It receives the session's project identifier and owns local folder permissions, reads and browsing.
 `@8f4e/editor-plugin-config-size` contributes byte-size constants; the independent binder owns memory copies
 and receives a getter for live compiler memory bytes.
 

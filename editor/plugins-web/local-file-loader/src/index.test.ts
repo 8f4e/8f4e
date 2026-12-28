@@ -1,0 +1,175 @@
+import { parseProjectSource } from '@8f4e/compiler';
+import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
+import { claimGapFocus, resolveConfigValue, serializeToProject } from '@8f4e/editor-state';
+import { expect, it, onTestFinished, vi } from 'vitest';
+import { createLocalFileLoaderPlugin } from './index';
+import { createLocalFolders } from './localFolders';
+import { resolveLocalSource } from './resolveLocalPath';
+
+vi.mock('./localFolders', () => ({ createLocalFolders: vi.fn() }));
+
+function setup(directive: string) {
+	const harness = createPluginTestHarness();
+	onTestFinished(harness.dispose);
+	const { events, store, state } = harness;
+	store.registerConfigSchemas({
+		bin: {
+			root: 'bin',
+			scope: 'group',
+			schema: { type: 'object', additionalProperties: { type: 'binary' } },
+		},
+	});
+	let projectId = 'first';
+	const bytes = Uint8Array.of(42);
+	const approved = new Set<string>();
+	const connect = vi.fn(async () => {
+		approved.add(projectId);
+	});
+	const read = vi.fn(async (_path: string, _signal: AbortSignal) => {
+		if (!approved.has(projectId)) throw new Error('Read access required');
+		return bytes;
+	});
+	const list = vi.fn(async (path: string) => ({
+		status: 'done' as const,
+		files: path === 'drums/' ? ['drums/kit/'] : ['drums/kit/Kick%20%25.pcm'],
+	}));
+	vi.mocked(createLocalFolders).mockImplementation(id => ({
+		connect,
+		read,
+		list,
+		status: async () => (approved.has(id) ? 'connected' : 'connect'),
+		dispose: vi.fn(),
+	}));
+	harness.install(createLocalFileLoaderPlugin({ getProjectId: () => projectId }));
+	const project = parseProjectSource(`8f4e/v1\nnote assets\n${directive}\nnoteEnd`);
+	const load = () => events.dispatch('loadProject', { project });
+	load();
+	const block = () => state.project.activeLevel.blocks.find(block => block.name === 'assets')!;
+	const rows = (count: number) => vi.waitFor(() => expect(block().gaps[0]?.heightInRows ?? 0).toBe(count));
+	const select = (...keys: string[]) => {
+		const codeBlock = block();
+		const focusTarget = codeBlock.gaps[0].focusTarget!;
+		claimGapFocus(store, codeBlock, focusTarget);
+		for (const key of keys) {
+			events.dispatch('focusedGapKeyDown', {
+				codeBlock,
+				focusTarget,
+				key,
+				ctrlKey: false,
+				metaKey: false,
+				altKey: false,
+				shiftKey: false,
+				leaveFocus: vi.fn(),
+			});
+		}
+	};
+	return {
+		...harness,
+		block,
+		rows,
+		select,
+		approved,
+		read,
+		list,
+		connect,
+		bytes,
+		value: () => resolveConfigValue(state, '', 'bin.kick'),
+		replace: () => {
+			projectId = 'second';
+			load();
+		},
+	};
+}
+
+it('connects a direct load in view mode without listing files or editing source, then isolates the next project', async () => {
+	const test = setup('; @loadLocal bin.kick drums/kick.pcm');
+	test.store.set('editorMode', 'view');
+	await test.rows(1);
+	const revision = test.state.projectChange;
+	test.select('Enter');
+	expect(test.connect).toHaveBeenCalledWith('drums');
+	await vi.waitFor(() => expect(test.value()).toEqual(test.bytes));
+	await test.rows(0);
+	expect(test.list).not.toHaveBeenCalled();
+	expect(test.state.projectChange).toBe(revision);
+	test.replace();
+	await test.rows(1);
+	expect(test.value()).toBeUndefined();
+	expect(test.connect).toHaveBeenCalledOnce();
+});
+
+it('navigates with the keyboard, changes only the picked path and restores it on undo', async () => {
+	const test = setup('; @loadLocal bin.kick drums/ browse');
+	test.approved.add('first');
+	await test.rows(2);
+	const original = test.store.projectTransactions.capture();
+	const revision = test.state.projectChange;
+	test.select('Enter');
+	await test.rows(3);
+	test.select('Enter');
+	await test.rows(2);
+	test.select('Enter');
+	await test.rows(3);
+	test.store.set('editorMode', 'view');
+	test.select('ArrowDown', 'Enter');
+	expect(test.state.projectChange).toBe(revision);
+	test.store.set('editorMode', 'edit');
+	test.select('Enter');
+	await vi.waitFor(() => expect(test.value()).toEqual(test.bytes));
+	expect(serializeToProject(test.state).notes[0].code).toContain(
+		'; @loadLocal bin.kick drums/kit/Kick%20%25.pcm browse'
+	);
+	expect(test.state.projectChange).toMatchObject({ kind: 'edit', history: 'checkpoint' });
+	test.store.projectTransactions.restore(original);
+	await test.rows(2);
+	expect(test.value()).toBeUndefined();
+});
+
+it('discards a late read when a replacement project uses the same path', async () => {
+	const test = setup('; @loadLocal bin.kick drums/kick.pcm');
+	await test.rows(1);
+	let finish!: (value: typeof test.bytes) => void;
+	test.read.mockImplementationOnce(
+		() =>
+			new Promise(resolve => {
+				finish = resolve;
+			})
+	);
+	test.select('Enter');
+	await vi.waitFor(() => expect(test.read).toHaveBeenCalledTimes(2));
+	const signal = test.read.mock.calls[1][1];
+	test.replace();
+	expect(signal.aborted).toBe(true);
+	finish(test.bytes);
+	await test.rows(1);
+	expect(test.value()).toBeUndefined();
+});
+
+it('restores a long saved path when undoing a new file selection', async () => {
+	const directive = `; @loadLocal bin.kick drums/kit/${'x'.repeat(70)}.pcm browse`;
+	const test = setup(directive);
+	test.approved.add('first');
+	await test.rows(4);
+	const original = test.store.projectTransactions.capture();
+	test.store.set('editorMode', 'edit');
+	test.select('ArrowDown', 'Enter');
+	expect(serializeToProject(test.state).notes[0].code).toContain(
+		'; @loadLocal bin.kick drums/kit/Kick%20%25.pcm browse'
+	);
+	test.store.projectTransactions.restore(original);
+	expect(serializeToProject(test.state).notes[0].code).toContain(directive);
+});
+
+it.each([
+	'/absolute',
+	'drums/../kick',
+	'drums/%2e%2e/kick',
+	'drums/%2Foutside',
+	'drums/%5Coutside',
+	'drums//kick',
+	'drums/%',
+	'drums/',
+	'drums',
+])('rejects invalid direct reference %s', path => {
+	expect(resolveLocalSource(['bin.kick', path])).toHaveProperty('error');
+});

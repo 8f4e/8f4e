@@ -28,9 +28,9 @@ constants env
 constantsEnd
 note config
 ; @pos 80 50
-; @load bin.sound https://example.com/sound.pcm
+; @loadUrl bin.sound https://example.com/sound.pcm
 ; @bind bin.sound &player:buffer
-; @load bin.missing https://example.com/missing.pcm
+; @loadUrl bin.missing https://example.com/missing.pcm
 ; @bind bin.missing &player:buffer
 noteEnd
 entry main

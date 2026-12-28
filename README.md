@@ -123,6 +123,7 @@ The 8f4e project is organized as an Nx monorepo with the following project hiera
 │       ├── <a href="./editor/plugins-web/keyboard-memory">keyboard-memory</a> (Keyboard-to-memory input)
 │       ├── <a href="./editor/plugins-web/keyboard-mode-switching">keyboard-mode-switching</a> (View/edit mode shortcuts and hints)
 │       ├── <a href="./editor/plugins-web/keyboard-navigation">keyboard-navigation</a> (View-mode line selection and block navigation)
+│       ├── <a href="./editor/plugins-web/local-file-loader">local-file-loader</a> (Linked folders and local files as read-only binary configuration values)
 │       ├── <a href="./editor/plugins-web/midi-input">midi-input</a> (MIDI device discovery and input callbacks)
 │       ├── <a href="./editor/plugins-web/mouse-input">mouse-input</a> (Browser mouse and wheel input)
 │       ├── <a href="./editor/plugins-web/project-files">project-files</a> (Project Open/Save and one-shot source export)
