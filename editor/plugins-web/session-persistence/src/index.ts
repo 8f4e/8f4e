@@ -2,11 +2,6 @@ import type { EditorPlugin } from '@8f4e/editor-core';
 import { logError, serializeToProject } from '@8f4e/editor-state';
 import type { ProjectObjectModel } from '@8f4e/language-spec';
 
-function newProjectId() {
-	return crypto.getRandomValues(new Uint32Array(4)).join('-');
-}
-
-/** The session project ID survives edits and reloads but changes on every project replacement. */
 export function createSessionPersistencePlugin({
 	storage,
 	storageKey,
@@ -15,22 +10,13 @@ export function createSessionPersistencePlugin({
 	storage: Pick<Storage, 'getItem' | 'setItem'>;
 	storageKey: string;
 	restoreOnStartup: boolean;
-}): EditorPlugin & { getProjectId: () => string } {
-	let projectId: string;
+}): EditorPlugin {
 	return {
 		id: 'session-persistence',
-		getProjectId: () => projectId,
 		setup: ({ store, events }) => {
 			const state = store.getState();
-			let restoringId: string | undefined;
-			const replaceProject = () => {
-				projectId = restoringId ?? newProjectId();
-				restoringId = undefined;
-			};
-			replaceProject();
-			events.on('projectWillReplace', replaceProject);
 			const save = () => {
-				const saved = JSON.stringify({ ...serializeToProject(state), sessionProjectId: projectId });
+				const saved = JSON.stringify({ ...serializeToProject(state), sessionProjectId: state.project.id });
 				try {
 					storage.setItem(storageKey, saved);
 				} catch (error) {
@@ -49,12 +35,11 @@ export function createSessionPersistencePlugin({
 								// Older sessions may still have the removed root source field.
 								if ('code' in project && Array.isArray(project.code) && project.code.length > 0)
 									throw new Error('Root project source must be inside document blocks');
-								if (typeof sessionProjectId === 'string' && sessionProjectId) restoringId = sessionProjectId;
-								events.dispatch('loadProject', { project });
+								const projectId = typeof sessionProjectId === 'string' ? sessionProjectId || undefined : undefined;
+								events.dispatch('loadProject', { project, projectId });
 							}
 						}
 					} catch (error) {
-						restoringId = undefined;
 						restoreFailed = true;
 						logError(state, `Failed to restore editor session: ${String(error)}`);
 					}
@@ -65,7 +50,6 @@ export function createSessionPersistencePlugin({
 			};
 			events.on('prepareInitialProject', initialize);
 			return () => {
-				events.off('projectWillReplace', replaceProject);
 				events.off('prepareInitialProject', initialize);
 				store.unsubscribe('projectChange', save);
 			};

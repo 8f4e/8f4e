@@ -6,7 +6,7 @@ import { codeRenderingPlugin } from '@8f4e/editor-plugin-code-rendering';
 import { configDirectivePlugin } from '@8f4e/editor-plugin-config-directive';
 import { configSizePlugin } from '@8f4e/editor-plugin-config-size';
 import { createConfigToMemoryBinderPlugin } from '@8f4e/editor-plugin-config-to-memory-binder';
-import { createLocalFileLoaderPlugin } from '@8f4e/editor-plugin-local-file-loader';
+import { localFileLoaderPlugin } from '@8f4e/editor-plugin-local-file-loader';
 import { createMouseInputPlugin } from '@8f4e/editor-plugin-mouse-input';
 import { createProjectUrlLoaderPlugin } from '@8f4e/editor-plugin-project-url-loader';
 import { createSessionPersistencePlugin } from '@8f4e/editor-plugin-session-persistence';
@@ -48,8 +48,8 @@ noteEnd`;
 				configDirectivePlugin,
 				binConfigPlugin,
 				createProjectUrlLoaderPlugin({ initialProjectUrl, fetch: async () => new Response(source) }),
+				localFileLoaderPlugin,
 				session,
-				createLocalFileLoaderPlugin({ getProjectId: session.getProjectId }),
 			],
 		});
 		return editor.state;
@@ -147,7 +147,7 @@ entryEnd`);
 				configDirectivePlugin,
 				binConfigPlugin,
 				urlLoaderPlugin,
-				createLocalFileLoaderPlugin({ getProjectId: () => projectId }),
+				localFileLoaderPlugin,
 				configSizePlugin,
 				{
 					...binder,

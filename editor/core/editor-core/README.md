@@ -491,6 +491,11 @@ resources or invalidate project-owned state. Ordinary edits and undo/redo do not
 `state.projectChange` publication with kind `replace` remains the settled notification; compiler-dependent consumers
 can then wait for the next accepted compiler result.
 
+Core assigns an opaque `state.project.id` to each project. The outgoing ID is still current during
+`projectWillReplace`. Core publishes the incoming ID before the new root and directive notifications.
+Edits, undo and redo retain the ID. Session restoration can supply the saved ID with
+`loadProject({ project, projectId })`. The ID stays outside source, compilation and history snapshots.
+
 New Project and Open From Disk belong to the project-new and project-files plugins, respectively. Core has no
 file callbacks or file-association flags; undo/redo
 restore snapshots directly within the current project.

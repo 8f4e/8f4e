@@ -1,13 +1,12 @@
-import type { EventDispatcher } from '@8f4e/editor-state-types';
-import type { ProjectObjectModel } from '@8f4e/language-spec';
+import type { EditorLifecycleEvents, EventDispatcher } from '@8f4e/editor-state-types';
 import type { ProjectTransactionService } from './transactions';
 
 export default function registerProjectLoading(
 	projectTransactions: Pick<ProjectTransactionService, 'load'>,
 	events: EventDispatcher
 ): () => void {
-	const onLoad = ({ project }: { project: ProjectObjectModel }) => {
-		projectTransactions.load(project);
+	const onLoad = ({ project, projectId }: EditorLifecycleEvents['loadProject']) => {
+		projectTransactions.load(project, projectId);
 	};
 	events.on('loadProject', onLoad);
 	return () => {

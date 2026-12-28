@@ -42,11 +42,6 @@ export function createDefaultEditorPlugins(options: {
 }): NonNullable<EditorOptions['plugins']> {
 	const motionPreference = options.canvas.ownerDocument.defaultView!.matchMedia('(prefers-reduced-motion: reduce)');
 	const prefersReducedMotion = () => motionPreference.matches;
-	const session = createSessionPersistencePlugin({
-		storage: options.storage,
-		storageKey: options.storageKey,
-		restoreOnStartup: !options.initialProjectUrl,
-	});
 	return [
 		configDirectivePlugin,
 		undoRedoPlugin,
@@ -56,7 +51,11 @@ export function createDefaultEditorPlugins(options: {
 			initialProjectUrl: options.initialProjectUrl,
 			failureMode: 'empty-project',
 		}),
-		session,
+		createSessionPersistencePlugin({
+			storage: options.storage,
+			storageKey: options.storageKey,
+			restoreOnStartup: !options.initialProjectUrl,
+		}),
 		dottedBackgroundPlugin,
 		codeBlockBackgroundPlugin,
 		codeRenderingPlugin,
@@ -64,7 +63,7 @@ export function createDefaultEditorPlugins(options: {
 		createDeferredPluginLoaderPlugin({
 			load: () =>
 				import('./deferred-plugins').then(module =>
-					module.createDeferredEditorPlugin({ ...options, prefersReducedMotion, getProjectId: session.getProjectId })
+					module.createDeferredEditorPlugin({ ...options, prefersReducedMotion })
 				),
 		}),
 	];

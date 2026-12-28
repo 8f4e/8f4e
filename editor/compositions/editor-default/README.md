@@ -177,7 +177,7 @@ Each editor installs and disposes its own plugin effects. See the [plugin contra
 
 `@8f4e/editor-plugin-url-loader` owns the group-local base URL schema, fetching, caching, loading-indicator lifecycle, and its read-only config provider.
 The independent [local file loader](../../plugins-web/local-file-loader/README.md) activates for `@loadLocal`.
-It receives the session's project identifier and owns local folder permissions, reads and browsing.
+It uses core's project identifier and owns local folder permissions, reads and browsing.
 `@8f4e/editor-plugin-config-size` contributes byte-size constants; the independent binder owns memory copies
 and receives a getter for live compiler memory bytes.
 

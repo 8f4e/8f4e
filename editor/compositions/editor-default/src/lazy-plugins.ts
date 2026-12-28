@@ -4,7 +4,6 @@ import type { MemoryWriter } from '@8f4e/editor-state-types';
 const configProviderDirectives = ['config', 'loadUrl', 'loadLocal'] as const;
 
 export function createLazyPluginRegistry({
-	getProjectId,
 	inputTarget,
 	prefersReducedMotion,
 	navigator,
@@ -14,7 +13,6 @@ export function createLazyPluginRegistry({
 	getAssertionSites,
 	sharedAudioContext,
 }: {
-	getProjectId: () => string;
 	inputTarget: HTMLElement;
 	prefersReducedMotion: () => boolean;
 	navigator: Navigator;
@@ -157,10 +155,7 @@ export function createLazyPluginRegistry({
 			id: 'local-file-loader',
 			scope: 'project',
 			matches: directives => hasDirective(directives, 'loadLocal'),
-			load: () =>
-				import('@8f4e/editor-plugin-local-file-loader').then(module =>
-					module.createLocalFileLoaderPlugin({ getProjectId })
-				),
+			load: () => import('@8f4e/editor-plugin-local-file-loader').then(module => module.localFileLoaderPlugin),
 		},
 		{
 			id: 'config-size',

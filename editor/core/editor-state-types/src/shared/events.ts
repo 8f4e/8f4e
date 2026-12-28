@@ -1,3 +1,4 @@
+import type { ProjectObjectModel } from '@8f4e/language-spec';
 import type { CodeBlockLayoutsChangedEvent, FocusedGapKeyDownEvent } from '../features/code-blocks/layout';
 import type { EditorCodeBlock, ProjectLevel } from '../features/code-blocks/types';
 import type { ProgramArtifacts } from '../features/program-compiler/types';
@@ -11,6 +12,8 @@ export interface EditorLifecycleEvents {
 	ready: void;
 	dispose: void;
 	beforeProjectEdit: void;
+	/** Replace the project. Only a trusted session restore supplies a previously saved project ID. */
+	loadProject: { project: ProjectObjectModel; projectId?: string };
 	/** Start of replacement; the outgoing tree and derived configuration are current. Synchronous contributions settle with the replacement. */
 	projectWillReplace: void;
 	/** Parsed project source and resolved config are current. Synchronous contributions settle before generated source and project completion. */

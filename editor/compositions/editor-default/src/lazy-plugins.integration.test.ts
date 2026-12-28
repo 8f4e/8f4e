@@ -48,14 +48,12 @@ function restoreSession(directive: string, nested = false) {
 		loading: store.loading,
 		renderRegistry: createEditorRenderRegistry(),
 	};
-	const session = createSessionPersistencePlugin({
+	const disposeSession = createSessionPersistencePlugin({
 		storage,
 		storageKey: 'session',
 		restoreOnStartup: true,
-	});
-	const disposeSession = session.setup(context);
+	}).setup(context);
 	const entries = createLazyPluginRegistry({
-		getProjectId: session.getProjectId,
 		inputTarget: new EventTarget() as HTMLElement,
 		prefersReducedMotion: () => true,
 		navigator: {} as Navigator,

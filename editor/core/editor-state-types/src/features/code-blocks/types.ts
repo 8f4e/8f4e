@@ -195,6 +195,8 @@ export interface ProjectLevel {
 
 /** Live project tree, active level, selection and logical block interaction state. */
 export type EditorProjectState = {
+	/** Opaque editor identity. Only session restoration carries it across project replacements. */
+	id: string;
 	/** Recursive project-tree root. */
 	rootLevel: ProjectLevel;
 	/** Current directive argument values indexed by their editable `[long:n]` labels, retained until project replacement. */

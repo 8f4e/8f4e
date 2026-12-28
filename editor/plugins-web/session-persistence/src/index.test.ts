@@ -31,14 +31,13 @@ function setup(storage = createStorage(), restoreOnStartup = true, storageKey = 
 	cleanups.push(harness.dispose);
 	const { events, install } = harness;
 	events.dispatch('enterEditMode');
-	const session = createSessionPersistencePlugin({ storage, storageKey, restoreOnStartup });
-	const disposePlugin = install(session);
+	const disposePlugin = install(createSessionPersistencePlugin({ storage, storageKey, restoreOnStartup }));
 	const boot = () => {
 		events.dispatch('loadProject', { project: EMPTY_DEFAULT_PROJECT });
 		events.dispatch('enterEditMode');
 		events.dispatch('prepareInitialProject');
 	};
-	return { ...harness, disposePlugin, storage, boot, getProjectId: session.getProjectId };
+	return { ...harness, disposePlugin, storage, boot };
 }
 afterEach(() => {
 	while (cleanups.length) cleanups.pop()!();
@@ -51,30 +50,27 @@ describe('session persistence plugin', () => {
 		const first = setup(storage);
 		first.boot();
 		first.events.dispatch('loadProject', { project });
-		const id = first.getProjectId();
+		const id = first.state.project.id;
 		first.store.projectTransactions.restore(first.store.projectTransactions.capture());
-		expect(first.getProjectId()).toBe(id);
+		expect(first.state.project.id).toBe(id);
 		expect(serializeToProject(first.state)).not.toHaveProperty('sessionProjectId');
 		first.disposePlugin();
 
 		const restored = setup(storage);
-		const ids: string[] = [];
-		restored.events.on('projectWillReplace', () => ids.push(restored.getProjectId()));
 		restored.boot();
-		expect(ids.at(-1)).toBe(id);
-		expect(restored.getProjectId()).toBe(id);
+		expect(restored.state.project.id).toBe(id);
 		restored.events.dispatch('loadProject', { project });
-		expect(restored.getProjectId()).not.toBe(id);
+		expect(restored.state.project.id).not.toBe(id);
 		restored.disposePlugin();
 
 		const fromUrl = setup(storage, false);
 		fromUrl.boot();
 		fromUrl.events.dispatch('loadProject', { project });
-		expect(fromUrl.getProjectId()).not.toBe(restored.getProjectId());
+		expect(fromUrl.state.project.id).not.toBe(restored.state.project.id);
 		fromUrl.disposePlugin();
 		const reloaded = setup(storage);
 		reloaded.boot();
-		expect(reloaded.getProjectId()).toBe(fromUrl.getProjectId());
+		expect(reloaded.state.project.id).toBe(fromUrl.state.project.id);
 	});
 
 	it.each([{}, { code: [] }])('restores on init before starting autosaves with stored fields %j', legacyFields => {

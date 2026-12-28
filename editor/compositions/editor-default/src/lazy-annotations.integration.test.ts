@@ -61,7 +61,6 @@ entryEnd`);
 			finishLoading = resolve;
 		});
 		const entries = createLazyPluginRegistry({
-			getProjectId: () => 'test-project',
 			inputTarget: new EventTarget() as HTMLElement,
 			prefersReducedMotion: () => true,
 			navigator: {} as Navigator,

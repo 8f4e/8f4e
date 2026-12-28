@@ -1,4 +1,5 @@
 import type { FeatureFlagsConfig, ProjectChange, ProjectLevel } from '@8f4e/editor-state-types';
+import { createProjectId } from './project/createProjectId';
 
 export default function createDefaultEditorState(featureFlags: FeatureFlagsConfig = {}) {
 	const rootLevel: ProjectLevel = { entries: [], path: '', blocks: [] };
@@ -22,6 +23,7 @@ export default function createDefaultEditorState(featureFlags: FeatureFlagsConfi
 			},
 		},
 		project: {
+			id: createProjectId(),
 			rootLevel,
 			longDirectiveArguments: new Map<string, string>(),
 			activeLevel: rootLevel,

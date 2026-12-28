@@ -2,13 +2,13 @@ import { parseProjectSource } from '@8f4e/compiler';
 import { createPluginTestHarness } from '@8f4e/editor-plugin-testing';
 import { claimGapFocus, resolveConfigValue, serializeToProject } from '@8f4e/editor-state';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { createLocalFileLoaderPlugin } from './index';
+import { localFileLoaderPlugin } from './index';
 import { createLocalFolders } from './localFolders';
 import { resolveLocalSource } from './resolveLocalPath';
 
 vi.mock('./localFolders', () => ({ createLocalFolders: vi.fn() }));
 
-function setup(directive: string) {
+function setup(directive: string, requiresConnection = false) {
 	const harness = createPluginTestHarness();
 	onTestFinished(harness.dispose);
 	const { events, store, state } = harness;
@@ -19,20 +19,20 @@ function setup(directive: string) {
 			schema: { type: 'object', additionalProperties: { type: 'binary' } },
 		},
 	});
-	let projectId = 'first';
 	const bytes = Uint8Array.of(42);
 	const approved = new Set<string>();
 	const connect = vi.fn(async () => {
-		approved.add(projectId);
+		approved.add(state.project.id);
 	});
 	const read = vi.fn(async (_path: string, _signal: AbortSignal) => {
-		if (!approved.has(projectId)) throw new Error('Read access required');
+		if (!approved.has(state.project.id)) throw new Error('Read access required');
 		return bytes;
 	});
-	const list = vi.fn(async (path: string) => ({
+	const list = vi.fn<ReturnType<typeof createLocalFolders>['list']>(async path => ({
 		status: 'done' as const,
 		files: path === 'drums/' ? ['drums/kit/'] : ['drums/kit/Kick%20%25.pcm'],
 	}));
+	if (requiresConnection) list.mockResolvedValueOnce({ status: 'connect' });
 	vi.mocked(createLocalFolders).mockImplementation(id => ({
 		connect,
 		read,
@@ -40,7 +40,7 @@ function setup(directive: string) {
 		status: async () => (approved.has(id) ? 'connected' : 'connect'),
 		dispose: vi.fn(),
 	}));
-	harness.install(createLocalFileLoaderPlugin({ getProjectId: () => projectId }));
+	harness.install(localFileLoaderPlugin);
 	const project = parseProjectSource(`8f4e/v1\nnote assets\n${directive}\nnoteEnd`);
 	const load = () => events.dispatch('loadProject', { project });
 	load();
@@ -74,10 +74,7 @@ function setup(directive: string) {
 		connect,
 		bytes,
 		value: () => resolveConfigValue(state, '', 'bin.kick'),
-		replace: () => {
-			projectId = 'second';
-			load();
-		},
+		replace: load,
 	};
 }
 
@@ -95,12 +92,13 @@ it('connects a direct load in view mode without listing files or editing source,
 	test.replace();
 	await test.rows(1);
 	expect(test.value()).toBeUndefined();
+	expect(createLocalFolders).toHaveBeenLastCalledWith(test.state.project.id);
 	expect(test.connect).toHaveBeenCalledOnce();
 });
 
 it('navigates with the keyboard, changes only the picked path and restores it on undo', async () => {
 	const test = setup('; @loadLocal bin.kick drums/ browse');
-	test.approved.add('first');
+	test.approved.add(test.state.project.id);
 	await test.rows(2);
 	const original = test.store.projectTransactions.capture();
 	const revision = test.state.projectChange;
@@ -123,6 +121,63 @@ it('navigates with the keyboard, changes only the picked path and restores it on
 	test.store.projectTransactions.restore(original);
 	await test.rows(2);
 	expect(test.value()).toBeUndefined();
+});
+
+it.each(['connect', 'reconnect'] as const)(
+	'offers %s after a folder becomes unavailable during browsing',
+	async status => {
+		const test = setup('; @loadLocal bin.kick drums/ browse', true);
+		await test.rows(1);
+		test.select('Enter');
+		await test.rows(2);
+		test.store.set('editorMode', 'edit');
+		test.list.mockResolvedValueOnce({ status: 'done', files: ['drums/kit/first', 'drums/kit/second'] });
+		test.select('Enter');
+		await test.rows(4);
+		test.select('ArrowDown', 'Enter');
+		await vi.waitFor(() => expect(test.value()).toEqual(test.bytes));
+		test.read.mockRejectedValueOnce(new Error('Folder unavailable'));
+		test.list.mockResolvedValueOnce({ status });
+		test.select('ArrowDown', 'Enter');
+		await test.rows(1);
+		expect(test.value()).toBeUndefined();
+		expect(test.read).toHaveBeenLastCalledWith('drums/kit/second', expect.any(AbortSignal));
+		test.select('Enter');
+		expect(test.connect).toHaveBeenLastCalledWith('drums/kit/');
+		await vi.waitFor(() => expect(test.value()).toEqual(test.bytes));
+	}
+);
+
+it('discards a pending directory listing when reading another file in the same folder fails', async () => {
+	const test = setup('; @loadLocal bin.kick drums/ browse');
+	test.approved.add(test.state.project.id);
+	await test.rows(2);
+	test.store.set('editorMode', 'edit');
+	let finish!: () => void;
+	test.list.mockImplementationOnce(
+		() =>
+			new Promise(resolve => {
+				finish = () => resolve({ status: 'done', files: ['drums/kit/stale'] });
+			})
+	);
+	test.select('Enter');
+	const pending = test.list.mock.calls.at(-1)![1];
+	test.list.mockResolvedValue({ status: 'reconnect' });
+	// A second load can invalidate a pending listing before the directory iterator returns.
+	test.read.mockRejectedValueOnce(new Error('Read access required'));
+	test.store.projectTransactions.setDirectiveArguments([
+		{
+			codeBlock: test.block(),
+			directive: test.block().parsedDirectives[0],
+			argumentIndex: 1,
+			value: 'drums/kit/second',
+		},
+	]);
+	await vi.waitFor(() => expect(pending.aborted).toBe(true));
+	finish();
+	await test.rows(1);
+	test.select('Enter');
+	expect(test.connect).toHaveBeenCalledWith('drums/kit/');
 });
 
 it('discards a late read when a replacement project uses the same path', async () => {
@@ -148,7 +203,7 @@ it('discards a late read when a replacement project uses the same path', async (
 it('restores a long saved path when undoing a new file selection', async () => {
 	const directive = `; @loadLocal bin.kick drums/kit/${'x'.repeat(70)}.pcm browse`;
 	const test = setup(directive);
-	test.approved.add('first');
+	test.approved.add(test.state.project.id);
 	await test.rows(4);
 	const original = test.store.projectTransactions.capture();
 	test.store.set('editorMode', 'edit');

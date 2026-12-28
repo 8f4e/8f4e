@@ -20,23 +20,22 @@ move up within the linked folder. Navigation leaves source untouched. Selecting 
 mode writes its relative path in one undoable edit and keeps `browse`. Direct loads show a single
 connection action while access is needed. Both modes allow connecting and reconnecting.
 
-The default editor lazy-loads the plugin for `@loadLocal` anywhere in the project. A custom host
-supplies a stable identifier for the current project through `getProjectId`. It must be available
-at setup and updated before the loader handles `projectWillReplace`. For example, install the
-session plugin first and pass its getter to the local loader.
+The default editor lazy-loads the plugin for `@loadLocal` anywhere in the project. Custom hosts
+can install it directly. It reads the project identity from core and works independently of the
+session persistence plugin.
 
 ```ts
-import { createLocalFileLoaderPlugin } from '@8f4e/editor-plugin-local-file-loader';
-import { createSessionPersistencePlugin } from '@8f4e/editor-plugin-session-persistence';
+import { localFileLoaderPlugin } from '@8f4e/editor-plugin-local-file-loader';
 
-const session = createSessionPersistencePlugin({ storage: localStorage, storageKey: 'project_editor', restoreOnStartup: true });
-const plugins = [session, createLocalFileLoaderPlugin({ getProjectId: session.getProjectId })];
+const plugins = [localFileLoaderPlugin];
 ```
 
-The plugin stores handles in IndexedDB by project identifier and alias. Session restoration checks
+The plugin stores handles in IndexedDB by `state.project.id` and alias. Session restoration checks
 read permission and loads authorized files automatically. **Reconnect** requests permission on the
 saved handle. A newly opened project needs its own connection even when it uses the same alias.
 Project source contains only references.
+If a file read fails, the loader refreshes the affected folder listings so the picker can offer
+**Connect** for a missing folder or **Reconnect** for expired permission.
 
 References to the same file share a read and a loading indicator. The provider reports file errors
 at the directive. Replacing a project, removing the last reference or disposing the plugin cancels
