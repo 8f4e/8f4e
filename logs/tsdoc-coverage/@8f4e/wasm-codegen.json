@@ -4927,5 +4927,26 @@
 				}
 			}
 		}
+	},
+	{
+		"commit": "b8482dc12942cbdf837b65b03944a149d94e7ac9",
+		"recordedAt": "2026-12-28T12:59:51.486Z",
+		"coverage": {
+			"documented": 5,
+			"total": 6,
+			"percentage": 83.3,
+			"byKind": {
+				"function": {
+					"documented": 5,
+					"total": 5,
+					"percentage": 100
+				},
+				"class-method": {
+					"documented": 0,
+					"total": 1,
+					"percentage": 0
+				}
+			}
+		}
 	}
 ]

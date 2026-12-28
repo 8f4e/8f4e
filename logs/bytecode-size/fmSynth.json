@@ -1270,5 +1270,11 @@
 		"version": "18.0.2",
 		"benchmark": "fmSynth.8f4e",
 		"emittedBytes": 4372
+	},
+	{
+		"commit": "b8482dc12942cbdf837b65b03944a149d94e7ac9",
+		"version": "18.0.3",
+		"benchmark": "fmSynth.8f4e",
+		"emittedBytes": 4372
 	}
 ]
