@@ -48,13 +48,6 @@ type SourceBlockMetadataFor<Instruction extends InstructionSpecName> =
 	}
 		? Metadata
 		: never;
-type FunctionDeclarationInstructionsByFlag<Flag extends 'preBody' | 'importedFunction'> = {
-	[Instruction in InstructionSpecName]: (typeof instructionSpecs)[Instruction] extends {
-		functionDeclaration: { [Key in Flag]: true };
-	}
-		? Instruction
-		: never;
-}[InstructionSpecName];
 
 const instructionSpecEntries = Object.entries(instructionSpecs) as InstructionSpecEntry[];
 
@@ -191,26 +184,13 @@ export function hasBinaryMatchingOperands(spec: InstructionSpec | undefined): bo
 	);
 }
 
-export type FunctionPreBodyInstructionName = FunctionDeclarationInstructionsByFlag<'preBody'>;
-
-export const functionPreBodyInstructionNames = instructionSpecEntries
-	.filter(([, spec]) => spec.functionDeclaration?.preBody === true)
-	.map(([instruction]) => instruction) as FunctionPreBodyInstructionName[];
-
-const functionPreBodyInstructionNameSet: ReadonlySet<string> = new Set(functionPreBodyInstructionNames);
-
-export function isFunctionPreBodyInstructionName(instruction: string): instruction is FunctionPreBodyInstructionName {
-	return functionPreBodyInstructionNameSet.has(instruction);
-}
-
-/**
- * Checks whether an instruction starts the executable body of a function.
- */
-export function isFunctionBodyInstructionName(instruction: string): boolean {
-	return !isFunctionPreBodyInstructionName(instruction);
-}
-
-export type ImportedFunctionDeclarationInstructionName = FunctionDeclarationInstructionsByFlag<'importedFunction'>;
+export type ImportedFunctionDeclarationInstructionName = {
+	[Instruction in InstructionSpecName]: (typeof instructionSpecs)[Instruction] extends {
+		functionDeclaration: { importedFunction: true };
+	}
+		? Instruction
+		: never;
+}[InstructionSpecName];
 
 export const importedFunctionDeclarationInstructionNames = instructionSpecEntries
 	.filter(([, spec]) => spec.functionDeclaration?.importedFunction === true)

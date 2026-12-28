@@ -1,0 +1,13 @@
+{
+  "code": 17,
+  "domain": "syntax",
+  "instruction": "param",
+  "kind": "source",
+  "location": {
+    "kind": "block",
+    "lineNumber": 2,
+    "projectBlockId": 8,
+    "projectGroupPath": "",
+  },
+  "message": "Parameters must be declared before the function body.",
+}

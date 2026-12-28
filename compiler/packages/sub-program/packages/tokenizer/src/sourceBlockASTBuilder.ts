@@ -13,7 +13,7 @@ import type {
 	SignatureEndLine,
 	SignatureLine,
 } from '@8f4e/language-spec';
-import { isFunctionBodyInstructionName, isImportedFunctionDeclarationInstructionName } from '@8f4e/language-spec';
+import { isImportedFunctionDeclarationInstructionName } from '@8f4e/language-spec';
 import { LocatedSyntaxIssue, SyntaxErrorCode } from './syntax/syntaxError';
 
 /** Accumulates module-specific lines while the tokenizer builds a validated AST. */
@@ -32,7 +32,6 @@ type FunctionASTBuilder = {
 	functionEndLine?: FunctionEndLine;
 	exportLine?: ExportLine;
 	importLine?: ImportLine;
-	bodyStarted?: boolean;
 };
 
 /** Accumulates constants-block metadata while the tokenizer builds a validated AST. */
@@ -94,10 +93,6 @@ export function createSourceBlockASTBuilder(line: CompilerASTLine): SourceBlockA
 
 /** Validates function declaration structure while collecting its AST metadata. */
 function applyFunctionASTLine(builder: FunctionASTBuilder, line: CompilerASTLine): void {
-	if (builder.bodyStarted && line.instruction === 'param') {
-		throw new LocatedSyntaxIssue(SyntaxErrorCode.PARAM_AFTER_FUNCTION_BODY, undefined, line);
-	}
-
 	switch (line.instruction) {
 		case '#export':
 			if (builder.importLine) {
@@ -121,9 +116,6 @@ function applyFunctionASTLine(builder: FunctionASTBuilder, line: CompilerASTLine
 
 	if (builder.importLine && !isImportedFunctionDeclarationInstructionName(line.instruction)) {
 		throw new LocatedSyntaxIssue(SyntaxErrorCode.IMPORTED_FUNCTION_BODY, undefined, line);
-	}
-	if (isFunctionBodyInstructionName(line.instruction)) {
-		builder.bodyStarted = true;
 	}
 	switch (line.instruction) {
 		case 'param':

@@ -2,17 +2,6 @@
 
 exports[`function instruction classification > snapshots function classification tables 1`] = `
 {
-  "functionPreBodyInstructionNames": [
-    "const",
-    "function",
-    "functionEnd",
-    "#loopCap",
-    "#export",
-    "#import",
-    "#impure",
-    "param",
-    "use",
-  ],
   "importedFunctionDeclarationInstructionNames": [
     "function",
     "functionEnd",
@@ -23,58 +12,36 @@ exports[`function instruction classification > snapshots function classification
   ],
   "samples": {
     "#export": {
-      "isFunctionBody": false,
-      "isFunctionPreBody": true,
       "isImportedFunctionDeclaration": false,
     },
     "#import": {
-      "isFunctionBody": false,
-      "isFunctionPreBody": true,
       "isImportedFunctionDeclaration": true,
     },
     "#impure": {
-      "isFunctionBody": false,
-      "isFunctionPreBody": true,
       "isImportedFunctionDeclaration": true,
     },
     "#loopCap": {
-      "isFunctionBody": false,
-      "isFunctionPreBody": true,
       "isImportedFunctionDeclaration": true,
     },
     "call": {
-      "isFunctionBody": true,
-      "isFunctionPreBody": false,
       "isImportedFunctionDeclaration": false,
     },
     "const": {
-      "isFunctionBody": false,
-      "isFunctionPreBody": true,
       "isImportedFunctionDeclaration": false,
     },
     "functionEnd": {
-      "isFunctionBody": false,
-      "isFunctionPreBody": true,
       "isImportedFunctionDeclaration": true,
     },
     "local": {
-      "isFunctionBody": true,
-      "isFunctionPreBody": false,
       "isImportedFunctionDeclaration": false,
     },
     "param": {
-      "isFunctionBody": false,
-      "isFunctionPreBody": true,
       "isImportedFunctionDeclaration": true,
     },
     "push": {
-      "isFunctionBody": true,
-      "isFunctionPreBody": false,
       "isImportedFunctionDeclaration": false,
     },
     "use": {
-      "isFunctionBody": false,
-      "isFunctionPreBody": true,
       "isImportedFunctionDeclaration": false,
     },
   },
