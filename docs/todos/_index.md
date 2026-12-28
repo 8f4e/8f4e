@@ -41,6 +41,7 @@ cancelled proposals in `docs/todos/archived/`.
 | 521 | Benchmark Wasm IR simplifications | 🟡 | TBD | 2026-11-10 | Establish a fresh baseline on the current DX7 project, then compare local fusion, literal propagation and integer folding, dead local writes, and conditional branch simplification. |
 | 522 | Add composable Wasm IR passes | 🟡 | TBD | 2026-11-11 | Let usage sites lazily load ordered IR passes and separate inlining from subsequent pruning through read-only reachability analysis. |
 | 523 | Investigate sharing source across projects | 🟡 | TBD | 2026-11-18 | Explore how projects can share user-owned functions and group templates across the CLI and editor. |
+| 524 | Add an independent local file loader | 🟡 | TBD | 2026-12-28 | Browse linked folders with `@loadLocal` and rename the existing URL directive to `@loadUrl`. |
 
 ### 🟢 Low Priority
 
