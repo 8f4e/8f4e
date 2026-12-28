@@ -208,6 +208,10 @@ Thanks to everyone who has contributed to 8f4e.
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Aumar-farouq360">🔀 4</a></sub>
 </td>
 <td align="center" valign="top" width="25%">
+<a href="https://github.com/handcraftedbygod"><img src="https://github.com/handcraftedbygod.png?size=96" width="72" alt="@handcraftedbygod"><br><sub><b>JP</b></sub></a><br>
+<sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Ahandcraftedbygod">🔀 3</a></sub>
+</td>
+<td align="center" valign="top" width="25%">
 <a href="https://github.com/theTemple10"><img src="https://github.com/theTemple10.png?size=96" width="72" alt="@theTemple10"><br><sub><b>Victor Akinremi</b></sub></a><br>
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3AtheTemple10">🔀 3</a></sub>
 </td>
@@ -215,12 +219,12 @@ Thanks to everyone who has contributed to 8f4e.
 <a href="https://github.com/MarioZhang420"><img src="https://github.com/MarioZhang420.png?size=96" width="72" alt="@MarioZhang420"><br><sub><b>Wenzhuo Zhang</b></sub></a><br>
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3AMarioZhang420">🔀 3</a></sub>
 </td>
+</tr>
+<tr>
 <td align="center" valign="top" width="25%">
 <a href="https://github.com/875612255-beep"><img src="https://github.com/875612255-beep.png?size=96" width="72" alt="@875612255-beep"><br><sub><b>875612255-beep</b></sub></a><br>
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3A875612255-beep">🔀 2</a></sub>
 </td>
-</tr>
-<tr>
 <td align="center" valign="top" width="25%">
 <a href="https://github.com/Beehtrix"><img src="https://github.com/Beehtrix.png?size=96" width="72" alt="@Beehtrix"><br><sub><b>Beehtrix</b></sub></a><br>
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3ABeehtrix">🔀 2</a></sub>
@@ -228,10 +232,6 @@ Thanks to everyone who has contributed to 8f4e.
 <td align="center" valign="top" width="25%">
 <a href="https://github.com/prascli"><img src="https://github.com/prascli.png?size=96" width="72" alt="@prascli"><br><sub><b>Indra Prasetya</b></sub></a><br>
 <sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Aprascli">🔀 2</a></sub>
-</td>
-<td align="center" valign="top" width="25%">
-<a href="https://github.com/handcraftedbygod"><img src="https://github.com/handcraftedbygod.png?size=96" width="72" alt="@handcraftedbygod"><br><sub><b>JP</b></sub></a><br>
-<sub><a href="https://github.com/8f4e/8f4e/pulls?q=is%3Apr%20is%3Amerged%20label%3Acontributor%20author%3Ahandcraftedbygod">🔀 2</a></sub>
 </td>
 <td align="center" valign="top" width="25%">
 <a href="https://github.com/zFl4wless"><img src="https://github.com/zFl4wless.png?size=96" width="72" alt="@zFl4wless"><br><sub><b>Noah</b></sub></a><br>
