@@ -26,9 +26,9 @@ Give each loader its own directive, config provider and inline file browser. A p
 ; @loadLocal bin.kick drums/kicks/909.pcm browse
 ```
 
-In the local reference, `drums` is an alias for a folder the user chooses. The rest of the path is
-relative to that folder. The project saves the reference. The browser stores the folder handle for
-the editor's origin in IndexedDB.
+In the local reference, `drums` is an alias for a folder the user chooses for this project. The rest
+of the path is relative to that folder. The project saves the reference. The browser stores the
+folder handle in IndexedDB for the editor's origin.
 
 Both plugins supply read-only byte arrays through the editor's config provider API. Project authors
 decide how to interpret the bytes, including the sample format. Existing consumers such as `@size`
@@ -57,14 +57,24 @@ and `@bind` can use either source.
 
 ### 3. Connect and restore folders
 
-- Offer **Connect folder** for an unlinked alias. On a user gesture, call `showDirectoryPicker()`
-  with read access and save the selected handle under the alias in IndexedDB.
-- On reload, retrieve the handle and check `queryPermission({ mode: 'read' })`. Load automatically
-  when access is granted. Offer **Reconnect** when permission is needed and call
+- Scope each folder association to the project and alias. Give each newly opened project a fresh
+  local identifier and restore it alongside the autosaved session. Keep it outside project source.
+  Edits and undo preserve the association. Opening another project requires an explicit connection
+  even if it uses the same alias and the browser still grants access to the previous folder.
+- Treat a project opened through `?projectUrl=` as a new project. The editor autosaves it, so a
+  reload can restore it as the current session. Until the user connects a folder for that project,
+  both the initial open and subsequent reloads must wait for approval before reading local files.
+- Offer **Connect drums** for an unlinked alias. On a user gesture, call `showDirectoryPicker()`
+  with read access and save the handle under the project identifier and alias in IndexedDB.
+  On session restore, check `queryPermission({ mode: 'read' })` on the saved handle. Load automatically
+  when access is granted. Offer **Reconnect drums** when permission is needed and call
   `requestPermission({ mode: 'read' })` from the user's click or keypress.
-- Let users choose a replacement folder if the handle is missing or stale. Retry references to the
-  alias when access returns. For a direct load, provide a way to connect or reconnect without
-  editing the directive. Report unavailable browser support and denied access clearly.
+- Show the action in the picker with `browse`. For a direct load, show a single inline action below
+  the directive while access is needed and remove it once connected. Allow both actions in view
+  and edit modes. Changing the selected file requires edit mode.
+- Let users choose a replacement folder if the handle is missing or stale. Retry all references to
+  the alias in the current project when access returns. Report unavailable browser support and
+  denied access clearly.
 
 ### 4. Browse local files
 
@@ -76,8 +86,11 @@ and `@bind` can use either source.
 - Activate a subfolder to enter it or `..` to go up one level. Hide `..` at the linked root.
   Keep navigation in the picker until the user selects a file.
 - In edit mode, selecting a file writes its alias and relative path to the directive as one undoable
-  edit, preserves `browse` and loads the bytes. Preserve filenames with spaces and special characters
-  across saving and reopening.
+  edit, preserves `browse` and loads the bytes.
+- Directive arguments are separated by whitespace. Percent-encode each folder and file name
+  separately, keeping `/` as the separator. Show the original names in the picker. For example,
+  selecting `Kick 01.pcm` writes `drums/kicks/Kick%2001.pcm`. Decode each segment once when
+  resolving the reference so literal percent signs survive saving and reopening.
 
 ## Success Criteria
 
@@ -87,8 +100,12 @@ and `@bind` can use either source.
   of every type, including extensionless files and `index.uri`, without fetching a manifest.
 - [ ] Pointer and keyboard navigation leave project source and undo history untouched. Selecting a
   file updates the reference once, and undo restores the previous selection.
-- [ ] In Chrome, a reload restores authorized files. Expired permission can be renewed without
-  choosing the folder again. A project opened on another computer can link its own copy of the folder.
+- [ ] In Chrome, reloading an approved session restores its files. Expired permission can be renewed
+  without choosing the folder again. Another project using the same alias requires its own connection.
+- [ ] Open a project through `?projectUrl=` with an alias already linked in the previous project.
+  Verify that no local reads occur before approval, including after an autosave and reload.
+- [ ] In view mode, connect and reconnect a direct load without changing source. In edit mode, select
+  a file with spaces and a literal `%` in its path and verify that reopening loads the same bytes.
 - [ ] Run Nx build, test, typecheck and lint for both plugins and verify lazy activation and picker
   behavior in the default editor.
 
@@ -97,18 +114,22 @@ and `@bind` can use either source.
 - [URL loader](../../editor/plugins-web/url-loader/README.md) and the new local file loader.
 - [Default editor](../../editor/compositions/editor-default/src/lazy-plugins.ts) and
   [gallery editor](../../editor/compositions/editor-gallery/src/lazy-plugins.ts) for lazy activation.
+- [Session persistence](../../editor/plugins-web/session-persistence/README.md) for restoring the
+  local project identifier alongside the autosaved project.
 - [Runtime directives](../../editor/core/editor-core/docs/runtime-directives.md#load), examples
   and editor integration tests for the renamed URL syntax and local references.
 
 ## Risks & Considerations
 
-An alias identifies a folder on one browser origin. A shared project may need a new folder association.
+An alias identifies a folder within the current project. A shared project needs a new folder association.
 Keep absolute disk paths, handles and file contents out of serialized source. Reject references that
 escape the linked root, including encoded path separators and parent segments.
 
 ## Related Items and References
 
 - [Previous inline sample browser proposal](archived/506-add-inline-sample-browser-directive.md)
+- [Web app project URL handling](../../apps/editor-webapp/src/main.ts)
+- [Directive argument parsing](../../editor/core/editor-state/src/directives/parseDirectiveLineRecord.ts)
 - [Browser directory picker](https://developer.mozilla.org/en-US/docs/Web/API/Window/showDirectoryPicker)
 - [Chrome file and folder permissions](https://developer.chrome.com/blog/persistent-permissions-for-the-file-system-access-api)
 
