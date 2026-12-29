@@ -174,8 +174,10 @@ Editor-state commits navigation immediately and emits a single navigation-tagged
 200 ms visual camera glide from the last presented origin using the timestamp supplied to `renderFrame()`. The presented
 camera origin stays aligned to whole pixels, including when no glide is active. Web-ui projects
 blocks, culling, and drawing layers from this same camera. Canvas drawers and GPU layers receive its frame-scoped
-`viewport`; layout and hit testing keep using `state.viewport`. The glide suppresses separate block offsets and new pointer
-presses, and is skipped for reduced motion. Core schedules frames; neither web-ui nor editor-state owns another frame loop.
+`viewport`; layout and hit testing keep using `state.viewport`. The glide suppresses separate block offsets and marks
+new pointer presses as blocked so adapters can distinguish a rejected press from a widget claim; presses accepted
+before the glide still release. The glide is skipped for reduced motion. Core schedules frames; neither web-ui nor
+editor-state owns another frame loop.
 
 After source preparation, the renderer loads its initial atlas and palette from `state.editorConfig`, then subscribes to
 font and color changes.

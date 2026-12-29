@@ -1,5 +1,5 @@
-import initEditor from '@8f4e/editor-core';
-import { EMPTY_DEFAULT_PROJECT, serializeToProject } from '@8f4e/editor-state';
+import initEditor, { type EditorPluginContext } from '@8f4e/editor-core';
+import { EMPTY_DEFAULT_PROJECT, jumpToCodeBlock, serializeToProject } from '@8f4e/editor-state';
 import type {} from '@vitest/browser-playwright';
 import { Engine } from 'glugglugglug';
 import { expect, test, vi } from 'vitest';
@@ -125,5 +125,89 @@ test('horizontal panning leaves vertical swipes to page scrolling', async () => 
 		canvas.remove();
 		document.body.style.minHeight = originalMinHeight;
 		window.scrollTo(0, 0);
+	}
+});
+
+test('rejects a touch blocked by a navigation glide without forwarding a claim', async () => {
+	const canvas = document.createElement('canvas');
+	canvas.width = 640;
+	canvas.height = 384;
+	document.body.append(canvas);
+	let context!: EditorPluginContext;
+	const editor = await initEditor(canvas, {
+		renderer: new Engine(canvas),
+		initialProject: {
+			...EMPTY_DEFAULT_PROJECT,
+			notes: [
+				{ id: 0, code: ['note start', '; @pos 4 4', 'Start', 'noteEnd'] },
+				{ id: 1, code: ['note destination', '; @pos 140 4', 'Destination', 'noteEnd'] },
+			],
+		},
+		plugins: [
+			createTouchInputPlugin({ inputTarget: canvas }),
+			{
+				id: 'test-context',
+				setup: services => {
+					context = services;
+					return () => {};
+				},
+			},
+		],
+	});
+	editor.pauseRendering();
+	const input = cdp();
+	const rect = canvas.getBoundingClientRect();
+	const frame = window.frameElement!.getBoundingClientRect();
+	const point = (x: number, y: number, id = 1) => ({
+		x: frame.left + rect.left + x,
+		y: frame.top + rect.top + y,
+		id,
+	});
+	const points = (x: number, y: number) => [point(x, y)];
+	const moved = vi.fn();
+	const released = vi.fn();
+	context.events.on('pointermove', moved, { capture: true });
+	context.events.on('pointerup', released, { capture: true });
+	const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+	try {
+		const destination = editor.state.project.activeLevel.blocks.find(block => block.name === 'destination')!;
+		jumpToCodeBlock(context.store, destination.creationIndex, context.events);
+		const destinationViewport = {
+			x: editor.state.viewport.x,
+			y: editor.state.viewport.y,
+		};
+		expect(destinationViewport.x).toBeGreaterThan(0);
+		editor.renderFrame();
+		now.mockReturnValue(1100);
+		editor.renderFrame();
+
+		await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(100, 130) });
+		await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(120, 146) });
+		await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(140, 162) });
+		await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+		expect(moved).not.toHaveBeenCalled();
+		expect(released).not.toHaveBeenCalled();
+		expect(editor.state.viewport).toMatchObject(destinationViewport);
+
+		now.mockReturnValue(1300);
+		editor.renderFrame();
+		await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(100, 130) });
+		await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(120, 146) });
+		await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(140, 162) });
+		await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+		await expect
+			.poll(() => ({ x: editor.state.viewport.x, y: editor.state.viewport.y }))
+			.toEqual({
+				x: destinationViewport.x - 40,
+				y: destinationViewport.y - 32,
+			});
+		expect(moved).not.toHaveBeenCalled();
+		expect(released).not.toHaveBeenCalled();
+	} finally {
+		now.mockRestore();
+		context.events.off('pointermove', moved);
+		context.events.off('pointerup', released);
+		editor.dispose();
+		canvas.remove();
 	}
 });

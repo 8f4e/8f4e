@@ -12,8 +12,9 @@ selection. Sliders and crossfaders consume
 
 Event dispatch can select the capture or normal phase with `{ phase: 'capture' | 'normal' }`; omitting the option
 runs both phases. Touch input probes the capture phase before committing a viewport gesture. Core decides whether
-an interaction claims the pointer; probes leave dialog and menu activation to the completed press. The adapter
-cancels native defaults only for claimed interactions or completed
+an interaction claims the pointer; probes leave dialog and menu activation to the completed press. A guard that
+rejects a press marks the event `blocked`; the touch adapter treats that touch as rejected instead of recording a
+widget claim. The adapter cancels native defaults only for claimed interactions or completed
 pans. Extra fingers, cancellation, project replacement, and disposal release a held touch. Unclaimed taps retain
 native tap handling.
 
@@ -26,8 +27,9 @@ the screen.
 Directional block navigation, jumping to a block, and going home commit the destination immediately in editor-state.
 Web-ui responds to the navigation-tagged `viewportChanged` event by gliding the whole scene to that destination over
 200 ms. Repeated navigation starts the next glide from the last drawn position. Reduced-motion preferences make the
-jump immediate. New pointer presses are ignored during the glide so they cannot act on a block drawn elsewhere;
-pointer releases still get through. Manual panning does not use the navigation glide.
+jump immediate. New pointer presses are marked blocked during the glide so they cannot act on a block drawn
+elsewhere and adapters do not mistake the guard for a widget claim. Presses accepted before the glide still
+release. Manual panning does not use the navigation glide.
 
 Editor-core owns the single frame loop and passes its timestamp to web-ui, including for on-demand `renderFrame()`
 calls. Editor-state has no animation timing or frame callbacks. Hosts without a renderer see the destination immediately.

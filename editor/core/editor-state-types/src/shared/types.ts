@@ -76,6 +76,8 @@ export interface InternalPointerEvent {
 	movementY: number;
 	buttons: number;
 	stopPropagation: boolean;
+	/** A guard rejected the press before any control could claim it. */
+	blocked?: boolean;
 	canvasWidth: number;
 	canvasHeight: number;
 	/** Alt/Option key modifier state */
