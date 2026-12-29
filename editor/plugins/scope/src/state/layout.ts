@@ -6,16 +6,26 @@ import {
 } from '@8f4e/editor-state/memory';
 import type { CodeBlockLayoutContext, EditorCodeBlock, EditorLayoutRegistry, State } from '@8f4e/editor-state-types';
 import { readScopeDirectives } from '../helpers/data';
-import type { Scope } from '../types';
+import type { Scope, ScopeHistory } from '../types';
 import { createScopeHistory, resizeScopeHistory } from './history';
 
 const HEIGHT_IN_ROWS = 8;
 
+/** What survives folding: the directive occurrence, the binding it belongs to, and its samples. */
+interface RetainedScope {
+	/** Source line plus the directive's index on that line; stable while the directive stays put. */
+	occurrence: string;
+	/** Configuration and memory binding the history was sampled with. */
+	key: string;
+	history: ScopeHistory;
+}
+
 export function registerScopePreparation(
 	layout: EditorLayoutRegistry,
-	scopesByBlock: WeakMap<EditorCodeBlock, Scope[]>
+	visibleScopesByBlock: WeakMap<EditorCodeBlock, Scope[]>
 ) {
 	const contribution = layout.createContribution();
+	const retainedScopesByBlock = new WeakMap<EditorCodeBlock, RetainedScope[]>();
 	const request = ({ codeBlock }: CodeBlockLayoutContext) => {
 		const items = readScopeDirectives(codeBlock.parsedDirectives).scopes;
 		contribution.update(codeBlock, {
@@ -25,24 +35,40 @@ export function registerScopePreparation(
 	const prepare = ({ codeBlock, state }: CodeBlockLayoutContext) => {
 		const items = readScopeDirectives(codeBlock.parsedDirectives).scopes;
 		if (!items.length) {
-			scopesByBlock.delete(codeBlock);
+			visibleScopesByBlock.delete(codeBlock);
+			retainedScopesByBlock.delete(codeBlock);
 			return;
 		}
-		const previous = [...(scopesByBlock.get(codeBlock) ?? [])];
-		const scopes: Scope[] = [];
+		const previous = [...(retainedScopesByBlock.get(codeBlock) ?? [])];
+		const visible: Scope[] = [];
+		const retained: RetainedScope[] = [];
+		const occurrencesByLine = new Map<number, number>();
 		const memoryScope = getCodeBlockMemoryScope(codeBlock);
 		const { hGrid, vGrid } = state.viewport;
 		const x = (codeBlock.lineNumberColumnWidth + 2) * vGrid;
 		const width = Math.max(1, Math.floor(codeBlock.width - x - vGrid));
 		for (const [index, data] of items.entries()) {
+			const occurrenceIndex = occurrencesByLine.get(data.lineNumber) ?? 0;
+			occurrencesByLine.set(data.lineNumber, occurrenceIndex + 1);
+			const occurrence = `${data.lineNumber}:${occurrenceIndex}`;
 			const gap = contribution.getGap(codeBlock, index);
-			if (!gap) continue;
 			const access = prepareMemoryAccess(state, memoryScope, data.memoryId);
 			const read = access && (prepareAddressedRead(access) ?? prepareNumericRead(access));
 			if (!read) continue;
 
 			const key = JSON.stringify([data.memoryId, data.sampleRate, read.address, read.spec.valueType]);
-			const geometry = {
+			// Match the directive occurrence first, then check what it is bound to. Matching on the
+			// configuration alone would hand a directive that just changed its range or rate the
+			// history of a different, unchanged directive that now has the same key.
+			const previousIndex = previous.findIndex(entry => entry.occurrence === occurrence);
+			const prior = previousIndex === -1 ? undefined : previous.splice(previousIndex, 1)[0];
+			const history = prior?.key === key ? prior.history : undefined;
+			if (!gap) {
+				if (history) retained.push({ occurrence, key, history });
+				continue;
+			}
+
+			const scope: Scope = {
 				key,
 				x,
 				y: gap.startGridRow * hGrid,
@@ -52,19 +78,15 @@ export function registerScopePreparation(
 				maxValue: data.maxValueOverride ?? read.spec.maxValue,
 				sampleRate: data.sampleRate,
 				read,
+				history: history ? resizeScopeHistory(history, width) : createScopeHistory(width),
 			};
-			const previousIndex = previous.findIndex(scope => scope.key === key);
-			if (previousIndex === -1) {
-				scopes.push({ ...geometry, history: createScopeHistory(width) });
-			} else {
-				const [scope] = previous.splice(previousIndex, 1);
-				Object.assign(scope, geometry);
-				scope.history = resizeScopeHistory(scope.history, width);
-				scopes.push(scope);
-			}
+			visible.push(scope);
+			retained.push({ occurrence, key, history: scope.history });
 		}
-		if (scopes.length) scopesByBlock.set(codeBlock, scopes);
-		else scopesByBlock.delete(codeBlock);
+		if (visible.length) visibleScopesByBlock.set(codeBlock, visible);
+		else visibleScopesByBlock.delete(codeBlock);
+		if (retained.length) retainedScopesByBlock.set(codeBlock, retained);
+		else retainedScopesByBlock.delete(codeBlock);
 	};
 	const unsubscribe = layout.subscribe({ request, settled: prepare });
 	return {

@@ -21,7 +21,10 @@ const plugin = createScopePlugin({ getMemory: compiler.getMemory });
 
 Each displayed scope keeps its own fixed-capacity JavaScript circular array, sized to the plot's width. The drawer
 reads the circular history in chronological order so new samples always enter at the right and older samples scroll left.
-Histories survive layout changes to the same value binding, and resizing retains the newest samples. Sampling timers run
+Histories survive layout changes to the same value binding, and resizing retains the newest samples.
+Folding a scope pauses sampling and preserves its history for when the same directive is shown again.
+Changing the directive's configuration, its memory binding, or the line it sits on starts a new history.
+Sampling timers run
 independently of drawing at the requested positive rate (up to 250 Hz), subject to browser timer accuracy.
 Higher rates produce a source error: browser polling did not deliver meaningfully greater sample throughput above 250 Hz.
 Scopes at the same rate share one timer per editor and sample together, each retaining its own history.

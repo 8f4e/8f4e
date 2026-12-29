@@ -8,7 +8,7 @@ export interface ScopeHistory {
 }
 
 export interface Scope {
-	/** Identity of the configured value and sampling rate, independent of layout geometry. */
+	/** Identity of the directive's configuration and memory binding, independent of layout geometry. */
 	key: string;
 	x: number;
 	y: number;
