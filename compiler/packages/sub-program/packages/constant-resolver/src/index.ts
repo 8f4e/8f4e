@@ -225,22 +225,6 @@ function collectUntilBlocked(
 	return undefined;
 }
 
-function findUnresolvedUseLine(
-	asts: readonly ConstantNamespaceAST[],
-	namespaces: ConstantNamespaceMap,
-	namespaceAliases: ConstantNamespaceAliases
-): CompilerASTLine | undefined {
-	for (const ast of asts) {
-		for (const line of ast.lines) {
-			if (line.instruction === 'use' && !resolveNamespace(line.arguments[0].value, namespaces, namespaceAliases)) {
-				return line;
-			}
-		}
-	}
-
-	return undefined;
-}
-
 function flattenSubProgramAST(input: ResolveConstantsSubProgramAST): ConstantResolvableAST[] {
 	return [...input.modules, ...input.constants, ...input.functions];
 }
@@ -300,12 +284,12 @@ function collectConstantNamespacesFromAsts(
 		}
 	}
 
-	const unresolved = [...astsByNamespace.values()].filter(([ast]) => !Object.hasOwn(namespaces, ast.id));
-	if (unresolved.length > 0) {
+	const unresolved = [...pendingById.values()].find(({ lines, nextLine }) => nextLine < lines.length);
+	if (unresolved) {
 		throw constantError(
 			ConstantResolverErrorCode.UNRESOLVED_NAMESPACE,
 			'Unable to resolve constant namespace dependencies',
-			findUnresolvedUseLine(unresolved.flat(), namespaces, namespaceAliases) ?? unresolved[0][0].lines[0]
+			unresolved.lines[unresolved.nextLine]
 		);
 	}
 
