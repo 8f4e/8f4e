@@ -1,5 +1,9 @@
 import { PALETTE_INDICES, PALETTE_TOKENS, resolvePalette } from '@8f4e/editor-palette';
-import { createMockCodeBlock, createMockEventDispatcher } from '@8f4e/editor-state-testing';
+import {
+	createMockCodeBlock,
+	createMockEventDispatcher,
+	setTestViewportSizeAtOrigin,
+} from '@8f4e/editor-state-testing';
 import { CP437_CHARACTERS } from '@8f4e/sprite-generator';
 import createStateManager from '@8f4e/state-manager';
 import initializeWebUi, { createEditorRenderRegistry, type SpriteCell } from '@8f4e/web-ui';
@@ -40,7 +44,7 @@ test.each(pages)('font color rendering page $page', async ({ page, tokens }) => 
 		negative: '#ef718a',
 	};
 	state.editorConfig.color = colors;
-	Object.assign(state.viewport, { width: canvas.width, height: canvas.height, x: 0, y: 0 });
+	setTestViewportSizeAtOrigin(state.viewport, canvas.width, canvas.height);
 	const codeBlocks = new Map<number, Array<Array<SpriteCell | null>>>();
 	const renderRegistry = createEditorRenderRegistry();
 	const palette = resolvePalette(colors);

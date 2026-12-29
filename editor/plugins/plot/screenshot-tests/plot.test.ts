@@ -1,4 +1,5 @@
 import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
+import { setTestViewportSizeAtOrigin } from '@8f4e/editor-state-testing';
 import initView from '@8f4e/web-ui';
 import { Engine } from 'glugglugglug';
 import { expect, test } from 'vitest';
@@ -22,7 +23,7 @@ test('plot plugin renders its directive', async () => {
 		],
 		{ blockName: 'audio', plugin: plotPlugin }
 	);
-	Object.assign(test.state.viewport, { width: canvas.width, height: canvas.height, x: 0, y: 0 });
+	setTestViewportSizeAtOrigin(test.state.viewport, canvas.width, canvas.height);
 	const memory = test.compiled.memoryPlan.modules.audio.memory.samples;
 	for (let index = 0; index < 64; index++)
 		test.memoryViews.float32[memory.allocationUnitAddress + index] = Math.sin((index * Math.PI) / 16);

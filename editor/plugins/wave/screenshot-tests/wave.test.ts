@@ -1,5 +1,6 @@
 import type { PaletteConfig } from '@8f4e/editor-palette';
 import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
+import { setTestViewportSizeAtOrigin } from '@8f4e/editor-state-testing';
 import initView, { type MemoryViews } from '@8f4e/web-ui';
 import { Engine } from 'glugglugglug';
 import { expect, onTestFinished, test } from 'vitest';
@@ -24,7 +25,7 @@ async function drawWaveFixture(
 		['module audio', '; @pos 4 3', ...source.split('\n'), 'moduleEnd'],
 		{ blockName: 'audio', plugin: wavePlugin }
 	);
-	Object.assign(state.viewport, { width: canvas.width, height: canvas.height, x: 0, y: 0 });
+	setTestViewportSizeAtOrigin(state.viewport, canvas.width, canvas.height);
 	store.set('editorConfig.color', colors);
 	initialize(memoryViews, compiled.memoryPlan.modules.audio.memory);
 

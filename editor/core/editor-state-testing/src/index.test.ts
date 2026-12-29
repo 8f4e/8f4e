@@ -1,7 +1,14 @@
 import type { ProjectLevel } from '@8f4e/editor-state-types';
 import { describe, expect, it } from 'vitest';
 
-import { createMockCodeBlock, createMockEventDispatcher, createMockState, createMockViewport } from './index';
+import {
+	createMockCodeBlock,
+	createMockEventDispatcher,
+	createMockState,
+	createMockViewport,
+	setTestViewportSizeAtOrigin,
+	TEST_GRID_SIZE,
+} from './index';
 
 describe('editor-state testing utilities', () => {
 	it('creates code blocks with derived grid, cursor, and empty parsed directives', () => {
@@ -75,6 +82,15 @@ describe('editor-state testing utilities', () => {
 			width: 300,
 			height: 200,
 		});
+	});
+
+	it('sets a panned viewport to a new size at the origin without changing its grid size or identity', () => {
+		const viewport = createMockViewport(40, -32, 800, 600);
+
+		const result = setTestViewportSizeAtOrigin(viewport, 640, 480);
+
+		expect(result).toBeUndefined();
+		expect(viewport).toMatchObject({ width: 640, height: 480, x: 0, y: 0, ...TEST_GRID_SIZE });
 	});
 
 	it('provides complete compiler defaults and fresh mutable state for every fixture', async () => {

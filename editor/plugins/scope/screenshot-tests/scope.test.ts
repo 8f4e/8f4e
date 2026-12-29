@@ -1,3 +1,4 @@
+import { setTestViewportSizeAtOrigin } from '@8f4e/editor-state-testing';
 import initView from '@8f4e/web-ui';
 import { Engine } from 'glugglugglug';
 import { expect, onTestFinished, test, vi } from 'vitest';
@@ -13,7 +14,7 @@ async function expectScopeHistoryScreenshot(sampleCount: number): Promise<void> 
 	vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
 	onTestFinished(() => void vi.useRealTimers());
 	const test = await setup(['module audio', '; @pos 4 3', 'float signal 0', '; @scope signal 100 -1 1', 'moduleEnd']);
-	Object.assign(test.state.viewport, { width: canvas.width, height: canvas.height, x: 0, y: 0 });
+	setTestViewportSizeAtOrigin(test.state.viewport, canvas.width, canvas.height);
 	const address = test.compiled.memoryPlan.modules.audio.memory.signal.byteAddress / 4;
 	for (let index = 0; index < sampleCount; index++) {
 		test.memoryViews.float32[address] = Math.sin((index * Math.PI) / 32);

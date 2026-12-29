@@ -1,4 +1,5 @@
 import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
+import { setTestViewportSizeAtOrigin } from '@8f4e/editor-state-testing';
 import initView from '@8f4e/web-ui';
 import { AsciiRenderer } from '@8f4e/web-ui-testing';
 import { expect, test } from 'vitest';
@@ -20,7 +21,7 @@ moduleEnd
 entryEnd`,
 		{ blockName: 'controls', plugin: createButtonPlugin({ writeMemory: () => {} }) }
 	);
-	Object.assign(state.viewport, { width, height, x: 0, y: 0 });
+	setTestViewportSizeAtOrigin(state.viewport, width, height);
 	block.gridX = 4;
 	block.gridY = 2;
 	block.x = 32;

@@ -5,6 +5,18 @@ This package provides framework-agnostic test helpers for packages that consume 
 The fixtures share the viewport factory from `@8f4e/editor-state-viewport` with production state. This keeps
 the fixtures independent of the full `@8f4e/editor-state` package, which uses them in its own tests.
 
+## Fixed-origin drawing fixtures
+
+For drawing tests that need a known canvas size with the world origin at the top left, use
+`setTestViewportSizeAtOrigin`. It updates the existing viewport in place, preserving its identity and installed grid
+dimensions. The dimensions are set before the origin so the viewport center is converted with the new size:
+
+```typescript
+import { setTestViewportSizeAtOrigin } from '@8f4e/editor-state-testing';
+
+setTestViewportSizeAtOrigin(state.viewport, canvas.width, canvas.height);
+```
+
 ## Shared state fixtures
 
 Use `createMockState` instead of casting a partial literal to `State`. Its defaults are checked against the complete

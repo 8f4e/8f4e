@@ -1,5 +1,6 @@
 import { PALETTE_INDICES } from '@8f4e/editor-palette';
 import { setupCompiledBlockTest } from '@8f4e/editor-plugin-testing/program';
+import { setTestViewportSizeAtOrigin } from '@8f4e/editor-state-testing';
 import initView from '@8f4e/web-ui';
 import { Engine } from 'glugglugglug';
 import { expect, test } from 'vitest';
@@ -30,7 +31,7 @@ entryEnd`,
 			plugin: ({ memory }) => createSliderPlugin({ getMemory: () => memory, writeMemory: () => {} }),
 		}
 	);
-	Object.assign(state.viewport, { width: canvas.width, height: canvas.height, x: 0, y: 0 });
+	setTestViewportSizeAtOrigin(state.viewport, canvas.width, canvas.height);
 
 	const renderer = await initView(store, events, new Engine(canvas), memoryViews, {
 		loading: store.loading,
