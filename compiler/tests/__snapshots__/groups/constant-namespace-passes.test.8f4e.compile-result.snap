@@ -395,7 +395,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "samples",
               "type": "identifier",

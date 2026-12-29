@@ -41,7 +41,12 @@ function validateDereferenceDepth(
 
 function throwIfPointeeCountIsUnknown(line: PushLine, context: ReferenceResolutionContext): void {
 	const argument = line.arguments[0];
-	if (argument?.type !== ArgumentType.IDENTIFIER || argument.referenceKind !== 'pointee-element-count') {
+	if (
+		argument?.type !== ArgumentType.IDENTIFIER ||
+		argument.referenceKind !== 'metadata-query' ||
+		argument.query !== 'count' ||
+		argument.dereferenceDepth === 0
+	) {
 		return;
 	}
 

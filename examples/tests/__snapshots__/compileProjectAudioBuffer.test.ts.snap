@@ -216,7 +216,9 @@ exports[`compileProject (audioBuffer example) > compiles build artifacts without
           {
             "arguments": [
               {
-                "referenceKind": "element-word-size",
+                "dereferenceDepth": 0,
+                "query": "sizeof",
+                "referenceKind": "metadata-query",
                 "scope": "local",
                 "targetMemoryId": "buffer",
                 "type": "identifier",

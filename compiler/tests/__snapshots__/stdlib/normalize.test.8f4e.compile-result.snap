@@ -57,8 +57,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-max",
+              "dereferenceDepth": 1,
+              "query": "max",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "pointer",
               "type": "identifier",
@@ -179,8 +180,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-max",
+              "dereferenceDepth": 1,
+              "query": "max",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "pointer",
               "type": "identifier",
@@ -301,8 +303,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-max",
+              "dereferenceDepth": 1,
+              "query": "max",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "pointer",
               "type": "identifier",
@@ -423,8 +426,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-max",
+              "dereferenceDepth": 1,
+              "query": "max",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "pointer",
               "type": "identifier",
@@ -545,8 +549,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-max",
+              "dereferenceDepth": 1,
+              "query": "max",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "pointer",
               "type": "identifier",
@@ -795,7 +800,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-word-size",
+              "dereferenceDepth": 0,
+              "query": "sizeof",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "signed8",
               "type": "identifier",
@@ -863,7 +870,9 @@
           "arguments": [
             {
               "left": {
-                "referenceKind": "element-word-size",
+                "dereferenceDepth": 0,
+                "query": "sizeof",
+                "referenceKind": "metadata-query",
                 "scope": "local",
                 "targetMemoryId": "signed8",
                 "type": "identifier",
@@ -1020,7 +1029,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-word-size",
+              "dereferenceDepth": 0,
+              "query": "sizeof",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "unsigned8",
               "type": "identifier",
@@ -1088,7 +1099,9 @@
           "arguments": [
             {
               "left": {
-                "referenceKind": "element-word-size",
+                "dereferenceDepth": 0,
+                "query": "sizeof",
+                "referenceKind": "metadata-query",
                 "scope": "local",
                 "targetMemoryId": "unsigned8",
                 "type": "identifier",
@@ -1240,7 +1253,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-word-size",
+              "dereferenceDepth": 0,
+              "query": "sizeof",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "signed16",
               "type": "identifier",
@@ -1384,7 +1399,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-word-size",
+              "dereferenceDepth": 0,
+              "query": "sizeof",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "unsigned16",
               "type": "identifier",

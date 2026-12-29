@@ -53,8 +53,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-count",
+              "dereferenceDepth": 1,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "input",
               "type": "identifier",
@@ -76,8 +77,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-word-size",
+              "dereferenceDepth": 1,
+              "query": "sizeof",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "input",
               "type": "identifier",

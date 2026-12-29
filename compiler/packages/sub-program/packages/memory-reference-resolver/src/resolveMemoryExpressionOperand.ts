@@ -1,13 +1,14 @@
-import type { CompilerDiagnosticLine, CompileTimeOperand, Const, PlannedMemoryDeclaration } from '@8f4e/language-spec';
+import type {
+	CompilerDiagnosticLine,
+	CompileTimeOperand,
+	Const,
+	MetadataQueryIdentifier,
+	PlannedMemoryDeclaration,
+} from '@8f4e/language-spec';
 import { ArgumentType, memoryStartAddressValue, type PointerMetadata } from '@8f4e/language-spec';
 
 import type { MemoryReferenceResolutionContext } from './context';
-import {
-	evaluateMetadataQuery,
-	getMetadataQuery,
-	type MetadataTargetRequest,
-	type ResolvedMetadataTarget,
-} from './metadataQuery';
+import { evaluateMetadataQuery, type ResolvedMetadataTarget } from './metadataQuery';
 import { resolveEndAddress } from './resolveEndAddress';
 import { resolveMemoryTarget } from './resolveMemoryTarget';
 
@@ -26,7 +27,7 @@ function getPointerFacts(
 
 /** Resolves a metadata target once, independently of the query being evaluated. */
 export function resolveMetadataTarget(
-	request: MetadataTargetRequest,
+	request: MetadataQueryIdentifier,
 	context: MemoryReferenceResolutionContext
 ): ResolvedMetadataTarget | undefined {
 	const memory = resolveMemoryTarget(request, context)?.targetMemory;
@@ -76,10 +77,9 @@ export function resolveMemoryExpressionOperand(
 		return slot ? memoryStartAddressValue(slot.targetMemory, slot.targetModuleId) : undefined;
 	}
 
-	const metadataQuery = getMetadataQuery(operand);
-	if (metadataQuery) {
-		const target = resolveMetadataTarget(metadataQuery, context);
-		return target ? evaluateMetadataQuery(metadataQuery.query, target) : undefined;
+	if (operand.referenceKind === 'metadata-query') {
+		const target = resolveMetadataTarget(operand, context);
+		return target ? evaluateMetadataQuery(operand.query, target) : undefined;
 	}
 
 	if (

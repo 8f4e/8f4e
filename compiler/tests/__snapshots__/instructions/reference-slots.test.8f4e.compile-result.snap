@@ -685,8 +685,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-count",
+              "dereferenceDepth": 1,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "signedByte",
               "type": "identifier",
@@ -708,8 +709,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-word-size",
+              "dereferenceDepth": 1,
+              "query": "sizeof",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "precise",
               "type": "identifier",
@@ -731,8 +733,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-max",
+              "dereferenceDepth": 1,
+              "query": "max",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "unsignedByte",
               "type": "identifier",
@@ -754,8 +757,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-min",
+              "dereferenceDepth": 1,
+              "query": "min",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "signedWord",
               "type": "identifier",
@@ -778,8 +782,9 @@
           "arguments": [
             {
               "left": {
-                "isPointee": true,
-                "referenceKind": "pointee-element-count",
+                "dereferenceDepth": 1,
+                "query": "count",
+                "referenceKind": "metadata-query",
                 "scope": "local",
                 "targetMemoryId": "localReference",
                 "type": "identifier",
@@ -787,8 +792,9 @@
               },
               "operator": "*",
               "right": {
-                "isPointee": true,
-                "referenceKind": "pointee-element-word-size",
+                "dereferenceDepth": 1,
+                "query": "sizeof",
+                "referenceKind": "metadata-query",
                 "scope": "local",
                 "targetMemoryId": "localReference",
                 "type": "identifier",
@@ -977,8 +983,9 @@
           "arguments": [
             {
               "left": {
-                "isPointee": true,
-                "referenceKind": "pointee-element-count",
+                "dereferenceDepth": 1,
+                "query": "count",
+                "referenceKind": "metadata-query",
                 "scope": "local",
                 "targetMemoryId": "signedByte",
                 "type": "identifier",
@@ -986,8 +993,9 @@
               },
               "operator": "*",
               "right": {
-                "isPointee": true,
-                "referenceKind": "pointee-element-word-size",
+                "dereferenceDepth": 1,
+                "query": "sizeof",
+                "referenceKind": "metadata-query",
                 "scope": "local",
                 "targetMemoryId": "signedByte",
                 "type": "identifier",
@@ -1012,8 +1020,9 @@
           "arguments": [
             {
               "left": {
-                "isPointee": true,
-                "referenceKind": "pointee-element-max",
+                "dereferenceDepth": 1,
+                "query": "max",
+                "referenceKind": "metadata-query",
                 "scope": "local",
                 "targetMemoryId": "unsignedByte",
                 "type": "identifier",
@@ -1021,8 +1030,9 @@
               },
               "operator": "-",
               "right": {
-                "isPointee": true,
-                "referenceKind": "pointee-element-min",
+                "dereferenceDepth": 1,
+                "query": "min",
+                "referenceKind": "metadata-query",
                 "scope": "local",
                 "targetMemoryId": "unsignedByte",
                 "type": "identifier",

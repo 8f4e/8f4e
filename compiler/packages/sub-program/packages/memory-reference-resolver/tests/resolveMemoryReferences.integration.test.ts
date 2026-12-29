@@ -55,10 +55,11 @@ describe('resolveMemoryReferences integration', () => {
 				{
 					type: 'identifier',
 					value: 'count(*ptr)',
-					referenceKind: 'pointee-element-count',
+					referenceKind: 'metadata-query',
+					query: 'count',
 					scope: 'local',
 					targetMemoryId: 'ptr',
-					isPointee: true,
+					dereferenceDepth: 1,
 				},
 			],
 		} as const;
@@ -134,10 +135,11 @@ describe('resolveMemoryReferences integration', () => {
 				{
 					type: 'identifier',
 					value: 'sizeof(*sourcePtr)',
-					referenceKind: 'pointee-element-word-size',
+					referenceKind: 'metadata-query',
+					query: 'sizeof',
 					scope: 'local',
 					targetMemoryId: 'sourcePtr',
-					isPointee: true,
+					dereferenceDepth: 1,
 				},
 			],
 		} as const;

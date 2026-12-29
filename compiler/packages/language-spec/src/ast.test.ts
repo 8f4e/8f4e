@@ -1,11 +1,12 @@
 import { describe, expectTypeOf, it } from 'vitest';
 import type {
 	ArgumentCompileTimeBinaryExpression,
-	ArgumentIdentifier,
 	ArgumentLiteral,
 	ArgumentStringLiteral,
+	ElementQueryKind,
 	EndAddressIdentifier,
 	MemoryPointerIdentifier,
+	MetadataQueryIdentifier,
 } from './arguments';
 import type { CompilerASTLine, PairedIfLine, PushLine, ValidatedFunctionAST, ValidatedModuleAST } from './ast';
 import type { CompiledFunction, CompiledModule } from './compiled';
@@ -13,9 +14,14 @@ import type { FunctionParameter, FunctionValueType } from './functionTypes';
 import type { PlannedMemoryDeclaration } from './memory';
 
 describe('shared AST contracts', () => {
-	it('keeps individual metadata query variants extractable by reference kind', () => {
-		type PointeeCount = Extract<ArgumentIdentifier, { referenceKind: 'pointee-element-count' }>;
-		expectTypeOf<PointeeCount['isPointee']>().toEqualTypeOf<true>();
+	it('keeps metadata query targets explicit per scope', () => {
+		type LocalQuery = Extract<MetadataQueryIdentifier, { scope: 'local' }>;
+		type IntermoduleQuery = Extract<MetadataQueryIdentifier, { scope: 'intermodule' }>;
+		expectTypeOf<MetadataQueryIdentifier['query']>().toEqualTypeOf<ElementQueryKind>();
+		expectTypeOf<LocalQuery['dereferenceDepth']>().toEqualTypeOf<0 | 1>();
+		expectTypeOf<LocalQuery>().not.toHaveProperty('targetModuleId');
+		expectTypeOf<IntermoduleQuery['dereferenceDepth']>().toEqualTypeOf<0>();
+		expectTypeOf<IntermoduleQuery['targetModuleId']>().toEqualTypeOf<string>();
 	});
 
 	it('exposes readonly parsed lines, operand tuples, and function signature arrays', () => {

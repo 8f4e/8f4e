@@ -1095,9 +1095,11 @@
               {
                 "type": "identifier",
                 "value": "sizeof(buffer)",
-                "referenceKind": "element-word-size",
+                "referenceKind": "metadata-query",
+                "query": "sizeof",
                 "scope": "local",
-                "targetMemoryId": "buffer"
+                "targetMemoryId": "buffer",
+                "dereferenceDepth": 0
               }
             ]
           },
@@ -2653,9 +2655,11 @@
               {
                 "type": "identifier",
                 "value": "sizeof(buffer)",
-                "referenceKind": "element-word-size",
+                "referenceKind": "metadata-query",
+                "query": "sizeof",
                 "scope": "local",
-                "targetMemoryId": "buffer"
+                "targetMemoryId": "buffer",
+                "dereferenceDepth": 0
               }
             ]
           },

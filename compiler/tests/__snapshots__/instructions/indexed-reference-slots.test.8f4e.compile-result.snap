@@ -607,8 +607,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-count",
+              "dereferenceDepth": 1,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "start",
               "type": "identifier",
@@ -630,8 +631,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-word-size",
+              "dereferenceDepth": 1,
+              "query": "sizeof",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "precise",
               "type": "identifier",
@@ -653,8 +655,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-min",
+              "dereferenceDepth": 1,
+              "query": "min",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "signedByte",
               "type": "identifier",
@@ -676,8 +679,9 @@
         {
           "arguments": [
             {
-              "isPointee": true,
-              "referenceKind": "pointee-element-max",
+              "dereferenceDepth": 1,
+              "query": "max",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "unsignedWord",
               "type": "identifier",

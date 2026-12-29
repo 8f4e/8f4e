@@ -230,7 +230,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "nearestBuffer",
               "type": "identifier",
@@ -252,7 +254,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "lowerBuffer",
               "type": "identifier",
@@ -274,7 +278,9 @@
         {
           "arguments": [
             {
-              "referenceKind": "element-count",
+              "dereferenceDepth": 0,
+              "query": "count",
+              "referenceKind": "metadata-query",
               "scope": "local",
               "targetMemoryId": "upperBuffer",
               "type": "identifier",
