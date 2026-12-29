@@ -197,19 +197,15 @@ function importConstants(
 
 interface PendingNamespace {
 	readonly id: string;
-	readonly index: number;
 	readonly lines: readonly CompilerASTLine[];
 	readonly constants: Record<string, Const>;
 	readonly dependents: PendingNamespace[];
 	nextLine: number;
-	/** The back-to-front sweep over all namespaces in which this one becomes resolvable. */
-	sweep: number;
 }
 
 /** Resumes at the last blocked line and returns the namespace still being waited on, if any. */
 function collectUntilBlocked(
 	pending: PendingNamespace,
-	pendingById: ReadonlyMap<string, PendingNamespace>,
 	namespaces: ConstantNamespaceMap,
 	namespaceAliases: ConstantNamespaceAliases
 ): string | undefined {
@@ -219,10 +215,6 @@ function collectUntilBlocked(
 			const targetId = resolveNamespaceId(line.arguments[0].value, namespaceAliases);
 			if (!namespaces[targetId]) {
 				return targetId;
-			}
-			const target = pendingById.get(targetId);
-			if (target) {
-				pending.sweep = Math.max(pending.sweep, target.index < pending.index ? target.sweep + 1 : target.sweep);
 			}
 			Object.assign(pending.constants, namespaces[targetId]);
 		} else if (line.instruction === 'const') {
@@ -286,34 +278,19 @@ function collectConstantNamespacesFromAsts(
 	for (const [id, asts] of astsByNamespace) {
 		pendingById.set(id, {
 			id,
-			index: pendingById.size,
 			lines: asts.flatMap(ast => ast.lines),
 			constants: {},
 			dependents: [],
 			nextLine: 0,
-			sweep: 0,
 		});
 	}
 	const ready = [...pendingById.values()].reverse();
-	let failure: { pending: PendingNamespace; error: unknown } | undefined;
 
 	// Blocked namespaces wait on one dependency at a time and rejoin the queue when it is published.
 	for (const pending of ready) {
-		try {
-			const blockedOn = collectUntilBlocked(pending, pendingById, namespaces, namespaceAliases);
-			if (blockedOn !== undefined) {
-				pendingById.get(blockedOn)?.dependents.push(pending);
-				continue;
-			}
-		} catch (error) {
-			// Queue order depends on the graph, so keep the error from the earliest back-to-front sweep.
-			if (
-				!failure ||
-				pending.sweep < failure.pending.sweep ||
-				(pending.sweep === failure.pending.sweep && pending.index > failure.pending.index)
-			) {
-				failure = { pending, error };
-			}
+		const blockedOn = collectUntilBlocked(pending, namespaces, namespaceAliases);
+		if (blockedOn !== undefined) {
+			pendingById.get(blockedOn)?.dependents.push(pending);
 			continue;
 		}
 
@@ -321,10 +298,6 @@ function collectConstantNamespacesFromAsts(
 		for (const dependent of pending.dependents) {
 			ready.push(dependent);
 		}
-	}
-
-	if (failure) {
-		throw failure.error;
 	}
 
 	const unresolved = [...astsByNamespace.values()].filter(([ast]) => !Object.hasOwn(namespaces, ast.id));

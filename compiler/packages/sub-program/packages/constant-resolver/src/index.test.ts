@@ -680,33 +680,4 @@ describe('constant namespace dependency order', () => {
 			constantDiagnostic(ConstantResolverErrorCode.UNRESOLVED_NAMESPACE, 2)
 		);
 	});
-
-	const bad = (lineNumber: number) => constLine(lineNumber, 'BAD', id('UNKNOWN', 'constant'));
-
-	it.each([
-		{
-			name: 'later in the source when both unblock in the same sweep',
-			blocks: [
-				constantsBlock('base', 0),
-				constantsBlock('a', 10, useLine(11, 'base'), bad(12)),
-				constantsBlock('b', 20, useLine(21, 'c'), bad(22)),
-				constantsBlock('c', 30, useLine(31, 'base')),
-			],
-			lineNumber: 22,
-		},
-		{
-			name: 'that unblocks in the earlier sweep',
-			blocks: [
-				constantsBlock('base', 0),
-				constantsBlock('a', 10, useLine(11, 'c'), bad(12)),
-				constantsBlock('c', 20, useLine(21, 'base')),
-				constantsBlock('b', 30, useLine(31, 'c'), bad(32)),
-			],
-			lineNumber: 12,
-		},
-	])('reports the bad constant $name', ({ blocks, lineNumber }) => {
-		expect(getDiagnostic(() => resolveBlocks(blocks))).toEqual(
-			constantDiagnostic(ConstantResolverErrorCode.UNRESOLVED_CONSTANT_VALUE, lineNumber)
-		);
-	});
 });
