@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import { resolvePalette, toPaletteBytes } from '@8f4e/editor-palette';
 import { setSourceCaret } from '@8f4e/editor-state';
 import { createMockCodeBlock, createMockEventDispatcher, createMockState } from '@8f4e/editor-state-testing';
+import type { InternalPointerEvent } from '@8f4e/editor-state-types';
 import createStateManager from '@8f4e/state-manager';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEditorRenderRegistry } from './frame/renderRegistry';
@@ -108,6 +109,17 @@ describe('web-ui init', () => {
 			off: emitter.off.bind(emitter),
 			dispatch: vi.fn(emitter.emit.bind(emitter)),
 		};
+		const makePointer = (): InternalPointerEvent => ({
+			x: 0,
+			y: 0,
+			movementX: 0,
+			movementY: 0,
+			buttons: 1,
+			stopPropagation: false,
+			altKey: false,
+			canvasWidth: 640,
+			canvasHeight: 480,
+		});
 		const renderRegistry = createEditorRenderRegistry();
 		const draw = vi.fn();
 		const factory = vi.fn(() => ({ draw, destroy: vi.fn() }));
@@ -129,6 +141,10 @@ describe('web-ui init', () => {
 
 		store.set('viewport', { ...store.getState().viewport, x: 44, y: -39 });
 		events.dispatch('viewportChanged', { previousX: -23, previousY: 12, x: 44, y: -39, source: 'navigation' });
+		const duringGlide = makePointer();
+		events.dispatch('pointerdown', duringGlide);
+		expect(duringGlide.stopPropagation).toBe(!prefersReducedMotion);
+		expect(duringGlide.blocked).toBe(prefersReducedMotion ? undefined : true);
 		view.renderFrame(1250);
 		expect(draw.mock.lastCall![0]).toMatchObject({
 			viewport: prefersReducedMotion ? { x: 44, y: -39 } : { x: -23, y: 12 },
@@ -137,6 +153,10 @@ describe('web-ui init', () => {
 		expect(draw.mock.lastCall![0]).toMatchObject({
 			viewport: { x: 44, y: -39 },
 		});
+		const afterGlide = makePointer();
+		events.dispatch('pointerdown', afterGlide);
+		expect(afterGlide.stopPropagation).toBe(false);
+		expect(afterGlide.blocked).toBeUndefined();
 		view.destroy();
 		store.dispose();
 	});

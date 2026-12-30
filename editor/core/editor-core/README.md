@@ -316,6 +316,8 @@ The `layer` is a plain number, chosen by the plugin's composition when applicabl
 and modal overlay. Higher layers receive input first. Within a layer, capture runs before normal, and each phase
 runs in reverse registration order. A late plugin therefore receives input before earlier registrations in its stage.
 The first handler setting `stopPropagation` prevents remaining handlers and lower layers from receiving the event.
+A guard that blocks input before a control claims it also sets `blocked`; adapters use that mark to reject the press
+instead of treating the stopped event as widget ownership.
 
 Unlayered listeners retain their existing capture/normal registration order after UI handling. Keep notifications,
 startup, disposal, and default state effects unlayered. Code-block controls use `INPUT_LAYERS.codeBlock` on the

@@ -1,5 +1,6 @@
 import { EMPTY_DEFAULT_PROJECT, serializeToProject } from '@8f4e/editor-state';
-import { describe, expect, it } from 'vitest';
+import { INPUT_LAYERS, type InternalPointerEvent } from '@8f4e/editor-state-types';
+import { describe, expect, it, vi } from 'vitest';
 import { finger, setup } from './__tests__/setup';
 
 const point = (x: number, y: number) => [finger(x, y)];
@@ -122,5 +123,51 @@ describe('touch viewport navigation', () => {
 		first.touch('touchstart', point(100, 100));
 		second.touch('touchmove', point(140, 140));
 		expect(second.changed).not.toHaveBeenCalled();
+	});
+
+	it('rejects a blocked press without claiming it and allows a later swipe', () => {
+		const test = setup();
+		const block = vi.fn((event: InternalPointerEvent) => {
+			event.stopPropagation = true;
+			event.blocked = true;
+		});
+		const move = vi.fn();
+		const release = vi.fn();
+		test.events.on('pointerdown', block, { capture: true, layer: INPUT_LAYERS.modalOverlay + 1 });
+		test.events.on('pointermove', move, { capture: true });
+		test.events.on('pointerup', release, { capture: true });
+
+		expect(test.touch('touchstart', point(100, 100)).defaultPrevented).toBe(true);
+		test.touch('touchmove', point(130, 118));
+		test.touch('touchend');
+		expect(move).not.toHaveBeenCalled();
+		expect(release).not.toHaveBeenCalled();
+		expect(test.changed).not.toHaveBeenCalled();
+
+		test.events.off('pointerdown', block);
+		test.touch('touchstart', point(100, 100));
+		test.touch('touchmove', point(130, 118));
+		test.touch('touchend');
+		expect(test.state.viewport).toMatchObject({ x: -30, y: -18 });
+	});
+
+	it('continues move and release dispatch for a widget-claimed touch', () => {
+		const test = setup();
+		const claim = vi.fn((event: InternalPointerEvent) => {
+			event.stopPropagation = true;
+		});
+		const move = vi.fn();
+		const release = vi.fn();
+		test.events.on('pointerdown', claim, { capture: true, layer: INPUT_LAYERS.codeBlock });
+		test.events.on('pointermove', move, { capture: true });
+		test.events.on('pointerup', release, { capture: true });
+
+		expect(test.touch('touchstart', point(100, 100)).defaultPrevented).toBe(true);
+		expect(test.touch('touchmove', point(130, 118)).defaultPrevented).toBe(true);
+		expect(test.touch('touchend').defaultPrevented).toBe(true);
+		expect(claim).toHaveBeenCalledOnce();
+		expect(move).toHaveBeenCalledOnce();
+		expect(release).toHaveBeenCalledOnce();
+		expect(test.changed).not.toHaveBeenCalled();
 	});
 });

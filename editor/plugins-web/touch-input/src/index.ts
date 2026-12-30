@@ -72,6 +72,10 @@ export function createTouchInputPlugin({ inputTarget, axis = 'both' }: TouchInpu
 				const pointer = toPointerEvent(touch, event);
 				// Probe shared interactions before committing this touch to a viewport gesture.
 				events.dispatch('pointerdown', pointer, { phase: 'capture' });
+				if (pointer.blocked) {
+					event.preventDefault();
+					return;
+				}
 				if (pointer.stopPropagation) {
 					claimedPointer = { identifier: touch.identifier, event: pointer };
 					event.preventDefault();

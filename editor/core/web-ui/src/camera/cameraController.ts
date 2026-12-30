@@ -27,7 +27,10 @@ export function createCameraController(
 		reset();
 	};
 	const guardPointerPress = (event: InternalPointerEvent) => {
-		if (transition.isTransitioning() && !prefersReducedMotion) event.stopPropagation = true;
+		if (transition.isTransitioning() && !prefersReducedMotion) {
+			event.stopPropagation = true;
+			event.blocked = true;
+		}
 	};
 	const inputGate = { capture: true, layer: INPUT_LAYERS.modalOverlay + 1 };
 	events.on('viewportChanged', onViewportChanged);
