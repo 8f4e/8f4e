@@ -14,7 +14,7 @@ Event dispatch can select the capture or normal phase with `{ phase: 'capture' |
 runs both phases. Touch input probes the capture phase before committing a viewport gesture. Core decides whether
 an interaction claims the pointer; probes leave dialog and menu activation to the completed press. A guard that
 rejects a press marks the event `blocked`; the touch adapter treats that touch as rejected instead of recording a
-widget claim. The adapter cancels native defaults only for claimed interactions or completed
+widget claim. The adapter cancels native defaults for claimed interactions, explicitly rejected touches, or completed
 pans. Extra fingers, cancellation, project replacement, and disposal release a held touch. Unclaimed taps retain
 native tap handling.
 
