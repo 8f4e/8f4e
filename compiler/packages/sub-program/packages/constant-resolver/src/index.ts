@@ -180,15 +180,13 @@ function resolveConstLine(line: ConstLine, constants: Record<string, Const>): Co
 function importConstants(
 	line: CompilerASTLine,
 	constants: Record<string, Const>,
-	namespaces: ConstantNamespaceMap,
-	namespaceAliases: ConstantNamespaceAliases
+	namespaces: ConstantNamespaceMap
 ): boolean {
 	if (line.instruction !== 'use') {
 		return true;
 	}
 
-	const namespaceId = line.arguments[0].value;
-	const namespace = resolveNamespace(namespaceId, namespaces, namespaceAliases);
+	const namespace = namespaces[line.arguments[0].value];
 	if (!namespace) {
 		return false;
 	}
@@ -197,37 +195,30 @@ function importConstants(
 	return true;
 }
 
-function tryCollectConstants(
-	asts: readonly ConstantNamespaceAST[],
-	namespaces: ConstantNamespaceMap,
-	namespaceAliases: ConstantNamespaceAliases
-) {
-	const constants: Record<string, Const> = {};
-
-	for (const ast of asts) {
-		for (const line of ast.lines) {
-			if (!importConstants(line, constants, namespaces, namespaceAliases)) {
-				return undefined;
-			}
-			if (line.instruction === 'const') {
-				resolveConstLine(line, constants);
-			}
-		}
-	}
-
-	return constants;
+interface PendingNamespace {
+	readonly id: string;
+	readonly lines: readonly CompilerASTLine[];
+	readonly constants: Record<string, Const>;
+	readonly dependents: PendingNamespace[];
+	nextLine: number;
 }
 
-function findUnresolvedUseLine(
-	asts: readonly ConstantNamespaceAST[],
+/** Resumes at the last blocked line and returns the namespace still being waited on, if any. */
+function collectUntilBlocked(
+	pending: PendingNamespace,
 	namespaces: ConstantNamespaceMap,
 	namespaceAliases: ConstantNamespaceAliases
-): CompilerASTLine | undefined {
-	for (const ast of asts) {
-		for (const line of ast.lines) {
-			if (line.instruction === 'use' && !resolveNamespace(line.arguments[0].value, namespaces, namespaceAliases)) {
-				return line;
+): string | undefined {
+	for (; pending.nextLine < pending.lines.length; pending.nextLine++) {
+		const line = pending.lines[pending.nextLine];
+		if (line.instruction === 'use') {
+			const targetId = resolveNamespaceId(line.arguments[0].value, namespaceAliases);
+			if (!namespaces[targetId]) {
+				return targetId;
 			}
+			Object.assign(pending.constants, namespaces[targetId]);
+		} else if (line.instruction === 'const') {
+			resolveConstLine(line, pending.constants);
 		}
 	}
 
@@ -267,31 +258,39 @@ function collectConstantNamespacesFromAsts(
 			astsByNamespace.set(ast.id, [ast]);
 		}
 	}
-	// Publish each namespace only after all its declarations have resolved.
-	const pending = [...astsByNamespace.values()];
+	const pendingById = new Map<string, PendingNamespace>();
+	for (const [id, asts] of astsByNamespace) {
+		pendingById.set(id, {
+			id,
+			lines: asts.flatMap(ast => ast.lines),
+			constants: {},
+			dependents: [],
+			nextLine: 0,
+		});
+	}
+	const ready = [...pendingById.values()].reverse();
 
-	while (pending.length > 0) {
-		let madeProgress = false;
-
-		for (let index = pending.length - 1; index >= 0; index--) {
-			const namespaceAsts = pending[index];
-			const constants = tryCollectConstants(namespaceAsts, namespaces, namespaceAliases);
-			if (!constants) {
-				continue;
-			}
-
-			namespaces[namespaceAsts[0].id] = constants;
-			pending.splice(index, 1);
-			madeProgress = true;
+	// Blocked namespaces wait on one dependency at a time and rejoin the queue when it is published.
+	for (const pending of ready) {
+		const blockedOn = collectUntilBlocked(pending, namespaces, namespaceAliases);
+		if (blockedOn !== undefined) {
+			pendingById.get(blockedOn)?.dependents.push(pending);
+			continue;
 		}
 
-		if (!madeProgress) {
-			throw constantError(
-				ConstantResolverErrorCode.UNRESOLVED_NAMESPACE,
-				'Unable to resolve constant namespace dependencies',
-				findUnresolvedUseLine(pending.flat(), namespaces, namespaceAliases) ?? pending[0][0].lines[0]
-			);
+		namespaces[pending.id] = pending.constants;
+		for (const dependent of pending.dependents) {
+			ready.push(dependent);
 		}
+	}
+
+	const unresolved = [...pendingById.values()].find(({ lines, nextLine }) => nextLine < lines.length);
+	if (unresolved) {
+		throw constantError(
+			ConstantResolverErrorCode.UNRESOLVED_NAMESPACE,
+			'Unable to resolve constant namespace dependencies',
+			unresolved.lines[unresolved.nextLine]
+		);
 	}
 
 	for (const [alias, target] of namespaceAliases) {
@@ -317,18 +316,21 @@ function collectConstantNamespaces(
 }
 
 type ConstantNamespaceAliases = ReadonlyMap<string, string>;
-const EMPTY_CONSTANT_NAMESPACE_ALIASES: ConstantNamespaceAliases = new Map();
+
+function resolveNamespaceId(namespaceId: string, namespaceAliases: ConstantNamespaceAliases): string {
+	let resolvedId = namespaceId;
+	while (namespaceAliases.has(resolvedId)) {
+		resolvedId = namespaceAliases.get(resolvedId)!;
+	}
+	return resolvedId;
+}
 
 function resolveNamespace(
 	namespaceId: string,
 	namespaces: ConstantNamespaceMap,
 	namespaceAliases: ConstantNamespaceAliases
 ): ConstantEnvironment | undefined {
-	let resolvedId = namespaceId;
-	while (namespaceAliases.has(resolvedId)) {
-		resolvedId = namespaceAliases.get(resolvedId)!;
-	}
-	return namespaces[resolvedId];
+	return namespaces[resolveNamespaceId(namespaceId, namespaceAliases)];
 }
 
 function buildProjectNamespaceAliases(
@@ -394,7 +396,7 @@ function resolveConstantsInASTWithNamespaces(
 	constants: Record<string, Const> = {}
 ): ConstantResolutionBlockFacts {
 	const lineFacts = ast.lines.map(line => {
-		if (!importConstants(line, constants, namespaces, EMPTY_CONSTANT_NAMESPACE_ALIASES)) {
+		if (!importConstants(line, constants, namespaces)) {
 			throw constantError(ConstantResolverErrorCode.UNRESOLVED_NAMESPACE, 'Unable to resolve constant namespace', line);
 		}
 

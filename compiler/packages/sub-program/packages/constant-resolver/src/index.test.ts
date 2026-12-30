@@ -17,7 +17,7 @@ import type {
 	ValidatedConstantsAST,
 	ValidatedModuleAST,
 } from '@8f4e/language-spec';
-import { ArgumentType } from '@8f4e/language-spec';
+import { ArgumentType, ErrorCode } from '@8f4e/language-spec';
 import { describe, expect, it } from 'vitest';
 
 import { ConstantResolverErrorCode, resolveConstants } from './index';
@@ -132,6 +132,38 @@ function moduleAst(id: string, lines: CompilerASTLine[], moduleLineRef: ModuleLi
 		lines,
 		moduleLine: moduleLineRef,
 	} as unknown as ValidatedModuleAST;
+}
+
+function constantsBlock(name: string, firstLine: number, ...lines: CompilerASTLine[]): ValidatedConstantsAST {
+	const start = constantsLine(firstLine, name);
+	return constantsAst(name, [start, ...lines], start);
+}
+
+function resolveBlocks(
+	constants: ValidatedConstantsAST[],
+	modules: ValidatedModuleAST[] = [],
+	projectConstantNamespaceScopes: ProjectConstantNamespaceScope[] = []
+) {
+	return resolveConstants({ ast: { modules, constants, functions: [] }, projectConstantNamespaceScopes });
+}
+
+function getDiagnostic(run: () => unknown) {
+	try {
+		run();
+	} catch (error) {
+		expect(error).toBeInstanceOf(CompilerError);
+		const { code, message, location } = (error as CompilerError).diagnostic;
+		return { code, message, location };
+	}
+	throw new Error('Expected a diagnostic');
+}
+
+function constantDiagnostic(reason: string, lineNumber: number) {
+	return {
+		code: ErrorCode.CONSTANT_RESOLUTION_FAILED,
+		message: expect.stringContaining(reason),
+		location: { kind: 'document', lineNumber },
+	};
 }
 
 describe('constant resolver', () => {
@@ -489,5 +521,163 @@ describe('constant resolver', () => {
 				},
 			})
 		).toThrowError(ConstantResolverErrorCode.DUPLICATE_NAMESPACE);
+	});
+});
+
+describe('constant namespace dependency order', () => {
+	function chain(length: number): ValidatedConstantsAST[] {
+		return Array.from({ length }, (_, i) =>
+			constantsBlock(`c${i}`, i * 10, i === 0 ? constLine(1, 'X', literal(7)) : useLine(i * 10 + 1, `c${i - 1}`))
+		);
+	}
+
+	it.each(['dependency-first', 'reversed', 'interleaved'])('resolves a long chain declared %s', order => {
+		const blocks = chain(1024);
+		if (order === 'reversed') blocks.reverse();
+		if (order === 'interleaved') blocks.sort((a, b) => (Number(a.id.slice(1)) % 7) - (Number(b.id.slice(1)) % 7));
+
+		const { namespaces } = resolveBlocks(blocks);
+
+		expect(Object.keys(namespaces)).toHaveLength(1024);
+		expect(Object.values(namespaces).every(namespace => namespace.X.value === 7)).toBe(true);
+	});
+
+	it.each([false, true])('visits each chained line a constant number of times (reversed %s)', reversed => {
+		const countVisits = (length: number) => {
+			let visits = 0;
+			const blocks = chain(length).map(block => ({
+				...block,
+				lines: block.lines.map(line => ({
+					...line,
+					get instruction() {
+						visits++;
+						return line.instruction;
+					},
+				})),
+			})) as ValidatedConstantsAST[];
+			resolveBlocks(reversed ? blocks.reverse() : blocks);
+			return visits;
+		};
+
+		expect(countVisits(256)).toBeLessThanOrEqual(countVisits(64) * 4 + 16);
+	});
+
+	it('resolves shared and repeated dependencies once per consumer', () => {
+		const { namespaces } = resolveBlocks([
+			constantsBlock('base', 0, constLine(1, 'A', literal(1))),
+			constantsBlock(
+				'left',
+				10,
+				useLine(11, 'base'),
+				constLine(12, 'B', expression(id('A', 'constant'), '+', literal(1)))
+			),
+			constantsBlock('right', 20, useLine(21, 'base'), useLine(22, 'base'), constLine(23, 'C', literal(3))),
+			constantsBlock(
+				'sink',
+				30,
+				useLine(31, 'left'),
+				useLine(32, 'right'),
+				useLine(33, 'left'),
+				constLine(34, 'SUM', expression(id('B', 'constant'), '+', id('C', 'constant')))
+			),
+		]);
+
+		expect(namespaces.sink).toEqual({
+			A: { value: 1, isInteger: true },
+			B: { value: 2, isInteger: true },
+			C: { value: 3, isInteger: true },
+			SUM: { value: 5, isInteger: true },
+		});
+	});
+
+	it('keeps line order when repeated imports and same-name blocks overwrite constants', () => {
+		const { namespaces } = resolveBlocks([
+			constantsBlock('first', 0, constLine(1, 'X', literal(1))),
+			constantsBlock('second', 10, constLine(11, 'X', literal(2))),
+			constantsBlock(
+				'merged',
+				20,
+				useLine(21, 'first'),
+				constLine(22, 'FROM_FIRST', id('X', 'constant')),
+				useLine(23, 'second'),
+				constLine(24, 'FROM_SECOND', id('X', 'constant'))
+			),
+			constantsBlock('consumer', 30, useLine(31, 'merged')),
+			constantsBlock('merged', 40, useLine(41, 'first'), constLine(42, 'LATER', id('X', 'constant'))),
+		]);
+
+		expect(namespaces.merged).toEqual({
+			X: { value: 1, isInteger: true },
+			FROM_FIRST: { value: 1, isInteger: true },
+			FROM_SECOND: { value: 2, isInteger: true },
+			LATER: { value: 1, isInteger: true },
+		});
+		expect(namespaces.consumer).toEqual(namespaces.merged);
+	});
+
+	it('waits on the target of nested passes and accepts provided namespaces', () => {
+		const { namespaces } = resolveConstants(
+			{
+				ast: {
+					modules: [],
+					constants: [
+						constantsBlock('env', 0, useLine(1, 'host')),
+						constantsBlock('a/b/local', 10, useLine(11, 'a/b/inner'), useLine(12, 'a/outer')),
+					],
+					functions: [],
+				},
+				projectConstantNamespaceScopes: [
+					{ groupPath: 'a', parentGroupPath: '', passes: [passLine(1, 'env', 'outer')] },
+					{ groupPath: 'a/b', parentGroupPath: 'a', passes: [passLine(1, 'outer', 'inner')] },
+				],
+			},
+			{ namespaces: { host: { RATE: { value: 48_000, isInteger: true } } } }
+		);
+
+		expect(namespaces['a/b/local']).toEqual({ RATE: { value: 48_000, isInteger: true } });
+		expect(namespaces['a/b/inner']).toBe(namespaces.env);
+	});
+
+	it.each([
+		{
+			name: 'a self import',
+			blocks: () => [constantsBlock('ok', 0), constantsBlock('self', 10, useLine(11, 'self'))],
+			lineNumber: 11,
+		},
+		{
+			name: 'a cycle after a resolved import',
+			blocks: () => [
+				constantsBlock('ok', 0),
+				constantsBlock('a', 10, useLine(11, 'ok'), useLine(12, 'b')),
+				constantsBlock('b', 20, useLine(21, 'a')),
+			],
+			lineNumber: 12,
+		},
+		{
+			name: 'a consumer declared before the missing target it depends on',
+			blocks: () => [constantsBlock('a', 0, useLine(1, 'b')), constantsBlock('b', 10, useLine(11, 'missing'))],
+			lineNumber: 1,
+		},
+		{
+			name: 'a missing target behind a resolved chain',
+			blocks: () => [...chain(3), constantsBlock('last', 90, useLine(91, 'c2'), useLine(92, 'missing'))],
+			lineNumber: 92,
+		},
+	])('locates the unresolved use of $name', ({ blocks, lineNumber }) => {
+		expect(getDiagnostic(() => resolveBlocks(blocks()))).toEqual(
+			constantDiagnostic(ConstantResolverErrorCode.UNRESOLVED_NAMESPACE, lineNumber)
+		);
+	});
+
+	it('reports a bad constant before a blocked use, but not one after it', () => {
+		const badLine = constLine(1, 'BAD', id('UNKNOWN', 'constant'));
+		const blocked = useLine(2, 'missing');
+
+		expect(getDiagnostic(() => resolveBlocks([constantsBlock('a', 0, badLine, blocked)]))).toEqual(
+			constantDiagnostic(ConstantResolverErrorCode.UNRESOLVED_CONSTANT_VALUE, 1)
+		);
+		expect(getDiagnostic(() => resolveBlocks([constantsBlock('a', 0, blocked, badLine)]))).toEqual(
+			constantDiagnostic(ConstantResolverErrorCode.UNRESOLVED_NAMESPACE, 2)
+		);
 	});
 });
